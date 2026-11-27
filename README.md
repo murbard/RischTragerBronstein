@@ -2006,10 +2006,11 @@ trigonometric functions with a logarithm or under a radical.
 "not elementary" by a theorem, or "elementary" with a certified antiderivative —, none
 "elementary" without its antiderivative, and 3 certified *after a change of variable made by
 the tool* (`⁴√(x²+1)`, `1/⁴√(x²+1)`, `exp(sin x)`: see below). `scripts/bench-total.sh`
-(`rtb --total`: only theorems that speak of the input tree, see item 3) answers **312 of 318**
+(`rtb --total`: only theorems that speak of the input tree, see item 3) answers **314 of 318**
 correctly, none wrongly, in 10 s each at most; two time out (`⁴√(x²+1)`, `1/⁴√(x²+1)`: the total
-integrator `integrateKum` does not finish in 4 minutes on the first), and 4 are outside the
-class (`∛((x²+1)²)`, `asin(x)/x`, `acos(x)/x`, `exp(sin x)`).
+integrator `integrateKum` does not finish in 4 minutes on the first), and 2 are outside the
+class (`∛((x²+1)²)`, `exp(sin x)`). Strict mode accepts the answers whose change of variable is
+inside the theorem (`decideExp_spec_subst`, `decidePrim_spec_subst`: `√x sin x`, `asin(x)/x`).
 
 **Changes of variable** (`Elementary/Rescale.lean`, already in the library:
 `hasElementaryIntegral_rescale_iff`, *`f` has an elementary integral for `∂` iff `φ f` has one

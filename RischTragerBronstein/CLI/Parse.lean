@@ -4601,6 +4601,14 @@ def totalText (s : String) (anti : Bool := false) : List String :=
     let r := if !anti ∧ r.any (fun (l : String) ↦ l.startsWith "outside the class") then
         (rootTrigDecide p0).getD r
       else r
+    -- an arcsine over a parametrised conic: the change of variable is inside the theorem
+    -- (`decidePrim_spec_subst`), as for `rootTrigDecide`
+    let r := if !anti ∧ r.any (fun (l : String) ↦ l.startsWith "outside the class") ∧
+        !p0.atanArgs.isEmpty ∧ !p0.radicands.isEmpty then
+        let viaD := integratePE 0 p0
+        if viaD.any (fun (l : String) ↦ (l.splitOn "decidePrim_spec_subst").length > 1) then viaD
+        else r
+      else r
     let hasAnti := r.any fun (l : String) ↦
       l.startsWith "[certified: decision and antiderivative" ||
         l.startsWith "[certified antiderivative"
