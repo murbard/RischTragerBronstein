@@ -2000,17 +2000,18 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 333 vectors, all answered correctly, none over 20 s; about
+**Counts** (`tests/integrals.txt`, 335 vectors, all answered correctly, none over 20 s; about
 46 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
 `scripts/bench.sh` (or the portable `scripts/bench.py`): **328 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative —, 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
-`u`), and 3 certified *after a change of variable made by the tool* (`⁴√(x²+1)`, `1/⁴√(x²+1)`,
-`exp(sin x)`: see below). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of
-the input tree, see item 3) answers **329 of 333** correctly, none wrongly, in 10 s each at
-most; two time out (`⁴√(x²+1)`, `1/⁴√(x²+1)`: the total integrator `integrateKum` does not
-finish in 4 minutes on the first), and 2 are outside the class (`∛((x²+1)²)`, `exp(sin x)`).
+`u`), and 5 certified *after a change of variable made by the tool* (`⁴√(x²+1)`, `1/⁴√(x²+1)`,
+`⁴√(x⁴+1)`, `⁶√(x⁶+1)`, `exp(sin x)`: see below). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of
+the input tree, see item 3) answers **329 of 335** correctly, none wrongly, in 10 s each at
+most; four time out (`⁴√(x²+1)`, `1/⁴√(x²+1)`, `⁴√(x⁴+1)`, `⁶√(x⁶+1)`: the total integrator
+`integrateKum` does not finish in 4 minutes on the first; in the default mode they are decided
+after a change of variable), and 2 are outside the class (`∛((x²+1)²)`, `exp(sin x)`).
 Strict mode accepts the answers whose change of variable is inside the theorem
 (`decideExp_spec_subst`, `decidePrim_spec_subst`: `√x sin x`, `asin(x)/x`).
 
@@ -2049,11 +2050,15 @@ Three uses, 2026-11-27:
 reduced by their gcd before the certificates are checked: 1.4 s and 0.3 s), `√(x + √x)` (the
 verified check `gCheck` of a candidate with logarithms explodes when a radical stands under a
 radical: such candidates are no longer checked, and the answer is certified after the change of
-variable `x = u²` instead, 0.1 s) and `⁴√(x⁴+1)` (the total integrator on a curve of genus 3).
+variable `x = u²` instead, 0.1 s) and `⁴√(x⁴+1)` (the total integrator on a curve of genus 3;
+now the binomial substitution `t = y/x` of Chebyshev, `binomSub`: on `yⁿ = a + b xⁿ` a monomial
+`c x^m y^J dx` becomes a rational function of `t` times a root of index `s ∣ n` of a polynomial
+in `t`, here `−t⁴ (t⁴−1)^{−3/2} dt` on a curve of genus one, decided in 0.07 s by
+`kumSupPts_spec`, certified after the change of variable).
 For what remains, `rtb` now has a time limit in its default mode (`Main.lean`): the full answer
 for at most 8 s, then the decision routes alone (`integrateTextQuick`) for at most 8 s, then
 `no answer within the time limit`; `--no-limit` removes it, and `--total`, `--witness` have
-none. `⁴√(x⁴+1)` gets "no answer" after 16 s.
+none. 
 
 **Logarithm of a trigonometric expression** (`log(sin x)`, `log(2 + cos x)`): the shape
 `primExp` over `ℚ(i)`, `t₁ = exp(i a)`, `t₂ = log U`, `U ∈ ℚ(i)(x)(t₁)` compiled by `ME.comp`,

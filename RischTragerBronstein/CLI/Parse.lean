@@ -896,6 +896,58 @@ def twoParam (n : ℕ) (s : CPoly ℚ) : Option Param :=
     if i = 1 then go b1 b2 j else if j = 1 then go b2 b1 i else none
   | none => none
 
+/-- `c x^m` (`m ∈ ℤ`) as `(c, m)`. -/
+def RF.mono? (r : RF) : Option (ℚ × ℤ) :=
+  let lowZ (p : CPoly ℚ) : ℕ := (p.takeWhile (· = 0)).length
+  let n := trim r.num
+  let d := trim r.den
+  if n.isEmpty then none
+  else if n.length = lowZ n + 1 ∧ d.length = lowZ d + 1 then
+    some (lead n / lead d, (lowZ n : ℤ) - (lowZ d : ℤ))
+  else none
+
+/-- **The binomial substitution** (Chebyshev): on `yⁿ = a + b xⁿ`, for an integrand
+`c x^m y^J` (one monomial, `J ∈ ℤ`), `t = y/x` gives `xⁿ = X(t) = a/(tⁿ − b)` and
+`c x^m y^J dx = (c/n) t^J X′ X^(E)`, `E = (m + J + 1)/n − 1 = N + r/s`: a rational function of
+`t` times the `s`-th root of `a^r (tⁿ − b)^(s−r)`. The substituted integrand in the variable
+`t` (written `x`), and the fraction `r/s`. -/
+def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ) := do
+  let sp := trim sp
+  if n < 2 ∨ sp.length ≠ n + 1 then none
+  let a := sp.headD 0
+  let b := lead sp
+  if a = 0 ∨ !(sp.drop 1).dropLast.all (· = 0) then none
+  -- exactly one nonzero component, of index `j ≥ 1`
+  let nz := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ !ci.1.isZ)
+  let (rj, j) ← match nz with
+    | [ci] => some ci
+    | _ => none
+  if j = 0 then none
+  -- `c x^m / sp^k`, `k = 0, 1, 2`
+  let (cm, k) ← (List.range 3).findSome? fun (k : ℕ) ↦
+    (RF.mul rj (RF.ofPoly ((List.range k).foldl (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc sp) [1]))).mono?.map
+      fun (cm : ℚ × ℤ) ↦ (cm, k)
+  let c := cm.1
+  let m := cm.2
+  let J : ℤ := (j : ℤ) - (k * n : ℕ)
+  let A : ℤ := m + J + 1
+  let N : ℤ := A / (n : ℤ) - 1
+  let rem : ℕ := (A % (n : ℤ)).toNat
+  let g := Nat.gcd rem n
+  let r := rem / g
+  let s := n / g
+  let D : CPoly ℚ := (-b) :: (List.replicate (n - 1) 0 ++ [1])
+  let X : PE := pdiv [a] D
+  let zpow (e : PE) (ei : PE) (z : ℤ) : PE := if z ≥ 0 then e.npow z.toNat else ei.npow (-z).toNat
+  let X' : PE := pdiv (List.replicate (n - 1) 0 ++ [-(a * n)]) (trim (CPoly.mul D D))
+  let rad : PE :=
+    if r = 0 then .num 1
+    else .mul (.root s (PE.ofPoly (CPoly.smul (a ^ r)
+      ((List.range (s - r)).foldl (fun (acc : CPoly ℚ) _ ↦ trim (CPoly.mul acc D)) [1]))))
+      (.inv (PE.ofPoly D))
+  pure (.mul (.mul (.mul (.mul (.num (c / n)) (zpow .x (.inv .x) J)) X')
+    (zpow X (pdiv D [a]) N)) rad, r, s)
+
 /-- Rename the variable `x` in a line of output. -/
 def renameVar (v : String) (l : String) : String :=
   ((l.replace "exp" "\x00").replace "x" v).replace "\x00" "exp"
@@ -4433,7 +4485,17 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
               "elementary integral); the antiderivative needs algebraic constants and is not " ++
               "displayed"]) ++ certD (if treeOK && genus0OK sp && CPoly.trim sp == sp
                 then "kum_genus0" else "genus0_elementary_gen")
-          else general ()
+          else
+          -- 5. a binomial `yⁿ = a + b xⁿ` and one monomial `c x^m y^J`: `t = y/x` (Chebyshev),
+          -- when the index of the radical drops (otherwise the substitution leads to a curve
+          -- of the same kind); before the general integrator, which is slow in genus ≥ 3
+          match (if skip then none else (binomSub n sp v).filter fun (qrs : PE × ℕ × ℕ) ↦
+              qrs.2.1 = 0 ∨ qrs.2.2 < n) with
+          | some (q, r, s) =>
+            sub (s!"substitution: {nm} = y/x, where " ++ eqn ++ s!"; x^{n} = " ++
+              s!"{qStr (sp.headD 0)}/({nm}^{n} - {qStr (CPoly.lead (CPoly.trim sp))})" ++
+              (if r = 0 then "" else s!", and a root of index {s} of a polynomial in {nm}")) q
+          | none => general ()
     | none =>
       -- a checked antiderivative in `ℚ(x)(T)(y)`, `T = exp(x)` or `log(x)`, first
       match (if d = 0 then radTAnti p0 else none) with

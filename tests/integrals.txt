@@ -387,3 +387,6 @@ E | (exp(x)+cos(x))/(exp(x)+sin(x))
 E | 2^x 3^x
 N | 2^x 3^x/x
 E | x 4^x/2^x
+# --- binomials y^n = a + b x^n, one monomial: t = y/x (Chebyshev), then a theorem on the curve in t
+N | root(x^4+1, 4)
+N | root(x^6+1, 6)
