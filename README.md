@@ -2000,15 +2000,15 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 325 vectors, all answered correctly, none over 20 s; about
-38 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **320 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 330 vectors, all answered correctly, none over 20 s; about
+46 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **325 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative —, 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
 `u`), and 3 certified *after a change of variable made by the tool* (`⁴√(x²+1)`, `1/⁴√(x²+1)`,
 `exp(sin x)`: see below). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of
-the input tree, see item 3) answers **321 of 325** correctly, none wrongly, in 10 s each at
+the input tree, see item 3) answers **326 of 330** correctly, none wrongly, in 10 s each at
 most; two time out (`⁴√(x²+1)`, `1/⁴√(x²+1)`: the total integrator `integrateKum` does not
 finish in 4 minutes on the first), and 2 are outside the class (`∛((x²+1)²)`, `exp(sin x)`).
 Strict mode accepts the answers whose change of variable is inside the theorem
@@ -2073,10 +2073,12 @@ A sweep of 60 further integrands in these classes (2026-11-27) found one that di
 not reduced two levels deep, and a denominator that mixes `sin`/`cos` with `x` or an exponential
 makes its Hermite and residue steps explode. Two changes: integrands with sines and cosines but
 no exponential are now decided in the two-level tower `ℚ(i)(x)(exp(i a))` (`decideExp` over
-`ℚ(i)`, 0.1 s for `1/(sin x + x)`), and with both an exponential and such a denominator `rtb`
-answers "unsupported" at once (`PE.mixedDen`) instead of running without end. Deciding that
-class in reasonable time needs reduced arithmetic in the level `ℚ(i)(x)(t₁)` of the verified
-procedure; not done. The same sweep led to: trigonometric arguments with a constant term
+`ℚ(i)`, 0.1 s for `1/(sin x + x)`), and with both an exponential and such a denominator the
+tower is taken in the other order, `ℚ(i)(x)(exp(i a))(exp b)`: the denominator is then linear
+in the top generator and `decideExpExp` answers in 0.5–2 s (`1/(eˣ + sin x)`,
+`1/(eˣ sin x + 1)`: not elementary). When the exponential occurs to a higher power in such a
+denominator `rtb` still answers "unsupported" at once (`PE.mixedDen`); deciding those in
+reasonable time needs reduced arithmetic in the level `ℚ(i)(x)(t₁)` of the verified procedure. The same sweep led to: trigonometric arguments with a constant term
 (`sin(x + 1)/x`), cubes of a primitive and sums over the roots of a polynomial in `x` in the
 antiderivative search (`atan(x)²/(1 + x²)`, `atan(x²)`, `atan(1/x)`); one hyperexponential
 `exp(g)`, `g′ ∈ ℚ(x)` (`exp(atan x)`: `decideHexp_spec`); a constant base with a polynomial
@@ -2086,7 +2088,7 @@ antiderivative from the search (basis around `1/(L² + k²)`), and the non-eleme
 (`RFC.RatFuncC (NFC.NF M)`; `Computable/ExpIndLam.lean`, `expIndZ_lam`: `λ b₁′` and `i b₂′` have
 no integer relation because `1, λ` are independent over `ℚ(i)`). Still unsupported:
 `2ˣ 3ˣ` (two logarithms of constants: their algebraic independence is not known),
-`sin(log x)`, and the denominators that mix `sin`/`cos` with an exponential. The answers that
+`sin(log x)`, and the denominators that mix `sin`/`cos` with a power `≥ 2` of an exponential. The answers that
 had no theorem in it (`log(sin x)`, `exp(sin x)`, `acos(x)/x`, and `√x sin x`, `sin √x`,
 `exp(atan x)`, `2^(x²)` which were unsupported) are now covered as described above.
 

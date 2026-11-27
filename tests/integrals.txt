@@ -377,3 +377,9 @@ E | 2^x cos(2x)
 N | 2^x sin(x)/x
 N | 3^x cos(x)/x^2
 N | 2^(x^2) sin(x)
+# --- denominators mixing sin/cos with an exponential: the exponential as the top generator (decideExpExp_spec)
+N | 1/(exp(x)+sin(x))
+N | 1/(exp(x) sin(x)+1)
+N | exp(x)/(sin(x)+x)
+N | sin(x)/(exp(x)+cos(x))
+E | (exp(x)+cos(x))/(exp(x)+sin(x))

@@ -1639,6 +1639,33 @@ def PE.toMEee (kE kT : PE → Option ℚ) : PE → Option ME
       pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
   | _ => none
 
+open GenAnti in
+/-- The same with the generators in the other order: atoms `0 ↦ x`, `1 ↦ t₁ = exp(i a)`,
+`2 ↦ t₂ = exp b`, `3 ↦ i`. -/
+def PE.toMEeeS (kE kT : PE → Option ℚ) : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toMEeeS kE kT) (← b.toMEeeS kE kT))
+  | .mul a b => do pure (.mul (← a.toMEeeS kE kT) (← b.toMEeeS kE kT))
+  | .neg a => do pure (.neg (← a.toMEeeS kE kT))
+  | .inv a => do pure (.inv (← a.toMEeeS kE kT))
+  | .exp a => do
+    let k ← kE a
+    if k.den ≠ 1 then none else pure (mePZ (.atom 2) k.num)
+  | .sin a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := mePZ (.atom 1) k.num
+      pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) (.atom 3))))
+  | .cos a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := mePZ (.atom 1) k.num
+      pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+  | _ => none
+
 /-- Does the expression contain a sine or cosine? -/
 def PE.hasTrig : PE → Bool
   | .x | .num _ => false
@@ -1655,8 +1682,9 @@ def PE.hasXorExp : PE → Bool
   | .neg a | .inv a | .log a | .root _ a | .atan a => a.hasXorExp
 
 /-- A denominator that mixes sines or cosines with `x` or an exponential (`1/(eˣ + sin x)`):
-on these the two-exponential decision procedure works with unreduced fractions two levels deep
-and does not finish in a reasonable time. -/
+with `exp(i a)` as the top generator the two-exponential decision procedure works with unreduced
+fractions two levels deep and does not finish in a reasonable time; `expTrigDecide` then puts
+the real exponential on top (when it occurs to the first power only), or declines. -/
 def PE.mixedDen : PE → Bool
   | .x | .num _ => false
   | .add a b | .mul a b => a.mixedDen || b.mixedDen
@@ -1719,8 +1747,21 @@ def expTrigDecide (p : PE) : Option (String × Bool × String) :=
         else some (s!"in Q(i)(x)(t) with t = exp(i*({polyStr bT}))",
           Tower.decideExp a (fun _ ↦ im) e, "decideExp_spec over Q(i), on the tree in x, t, i")
       | none =>
-      -- (no answer rather than a run without end: see `PE.mixedDen`)
-      if p.mixedDen then none else
+      -- a denominator that mixes sines or cosines with the exponential (`PE.mixedDen`): with
+      -- `exp(i a)` on top the procedure does not finish; with the exponential on top, and only
+      -- its first power, the denominator is linear in the top generator
+      if p.mixedDen then
+        (do
+          let bE ← polyBase es
+          let kE : PE → Option ℚ := fun e ↦ do polyRatio bE (← e.polyArg?)
+          let aE : CPoly (NFC.NF M) := bE.map fun q ↦ ((q : ℚ) : NFC.NF M)
+          if !(p.expArgs.all fun (e : PE) ↦ kE e == some 1 || kE e == some (-1)) then none
+          if !Tower.expIndZNF M a aE then none
+          let e ← PE.toMEeeS kE kT p
+          pure (s!"in Q(i)(x)(t1)(t2) with t1 = exp(i*({polyStr bT})), t2 = exp({polyStr bE})",
+            Tower.decideExpExp a aE (fun _ ↦ im) e,
+            "decideExpExp_spec, on the tree in x, t1, t2, i"))
+      else
       -- without exponentials: `exp(x)` as a first generator that does not occur
       let bE := (polyBase es).getD [0, 1]
       let kE : PE → Option ℚ := fun e ↦ do polyRatio bE (← e.polyArg?)
