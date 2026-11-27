@@ -87,3 +87,284 @@ N | log(x)^(3/2)
 E | 1/(x sqrt(log(x)))
 E | sqrt(log(x))/x
 N | x sqrt(exp(x)+1)
+# --- n-th roots
+E | x^(2/3)
+E | 1/(1+cbrt(x))
+E | sqrt(x)/(1+x^(1/3))
+E | x/cbrt(x^2+1)
+N | 1/cbrt(x^2+1)
+N | cbrt(x^2+1)
+E | x/(x^2+1)^(4/3)
+N | 1/(x^2+1)^(4/3)
+N | root(x^3+x, 5)
+E | cbrt(log(x))/x
+E | cbrt(exp(x)+1)
+# --- nested and several radicals
+E | sqrt(1+sqrt(x))
+E | sqrt(x) + sqrt(x+1)
+E | sqrt(x+sqrt(x^2+1))
+# --- more curves of genus >= 1, conics without rational point
+E | (2x^3+1)/sqrt(x^4+2x+3)
+N | x^2/sqrt(x^4+x+1)
+N | 1/sqrt((x^2+1)(x^2+2))
+N | 1/sqrt(x^6+x+1)
+N | x/sqrt(x^6+1)
+E | x^2/sqrt(x^6+1)
+E | 1/(x sqrt(x^4+1))
+E | (-x^3/2 + x/2 + 1)/sqrt(x^3+x+1)^3
+E | sqrt(2x^2+3)
+E | 1/((x^2+1) sqrt(2x^2+3))
+# --- trigonometric and hyperbolic functions, general powers
+E | 1/(1+cos(x))
+E | 1/(2+sin(x))
+E | tan(x)
+E | cos(2x) sin(x)
+E | cosh(x)
+E | tanh(x)
+E | x sinh(x)
+N | sinh(x)/x
+N | x^x
+E | x^x (log(x)+1)
+# --- poles outside the branch points, constant bases
+N | 1/((x-2) sqrt(x^3+1))
+E | (x+1)/((x-2) sqrt(x^3+1))
+E | 1/(x sqrt(x^3+1))
+N | 1/((x-1) sqrt(x^3+x+1))
+N | 1/((x-1) sqrt(x^4+1))
+E | 2^x
+E | 1/(2^x+1)
+# --- trigonometric functions mixed with x (x = 2 arctan(u)/q), tan alone
+E | x sin(x)
+N | sin(x)/x
+E | x^2 cos(x)
+E | x/(1+cos(x))
+N | x tan(x)
+E | x/sin(x)^2
+E | cos(x)/x^2 + sin(x)/x
+E | sqrt(tan(x))
+E | tan(x)^3
+# --- n-th roots with poles, or with n dividing the degree (over Q(zeta_n))
+E | 1/(x cbrt(x^2+1))
+E | 1/cbrt(x^3+1)
+N | 1/cbrt(x^3-1)^2
+N | x/cbrt(x^3+1)
+E | cbrt(x^3+x)
+E | 1/(x root(x^3+1,4))
+E | 1/root(x^4-1,4)
+N | 1/((x^2-1) sqrt(x^3+3))
+N | 1/((x-1) sqrt(x^4-1))
+E | x 2^x
+N | x/(2^x+1)
+N | cbrt((x^2+1)^2)
+E | x cbrt((x^2+1)^2)
+# --- trigonometric functions with x and one logarithm
+N | log(x) sin(x)
+E | log(x) cos(x) + sin(x)/x
+E | sin(x) log(x) - cos(x)/x
+# --- homogeneous c^x terms, mixed multiplicities, composite root index
+N | 2^x/x
+E | 2^x/x - 2^x/(log(2) x^2)
+E | cbrt(x^2 (x+1))
+E | 1/cbrt(x^2 (x+1))
+E | root(x (x-1)^3, 4)
+N | root(x^2+1, 4)
+# --- exponentials times trigonometric functions (exponential sums over Q(i))
+E | exp(x) sin(x)
+E | x exp(2x) cos(3x)
+E | exp(-x) (sin(x)+cos(x))^2
+E | exp(x)/x - exp(x)/x^2 + sin(x)
+# --- one transcendental constant L = log(c): Q(L)(x)(c^x) by integrateExp over Q(L)
+N | 2^x/(x+1)
+N | 1/(2^x + x)
+E | (2^x log(2) + 1)/(2^x + x)
+E | 2^x/(x+1) - 2^x/(log(2) (x+1)^2)
+# --- x, exp and trigonometric functions together: Q(i)(x)(exp(x))(exp(ix)), integrateExpExp_decidesZ
+N | exp(x) sin(x)/x
+E | exp(x) sin(x)/x + exp(x) cos(x)/x - exp(x) sin(x)/x^2
+N | exp(x)/x sin(x)^2
+# --- n-th roots over an exponential with x outside it (frontRootAutoX over Q(zeta_3))
+N | cbrt(x+exp(x))
+E | (exp(x)+1) cbrt(x+exp(x))^2/(x+exp(x))
+N | x cbrt(log(x))
+# --- radicals over exp/log with poles outside the branch points (kq/kx/kv/ky deciders)
+N | 1/(1+sqrt(log(x)))
+E | 1/(x (1+sqrt(log(x))))
+N | sqrt(log(x)+x)/(log(x)-1)
+N | sqrt(exp(x)+x)/(exp(x)-1)
+N | cbrt(log(x))/(log(x)-1)
+N | 1/(1+cbrt(log(x)))
+# --- sines, cosines and exponentials of polynomials (Fresnel type): Q(i)(x)(exp b)(exp(i a))
+N | sin(x^2)
+E | x sin(x^2)
+N | x^2 sin(x^2)
+E | x^2 sin(x^2) - cos(x^2)/2
+N | exp(-x^2) cos(2x)
+E | exp(x^2) x sin(x^2)
+N | sin(x^2)/x
+# --- inverse trigonometric and hyperbolic functions (one primitive: integratePrim)
+E | atan(x)
+E | x atan(x)
+N | atan(x)/x
+E | atan(x)/x^2
+N | atan(x)^2
+E | atan(x)/(1+x^2)
+E | asin(x)
+E | x asin(x)
+N | asin(x)/x
+E | asin(x)^2
+E | acos(x)
+E | asinh(x)
+E | atanh(x)
+# --- arctangent with a logarithm or an exponential: Tower.integrate3 (prim2, nestedLog, expPrim)
+N | log(x) atan(x)
+N | exp(x) atan(x)
+E | atan(x) exp(x) + exp(x)/(1+x^2)
+E | log(atan(x))/(1+x^2)
+E | atan(x)/(x^2+1) + log(x)/x
+N | atan(x) atan(2x)
+# --- one exponential or logarithm over a conic (conicDecide1: genus-zero substitution inside the theorem)
+E | exp(sqrt(x))/sqrt(x)
+N | exp(sqrt(x))/x
+N | log(sqrt(x^2+1))/x
+N | sqrt(x) exp(x)
+N | acosh(x)/x
+# --- dependent exponentials: exp(a + b) = exp(a) exp(b), common generator exp(u/D) (integrateS_none / integrateS_some)
+E | exp(x/2)/(1+exp(x))
+N | exp(x/3) exp(x/2) / x
+E | exp(x/2) exp(x/3)
+E | exp(3 x/2)/(1+exp(x/2))
+N | exp(x)^2 exp(-2 x) / log(x)
+N | sinh(x)/x
+# --- exp/log over a radical curve y^n = p(x), p squarefree: total integrator integrateKum (no search bound)
+N | exp(x) sqrt(x^3+1)
+N | log(x)/sqrt(x^3+1)
+N | sqrt(x^3+x) log(x)
+# --- radical curves from the expression tree: kumFast / kumHypPts with antiderivatives checked by antiCheck
+E | x^2/sqrt(x^3+1) + 1/(x^2+1)
+E | x/cbrt(x^2+1)^2
+E | (5 x^4+2 x)/sqrt(x^5+x^2+1)
+N | 1/((x-1) sqrt(x^3+1))
+# --- conics: antiderivative candidates through the rationalising substitution, checked by antiCheck
+E | 1/(x^2 sqrt(2x+1))
+E | x^5 sqrt(x^2+1)
+E | x^3/sqrt(x^2+4)
+E | 1/(x^2 sqrt(x^2+1))
+E | sqrt(x^2+1)/x
+E | x^7 sqrt(1-x)
+# --- candidates through u = x^k, checked by antiCheck on the input tree
+E | x/sqrt(x^4+4)
+E | x^5/sqrt(x^6+1)
+E | 1/(x sqrt(x^6+1))
+# --- antiderivatives with algebraic constants: sums over roots, checked by antiCheckR (hasElementaryIntegral_rootSum)
+E | 1/((x^2+2) sqrt(x+1))
+E | sqrt(x)/(x+1)
+E | 1/((x-2)(x-3)(x+5) sqrt(x+1))
+E | x^3 sqrt(1-x)/(x+1)^2
+E | 1/((x-2) sqrt(x+1))
+# --- trigonometric antiderivatives checked in Q(x)(tan(x/2)) (trig_spec, generic gCheck)
+E | x^3 sin(2x) + cos(3x)
+E | 1/(3+2 cos(x))
+E | x/(1+sin(x))
+E | sin(x)^3 cos(x)^2
+E | x cos(x)^2
+# --- arctan and radicals over exp/log: candidates checked by the generic gCheck (atan_elementary, rad1_elementary)
+E | x^2 atan(x) + 1/(x^2+4)
+E | exp(x)/sqrt(exp(x)+4)
+E | 1/(x sqrt(log(x)+1))
+E | exp(2x)/sqrt(exp(x)+1)
+# --- arctan/log of an algebraic function on a conic, in the tower Q(x)(y)(t) (Lev.spec)
+E | asinh(x)^2
+E | x^2 acos(x)
+E | asin(x)/sqrt(1-x^2)
+E | x^2 asinh(x)
+E | acosh(x)
+# --- polynomials times exp(ax) cos(bx), exp(ax) sin(bx): checked in the tower Q(x)(exp x)(tan(x/2)) (Lev.spec)
+E | x cos(x)^2
+E | x^2 exp(x) sin(2x) cos(x)
+E | exp(3x) cos(2x)
+# --- generic candidate search in a tower without radicals (linear algebra at random points, then gCheck / Lev.spec)
+E | x 3^x
+E | 1/(3^x+1)
+E | exp(x) atan(x) + exp(x)/(1+x^2) + cos(x)
+E | log(x) sin(x) - cos(x)/x + 1/x
+E | exp(x) log(x) + exp(x)/x
+# --- generic search with radicals, nested generators and trig of a polynomial (Lev.spec)
+E | x exp(sqrt(x^2+1))/sqrt(x^2+1)
+E | x cos(x^2) exp(sin(x^2))
+E | sqrt(2+sqrt(x))
+E | sqrt(x) + cbrt(x+1)
+E | x^3 cos(x^2)
+# --- decisions on the expression tree, in any differential field (decideExpExp_spec, decideExp_spec: descent of constants)
+N | cos(x)/x
+N | sin(2 x) exp(x)/x
+N | x sin(x)/(x^2+1)
+N | exp(2 x) cos(x)/x^2
+N | cos(x)^2/x
+N | sin(x)/x^3
+N | exp(x^2) cos(x)
+N | sin(x) exp(x^2)/x
+N | 3^x/x
+N | 2^x/(x^2+1)
+E | 5^x x^2
+N | atan(x)/x^2 + atan(x)/x
+N | atan(2 x)/x
+E | atan(2 x)/x^2
+N | x atan(x)/(x+1)
+# --- two generators, decisions on the tree in any differential field (decide3_prim2_spec, decide3_expPrim_spec)
+E | log(x)/(1+x^2) + atan(x)/x
+N | exp(2 x) atan(x)/x
+N | atan(x) log(x)/x^2
+N | atan(x) log(x+1)
+N | exp(x^2) atan(x)
+N | log(x) atan(x)/(1+x^2)
+# --- pure trigonometric integrands: the two-level decision over Q(i) on the tree (decideExp_spec)
+N | 1/(sin(x)+x)
+N | sin(x+1)/x
+N | x tan(x)
+N | x/sin(x)
+N | 1/(x cos(x)+1)
+N | cos(2 x+3)/x^2
+# --- arctangents: cubes, root sums over x in the search, the decision on the tree
+E | atan(x)^2/(1+x^2)
+E | atan(1/x)
+E | atan(x^2)
+N | atan(x)^3
+# --- sines and cosines with one logarithm or arctangent: Q(i)(x)(t1)(exp(i x)) (decide3_expPrim_spec over Q(i))
+N | log(x) sin(x)/x
+N | atan(x) sin(x)
+E | atan(x) cos(x) + sin(x)/(1+x^2)
+N | sin(x) log(x+1)/x
+N | log(x) sin(x)^2
+N | sin(x)/log(x)
+# --- one hyperexponential over Q(x): exp(g), g' rational (decideHexp_spec)
+N | exp(atan(x))
+N | x exp(atan(x))
+N | exp(2 atan(x))/x
+N | exp(x+atan(x))
+E | exp(atan(x)) (1+x+x^2)/(1+x^2)
+# --- a constant base with a polynomial exponent: Q(L)(x)(exp(L b(x))) (decideExp_spec over Q(L))
+N | 2^(x^2)
+N | 2^(x^2)/x
+N | 3^(x+1)/x
+E | 2^(x^2) x^3
+# --- logarithms at torsion points of y^2 = p(x) (torsCand, checked by antiCheck_spec)
+E | 1/(x sqrt(x^3+1))
+# --- radicands c (x+b1)(x+b2)^j, n | 1+j: parametrised, checked by antiCheckR_elementary
+E | cbrt(x (x+1)^2)
+E | 1/root(x^3 (x+1), 4)
+E | cbrt((x-1) (x+2)^2)/x
+# --- sines and cosines with a root of x: x = u^k inside the theorem (decideExp_spec_subst)
+N | sqrt(x) sin(x)
+N | sin(x)/sqrt(x)
+N | cos(sqrt(x))/x
+# --- the logarithm of a trigonometric expression: Q(i)(x)(exp(i x))(log U) (decide3_spec, primExp)
+N | log(sin(x))
+N | x log(sin(x))
+N | log(2+cos(x))
+E | cos(x)/sin(x) log(sin(x))
+# --- arcsine over the conic, parametrised (decidePrim_spec_subst)
+N | acos(x)/x
+E | asin(x)/x^2
+# --- decided after a change of variable made by the tool (rescaling theorem + a theorem in u)
+N | exp(sin(x))
+N | 1/root(x^2+1, 4)

@@ -24,6 +24,7 @@ No `sorry`, no extra axioms, no `native_decide` (every headline theorem depends 
 | `R(x)(t₁)(t₂)`, non-elementary nested primitive `t₂′ = W ∈ R(x)(t₁)`, the residues of `W` not constant (`li x = ∫ dx / log x`, …) | `Tower.integrateLi` | `Tower.integrateLi_decides`, `_decides_val`, `_decides_concrete` (iff) |
 | `R(x)(t₁)(t₂)`, **mixed tower**: `t₁` a primitive, `t₂ = exp a(x)`, `a ∈ R[x]` (`ℚ(x, log x, eˣ)`, …) | `Tower.integrateExpPrim` | `Tower.integrateExpPrim_decides`, `_decides_val`, `_decides_concrete` (iff) |
 | `R(x)(t₁)(t₂)`, **two exponentials** `t₁ = exp a₁`, `t₂ = exp a`, `a₁, a ∈ R[x]` independent (`ℚ(x, e^{x²}, eˣ)`, …) | `Tower.integrateExpExp` | `Tower.integrateExpExp_decides`, `_decides_val`, `_decides_concrete` (iff) |
+| `R(x)(t₁)(t₂)`, **two exponentials with exponents independent over `ℤ`** (not necessarily over `R`: `ℚ(i)(x, eˣ, e^{ix})`, the field of `x`, `eˣ`, `sin x`, `cos x`) | `Tower.integrateExpExp` with the certificate `Tower.expIndZCheck` / `Tower.expIndZNF` (`b′ = c a′` with `c` not rational) | `Tower.integrateExpExp_decidesZ` (iff), `Tower.expIndZCheck_sound`, `NFC.ratTest_ratCast` |
 | `R(x)(t₁)(t₂)`, **logarithm over an exponential** `t₁ = exp a₁`, `t₂ = log U`, `U ∈ R(x)(t₁)` (`ℚ(x, eˣ, log (eˣ + 1))`, …) | `Tower.integratePrimExp` | `Tower.integratePrimExp_decides`, `_decides_val`, `_decides_concrete` (iff) |
 | `R(x)(t₁)(t₂)`, **non-elementary primitive over an exponential** `t₁ = exp a₁`, `t₂′ = W ∈ R(x)(t₁)` with non-constant residues (`t₂ = ∫ dx / (eˣ + x)`, …) | `Tower.integrateLiExp` | `Tower.integrateLiExp_decides`, `_decides_val`, `_decides_concrete` (iff) |
 | `R(x)(t₁)(t₂)`, `t₁` primitive, **`t₂′ = η t₂` with `η ∈ R(x)` arbitrary** (certified monomial; `ℚ(x, log x, exp (arctan x))`, …) | `Tower.integrateHexpPrim` | `Tower.integrateHexpPrim_decides`, `_decides_val`, `_decides_concrete` (iff) |
@@ -41,6 +42,9 @@ No `sorry`, no extra axioms, no `native_decide` (every headline theorem depends 
 | `R(x)(t₁)(t₂)`, `t₁ = exp a₁`, **`t₂ = exp a` with `a ∈ R(x)[t₁]`**, `a′` of positive `t₁`-degree (`e^{eˣ}`, `exp (x eˣ)`, `exp (eˣ + 2x)`, …; constants with `HasNatTest`, e.g. `ℚ`) | `Tower.integrateExpArgExp` | `Tower.integrateExpArgExp_decides`, `_decides_val`, `_decides_concrete` (iff) |
 | `Kc(x, y)`, `y² = q(x)`, **`q ∈ ℚ[x]` squarefree of any degree ≥ 1** (genus 0, elliptic, hyperelliptic of any genus, odd or even degree, no rational point needed), integrand **`A/D + (B/C) y`** arbitrary | `Jac.hypDecideAll` (Hermite reduction, splitting fields `splitFieldG`/`towerEven`, torsion by reduction at two good primes, logarithmic certificates) | `Jac.hypDecideAll_decides` (iff; the procedure answers for every large search bound `N`) |
 | `Kc(x, y)`, **superelliptic `yⁿ = p(x)`**, `p ∈ F[x]` squarefree, `gcd(n, deg p) = 1` (`F` any computable char-0 field ⊆ constants), integrand **`B(x) yʲ / p(x)ᵏ`**, `0 < j < n`, `k ≥ 1`, i.e. **`∫ B(x) p(x)^{a/n} dx` for every exponent `a/n ∉ ℤ`** (residue-free class; `∫ dx/∛(x²+1)`, `∫ ∛(x²+1) dx`, `∫ dx/(x²+1)^{4/3}` not elementary, `∫ x dx/∛(x²+1)`, `∫ x dx/(x²+1)^{4/3}` elementary) | `CPoly.supHerm` (Hermite steps on the power of `p`) then `CPoly.supRed` (reduction `B = C′p + (j/n) C p′ + B₀`, `deg B₀ ≤ deg p − 2`) | `Differential.super_decides_pow` / `super_decides` (iff; examples in `Algebraic/SuperExample.lean`) |
+| `Kc(x, y)`, superelliptic `yⁿ = p(x)` as above, integrand **`A/D + ∑_c B_c y^{j_c}/p^{k_c}`** (rational part plus any number of residue-free radical terms) | `CPoly.superFront n p D cs` (`Algebraic/SuperFront.lean`): `true` if every term passes `super_decides_pow`, `false` if exactly one fails, no answer if several fail | `CPoly.superFront_spec` (every answer is correct; any constants) |
+| `Kc(x, y)`, `y² = f(x)` of even degree, integrand `A₀/D + (A₁/D) y`, **over the field of a single branch point** | `Sup.hypMobFront M e f A D B` (`Algebraic/SupMobFront.lean`): `superFrontMob` at the root `e` of `f` in `ℚ[θ]/(M)`, oracles `torsSearch` then `torsOracle` (primes below `B`), poles with coordinates in that field | `Sup.hypMobFront_spec` (every answer is correct) |
+| `Kc(x, y)`, `y² = f(x)` of odd degree, integrand `A₀/D + (A₁/D) y` with poles at points with coordinates in `ℚ[θ]/(M)` | `Sup.hypPtsFront M f A D B` (`superFrontPts`: roots and square roots from untrusted finders, checked; then `superFront`) | `Sup.hypPtsFront_spec`, `superFrontPts_spec` (every answer is correct); for any `n` with a primitive `n`-th root of unity `z` in the field: `Sup.supPtsFront`, `Sup.supMobFront` (`supPtsFront_spec`, `supMobFront_spec`) |
 | `Kc(x, y)`, **arbitrary curve `F(x, y) = 0` over `ℚ`** (`F` monic in `y`, irreducible over `Kc(x)`), integrand `A(x, y)/D(x)` with `shapeOK` (a decidable shape condition on the input lists) | `decideTotal Fc A D N` (automatic pipeline `decideCurveQ`, then exhaustive enumeration of certificates: number field, branch data, Möbius transformation, logarithmic and non-torsion witnesses) | `decideTotal_decides` (`Torsion/CertExistsFinal.lean`): for every large `N` it answers, and the answer is the iff; the enumeration is a proof of decidability, not a practical search |
 | `Kc(x, y)(t)`, **one exponential `t = exp a` over an arbitrary curve** (`a ∈ Kc(x, y)`, curve over `ℚ`, integrand `A(t)/D(t)` with coefficients in the function field; e.g. `∫ eˣ/√(x³+1)`) | `integrateExpCurve Fc a A D N` (Hermite in `t`, residue test, Risch equations on the curve by `curveRde`, constant term by `decideTotal`) | `integrateExpCurve_decides` (`Mixed/ExpCurveMain.lean`): for every large `N` it answers, and the answer is the iff |
 | `Kc(x, y)(t)`, **one logarithm `t = log u` over an arbitrary curve** (`u ∈ Kc(x, y)`, curve over `ℚ`; e.g. `∫ log x/√(x³+1)`, `∫ 1/(x log x)`) | `integrateLogCurve Fc u A D N` (Hermite in `t`, residue test, polynomial part by the limited-integration chain `primChain` on the curve, constant term by `decideTotal`) | `integrateLogCurve_decides` (`Mixed/LogCurveMain.lean`): for every large `N` it answers, and the answer is the iff |
@@ -143,7 +147,9 @@ is decided by the height-two integrator.
 ## Command-line tool
 
 `lake build rtb` produces `.lake/build/bin/rtb` (a few minutes the first time; start-up 0.06 s).
-Formulas are arguments or lines of standard input; `--time` prints the time per formula.
+Formulas are arguments or lines of standard input; `--time` prints the time per formula;
+`--total` answers only with the total integrators that have a theorem (no substitution, no
+search bound) and says `outside the class of the total integrators` otherwise.
 
 ```
 $ rtb 'x*exp(x^2)' '1/log(x)' '1/(x*sqrt(log(x)))' 'sqrt(x^2+1)'
@@ -154,29 +160,74 @@ the antiderivative, `not elementary`, or `no answer at this bound`.
 
 | input | route | time (native, this machine) |
 |---|---|---|
-| rational functions, towers of `exp`/`log` over `ℚ(x)` | `integrateShowF` (`frontIntegrateF_valid`, `frontIntegrateF_none`) | 1–90 ms |
-| one square root of an `exp`/`log` expression, any rational expression in it | `frontSqrtAutoShow` | ≈ 0.4 s |
-| `sqrt` of a rational function of `x` whose squarefree part has degree ≤ 2 and a rational point (or square leading coefficient), also inside `exp`/`log` | Euler substitution to `ℚ(u)`, then the first route | 1–30 ms |
-| `sqrt` of other rational functions of `x` (genus ≥ 1, conics without rational point) | base curve `y² = s(x)`, general-curve decider | **slow**: seconds to minutes, sometimes no answer |
+| rational functions, towers of `exp`/`log` over `ℚ(x)`; hyperbolic functions (rewritten with `exp`); `a^b` with a non-constant exponent (read as `exp(b log a)`) | `integrateShowF` (`frontIntegrateF_valid`, `frontIntegrateF_none`) | 1–90 ms |
+| one square root of an `exp`/`log` expression, any rational expression in it | `frontSqrtAutoShow` | ≈ 0.1 s |
+| one `n`-th root (`n ≥ 3`) of an expression with a logarithm on top | `frontRootAutoShow` | ≈ 0.15 s |
+| radicals of `exp`/`log` expressions **with poles outside the branch points** (`1/(1+√(log x))`, `√(x+log x)/(log x − 1)`, `∛(log x)/(x(log x − 1))`, `∛(x+eˣ)`, and the Mordell–Weil case `√(e³ˣ−eˣ+x²)/(x(eˣ−1))`) | the tool writes each component as `N(T)/D(T)` in the top generator `T` over `ℚ(x)`, reduces it and finds the poles `T = c_q ∈ ℚ(x)` (`polesOf`, untrusted; the front ends check them), then `frontSqrtSumP` (`kq`/`kx` deciders), `frontSqrtPAuto` (Mordell–Weil relations), `frontRootSumP` / `frontRootSumX` over `ℚ(ζₙ)` for `n = 3, 4, 6` (`kv`/`ky`/`kr` deciders; the `n`-th roots of the residue invariants are searched in a short list); decision only | 35 ms – 0.3 s; cube roots with a torsion class 20–40 s; Mordell–Weil 70 s |
+| `a^(1/n)` with `a` linear in `x` (any `n`; several root indices of one radicand are merged, `√x + ∛x` is a rational expression in `x^(1/6)`), `sqrt` of a quadratic with a rational point (or square leading coefficient), also inside `exp`/`log` | rationalising substitution to `ℚ(u)`, then the first route | 1–30 ms |
+| `yⁿ = p(x)`, `p` squarefree, `gcd(n, deg p) = 1`, integrand `A/D + ∑ⱼ Bⱼ yʲ/pᵏ` (`x/√(x³+x+1)`, `1/∛(x²+1)`, …) | **`CPoly.superFront`** (`superFront_spec`, `Algebraic/SuperFront.lean`): Hermite steps and the reduction `supRed`, all over `ℚ`; the antiderivative is printed and re-checked by differentiation | < 5 ms |
+| `y² = p(x)` of even degree `≥ 4`, integrand `A₀/D + (A₁/D) y` with poles at the branch points, at infinity and at points with coordinates in the field used (`1/√(x⁴+1)`, `(2x³+1)/√(x⁴+2x+3)`, `1/(x√(x⁴+x+1))`, …) | **`Sup.hypMobFront`** (`hypMobFront_spec`, `Algebraic/SupMobFront.lean`): a branch point is moved to infinity (`superFrontMob`) over the field `ℚ[θ]/(M)` of that single point | 20 ms – 5 s |
+| `y² = p(x)` of odd degree with poles at rational points outside the branch points (`1/((x−2)√(x³+1))`, `(x+1)/((x−2)√(x³+1))`) | **`Sup.hypPtsFront`** (`hypPtsFront_spec`): `superFront` over `ℚ` or over the quadratic field of `√p(a)`, torsion by reduction at primes; the antiderivative is printed (`supPtsShow`) | 30 ms – 2 s |
+| `yⁿ = p(x)` for `n = 3, 4, 6` with poles outside the branch points, or with `n ∣ deg p` and a rational root (`1/(x∛(x²+1))`, `1/∛(x³+1)`, `∛(x³+x)`) | **`Sup.supPtsFront`**, **`Sup.supMobFront`** (`supPtsFront_spec`, `supMobFront_spec`) over `ℚ(ζₙ)` with the `n`-th roots of `p(a)` at the rational poles adjoined (`extNth`; variants `supPtsFrontA`, `supMobFrontA` find `ζₙ` in the field; `supPtsFrontC` splits the residues along a `ℚ`-basis adapted to them, `coordsOf`, checked at run time, which keeps the divisors given to the torsion oracle small); antiderivative printed (`supPtsShow`, `supMobShow`) | 25 ms – 2 s; with non-torsion poles in a field of degree 4–6 (`1/((x−1)∛(x²+1))`, `1/((x−1)(x−2)√(x³+x+1))`) 50–90 s |
+| the same radicals when `p` and `x·Rⱼ(x)` are functions of `xᵏ` (`x/√(x⁴+1)`, `x²/√(x⁶+1)`) | substitution `u = xᵏ`, then the routes above | 1–10 ms |
+| `sqrt` of a quadratic without rational point (`1/√(2x²+3)`) | genus zero: always elementary (`genus0_elementary_gen`); antiderivative with `√a` printed when the poles are at the branch points | 1 ms |
+| `yⁿ = c (x+b₁)^i (x+b₂)^j` with `n ∣ i+j` (`∛(x²(x+1))`), and composite indices `n = n₁n₂` with `w^(n₁) = p` parametrisable (`(x²+1)^(1/4)`) | substitutions `z = (x+b₁)/(x+b₂)`, resp. `w = y^(n₂)` and the parametrisation, then the routes above | 1–30 ms |
+| several different radicals, nested radicals (`√(1+√x)`, `√x + √(x+1)`, `√(x+√(x²+1))`) | a radical whose curve has a rational parametrisation is eliminated first, then again | 1–20 ms |
+| radicals of expressions in `exp(q x)` not covered above (`∛(eˣ+1)`) | substitution `u = exp(q₀ x)` | 1–30 ms |
+| `c^(k x)` for one constant `c` (`2^x`, `1/(2^x+1)`), also in sums of terms homogeneous in the other occurrences of `x` and of `log c` (`x·2^x`, `2^x/x`, `2^x/x − 2^x/(log(2) x²)`: with `t = log(c)·x` a term of degree `k` is `log(c)^(−k−1)` times a term free of `log c`; the groups of each degree are integrated separately) | substitution `u = log(c)·x`; the printed antiderivative is to be divided by `log c` | 1–100 ms |
+| any rational expression in `x`, `log c` and `c^(k x)` for one constant `c` (`2^x/(x+1)`, `(2^x log 2 + 1)/(2^x + x)`) | `log c` is a transcendental constant `L`: the integrand lies in `ℚ(L)(x)(t)`, `t = exp(L x/d)`, and **`Tower.integrateExp`** over the computable constant field `ℚ(L)` (`RFC.RatFuncC ℚ`) decides it (`integrateExp_decides`, an iff); decision only | 20–100 ms |
+| rational expressions in `x` and `atan(u)`, `u ∈ ℚ(x)`; `asin`, `acos`, `acot` (read as arctangents, after the radical is rationalised); `asinh`, `acosh`, `atanh` (rewritten with `log`) | `atan(u)` is a primitive `t`, `t′ = u′/(1+u²)`: **`Tower.integratePrim`** (`integratePrim_decides`); the antiderivative is printed (`primShow`) | 1–5 ms |
+| rational expressions in `sin`, `cos`, `tan`, `cot`, `sec`, `csc` of multiples of one angle `q x` (no other occurrence of `x`) | substitution `u = tan(q₀ x/2)`, or `u = tan(q x)` when only `tan`/`cot` of one angle occur (`√(tan x)`) | 1–15 ms |
+| rational expressions in `x` and the trigonometric functions of multiples of one angle (`x sin x`, `sin x / x`, `x/(1+cos x)`) | `u = tan(q₀ x/2)` and `t = arctan u = q₀ x/2`: the integrand lies in `ℚ(u)(t)`, `t′ = 1/(1+u²)`, decided by **`Tower.integratePrim`** (`integratePrim_decides`, an iff); the antiderivative is printed in `u` and `t` | 1–10 ms |
+| **any rational expression in `x`, the exponentials of the integer multiples of a polynomial `b(x)` and the sines and cosines of the integer multiples of a polynomial `a(x)`** (`eˣ sin x`, `eˣ sin(x)/x`, `x e²ˣ cos 3x`, the Fresnel integrands `sin(x²)`, `x² sin(x²)`, `e^{−x²} cos 2x`) | the field is `ℚ(i)(x)(t₁)(t₂)`, `t₁ = exp(b)`, `t₂ = exp(i a)`: two exponentials whose exponents are proportional over `ℚ(i)` but independent over `ℤ` (`Tower.expIndZNF`), decided by **`Tower.integrateExpExp`** over the computable field `ℚ(i)` — **`integrateExpExp_decidesZ`** (`Computable/IntegrateExpExpZ.lean`), the two-exponential theorem with the independence hypothesis weakened from `a′ ∉ R·a₁′` to `Tower.ExpIndZ` (no integer relation), which is all its proof uses; decision only | 20–60 ms (denominators mixing `eˣ` and `sin x`, e.g. `1/(2 + sin x + eˣ)`, do not finish in a minute) |
+| the same with one logarithm of such an expression (`log(x) sin(x)`, `log(x) cos(x) + sin(x)/x`) | over `ℚ(u)(t)(log U)` by **`Tower.integrateNestedLog`** (`integrateNestedLog_decides`, an iff; its hypotheses are checked at run time); decision only | 15–80 ms |
+| other radicals of rational functions of `x` (radicands with factors of different multiplicities beyond two linear ones, `1 < gcd(n, deg p) < n` when no divisor of `n` gives a parametrisable curve, poles at irrational points when the field of their coordinates has degree above 4 (`Sup.extField` adjoins the coordinates; `1/((x²−2)√(x³+1))` takes 40 s, `1/((x²+1)√(x³+1))` does not finish in 2 min); a radicand `c·Qᵉ` with `Q` squarefree is rewritten as a power of a root of `Q`) | base curve `yⁿ = s(x)`, general-curve decider | **slow**: seconds to minutes, sometimes no answer |
 
-Speed of the general-curve route: the compiled code of several functions is replaced, through
-proved equalities (`@[csimp]`), by versions that share work — the rows of the linear system for
-the exact part (`rowsFin_eq_rowsFinF`, `rowsInf_eq_rowsInfF`, `cols_eq_colsF`), Newton's iteration
-for Puiseux expansions (`evalBT_eq_evalBTF`, `newtonT_eq_newtonTF`), the choice of primes
-(`autoPairs_eq_autoPairsF`) — and irreducibility over `ℚ` first tries a certificate by factor
-degrees modulo primes (`Computable/DegCert.lean`: distinct-degree factorisation, `primeSums_sound`;
-`irredQ_eq_irredQF`, `findFactor_eq_findFactorF`) before the exhaustive Kronecker search. No
-theorem changes: the logical definitions are the old ones.
+Why the general-curve route is slow, and what replaced it for the standard integrals. The general
+decider works with points: it needs a number field containing every branch point `a` *and* the
+Puiseux coefficients there (`√(s′(a))`), so `y² = x³+x+1` asks for a field of degree 24 and the
+conic `y² = 2x²+3` for one of degree 16, and the irreducibility test for the defining polynomials
+of such fields (whose Galois group has no element of full order, so that no degree pattern modulo
+a prime can certify them) falls back on the exhaustive Kronecker search. The routes above avoid
+this: `superFront` never leaves `ℚ`, and `hypMobFront` uses the field generated by *one* branch
+point (`ℚ` itself when the radicand has a rational root, `ℚ[θ]/(M)` for an irreducible factor `M`
+otherwise) with `torsSearch` then the reduction oracle `torsOracle` for torsion (`torsOr_spec`);
+`hypPtsFront` does the same for odd degree with poles; the compiled code computes the
+Hermite data once (`superFrontF`, `superFrontMobF`, proved equal to `superFront`, `superFrontMob`).
+All are theorems about the echoed integrand: `superFront_spec` (any constants `Kc`),
+`hypMobFront_spec` and `hypPtsFront_spec` (algebraically closed constants), standard axioms.
+
+Speed of the general-curve route itself: the compiled code of several functions is replaced,
+through proved equalities (`@[csimp]`), by versions that share work — the rows of the linear
+system for the exact part (`rowsFin_eq_rowsFinF`, `rowsInf_eq_rowsInfF`, `cols_eq_colsF`), Newton's
+iteration for Puiseux expansions (`evalBT_eq_evalBTF`, `newtonT_eq_newtonTF`), the choice of
+primes (`autoPairs_eq_autoPairsF`) — and irreducibility over `ℚ` first tries a certificate by
+factor degrees modulo primes (`Computable/DegCert.lean`: distinct-degree factorisation,
+`primeSums_sound`; `irredQ_eq_irredQF`, `findFactor_eq_findFactorF`) before the exhaustive
+Kronecker search. No theorem changes: the logical definitions are the old ones.
 
 `tests/integrals.txt` lists standard integrals with the expected answer; `scripts/bench.sh [limit]`
 runs them (one process each) and reports answer, expected answer and time; `tests/baseline.txt` is
-the last recorded run.
+the last recorded run: **198/198 correct, the slowest about 2 s** (`tests/slow.txt`: six more that need 15–100 s) (before these routes: 76/80 with
+four timeouts at 30 s and two answers after 10 s and 13 s).
 
-What is and is not verified here: the parser, the rewriting `√(p/q) = r√s/q` and the Euler
-substitution are ordinary unverified code (the genus-zero substitutions are proved correct for the
-decision in `Genus0AutoPt`/`Genus0AutoSq`, but the tool applies them to the expression itself);
-the theorems apply to the echoed integrand. Not accepted yet: trigonometric functions (constants
-are rational), `n`-th roots for `n > 2`, several different radicals, non-constant exponents.
+What is and is not verified here: the parser, the rewriting `(p/q)^(1/n) = r s^(1/n)/q`, the
+canonical form `∑ⱼ Rⱼ(x) yʲ` of an expression in a radical, and the substitutions (rationalising
+substitutions, `u = xᵏ`, `u = exp(q x)`, `u = log(c) x`, `u = tan(q x/2)`, `u = tan(q x)`, `x = 2 arctan(u)/q`) are ordinary unverified code (the
+genus-zero substitutions are proved correct for the decision in `Genus0AutoPt`/`Genus0AutoSq`, but
+the tool applies them to the expression itself); every substitution is printed, and the theorems
+apply to the echoed integrand. Not accepted: trigonometric functions together with logarithms
+and exponentials at once, with several logarithms, or inside radicals (the mixed towers have rational constants, and their certificate asks every
+primitive level to be the logarithm of a field element, which `arctan u` is not over `ℚ`), logarithms of several different constants (`2^x 3^x`), radicals that are neither
+of one of the classes above nor reducible to them (the general-curve decider is tried and may
+not answer in reasonable time). The pole and `n`-th-root routes print the antiderivative through `Sup.supPtsShow` /
+`Sup.supMobShow` (Hermite part, exact part and the logarithms `cⱼ log(Wⱼ/∏(x − aᵢ)^e)` with
+constants in the number field used; for the Möbius route in the variables `t = 1/(x − e)`,
+`w = y tᵐ`): this display recomputes the data of the decision and is not itself a theorem.
+For trigonometric functions mixed with `x` the antiderivative is rebuilt from the data of
+`Tower.integratePrim` (`primShow`: Hermite part, polynomial part in `t`, logarithmic part, and
+the remaining rational integral in `u`); likewise a display, checked on the test integrals by
+hand and numerically.
 
 ## Theory
 
@@ -1740,6 +1791,376 @@ a function field: specialization) are open. Examples (`Mixed/SysPrimExamples`, `
 `Y′ + Y/(x log x) = 2/x` (solution `log x`, homogeneous `1/log x`), and the coupled system
 `Y₁′ + Y₂/(x log x) = 1/x`, `Y₂′ = 1/x` (solution `(0, log x)`).
 
+## The completeness theorem: target and distance
+
+**Target.** One total Lean function `integrate` on a Lean type of elementary expressions, and one
+theorem: for every expression `e` and every realization of `e` in a differential field generated
+by `x` and the transcendental and algebraic nodes of `e`, `integrate e` terminates with
+
+* `notElementary`, and then `⟦e⟧` has no elementary integral, or
+* `elementary F`, and then `⟦F⟧′ = ⟦e⟧`.
+
+No bound argument, no `none`, no unverified reading of the input. The test files and the `rtb`
+tool are a way to find which piece of theory to add next; the certificate is this theorem.
+
+**What already has this form, up to hypotheses.** `Curves.MT.Front.front_decided`
+(`Mixed/FrontExpr.lean`): for an expression in `x`, `y`, `exp`, `log` over a base curve, for every
+realization `MTower` generated by its tower, `frontDecide e N` answers for all large `N` and the
+answer is the iff; `frontIntegrateF_valid` gives the antiderivative. Its hypotheses are exactly
+the distance to the target on this class:
+
+1. **`certC … = true`**: the nodes of `e` are algebraically independent (each logarithm is new,
+   no rational relation among the exponents). A dependent node must be eliminated first — the
+   Risch structure theorem as a verified rewriting. This brings in (a) new constants
+   (`log(2x) = log x + κ`: the answer can depend on `κ`, so the statement is about realizations in
+   which the new constants are independent transcendentals, and the deciders must work over
+   `ℚ(κ₁, …)` and over number fields at every height, not only at heights ≤ 3 as the generic
+   towers `Tower.integrate3` do today), and (b) algebraic nodes (`exp(log(x)/2) = √x`), i.e. the
+   next item.
+   **New constants, done for the towers over the line of height ≤ 3**
+   (`Elementary/ConstDescent.lean` and the files listed under "From the canonical tower to any
+   differential field" below, 2026-11-27): by the descent of constants the decisions
+   `decideExp`, `decidePrim`, `decideExpExp`, `decide3` hold in every differential field
+   generated by the generators and *any* constants, so a constant such as `κ` or `i` in the
+   field of the integrand does not change the answer.
+   **Dependent exponentials, done** (`Mixed/FrontSem.lean`, 2026-11-27). The semantics is by
+   functions: `ExpLog L` is a pair of maps `exp, log : L → L` with `(exp a)′ = a′ exp a`,
+   `exp a ≠ 0`, `(log a)′ = a′/a`, and `evF X x e` the value of `e` by recursion on `e`
+   (`integrateTF_none_sem`, `integrateTF_some_sem`: the total integrator is about `evF`). When
+   `exp` is additive, `normalizeS` (`exp(a + b) = exp a exp b`, `exp(n a) = (exp a)ⁿ`, rational
+   factors extracted by `scal`, one generator `exp(u/D)` for the rational multiples of `u`)
+   preserves the value (`evF_normalizeS`), hence `integrateS_none`, `integrateS_some`: the
+   integrator applied to `normalizeS e` decides `e`. `rtb` uses it (`exp(2x) + exp(x)`, `cosh x`,
+   `exp(x/2)/(1 + exp(x))`, `sinh(x)/x`). No law is assumed on `log`: `log(a b) = log a + log b`,
+   `log(exp a) = a` hold up to additive constants only (assuming them together with
+   `exp(log a) = a` is contradictory: `2 log(−1) = log 1 = 0`), so the logarithmic rewritings of
+   the tool stay unverified and are exactly the "new constants" case (a).
+2. **Algebraic functions over a transcendental level, in general** (first item of *Not done*):
+   decided today for the shapes listed there (Kummer radicals with poles, the Mordell–Weil case,
+   non-Kummer with torsion data), not for an arbitrary algebraic extension of an arbitrary level.
+3. **For all large `N` instead of a total function** — *closed over the line (2026-11-27)*.
+   `MTower.exists_line` (`Mixed/MTCanon.lean`): a realization of every height exists over the
+   line `y = −c₀(x)`, generating its field, with no hypothesis on the tower — the base is `ℚ(x)`,
+   each step is the monomial extension `L(t)` with the derivative prescribed by the kind
+   (`MTower.exists_succ`), and the constant field of the realization is the field of constants of
+   the result, whatever it is. Hence `front_terminates`: for every expression passing the
+   decidable check `frontOK` the front end answers at some bound, and
+   **`Front.integrateT` / `Front.integrateTF`** (`Mixed/FrontTotal.lean`) are total functions
+   with no bound argument: `none` is "not elementary" in every realization (`integrateTF_none`),
+   `some w` a valid antiderivative witness in every realization (`integrateTF_some`).
+   `integrateLine e = none` means exactly `frontOK e = false`. Standard axioms. `rtb` uses
+   `integrateTF` for expressions in `x`, `exp`, `log` and marks these answers `[certified]`;
+   `scripts/bench.sh` counts them.
+   **Over radical curves** (`Mixed/FrontTotalCurve.lean`, 2026-11-27). The only fact about the
+   line used above is that a realization of height `0` exists. `HasBase Fc` states it for a curve
+   `Fc`; `MTower.exists_of_base`, `front_terminates_c`, `integrateTc` are the same development
+   for any monic curve with a base. **`hasBase_kumC`**: the curves `yⁿ = p(x)`, `p ∈ ℚ[x]`
+   squarefree of positive degree, have a base — the field is `ℚ(x)[y]/(yⁿ − p)` with the
+   derivation extending `d/dx`, over its own constants `C`; `yⁿ − p` stays irreducible over `C[x]`
+   by Eisenstein at a simple factor of `p`, so it is a curve over `C`. Hence **`integrateKum`**:
+   a total integrator for expressions in `x`, `ⁿ√p`, `exp`, `log` with an independent tower
+   (`integrateKum_none`, `integrateKum_some`), used by `rtb` for exponentials and logarithms over
+   such a radical (`exp(x) √(x³+1)`, `log(x)/√(x³+1)`). Still to do: curves that are not of this
+   form (a base needs the constants of the function field, i.e. geometric irreducibility), and
+   radicands that are not squarefree.
+   **Fast and from the expression tree** (`Mixed/KumFast.lean`): `kumFast n p e` compiles `e`
+   (`comp`), reduces it modulo the curve to `(W₀ + W₁ y + ⋯)/Q`, rewrites each term as `B yʲ/pᵏ`
+   (checked by `Q·B = Wⱼ pᵏ`) and applies the residue-free decider `superFront`.
+   `kumFast_spec` is the same statement as `integrateKum_none/_some` (every realization of the
+   curve generating its field), so the canonical form is inside the theorem; `decideKum` /
+   `decideKum_spec` combine the two into a total decision that takes milliseconds on the
+   residue-free class (`(3x²+1)/√(x³+x+1)`: 0.08 s, against more than 30 s through the general
+   curve decision).
+   **Poles, over number fields** (`Mixed/KumPoles.lean`, `Algebraic/SupMobFrontIota.lean`). The
+   front ends `hypPtsFront`, `hypMobFront`, `supPtsFrontC`, `supMobFrontA` work over a number
+   field `ℚ[γ]/(M)`; their specifications assumed algebraically closed constants, but only to
+   embed that field (`…_specI`: the embedding as a hypothesis). `MTower.exists_nf` pushes a
+   realization into the finite extension `L(γ)`: `γ` is a constant, `L(γ)` is generated by `x, y`
+   over its constants, and elementary integrability is unchanged because the extension is finite
+   (`hasElementaryIntegral_elementary_iff`). `kumData` gives `⟦e⟧ = ∑ⱼ Aⱼ/D · yʲ` in lowest terms
+   (`kumData_val`, the reduction checked by multiplication), and `kum_transfer` yields
+   `kumHypPts_spec`, `kumHypMob_spec`, `kumSupPts_spec`, `kumSupMob_spec`: the same statement
+   as `kumFast_spec`, in every realization, with no hypothesis on the constants. The number
+   field and the point of the Möbius transformation are still found by tool code, but they are
+   parameters of a theorem that holds for every value of them.
+   **Conics** (`Mixed/KumConic.lean`): `kumConic` / `kumConic_spec`, the genus-zero decider
+   `conicDecide` on the data of the tree.
+   **Strict mode.** `rtb --total` (`totalPE`) uses only functions whose theorem speaks of the
+   input tree: `integrateTF`, `normalizeS`, `kumFast`, `kumConic`, the four number-field front
+   ends, `integrateKum`. `scripts/bench-total.sh` counts what it answers; the difference with
+   `scripts/bench.sh` is the list of routes still to be brought under one theorem.
+   **Stated without the compiled tower** (`Mixed/FrontNatural.lean`): `integrateTF_none_nat`,
+   `integrateTF_some_nat`. The hypothesis is a differential field `L`, `x` with `x′ = 1`, and for
+   each node of `e` an element `ts i` with `(ts i)′ = ⟦a⟧′ · ts i`, `ts i ≠ 0` for a node `exp a`
+   and `(ts i)′ = ⟦a⟧′/⟦a⟧` for a node `log a`, `L` being generated over its constants by `x` and
+   the `ts i`; the conclusion is about `⟦e⟧` (`evN`, the evaluation of the expression itself).
+   `natTower` builds the realization from these data. The decidable check `nodesOK e` (each
+   argument compiles and refers to earlier nodes) is run by `rtb`; it holds on every vector of
+   the test file.
+   **Conics with a rational point** (2026-11-27): `Tower.Genus0Auto.conicDecide`
+   (`Algebraic/Genus0Front.lean`) is a total decider for `u(x) + v(x) y`, `y² = q(x)` of degree
+   `1` or `2` with a rational parametrisation; `conicDecide_spec` is the iff, the substitution
+   being inside the theorem (`genus0_root_decides`, `genus0_pt_decides`, `genus0_sq_decides`).
+   `rtb` answers these integrands by it; the antiderivative it prints afterwards still comes from
+   its own substitution and is a display. `conicDecide1` / `conicDecide1_spec`: the same with one
+   exponential or logarithm on top of the conic (`exp(√x)`, `log(x + √(x²+1))`, `√x eˣ`), total
+   up to the certificate of the tower.
+4. **The front of `rtb`**: the parser, the rewriting of radicals, the canonical forms and every
+   substitution (rationalising substitutions, `u = xᵏ`, `u = exp(q x)`, `u = tan(q x/2)`, the
+   reading of `sin`, `cos`, `atan`, `asin`) are unverified code in `CLI/Parse.lean`. Each must
+   become a theorem relating the realizations of the input expression to those of the expression
+   handed to a decider (`hasElementaryIntegral_rescale_iff` is the tool for changes of variable).
+5. **Antiderivatives.** `frontIntegrateF_valid`, `baseCurve_explicit`, the `…W_valid` theorems
+   give verified antiderivatives on their classes; the displays `supPtsShow`, `supMobShow`,
+   `primShow` of `rtb` are not theorems, and several routes return the decision only.
+   **Checked candidates** (`Mixed/KumAnti.lean`, 2026-11-27): on a radical curve `yⁿ = p(x)` a
+   candidate `v + ∑ cᵢ log uᵢ` (`v`, `uᵢ` expressions in `x`, `y`; `cᵢ ∈ ℚ`) is differentiated
+   symbolically (`dE`, `y′ = y p′/(n p)`) and `v′ + ∑ cᵢ uᵢ′/uᵢ − e = 0` is tested by the normal
+   form of the compiled expression (`zeroE`). `antiCheck_spec`: if the test passes then
+   `⟦e⟧ = ⟦v⟧′ + ∑ cᵢ ⟦uᵢ⟧′/⟦uᵢ⟧` in every realization, with `⟦uᵢ⟧ ≠ 0`; `antiCheck_elementary`:
+   hence `∫ e` is elementary. The candidate can come from anywhere — `rtb` feeds it the pieces
+   of the residue-free class and, on conics and radicals of linear polynomials (also after
+   `u = xᵏ`), the integral of the rationalised integrand with `u` replaced by its expression in
+   `x, y` (`conicCand`) — because the theorem is about the check: this is "elementary, and here
+   it is" without verifying the substitution. Example: `rtb '1/(x sqrt(x^3+1))'` prints
+   `(1/3)*log(-1 + y) + (-1/3)*log(1 + y)` with `[certified antiderivative: antiCheck_spec]`.
+   **Algebraic constants** (`Elementary/RootSum.lean`, `Mixed/KumRootSum.lean`): the integral
+   of a rational function has terms `∑_{s(a)=0} r(a)/s′(a) · log(U − a)`. Their derivative is
+   `U′ r(U)/s(U)`, an expression over `ℚ`, so the check stays over `ℚ` (`antiCheckR`).
+   `partial_fractions` (from Lagrange interpolation) and `hasElementaryIntegral_rootSum`: for
+   `s` squarefree, `deg r < deg s` and `s(w) ≠ 0`, `w′ r(w)/s(w)` is the derivative of that sum
+   over the splitting field of `s`, a finite extension in which the roots are constants.
+   `antiCheckR_elementary` is the resulting theorem. With it every integrand on a conic with a
+   rational parametrisation, or in `x` and `ⁿ√(bx + c)`, gets a certified antiderivative
+   (`1/√(1−x²)`: 24 ms; `1/((x−2)(x−3)(x+5)√(x+1))`: 30 ms, where the total integrator with its
+   witness needs more than 30 s), up to a size bound on the candidate.
+   **Any tower with a computable model** (`Mixed/GenAnti.lean`, `Mixed/MonoModels.lean`).
+   `gCheck` is the same check written once for an arbitrary model `M : CField α L O` of a
+   differential field: the derivative of the candidate is computed by `O.deriv` and compared
+   with the integrand by `O.isZero`, both correct by the axioms of `CField`
+   (`gCheck_spec`, `gCheck_elementary`). Models are stacked with `CField.monomialVia` (a
+   generator `t`, `t′ = w(t)`, transcendental over the level below) and `CField.algVia` (a
+   radical): `trigMod` is `ℚ(x)(u)`, `u = tan(x/2)`, `u′ = (1 + u²)/2`, with
+   `sin kx`, `cos kx` as elements of it (no `i`) — `trig_spec`, `trig_elementary`;
+   `mono1_elementary` is `ℚ(x)(t)` for any `w` (`atan_elementary`: `θ′ = 1/(1 + x²)`);
+   `rad1_elementary` is `ℚ(x)(t)(y)`, `yⁿ = c(x, t)` (`√(eˣ + 1)`, `∛(log x)`). The hypotheses
+   on the field are the differential equations of the generators and their transcendence
+   (resp. degree) over the level below. `rtb` builds candidates for these classes (integration
+   by parts in `x`, rational integration in `u`, the conic candidates after `u = eˣ` or
+   `u = log x`) and prints the answer only when the check passes:
+   `∫√(eˣ+1) dx = 2y + log(y − 1) − log(y + 1)` (24 ms), `∫x sin x dx = −x cos x + sin x`,
+   `∫atan(x)/x² dx`.
+   **One theorem for all towers** (`Mixed/TowerAnti.lean`). `CLev` is the computable
+   description of a tower (codes, operations, atoms); `cBase` is `ℚ(x)` and `cPrim` (`arctan g`
+   or `log g`), `cExp`, `cTan`, `cRad`, `cConst` add a generator defined by an expression in
+   the previous ones. `Lev L c` is a realization in a differential field; `baseLev`, `Lev.prim`,
+   `Lev.exp`, `Lev.tan`, `Lev.rad`, `Lev.const` build it from the differential equation of the
+   new generator and its transcendence (degree, for a radical) over the level below.
+   `Lev.spec`, `Lev.elementary`: in every realization a candidate passing `gCheck` is an
+   antiderivative. `rtb` uses it for `asin`, `acos`, `asinh`, `acosh` and their powers and
+   products with polynomials (`ℚ(x)(y)(θ)`, by parts from the top power of `θ`, the constants
+   of integration chosen so that each step stays algebraic), and for polynomials times
+   `e^{ax} cos bx`, `e^{ax} sin bx` (`ℚ(x)(eˣ)(tan(x/2))`).
+   **A generic candidate search** (`towerAnti` in `CLI/Parse.lean`, tool code): for an
+   integrand in `x`, one constant `L = log c`, `exp`, logarithms and arctangents of earlier
+   generators, `sin kx`, `cos kx`, the tower is described as a `CLev`, a basis of monomials in
+   the generators (and the inverse denominators of the integrand) is formed, and the rational
+   coefficients of `∑ qᵢ mᵢ + ∑ cⱼ log Dⱼ` are found by linear algebra modulo a prime on the
+   values at pseudo-random points, then lifted to `ℚ`. The result is printed only if `gCheck`
+   accepts it, so the search needs no proof: `∫dx/(2ˣ+1) = x − log(2ˣ+1)/log 2`,
+   `∫(eˣ atan x + eˣ/(1+x²)) dx = eˣ atan x`, `∫(log x cos x + sin x/x) dx = log x sin x`,
+   `∫ log(atan x)/(1+x²) dx`.
+   The search also covers radicals (a radical takes the root, modulo the prime, of the value
+   of its radicand at the point), exponentials and logarithms of radicals, nested radicals,
+   `sin`, `cos` of a polynomial, and sums over roots with unknown numerators
+   `∑_{s(a)=0} r(a)/s′(a) log(U − a)` for `U` a radical, a radical over `x` or a quotient of
+   radicals and `s` in a short list: `∫√(tan x) dx`, `∫√(1+√x) dx`, `∫dx/√(2x²+3)`,
+   `∫∛(x²(x+1)) dx`, `∫exp(√x) dx`, `∫x sin(x²) dx`.
+   A caution learned on the way: the theorem is about the *data* handed to the check (the
+   expression over atoms, the polynomial `w`, the radicand `c`). Building these from the parsed
+   formula is still tool code; a first version read `∛(x + eˣ)` as a radical of a polynomial in
+   `eˣ` alone and printed a wrong certificate, caught by the test file. The reading is now
+   guarded, but it is not verified (item 4).
+   Still to do: candidates on curves of positive genus with algebraic constants (the displays
+   of the number-field front ends), exponentials with trigonometric functions, logarithms of
+   algebraic functions, constant bases.
+
+**Count.** `rtb` prints `[certified: decision and antiderivative …]` when the answer is that of
+the total integrator `integrateTF` on the echoed integrand, and `[certified decision: <theorem>]`
+when a decision theorem applies to the echoed integrand with no substitution by the tool
+(`conicDecide_spec`, `genus0_elementary_gen`, `superFront_spec`, `hypMobFront_spec`,
+`hypPtsFront_spec`, `supPtsFrontC_spec`, `integratePrim_decides`, `integrate3_decides`,
+`integrateExpExp_decidesZ`, `integrateExp_decides`, `frontSqrtAuto_sound`, `frontRootAuto_sound`,
+`frontRootAutoX_sound`, `frontSqrtSumP_sound`, `frontSqrtPAuto_sound`, `frontRootSumX_sound`).
+Where the tool has a substitution of its own for the same integrand (Euler, `u = xᵏ`,
+`u = tan(q x/2)`), the certified route is run first for the decision and the substitution only
+supplies the displayed antiderivative. `scripts/bench.sh` counts the tags: on
+`tests/integrals.txt` today **61 of 212** are certified with their antiderivative (11 of them
+through the verified rewriting of dependent exponentials, `integrateS_none` / `integrateS_some`,
+3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
+several radicals, radicands with factors of different multiplicities, a sixth root, and
+trigonometric functions with a logarithm or under a radical.
+**Counts** (`tests/integrals.txt`, 318 vectors, all answered correctly, none over 20 s; about
+35 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **315 complete certified answers** —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative —, none
+"elementary" without its antiderivative, and 3 certified *after a change of variable made by
+the tool* (`⁴√(x²+1)`, `1/⁴√(x²+1)`, `exp(sin x)`: see below). `scripts/bench-total.sh`
+(`rtb --total`: only theorems that speak of the input tree, see item 3) answers **312 of 318**
+correctly, none wrongly, in 10 s each at most; two time out (`⁴√(x²+1)`, `1/⁴√(x²+1)`: the total
+integrator `integrateKum` does not finish in 4 minutes on the first), and 4 are outside the
+class (`∛((x²+1)²)`, `asin(x)/x`, `acos(x)/x`, `exp(sin x)`).
+
+**Changes of variable** (`Elementary/Rescale.lean`, already in the library:
+`hasElementaryIntegral_rescale_iff`, *`f` has an elementary integral for `∂` iff `φ f` has one
+for `φ∂`* — the substitution rule as a statement about one field with two derivations).
+Three uses, 2026-11-27:
+
+* `Computable/SubstTree.lean`: `decideExp_spec_subst`, `decideExpExp_spec_subst`,
+  `decidePrim_spec_subst` — the tree decisions for a tower over `R(u)` when the derivation of
+  the field is `d/dx` with `dx/du = c`: hypotheses `c u′ = 1`, `c t′ = a′(u) t` (resp.
+  `c t′ = η(u)`), and the integrand is multiplied by the tree of `c`. `rtb` uses them for sines
+  and cosines with a root of `x` (`x = uᵏ`: `√x sin x`, `sin √x`) and for an arcsine over a conic
+  parametrised by `u` (`asin(x)/x`, `acos(x)/x`: `t = asin x` is a primitive of `−2/(1 + u²)`).
+* For the other substitutions of the tool that are changes of the independent variable inside
+  the field of the integrand (`u = tan(x/2)`, `u = exp(q x)`, the parametrisation of a conic, a
+  Möbius map, `x = uᵏ`), when the substituted integrand is decided at once by a theorem, the tag
+  of that theorem is repeated as `[after the change of variable
+  (hasElementaryIntegral_rescale_iff): …]`. The chain is two theorems; the substituted tree is
+  the tool's reading, so these answers are counted separately and are not accepted in strict
+  mode.
+
+**Time limit of the tool.** A second sweep (40 integrands) found four runs without end:
+`log(1 + sin x)`, `log(tan x)` (the codes of `U` and `U′/U` were not reduced; they are now
+reduced by their gcd before the certificates are checked: 1.4 s and 0.3 s), `√(x + √x)` (the
+verified check `gCheck` of a candidate with logarithms explodes when a radical stands under a
+radical: such candidates are no longer checked, and the answer is certified after the change of
+variable `x = u²` instead, 0.1 s) and `⁴√(x⁴+1)` (the total integrator on a curve of genus 3).
+For what remains, `rtb` now has a time limit in its default mode (`Main.lean`): the full answer
+for at most 8 s, then the decision routes alone (`integrateTextQuick`) for at most 8 s, then
+`no answer within the time limit`; `--no-limit` removes it, and `--total`, `--witness` have
+none. `⁴√(x⁴+1)` gets "no answer" after 16 s.
+
+**Logarithm of a trigonometric expression** (`log(sin x)`, `log(2 + cos x)`): the shape
+`primExp` over `ℚ(i)`, `t₁ = exp(i a)`, `t₂ = log U`, `U ∈ ℚ(i)(x)(t₁)` compiled by `ME.comp`,
+`W = U′/U` by the verified operations of the level; `decide3_spec`.
+
+Two candidate generators were added for elementary answers that had no certified
+antiderivative (both untrusted, the candidate is checked by `antiCheck` / `antiCheckR`):
+`torsCand` — on `y² = p(x)`, `deg p` odd, for `N dx/(D y)` with simple poles at rational points
+`(a, ±b)`: a function `g = A + B y` with divisor `n (a, b) − n ∞` is found by linear algebra and
+the candidate is `(r/n) log((A + B y)/(A − B y))`
+(`(x+1)/((x−2)√(x³+1))`: `(1/6) log(…)`, 0.2 s instead of 18 s through the witness of
+`integrateKum` over a number field) — and `twoParam`, the parametrisation
+`u = y/(x + b₂)^m` of `yⁿ = c (x + b₁)(x + b₂)^j`, `n ∣ 1 + j` (`⁴√(x(x−1)³)`, `∛(x(x+1)²)`).
+
+A sweep of 60 further integrands in these classes (2026-11-27) found one that did not finish:
+`1/(eˣ + sin x)`. The two-exponential procedure `integrateExpExp` works with fractions that are
+not reduced two levels deep, and a denominator that mixes `sin`/`cos` with `x` or an exponential
+makes its Hermite and residue steps explode. Two changes: integrands with sines and cosines but
+no exponential are now decided in the two-level tower `ℚ(i)(x)(exp(i a))` (`decideExp` over
+`ℚ(i)`, 0.1 s for `1/(sin x + x)`), and with both an exponential and such a denominator `rtb`
+answers "unsupported" at once (`PE.mixedDen`) instead of running without end. Deciding that
+class in reasonable time needs reduced arithmetic in the level `ℚ(i)(x)(t₁)` of the verified
+procedure; not done. The same sweep led to: trigonometric arguments with a constant term
+(`sin(x + 1)/x`), cubes of a primitive and sums over the roots of a polynomial in `x` in the
+antiderivative search (`atan(x)²/(1 + x²)`, `atan(x²)`, `atan(1/x)`); one hyperexponential
+`exp(g)`, `g′ ∈ ℚ(x)` (`exp(atan x)`: `decideHexp_spec`); a constant base with a polynomial
+exponent (`2^(x²)`: `decideExp_spec` over `ℚ(λ)`). Still unsupported in it: `2ˣ sin x`,
+`2ˣ 3ˣ` (two logarithms of constants: their algebraic independence is not known),
+`sin(log x)`, and the denominators that mix `sin`/`cos` with an exponential. The answers that
+had no theorem in it (`log(sin x)`, `exp(sin x)`, `acos(x)/x`, and `√x sin x`, `sin √x`,
+`exp(atan x)`, `2^(x²)` which were unsupported) are now covered as described above.
+
+What "certified antiderivative" means for the answers found by the searches: the printed
+antiderivative is correct in every differential field in which the generators of the printed
+tower satisfy their defining equations and are independent (each transcendental, or of the
+stated degree, over the previous ones). Those independence statements are hypotheses of
+`Lev.spec` and are not proved here (for the towers of exponentials and logarithms over the line
+the total integrator `integrateTF` gives the antiderivative with the independence proved by its
+certificate `certC`, and is used first).
+
+**Constants: the descent theorem** (`Elementary/ConstDescent.lean`, 2026-11-27).
+`hasElementaryIntegral_const_ext_iff`: *if `E` is generated over `K` by constants, then `f ∈ K`
+has an elementary integral over `E` if and only if it has one over `K`* (standard axioms). The
+proof: a Liouville form of `f` lives in `K(γ₁, …, γ_m)`, `γⱼ` constants
+(`exists_const_gen_liouville`); `K` and the constants are linearly disjoint over the constants
+`k` of `K` (`linearIndependent_constants`: differentiate a shortest relation; `pm_injective`), so
+the form, cleared of its denominators (`liouville_clear`), is an identity in `K ⊗[k] k[γ]`; by
+Zariski's lemma (`exists_algHom_ne_zero`) the finitely generated domain `k[γ]` has a point in the
+algebraic closure at which the denominators and the logarithm arguments do not vanish
+(`exists_pm_ne_zero`), and the specialized identity is a Liouville form in a finite extension of
+`K` (`hasElementaryIntegral_of_liouville_algebraic`).
+
+**From the canonical tower to any differential field** (2026-11-27). The deciders
+`Tower.integrateExp_decides`, `integratePrim_decides`, `integrateExpExp_decidesZ`,
+`integrate3_decides` are stated in the canonical tower `R(x)(t₁)(t₂)` (iterated `RatFunc`), whose
+constants are exactly the computable field `R` (`ℚ`, `ℚ(i)`, `ℚ(λ)`). Three steps carry them to
+the value of the expression tree in an arbitrary differential field `L`:
+
+1. *Embedding* (`Elementary/RatFuncTower.lean`). `liftT φ t`: the extension `K(X) → L`,
+   `X ↦ t`, of a morphism `φ`; it commutes with the derivations when `t′ = w(t)`
+   (`liftT_deriv`). `TowerReal R w₂ w₃ L` (and `TowerReal2`): elements `x, t₁, t₂ ∈ L` with the
+   derivatives of the tower, each transcendental over the previous level, generating `L` with
+   its constants. `TowerReal.hasElementaryIntegral_iff`: integrability in the canonical tower
+   and in `L` agree — the descent theorem. Hence `integrate3_decides_real`,
+   `integrateExpExp_decidesZ_real`, `integrateExp_decides_real`, `integratePrim_decides_real`.
+2. *Transcendence is proved, not assumed* (`Elementary/TranscReal.lean`). If `t′ = j η` and `t`
+   is algebraic over `j K`, then `η` has a primitive in `K`
+   (`exists_primitive_of_algebraic`); if `t′ = j η · t`, `t ≠ 0`, then `u′ = n η u` for some
+   `n ≥ 1`, `u ≠ 0` in `K` (`exists_unit_of_algebraic_exp`): differentiate the minimal
+   polynomial. `x` is transcendental over the constants because `x′ = 1` (`transc_x`). With the
+   uniqueness theorems of the canonical tower this gives the realization from the equations
+   alone: `exists_towerReal` (general), `exists_towerReal_expExp`,
+   `integrateExp_decides_field`, `integrateExpExp_decidesZ_field`,
+   `integratePrim_decides_field`.
+3. *The reading of the tree is inside the theorem* (`Computable/ExpExpTree.lean`,
+   `PrimTree.lean`, `Tree3.lean`, `Tree3Kinds.lean`). An expression tree `e : ME` (atoms `x`,
+   the generators, constants of `R`; rational numbers, `+`, `·`, `−`, `⁻¹`) is compiled to codes
+   by the verified `ME.comp` and decided:
+
+   | function | class | theorem (any differential field `L` generated by the atoms and constants) |
+   |---|---|---|
+   | `decideExp a cs e` | `x`, `t = exp a(x)`, over any `R` | `decideExp_spec` |
+   | `decidePrim En Ed Iη cs e` | `x`, a primitive `t` of `En/Ed` (`log x`, `atan x`) | `decidePrim_spec` |
+   | `decideExpExp a₁ a cs e` | `x`, `exp a₁(x)`, `exp a(x)`, `a₁′, a′` without integer relation | `decideExpExp_spec` |
+   | `decide3 (.prim2 …) cs e` | `x` and two primitives | `decide3_prim2_spec` |
+   | `decide3 (.expPrim …) cs e` | `x`, a primitive, `exp a(x)` | `decide3_expPrim_spec` |
+   | `decide3 (.expExp …) cs e` | `x`, two exponentials independent over the constants | `decide3_expExp_spec` |
+   | `decide3 s cs e`, any shape `s` | **all 15 shapes of `Tower3Spec`** | `decide3_spec` (`Tree3All.lean`) |
+   | `decide2 (.hyperexp …) cs e` | `x`, a hyperexponential `t′ = (Gn/Gd) t` (`exp(atan x)`) | `decideHexp_spec` (`Tree2All.lean`) |
+
+   Each states `HasElementaryIntegral (e.ev env) ↔ decide… = true` for the value `e.ev env` of
+   the tree in `L`; the hypotheses are the differential equations of the generators, `t ≠ 0` for
+   exponentials, the executable certificates, and that `L` is generated by the atoms and its
+   constants. Nothing is assumed about independence or about the constants of `L`.
+
+`rtb` uses these functions for the answers "not elementary" with sines and cosines
+(`decideExp` over `ℚ(i)` without an exponential, `decideExpExp` over `ℚ(i)` with one: tags
+`decideExp_spec over Q(i), on the tree in x, t, i`, `decideExpExp_spec, on the tree in x, t1,
+t2, i`), with a constant base (`decideExp` over `ℚ(λ)`), with `atan` (`decidePrim`), with two
+generators (`decide3`), and with sines and cosines together with one logarithm or arctangent
+(`decide3 (.expPrim …)` over `ℚ(i)`: `log x · sin x`; the number field `NFC.NF M` is a constant
+field of the three-level deciders by `Algebraic/NFInstances.lean`, `HasNatTest`, `HasRatRoots`). What remains outside the theorems on these routes: the translation of the parsed
+formula to the tree (`sin(k a) = (t₂ᵏ − t₂⁻ᵏ)/2i`, `cos(k a) = (t₂ᵏ + t₂⁻ᵏ)/2`, `c^x = exp(λ x)`
+— the definitions of these functions in terms of the generators); for a constant base, the
+embedding `ℚ(λ) → L`, `λ ↦ log c`, presupposes that `log c` is transcendental (true, not
+formalised). For every shape of height two and three the two facts asked by `exists_towerReal`
+(at each level, `η` is not a derivative, or `u′ = n η u` has no solution, in the previous level
+of the canonical tower) are extracted from the models of the deciders (`tr_of_certs`,
+`Tree3All.lean`), so `decide3_spec` needs no independence hypothesis for any of the 15 shapes.
+
+Two limits of what the tag means: the reading of the text (parser,
+canonical form `∑ Rⱼ(x) yʲ` of an expression in a radical, sines and cosines as
+`(t ∓ t⁻¹)/2i`, `(t + t⁻¹)/2`) is unverified — the theorems speak of the echoed integrand — and
+several of these theorems are soundness statements for procedures with a bound, so the tag
+certifies the answer given, not that an answer is always given.
+
+The order of work: sweeps of integrands through `rtb` show which class fails next; the class is
+then decided *in the library with a theorem*, and the tool route that reaches it is replaced by a
+verified one. An entry of `tests/integrals.txt` counts toward the target only when the whole path
+from the parsed expression to the answer is covered by theorems.
+
 ## Not done
 
 The full Risch–Trager–Bronstein algorithm is **not** complete. The main remaining gaps, and what
@@ -1860,6 +2281,18 @@ each needs:
   not done is a *practical* complete procedure: the fast pipeline (`decideCurveQ`, `decideLogTP`)
   is sound, but its completeness (`≠ none`) is not proved, the splitting field for non-split
   residue points must be supplied to it, and its witness search is heuristic (`decideAuto`).
+  **Practical routes added (2026-11-27)** for radicals `yⁿ = p(x)` of rational functions, used by
+  `rtb` before the general pipeline (see *Command-line tool*): `CPoly.superFront` (residue-free
+  class, over `ℚ`), `Sup.hypMobFront` / `Sup.supMobFrontA` (`n ∣ deg p`, over the field of one
+  branch point) and `Sup.hypPtsFront` / `Sup.supPtsFrontC` (poles at rational points, over
+  `ℚ(ζₙ)` with the `n`-th roots of `p(a)` adjoined, residues split along an adapted `ℚ`-basis
+  `coordsOf`). Each has a soundness theorem (`…_spec`); none has a completeness theorem, and
+  what the general pipeline needs — a number field holding every branch point and the Puiseux
+  coefficients there — is unchanged: `y² = x³+x+1` still asks it for a field of degree 24.
+  Still missing for a practical complete procedure: a place-based (rather than point-based)
+  treatment of branch points and poles, an irreducibility test over `ℚ` that does not fall back
+  on Kronecker's search for polynomials with no full-order Frobenius, and a torsion oracle whose
+  cost does not grow with the multiplicities of the divisor.
 * **Mordell–Weil relations.** `kxDecide` answers `none` when a residue class and `P₊ − ∞` are
   both non-torsion. The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has

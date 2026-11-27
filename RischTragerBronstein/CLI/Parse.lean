@@ -1,5 +1,33 @@
 import RischTragerBronstein.Mixed.FrontFastW
 import RischTragerBronstein.Mixed.FrontSqrtAuto
+import RischTragerBronstein.Mixed.FrontRootAuto
+import RischTragerBronstein.Algebraic.SuperFront
+import RischTragerBronstein.Algebraic.SupMobFront
+import RischTragerBronstein.Algebraic.NFRatTest
+import RischTragerBronstein.Mixed.FrontRootAutoX
+import RischTragerBronstein.Mixed.KRIrr
+import RischTragerBronstein.Mixed.FrontSqrtSumP
+import RischTragerBronstein.Mixed.FrontSqrtPoleNC
+import RischTragerBronstein.Mixed.FrontRootAutoP
+import RischTragerBronstein.Computable.Integrate3
+import RischTragerBronstein.Mixed.FrontSem
+import RischTragerBronstein.Mixed.FrontTotalCurve
+import RischTragerBronstein.Mixed.KumFast
+import RischTragerBronstein.Mixed.KumPoles
+import RischTragerBronstein.Mixed.KumConic
+import RischTragerBronstein.Mixed.KumGenus0
+import RischTragerBronstein.Mixed.KumAnti
+import RischTragerBronstein.Mixed.KumRootSum
+import RischTragerBronstein.Mixed.MonoModels
+import RischTragerBronstein.Mixed.TowerAnti
+import RischTragerBronstein.Algebraic.Genus0Front
+import RischTragerBronstein.Computable.ExpExpTree
+import RischTragerBronstein.Computable.PrimTree
+import RischTragerBronstein.Computable.Tree3Kinds
+import RischTragerBronstein.Computable.Tree3All
+import RischTragerBronstein.Computable.Tree2All
+import RischTragerBronstein.Computable.SubstTree
+import RischTragerBronstein.Algebraic.NFInstances
 
 /-!
 # Text input for the integrator
@@ -8,15 +36,21 @@ A small recursive-descent parser from text (`x*exp(x^2)`, `1/(x^2+1)`, `1/sqrt(e
 the expression types of the front ends, and a dispatcher `integrateText` choosing the front end:
 
 * no radical: `integrateShowF` (towers of `exp`/`log` over `ℚ(x)`, with the antiderivative);
-* one square root `√a` (any rational expression in it): `frontSqrtAutoShow`.
+* one radical `a^(1/n)` of a rational function of `x`, in this order: a rationalising substitution
+  (linear radicand, conic with a rational point), the residue-free class on `yⁿ = p(x)` over `ℚ`
+  (`CPoly.superFront`, `superFront_spec`: no number field), the substitution `u = xᵏ`, conics
+  without rational point (genus zero), and finally the general-curve decider;
+* one radical of an `exp`/`log` expression: `frontSqrtAutoShow` (`n = 2`), `frontRootAutoShow`.
 
 The parser is not part of the verified kernel: the answer always starts by echoing the integrand
 as it was understood, and the theorems about the front ends speak about that expression.
 
 Grammar: `expr := term (('+'|'-') term)*`, `term := unary (('*'|'/')? unary)*` (juxtaposition is
 multiplication), `unary := '-' unary | atom ('^' unary)?`, atoms are numbers (`3`, `2.5`), `x`,
-`exp(…)`, `log(…)`/`ln(…)`, `sqrt(…)` and parentheses. Exponents must be constants: integers, or
-half-integers (`a^(1/2) = sqrt(a)`).
+`exp(…)`, `log(…)`/`ln(…)`, `sqrt(…)`, `cbrt(…)`, `root(…, n)`, the hyperbolic functions (rewritten
+with `exp`), the trigonometric functions (only as rational expressions in the functions of one
+angle `q x`, through `u = tan(q x / 2)`) and parentheses. A constant exponent is a rational number
+(`a^(p/q)` is a `q`-th root); any other exponent is read as `a^b = exp(b log a)`.
 -/
 
 namespace RTB.CLI
@@ -33,8 +67,14 @@ inductive PE where
   | inv (a : PE)
   | exp (a : PE)
   | log (a : PE)
-  | sqrt (a : PE)
+  | root (n : ℕ) (a : PE)
+  | sin (a : PE)
+  | cos (a : PE)
+  | atan (a : PE)
   deriving Repr, Inhabited, DecidableEq
+
+/-- `√a`. -/
+abbrev PE.sqrt (a : PE) : PE := .root 2 a
 
 /-- Tokens. -/
 inductive Tok where
@@ -69,7 +109,7 @@ partial def tokenize : List Char → List Tok → Except String (List Tok)
       let (s, r) := readIdent (c :: cs) []
       tokenize r (.id (String.ofList s) :: acc)
     else if c = '*' && cs.head? = some '*' then tokenize cs.tail (.sym '^' :: acc)
-    else if "+-*/^()".toList.contains c then tokenize cs (.sym c :: acc)
+    else if "+-*/^(),".toList.contains c then tokenize cs (.sym c :: acc)
     else .error s!"unexpected character '{c}'"
 
 /-- The value of a constant expression. -/
@@ -87,14 +127,50 @@ def PE.npow (a : PE) : ℕ → PE
   | 1 => a
   | k + 1 => .mul (PE.npow a k) a
 
-/-- `a ^ q` for a constant `q` (an integer or a half-integer). -/
-def PE.qpow (a : PE) (q : ℚ) : Except String PE :=
-  if q.den = 1 then
-    .ok (if 0 ≤ q.num then a.npow q.num.toNat else .inv (a.npow (-q.num).toNat))
-  else if q.den = 2 then
-    .ok (if 0 ≤ q.num then (PE.sqrt a).npow q.num.toNat
-      else .inv ((PE.sqrt a).npow (-q.num).toNat))
-  else .error s!"exponent {q}: only integers and half-integers are supported here"
+/-- `a ^ q` for a constant `q`: a power of the `q.den`-th root. -/
+def PE.qpow (a : PE) (q : ℚ) : PE :=
+  let b : PE := if q.den = 1 then a else .root q.den a
+  if 0 ≤ q.num then b.npow q.num.toNat else .inv (b.npow (-q.num).toNat)
+
+/-- The function names. -/
+def fnNames : List String :=
+  ["exp", "log", "ln", "sqrt", "cbrt", "root", "sin", "cos", "tan", "cot", "sec", "csc",
+    "sinh", "cosh", "tanh", "coth", "sech", "csch", "atan", "arctan", "acot", "arccot",
+    "asin", "arcsin", "acos", "arccos", "asinh", "arsinh", "acosh", "arcosh", "atanh", "artanh"]
+
+/-- Apply a named function (the hyperbolic functions are rewritten with `exp`). -/
+def applyFn (s : String) (e : PE) : PE :=
+  let ep : PE := .exp e
+  let em : PE := .exp (.neg e)
+  let half : PE := .num (1 / 2)
+  match s with
+  | "exp" => .exp e
+  | "sqrt" => .root 2 e
+  | "cbrt" => .root 3 e
+  | "sin" => .sin e
+  | "cos" => .cos e
+  | "tan" => .mul (.sin e) (.inv (.cos e))
+  | "cot" => .mul (.cos e) (.inv (.sin e))
+  | "sec" => .inv (.cos e)
+  | "csc" => .inv (.sin e)
+  | "sinh" => .mul half (.add ep (.neg em))
+  | "cosh" => .mul half (.add ep em)
+  | "tanh" => .mul (.add ep (.neg em)) (.inv (.add ep em))
+  | "coth" => .mul (.add ep em) (.inv (.add ep (.neg em)))
+  | "sech" => .mul (.num 2) (.inv (.add ep em))
+  | "csch" => .mul (.num 2) (.inv (.add ep (.neg em)))
+  -- inverse functions: primitives with the right derivative
+  | "atan" | "arctan" => .atan e
+  | "acot" | "arccot" => .atan (.inv e)
+  | "asin" | "arcsin" =>
+    .atan (.mul e (.inv (.root 2 (.add (.num 1) (.neg (.mul e e))))))
+  | "acos" | "arccos" =>
+    .atan (.mul (.root 2 (.add (.num 1) (.neg (.mul e e)))) (.inv e))
+  | "asinh" | "arsinh" => .log (.add e (.root 2 (.add (.mul e e) (.num 1))))
+  | "acosh" | "arcosh" => .log (.add e (.root 2 (.add (.mul e e) (.num (-1)))))
+  | "atanh" | "artanh" =>
+    .mul half (.log (.mul (.add (.num 1) e) (.inv (.add (.num 1) (.neg e)))))
+  | _ => .log e
 
 abbrev P := StateT (List Tok) (Except String)
 
@@ -141,10 +217,8 @@ partial def pPower : P PE := do
     skip
     let e ← pUnary
     match e.const? with
-    | some q => match a.qpow q with
-      | .ok r => return r
-      | .error m => throw m
-    | none => throw "exponents must be constants (write exp(b*log(a)) for a^b)"
+    | some q => return a.qpow q
+    | none => return .exp (.mul e (.log a))
   | _ => return a
 
 partial def pAtom : P PE := do
@@ -154,12 +228,22 @@ partial def pAtom : P PE := do
   | some (.id s) =>
     skip
     if s = "x" then return .x
-    else if s = "exp" || s = "log" || s = "ln" || s = "sqrt" then
+    else if fnNames.contains s then
       expect '('
       let e ← pExpr
-      expect ')'
-      return (if s = "exp" then .exp e else if s = "sqrt" then .sqrt e else .log e)
-    else throw s!"unknown name '{s}' (known: x, exp, log, ln, sqrt)"
+      if s = "root" then
+        expect ','
+        match ← peek with
+        | some (.num q) =>
+          skip
+          expect ')'
+          if q.den = 1 ∧ 2 ≤ q.num then return .root q.num.toNat e
+          else throw "root(a, n): n must be an integer ≥ 2"
+        | _ => throw "root(a, n): n must be an integer ≥ 2"
+      else
+        expect ')'
+        return applyFn s e
+    else throw s!"unknown name '{s}' (known: x, {", ".intercalate fnNames})"
   | some (.sym c) => throw s!"unexpected '{c}'"
   | none => throw "unexpected end of input"
 
@@ -181,9 +265,9 @@ def PE.toEE : PE → Option EE
   | .inv a => do pure (.inv (← a.toEE))
   | .exp a => do pure (.exp (← a.toEE))
   | .log a => do pure (.log (← a.toEE))
-  | .sqrt _ => none
+  | .root _ _ | .sin _ | .cos _ | .atan _ => none
 
-/-- Radicals replaced by `y` (for a base curve `y² = s(x)`). -/
+/-- Radicals replaced by `y` (for a base curve `yⁿ = s(x)`). -/
 def PE.toEEy : PE → EE
   | .x => .x
   | .num q => .cst q
@@ -193,33 +277,149 @@ def PE.toEEy : PE → EE
   | .inv a => .inv a.toEEy
   | .exp a => .exp a.toEEy
   | .log a => .log a.toEEy
-  | .sqrt _ => .y
+  | .root _ _ | .sin _ | .cos _ | .atan _ => .y
 
-/-- The distinct radicands, innermost first. -/
-def PE.radicands : PE → List PE
+/-- Is there a logarithm of a constant other than `1`? -/
+def PE.hasConstLog : PE → Bool
+  | .x | .num _ => false
+  | .add a b | .mul a b => a.hasConstLog || b.hasConstLog
+  | .neg a | .inv a | .exp a | .root _ a | .sin a | .cos a | .atan a => a.hasConstLog
+  | .log a => (match a.const? with | some q => q != 1 | none => false) || a.hasConstLog
+
+/-- The constants `c ≠ 1` with `log(c)` in the expression. -/
+def PE.constLogs : PE → List ℚ
+  | .x | .num _ => []
+  | .add a b | .mul a b =>
+    let l := a.constLogs
+    l ++ b.constLogs.filter fun e ↦ !l.contains e
+  | .neg a | .inv a | .exp a | .root _ a | .sin a | .cos a | .atan a => a.constLogs
+  | .log a => match a.const? with
+    | some q => if q = 1 then [] else [q]
+    | none => a.constLogs
+
+/-- Is there a logarithm of a constant outside the arguments of `exp`? -/
+def PE.constLogOutside : PE → Bool
+  | .x | .num _ | .exp _ => false
+  | .add a b | .mul a b => a.constLogOutside || b.constLogOutside
+  | .neg a | .inv a | .root _ a | .sin a | .cos a | .atan a => a.constLogOutside
+  | .log a => (match a.const? with | some q => q != 1 | none => false) || a.constLogOutside
+
+/-- Replace `log(c)` by the constant `v`. -/
+def PE.setLog (c v : ℚ) : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add (PE.setLog c v a) (PE.setLog c v b)
+  | .mul a b => .mul (PE.setLog c v a) (PE.setLog c v b)
+  | .neg a => .neg (PE.setLog c v a)
+  | .inv a => .inv (PE.setLog c v a)
+  | .exp a => .exp (PE.setLog c v a)
+  | .root n a => .root n (PE.setLog c v a)
+  | .sin a => .sin (PE.setLog c v a)
+  | .cos a => .cos (PE.setLog c v a)
+  | .atan a => .atan (PE.setLog c v a)
+  | .log a => if a.const? = some c then .num v else .log (PE.setLog c v a)
+
+/-- Does `x` occur outside the arguments of `exp`? -/
+def PE.bareX : PE → Bool
+  | .x => true
+  | .num _ | .exp _ => false
+  | .add a b | .mul a b => a.bareX || b.bareX
+  | .neg a | .inv a | .log a | .root _ a | .sin a | .cos a | .atan a => a.bareX
+
+/-- The coefficients of an expression polynomial in `x` (the arguments of `exp` apart). -/
+def PE.xPoly (e : PE) : Option (List PE) :=
+  if !e.bareX then some [e]
+  else match e with
+    | .x => some [.num 0, .num 1]
+    | .add a b => do
+      let u ← a.xPoly
+      let v ← b.xPoly
+      pure ((List.range (max u.length v.length)).map fun i ↦
+        PE.add (u.getD i (.num 0)) (v.getD i (.num 0)))
+    | .mul a b => do
+      let u ← a.xPoly
+      let v ← b.xPoly
+      pure ((List.range (u.length + v.length - 1)).map fun k ↦
+        (List.range (k + 1)).foldl (fun acc i ↦
+          if i < u.length ∧ k - i < v.length then
+            PE.add acc (PE.mul (u.getD i (.num 0)) (v.getD (k - i) (.num 0)))
+          else acc) (.num 0))
+    | .neg a => do pure ((← a.xPoly).map PE.neg)
+    | _ => none
+
+/-- The degree of homogeneity in the occurrences of `x` outside `exp`, if the expression is
+structurally homogeneous. -/
+def PE.homDeg : PE → Option ℤ
+  | .x => some 1
+  | .num _ | .exp _ => some 0
+  | .mul a b => do pure ((← a.homDeg) + (← b.homDeg))
+  | .inv a => do pure (-(← a.homDeg))
+  | .neg a => a.homDeg
+  | .add a b => do
+    let u ← a.homDeg
+    let v ← b.homDeg
+    if u = v then pure u else none
+  | .log a => match a.const? with
+    | some q => some (if q = 1 then 0 else -1)   -- `λ = log c` itself: `λ = λ¹`
+    | none => none
+  | _ => none
+
+/-- The top-level terms of a sum. -/
+def PE.terms : PE → List PE
+  | .add a b => a.terms ++ b.terms
+  | .neg a => a.terms.map PE.neg
+  | e => [e]
+
+/-- Is the expression syntactically zero (sums and products of `0`)? -/
+def PE.isZeroS : PE → Bool
+  | .num q => q == 0
+  | .add a b => a.isZeroS && b.isZeroS
+  | .mul a b => a.isZeroS || b.isZeroS
+  | .neg a => a.isZeroS
+  | _ => false
+
+/-- The distinct radicals `(n, a)`, innermost first. -/
+def PE.radicands : PE → List (ℕ × PE)
   | .x | .num _ => []
   | .add a b | .mul a b =>
     let l := a.radicands
     l ++ b.radicands.filter fun e ↦ !l.contains e
-  | .neg a | .inv a | .exp a | .log a => a.radicands
-  | .sqrt a => let l := a.radicands; if l.contains a then l else l ++ [a]
+  | .neg a | .inv a | .exp a | .log a | .sin a | .cos a | .atan a => a.radicands
+  | .root n a => let l := a.radicands; if l.contains (n, a) then l else l ++ [(n, a)]
 
-/-- Expressions with the single radical `√a` (not inside `exp`, `log`). -/
-def PE.toSE (a : PE) : PE → Option SE
+/-- Expressions with the single radical `a^(1/n)` (not inside `exp`, `log`). -/
+def PE.toSE (n : ℕ) (a : PE) : PE → Option SE
   | .x => some .x
   | .num q => some (.cst q)
-  | .add u v => do pure (.add (← PE.toSE a u) (← PE.toSE a v))
-  | .mul u v => do pure (.mul (← PE.toSE a u) (← PE.toSE a v))
-  | .neg u => do pure (.neg (← PE.toSE a u))
-  | .inv u => do pure (.inv (← PE.toSE a u))
+  | .add u v => do pure (.add (← PE.toSE n a u) (← PE.toSE n a v))
+  | .mul u v => do pure (.mul (← PE.toSE n a u) (← PE.toSE n a v))
+  | .neg u => do pure (.neg (← PE.toSE n a u))
+  | .inv u => do pure (.inv (← PE.toSE n a u))
   | .exp u => do pure (.exp (← u.toEE))
   | .log u => do pure (.log (← u.toEE))
-  | .sqrt u => if u = a then some .th else none
+  | .root m u => if m = n ∧ u = a then some .th else none
+  | .sin _ | .cos _ | .atan _ => none
+
+/-- Replace the roots `a^(1/m)` of one radicand by powers of `a^(1/N)` (`m ∣ N`). -/
+def PE.mergeRoots (N : ℕ) (a : PE) : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add u v => .add (PE.mergeRoots N a u) (PE.mergeRoots N a v)
+  | .mul u v => .mul (PE.mergeRoots N a u) (PE.mergeRoots N a v)
+  | .neg u => .neg (PE.mergeRoots N a u)
+  | .inv u => .inv (PE.mergeRoots N a u)
+  | .exp u => .exp (PE.mergeRoots N a u)
+  | .log u => .log (PE.mergeRoots N a u)
+  | .sin u => .sin (PE.mergeRoots N a u)
+  | .cos u => .cos (PE.mergeRoots N a u)
+  | .atan u => .atan (PE.mergeRoots N a u)
+  | .root m u => if u = a ∧ m ≠ 0 ∧ N % m = 0 then (PE.root N a).npow (N / m)
+      else .root m (PE.mergeRoots N a u)
 
 /-! ### Radicands that are rational functions of `x`
 
-`√(p/q) = r √s / q` with `p q = s r²`, `s` squarefree (Yun's algorithm). This rewriting is part of
-the unverified reading of the input, like the parser. -/
+`(p/q)^(1/n) = r s^(1/n) / q` with `p qⁿ⁻¹ = s rⁿ`, `s` free of `n`-th powers (Yun's algorithm).
+This rewriting is part of the unverified reading of the input, like the parser. -/
 
 section Rat
 
@@ -274,17 +474,30 @@ def yun (f : CPoly ℚ) : List (CPoly ℚ) :=
   let b := qdiv f a0
   yunLoop f.length b (trim (CPoly.sub (qdiv f' a0) (deriv b)))
 
-/-- `f = s r²` with `s` squarefree. -/
-def sqSplit (f : CPoly ℚ) : CPoly ℚ × CPoly ℚ :=
+/-- `f = s rⁿ` with `s` free of `n`-th powers. -/
+def rootSplit (n : ℕ) (f : CPoly ℚ) : CPoly ℚ × CPoly ℚ :=
   let fs := (yun f).zipIdx
-  let r := fs.foldl (fun acc (a, i) ↦ trim (CPoly.mul acc (ppow a ((i + 1) / 2)))) [1]
-  (qdiv f (trim (CPoly.mul r r)), r)
+  let r := fs.foldl (fun acc (a, i) ↦ trim (CPoly.mul acc (ppow a ((i + 1) / n)))) [1]
+  (qdiv f (ppow r n), r)
 
 /-- A square root in `ℚ`, if there is one. -/
 def qsqrt? (c : ℚ) : Option ℚ :=
   if 0 ≤ c.num ∧ c.num.toNat.sqrt ^ 2 = c.num.toNat ∧ c.den.sqrt ^ 2 = c.den then
     some ((c.num.toNat.sqrt : ℚ) / c.den.sqrt)
   else none
+
+/-- An `n`-th root of a natural number, if there is one. -/
+def nroot? (n m : ℕ) : Option ℕ := (List.range (m + 2)).find? fun r ↦ r ^ n = m
+
+/-- An `n`-th root in `ℚ`, if there is one. -/
+def qroot? (n : ℕ) (c : ℚ) : Option ℚ :=
+  if n = 2 then qsqrt? c
+  else if c.num.natAbs > 10 ^ 6 ∨ c.den > 10 ^ 6 then none
+  else if c.num < 0 ∧ n % 2 = 0 then none
+  else do
+    let a ← nroot? n c.num.natAbs
+    let b ← nroot? n c.den
+    pure ((if c.num < 0 then -1 else 1) * (a : ℚ) / b)
 
 /-- Rewrite the radicals with radicands rational in `x`. -/
 def PE.simpRad : PE → PE
@@ -296,35 +509,198 @@ def PE.simpRad : PE → PE
   | .inv a => .inv a.simpRad
   | .exp a => .exp a.simpRad
   | .log a => .log a.simpRad
-  | .sqrt a =>
+  | .sin a => .sin a.simpRad
+  | .cos a => .cos a.simpRad
+  | .atan a => .atan a.simpRad
+  | .root n a =>
     let a' := a.simpRad
     match a'.rat? with
-    | none => .sqrt a'
+    | none => .root n a'
     | some (p, q) =>
-      let (s, r) := sqSplit (trim (CPoly.mul p q))
+      let (s, r) := rootSplit n (trim (CPoly.mul p (ppow q (n - 1))))
       let co : PE := if trim q = [1] then PE.ofPoly r else .mul (PE.ofPoly r) (.inv (PE.ofPoly q))
-      let co' : PE := if co = .num 1 then .sqrt (PE.ofPoly s) else .mul co (.sqrt (PE.ofPoly s))
+      let co' : PE := if co = .num 1 then .root n (PE.ofPoly s)
+        else .mul co (.root n (PE.ofPoly s))
+      -- `s = c Qᵉ` with `Q` squarefree: `s^(1/n) = ((c₂ Q)^(1/n′))^e′`, `n′ = n/gcd`, `e′ = e/gcd`
+      let pure : Option PE :=
+        match ((yun s).zipIdx.filter fun (ai : CPoly ℚ × ℕ) ↦ 2 ≤ (trim ai.1).length) with
+        | [(Q, i)] =>
+          let e := i + 1
+          let g := Nat.gcd e n
+          let n' := n / g
+          let e' := e / g
+          if e < 2 ∨ n' < 2 then none
+          else do
+            let c1 ← if g = 1 then some (lead (trim s)) else qroot? g (lead (trim s))
+            let c2 ← if e' = 1 then some c1 else qroot? e' c1
+            let th : PE := .root n' (PE.ofPoly (CPoly.smul c2 Q))
+            pure (if co = .num 1 then th.npow e' else .mul co (th.npow e'))
+        | _ => none
       match s with
       | [] => .num 0
-      | [c] => match qsqrt? c with
+      | [c] => match qroot? n c with
         | some d => .mul (.num d) co
         | none => co'
-      | _ => co'
+      | _ => pure.getD co'
 
-/-! ### Genus zero: rational parametrisation
+/-! ### Rational functions and the canonical form `∑ⱼ Rⱼ(x) θʲ` -/
 
-For `y² = s(x)` with `deg s ≤ 2` and a rational point (or a square leading coefficient) the
-classical substitutions (`Genus0AutoPt`, `Genus0AutoSq`) turn the integrand into one over `ℚ(u)`,
-which the fast path over the line integrates. Here the substitution is applied to the parsed
-expression (unverified reading of the input, as for the parser; the substituted integrand is
-echoed). -/
+/-- A rational function: numerator and monic denominator, in lowest terms. -/
+structure RF where
+  num : CPoly ℚ
+  den : CPoly ℚ
+  deriving DecidableEq, Inhabited, Repr
+
+namespace RF
+
+def mk' (p q : CPoly ℚ) : RF :=
+  let p := trim p
+  let q := trim q
+  if p.isEmpty || q.isEmpty then ⟨[], [1]⟩ else
+    let g := qgcd p q
+    let p' := qdiv p g
+    let q' := qdiv q g
+    let c := (lead q')⁻¹
+    ⟨CPoly.smul c p', CPoly.smul c q'⟩
+
+def zero : RF := ⟨[], [1]⟩
+def ofPoly (p : CPoly ℚ) : RF := mk' p [1]
+def isZ (a : RF) : Bool := a.num.isEmpty
+def add (a b : RF) : RF :=
+  mk' (CPoly.add (CPoly.mul a.num b.den) (CPoly.mul b.num a.den)) (CPoly.mul a.den b.den)
+def neg (a : RF) : RF := ⟨CPoly.neg a.num, a.den⟩
+def sub (a b : RF) : RF := add a (neg b)
+def mul (a b : RF) : RF := mk' (CPoly.mul a.num b.num) (CPoly.mul a.den b.den)
+def inv (a : RF) : RF := mk' a.den a.num
+
+def toPE (a : RF) : PE :=
+  if a.den = [1] then PE.ofPoly a.num else .mul (PE.ofPoly a.num) (.inv (PE.ofPoly a.den))
+
+end RF
+
+/-- A rational number as text. -/
+def qStr (q : ℚ) : String := if q.den = 1 then toString q.num else s!"{q.num}/{q.den}"
+
+/-- A polynomial as text. -/
+def polyStr (p : CPoly ℚ) : String :=
+  let ts := (p.zipIdx.filter fun ci ↦ ci.1 ≠ 0).map fun ci ↦
+    let m := if ci.2 = 1 then "x" else s!"x^{ci.2}"
+    if ci.2 = 0 then qStr ci.1 else if ci.1 = 1 then m else if ci.1 = -1 then "-" ++ m
+    else qStr ci.1 ++ "*" ++ m
+  if ts.isEmpty then "0" else (" + ".intercalate ts).replace "+ -" "- "
+
+def rfStr (a : RF) : String :=
+  if a.den = [1] then polyStr a.num else "(" ++ polyStr a.num ++ ")/(" ++ polyStr a.den ++ ")"
+
+/-- Vectors `∑ⱼ vⱼ θʲ` (`j < n`), `θⁿ = s`. -/
+abbrev RVec := List RF
+
+def rvGet (v : RVec) (j : ℕ) : RF := v.getD j RF.zero
+
+def rvMul (n : ℕ) (s : RF) (u v : RVec) : RVec :=
+  (List.range n).map fun k ↦
+    (List.range n).foldl (fun acc i ↦
+      let lo := if i ≤ k then RF.mul (rvGet u i) (rvGet v (k - i)) else RF.zero
+      let hi := if k + n - i < n then RF.mul s (RF.mul (rvGet u i) (rvGet v (k + n - i)))
+        else RF.zero
+      RF.add acc (RF.add lo hi)) RF.zero
+
+/-- Gauss–Jordan elimination: `n` rows of `n` coefficients followed by the right side. -/
+def rfSolve (n : ℕ) (rows : List (List RF)) : Option (List RF) := Id.run do
+  let mut m := rows.toArray
+  for c in [0:n] do
+    let mut piv : Option ℕ := none
+    for r in [c:n] do
+      if piv.isNone && !(rvGet m[r]! c).isZ then piv := some r
+    match piv with
+    | none => return none
+    | some r =>
+      let rowR := m[r]!
+      let rowC := m[c]!
+      let pinv := (rvGet rowR c).inv
+      let rowN := rowR.map (RF.mul pinv)
+      m := (m.set! r rowC).set! c rowN
+      for r2 in [0:n] do
+        if r2 != c then
+          let f := rvGet m[r2]! c
+          if !f.isZ then
+            m := m.set! r2 (List.zipWith (fun a b ↦ RF.sub a (RF.mul f b)) m[r2]! rowN)
+  return some (m.toList.map fun row ↦ rvGet row n)
+
+/-- The inverse in `ℚ(x)[θ]/(θⁿ − s)`. -/
+def rvInv (n : ℕ) (s : RF) (v : RVec) : Option RVec :=
+  let e (j : ℕ) : RVec := (List.range n).map fun i ↦ if i = j then RF.ofPoly [1] else RF.zero
+  let cols := (List.range n).map fun j ↦ rvMul n s v (e j)
+  let rows := (List.range n).map fun i ↦
+    (cols.map fun c ↦ rvGet c i) ++ [if i = 0 then RF.ofPoly [1] else RF.zero]
+  rfSolve n rows
+
+/-- The canonical form of an expression rational in `x` and `θ = s^(1/n)`. -/
+def PE.canon (n : ℕ) (s : CPoly ℚ) : PE → Option RVec
+  | .x => some (RF.ofPoly [0, 1] :: List.replicate (n - 1) RF.zero)
+  | .num q => some (RF.ofPoly [q] :: List.replicate (n - 1) RF.zero)
+  | .add a b => do
+    let u ← PE.canon n s a
+    let v ← PE.canon n s b
+    pure ((List.range n).map fun i ↦ RF.add (rvGet u i) (rvGet v i))
+  | .mul a b => do pure (rvMul n (RF.ofPoly s) (← PE.canon n s a) (← PE.canon n s b))
+  | .neg a => do pure ((← PE.canon n s a).map RF.neg)
+  | .inv a => do rvInv n (RF.ofPoly s) (← PE.canon n s a)
+  | .root m b =>
+    if m = n ∧ b = PE.ofPoly s then
+      some ((List.range n).map fun i ↦ if i = 1 then RF.ofPoly [1] else RF.zero)
+    else none
+  | _ => none
+
+/-- The expression `∑ⱼ vⱼ θʲ`. -/
+def rvToPE (n : ℕ) (s : CPoly ℚ) (v : RVec) : PE :=
+  let th : PE := .root n (PE.ofPoly s)
+  let ts := (v.zipIdx.filter fun ci ↦ !ci.1.isZ).map fun ci ↦
+    if ci.2 = 0 then ci.1.toPE else .mul ci.1.toPE (th.npow ci.2)
+  match ts with
+  | [] => .num 0
+  | t :: ts => ts.foldl .add t
+
+/-- An expression in `x`, `y` with `y` read as the radical. -/
+def eeToPE (n : ℕ) (sp : CPoly ℚ) : EE → PE
+  | .x => .x
+  | .y => .root n (PE.ofPoly sp)
+  | .cst c => .num c
+  | .add a b => .add (eeToPE n sp a) (eeToPE n sp b)
+  | .mul a b => .mul (eeToPE n sp a) (eeToPE n sp b)
+  | .neg a => .neg (eeToPE n sp a)
+  | .inv a => .inv (eeToPE n sp a)
+  | .exp a => .exp (eeToPE n sp a)
+  | .log a => .log (eeToPE n sp a)
+
+/-- `∑ⱼ vⱼ yʲ` as an expression. -/
+def rvToEE (v : RVec) : EE :=
+  (v.zipIdx.filter fun (ci : RF × ℕ) ↦ !ci.1.isZ).foldl (fun (acc : EE) (ci : RF × ℕ) ↦
+    EE.add acc (EE.mul (EE.mul (polyE ci.1.num) (EE.inv (polyE ci.1.den))) (EE.pow EE.y ci.2)))
+    (EE.cst 0)
+
+/-- The canonical form `∑ⱼ Rⱼ(x) yʲ` of an expression in `x`, `y` (used to keep antiderivative
+candidates small; a candidate is checked afterwards, so nothing is trusted here). -/
+def canonEE (n : ℕ) (sp : CPoly ℚ) (e : EE) : EE :=
+  match PE.canon n sp (eeToPE n sp e) with
+  | some v => rvToEE v
+  | none => e
+
+/-! ### Substitutions
+
+For `yⁿ = b x + c` and for conics `y² = s(x)` with a rational point (or a square leading
+coefficient) the classical substitutions (`Genus0AutoPt`, `Genus0AutoSq`) turn the integrand into
+a radical-free one. The substitution is applied to the parsed expression (unverified reading of
+the input, as for the parser; the substituted integrand is echoed). -/
 
 /-- A parametrisation: `x = X(u)`, `y = Y(u)`, `dx = D(u) du`, and the description of `u`. -/
 structure Param where
   X : PE
   Y : PE
   D : PE
-  desc : String
+  desc : String → String
+  /-- `u` as an expression in `x`, `y` -/
+  U : EE
 
 def pdiv (p q : List ℚ) : PE := .mul (PE.ofPoly p) (.inv (PE.ofPoly q))
 
@@ -333,13 +709,15 @@ def ptCands : List ℚ :=
   (List.range 21).flatMap fun n ↦ (List.range 6).flatMap fun d ↦
     [(n : ℚ) / (d + 1), -(n : ℚ) / (d + 1)]
 
-/-- The parametrisation of `y² = c + b x + a x²` (`s = [c, b, a]`), if one is found. -/
-def conicParam (s : List ℚ) : Option Param :=
+/-- The parametrisation of `yⁿ = c + b x` or of `y² = c + b x + a x²`, if one is found. -/
+def curveParam (n : ℕ) (s : List ℚ) : Option Param :=
   match s with
   | [c, b] =>
-    -- `u = y`, `x = (u² − c)/b`
-    some ⟨PE.ofPoly [-c / b, 0, 1 / b], .x, PE.ofPoly [0, 2 / b], "u = y"⟩
+    -- `u = y`, `x = (uⁿ − c)/b`
+    some ⟨PE.ofPoly ((-c / b) :: (List.replicate (n - 1) 0 ++ [1 / b])), .x,
+      PE.ofPoly (List.replicate (n - 1) 0 ++ [(n : ℚ) / b]), fun u ↦ u ++ " = y", EE.y⟩
   | [c, b, a] =>
+    if n ≠ 2 then none else
     let ev (x0 : ℚ) : ℚ := c + b * x0 + a * x0 * x0
     let roots : List ℚ := match qsqrt? (b * b - 4 * a * c) with
       | some r => [(-b + r) / (2 * a)]
@@ -353,7 +731,8 @@ def conicParam (s : List ℚ) : Option Param :=
       let X : List ℚ := [d - a * x0, -2 * y0, x0]
       let Y : List ℚ := [-a * y0, d, -y0]
       some ⟨pdiv X den, pdiv Y den, .mul (.num (-2)) (pdiv Y (trim (CPoly.mul den den))),
-        s!"u = (y - {y0})/(x - {x0})"⟩
+        fun u ↦ s!"{u} = (y - {y0})/(x - {x0})",
+        EE.mul (EE.sub EE.y (EE.cst y0)) (EE.inv (EE.sub EE.x (EE.cst x0)))⟩
     | none =>
       match qsqrt? a with
       | some s0 =>
@@ -362,7 +741,8 @@ def conicParam (s : List ℚ) : Option Param :=
         let den : List ℚ := [-b, 2 * s0]
         let Y : List ℚ := [s0 * c, -b, s0]
         some ⟨pdiv [c, 0, -1] den, pdiv Y den,
-          .mul (.num (-2)) (pdiv Y (trim (CPoly.mul den den))), s!"u = y - {s0}*x"⟩
+          .mul (.num (-2)) (pdiv Y (trim (CPoly.mul den den))), fun u ↦ s!"{u} = y - {s0}*x",
+          EE.sub EE.y (EE.mul (EE.cst s0) EE.x)⟩
       | none => none
   | _ => none
 
@@ -376,11 +756,215 @@ def PE.subst (X Y : PE) : PE → PE
   | .inv a => .inv (PE.subst X Y a)
   | .exp a => .exp (PE.subst X Y a)
   | .log a => .log (PE.subst X Y a)
-  | .sqrt _ => Y
+  | .sin a => .sin (PE.subst X Y a)
+  | .cos a => .cos (PE.subst X Y a)
+  | .atan a => .atan (PE.subst X Y a)
+  | .root _ _ => Y
 
-/-- Rename the variable `x` to `u` in a line of output. -/
-def renameU (l : String) : String :=
-  ((l.replace "exp" "\x00").replace "x" "u").replace "\x00" "exp"
+/-- Substitute `x ↦ X` and the radical `a^(1/n) ↦ Y` only. -/
+def PE.substRoot (X Y : PE) (n : ℕ) (a : PE) : PE → PE
+  | .x => X
+  | .num q => .num q
+  | .add u v => .add (PE.substRoot X Y n a u) (PE.substRoot X Y n a v)
+  | .mul u v => .mul (PE.substRoot X Y n a u) (PE.substRoot X Y n a v)
+  | .neg u => .neg (PE.substRoot X Y n a u)
+  | .inv u => .inv (PE.substRoot X Y n a u)
+  | .exp u => .exp (PE.substRoot X Y n a u)
+  | .log u => .log (PE.substRoot X Y n a u)
+  | .sin u => .sin (PE.substRoot X Y n a u)
+  | .cos u => .cos (PE.substRoot X Y n a u)
+  | .atan u => .atan (PE.substRoot X Y n a u)
+  | .root m b => if m = n ∧ b = a then Y else .root m (PE.substRoot X Y n a b)
+
+/-- `c` if the expression is `c x`. -/
+def PE.linCoeff? (a : PE) : Option ℚ :=
+  match a.rat? with
+  | some (p, q) =>
+    let r := RF.mk' p q
+    match r.num, r.den with
+    | [0, c], [1] => some c
+    | _, _ => none
+  | none => none
+
+/-- A common measure of two rationals. -/
+def qgcdRat (a b : ℚ) : ℚ :=
+  (Nat.gcd (a.num.natAbs * b.den) (b.num.natAbs * a.den) : ℚ) / (a.den * b.den)
+
+/-- The arguments of the outermost `exp`s. -/
+def PE.expArgs : PE → List PE
+  | .x | .num _ => []
+  | .add a b | .mul a b =>
+    let l := a.expArgs
+    l ++ b.expArgs.filter fun e ↦ !l.contains e
+  | .neg a | .inv a | .log a | .root _ a | .sin a | .cos a | .atan a => a.expArgs
+  | .exp a => [a]
+
+/-- Replace `exp(k q₀ x)` by `xᵏ`; `none` if `x` occurs elsewhere. -/
+def PE.expSubst (q0 : ℚ) : PE → Option PE
+  | .x => none
+  | .num q => some (.num q)
+  | .add a b => do pure (.add (← PE.expSubst q0 a) (← PE.expSubst q0 b))
+  | .mul a b => do pure (.mul (← PE.expSubst q0 a) (← PE.expSubst q0 b))
+  | .neg a => do pure (.neg (← PE.expSubst q0 a))
+  | .inv a => do pure (.inv (← PE.expSubst q0 a))
+  | .log a => do pure (.log (← PE.expSubst q0 a))
+  | .root n a => do pure (.root n (← PE.expSubst q0 a))
+  | .exp a => do
+    let c ← a.linCoeff?
+    let k := c / q0
+    if k.den = 1 then pure (PE.qpow .x k) else none
+  | .sin _ | .cos _ | .atan _ => none
+
+/-- Write every `exp(c x)` as a power of the common generator `exp(q₀ x)`. -/
+def PE.normExpWith (q0 : ℚ) : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add (PE.normExpWith q0 a) (PE.normExpWith q0 b)
+  | .mul a b => .mul (PE.normExpWith q0 a) (PE.normExpWith q0 b)
+  | .neg a => .neg (PE.normExpWith q0 a)
+  | .inv a => .inv (PE.normExpWith q0 a)
+  | .log a => .log (PE.normExpWith q0 a)
+  | .root n a => .root n (PE.normExpWith q0 a)
+  | .sin a => .sin (PE.normExpWith q0 a)
+  | .cos a => .cos (PE.normExpWith q0 a)
+  | .atan a => .atan (PE.normExpWith q0 a)
+  | .exp a =>
+    match a.linCoeff? with
+    | some c =>
+      let k := c / q0
+      if k.den = 1 ∧ k ≠ 1 then PE.qpow (.exp (PE.ofPoly [0, q0])) k else .exp a
+    | none => .exp (PE.normExpWith q0 a)
+
+/-- `PE.normExpWith` for the common measure of the exponents, when there are several. -/
+def PE.normExp (p : PE) : PE :=
+  match p.expArgs.filterMap PE.linCoeff? with
+  | c :: d :: cs => PE.normExpWith ((d :: cs).foldl qgcdRat (if c < 0 then -c else c)) p
+  | _ => p
+
+/-- The substitution `u = exp(q₀ x)`: `q₀` and the integrand in `u` (with `dx = du/(q₀ u)`). -/
+def PE.expSub? (p : PE) : Option (ℚ × PE) := do
+  let cs ← p.expArgs.mapM PE.linCoeff?
+  match cs with
+  | [] => none
+  | c :: cs =>
+    let q0 := cs.foldl qgcdRat (if c < 0 then -c else c)
+    let q ← PE.expSubst q0 p
+    pure (q0, .mul q (.inv (.mul (.num q0) .x)))
+
+/-- Replace the radical `a^(1/n)` by `R` and `x` by `X`. -/
+def PE.substRootBy (X R : PE) (n : ℕ) (a : PE) : PE → PE
+  | .x => X
+  | .num q => .num q
+  | .add u v => .add (PE.substRootBy X R n a u) (PE.substRootBy X R n a v)
+  | .mul u v => .mul (PE.substRootBy X R n a u) (PE.substRootBy X R n a v)
+  | .neg u => .neg (PE.substRootBy X R n a u)
+  | .inv u => .inv (PE.substRootBy X R n a u)
+  | .exp u => .exp (PE.substRootBy X R n a u)
+  | .log u => .log (PE.substRootBy X R n a u)
+  | .sin u => .sin (PE.substRootBy X R n a u)
+  | .cos u => .cos (PE.substRootBy X R n a u)
+  | .atan u => .atan (PE.substRootBy X R n a u)
+  | .root m b => if m = n ∧ b = a then R else .root m (PE.substRootBy X R n a b)
+
+/-- `s = c (x + b₁)^i (x + b₂)^j` with `n ∣ i + j`: the data `(c, b₁, i, b₂, j)`. -/
+def twoLinear (n : ℕ) (s : CPoly ℚ) : Option (ℚ × ℚ × ℕ × ℚ × ℕ) :=
+  match ((yun s).zipIdx.filter fun (ai : CPoly ℚ × ℕ) ↦ 2 ≤ (trim ai.1).length) with
+  | [(L1, i), (L2, j)] =>
+    match trim L1, trim L2 with
+    | [b1, _], [b2, _] =>
+      if (i + 1 + j + 1) % n = 0 then some (lead (trim s), b1, i + 1, b2, j + 1) else none
+    | _, _ => none
+  | _ => none
+
+/-- The parametrisation of `yⁿ = c (x + b₁) (x + b₂)^j`, `n ∣ 1 + j` (one factor of multiplicity
+one): `u = y/(x + b₂)^m`, `m = (1 + j)/n`, `uⁿ = c (x + b₁)/(x + b₂)`. -/
+def twoParam (n : ℕ) (s : CPoly ℚ) : Option Param :=
+  match twoLinear n s with
+  | some (c, b1, i, b2, j) =>
+    let go (b1 b2 : ℚ) (j : ℕ) : Option Param :=
+      if n = 0 ∨ c = 0 ∨ b1 = b2 then none
+      else
+        let m := (1 + j) / n
+        let den : List ℚ := c :: (List.replicate (n - 1) 0 ++ [-1])
+        let numX : List ℚ := (-b1 * c) :: (List.replicate (n - 1) 0 ++ [b2])
+        let k : ℚ := c * (b2 - b1)
+        some ⟨pdiv numX den, .mul .x ((pdiv [k] den).npow m),
+          pdiv (List.replicate (n - 1) 0 ++ [(n : ℚ) * k]) (trim (CPoly.mul den den)),
+          fun u ↦ s!"{u} = y/({polyStr [b2, 1]})^{m}",
+          EE.mul EE.y (EE.pow (EE.inv (EE.add EE.x (EE.cst b2))) m)⟩
+    if i = 1 then go b1 b2 j else if j = 1 then go b2 b1 i else none
+  | none => none
+
+/-- Rename the variable `x` in a line of output. -/
+def renameVar (v : String) (l : String) : String :=
+  ((l.replace "exp" "\x00").replace "x" v).replace "\x00" "exp"
+
+/-- The gcd of the exponents of a polynomial. -/
+def expGcd (p : CPoly ℚ) : ℕ :=
+  (p.zipIdx.filter fun ci ↦ ci.1 ≠ 0).foldl (fun g ci ↦ Nat.gcd g ci.2) 0
+
+/-- `P` with `p(x) = P(xᵏ)`. -/
+def compress (k : ℕ) (p : CPoly ℚ) : CPoly ℚ :=
+  (List.range ((p.length + k - 1) / k)).map fun i ↦ p.getD (i * k) 0
+
+/-- The substitution `u = xᵏ` (`k ≥ 2`) for `∑ⱼ Rⱼ(x) θʲ dx`, `θⁿ = s(x)`, when `s` and every
+`x Rⱼ(x)` are functions of `xᵏ`: the exponent, the new radicand and the new components. -/
+def powSubst (s : CPoly ℚ) (v : RVec) : Option (ℕ × CPoly ℚ × RVec) :=
+  let hs := v.map fun r ↦ RF.mul (RF.ofPoly [0, 1]) r
+  let k := hs.foldl (fun g h ↦ Nat.gcd (Nat.gcd g (expGcd h.num)) (expGcd h.den)) (expGcd s)
+  if k < 2 then none
+  else some (k, compress k s, hs.map fun h ↦
+    RF.mk' (compress k h.num) (CPoly.mul [0, (k : ℚ)] (compress k h.den)))
+
+/-! ### The residue-free class on `yⁿ = p(x)` (`CPoly.superFront`) -/
+
+/-- The smallest `k ≥ 1` with `den ∣ pᵏ`, and `B` with `R = B / pᵏ`. -/
+def powDen (p : CPoly ℚ) (r : RF) : Option (ℕ × CPoly ℚ) :=
+  (List.range (r.den.length + 1)).findSome? fun k ↦
+    let pk := ppow p (k + 1)
+    let qr := divMod pk r.den
+    if CPoly.isZero qr.2 then some (k + 1, trim (CPoly.mul r.num (trim qr.1))) else none
+
+/-- The terms `(j, k, B)` of `∑_{j ≥ 1} Rⱼ θʲ`, if every denominator divides a power of `p`. -/
+def superTerms (p : CPoly ℚ) (v : RVec) : Option (List STerm) :=
+  ((v.zipIdx.drop 1).filter fun ci ↦ !ci.1.isZ).mapM fun ci ↦
+    (powDen p ci.1).map fun kb ↦ (ci.2, kb.1, kb.2)
+
+/-- The Hermite pieces `(G, m)` (for `G yʲ / pᵐ`) and the remaining numerator over `p`. -/
+def hermPieces (n j : ℕ) (p : CPoly ℚ) : ℕ → CPoly ℚ → List (CPoly ℚ × ℕ) × CPoly ℚ
+  | k + 2, B =>
+    let gb := supHermStep ((j : ℚ) / n - (k + 1 : ℕ)) p B
+    let r := hermPieces n j p (k + 1) gb.2
+    ((trim gb.1, k + 1) :: r.1, r.2)
+  | _, B => ([], B)
+
+/-- The antiderivative `∑ G yʲ/pᵐ` of the term `B yʲ/pᵏ` up to `B₀ yʲ / p`: the pieces and `B₀`
+(checked by differentiation: `none` if the check fails). -/
+def superAnti (n : ℕ) (p : CPoly ℚ) (c : STerm) : Option (List (CPoly ℚ × ℕ) × CPoly ℚ) :=
+  let j := c.1
+  let k := c.2.1
+  let hp := hermPieces n j p k c.2.2
+  let cr := supRed ((j : ℚ) / n) p hp.2
+  let pieces := (hp.1 ++ [(trim cr.1, 0)]).filter fun gm ↦ !gm.1.isEmpty
+  -- `(G yʲ/pᵐ)′ = (G′ p + (j/n − m) G p′) yʲ / pᵐ⁺¹`
+  let total := pieces.foldl (fun acc gm ↦
+    CPoly.add acc (CPoly.mul (ppow p (k - gm.2 - 1))
+      (CPoly.add (CPoly.mul (deriv gm.1) p)
+        (CPoly.smul ((j : ℚ) / n - gm.2) (CPoly.mul gm.1 (deriv p)))))) []
+  let total := CPoly.add total (CPoly.mul (ppow p (k - 1)) cr.2)
+  if trim (CPoly.sub total c.2.2) = [] then some (pieces, trim cr.2) else none
+
+def yPow (j : ℕ) : String := if j = 1 then "y" else s!"y^{j}"
+
+def pieceStr (p : CPoly ℚ) (j : ℕ) (gm : CPoly ℚ × ℕ) : String :=
+  let g := if gm.1 = [1] then "" else "(" ++ polyStr gm.1 ++ ")*"
+  let d := if gm.2 = 0 then "" else if gm.2 = 1 then "/(" ++ polyStr p ++ ")"
+    else "/(" ++ polyStr p ++ s!")^{gm.2}"
+  g ++ yPow j ++ d
+
+def termStr (p : CPoly ℚ) (c : STerm) : String :=
+  "(" ++ polyStr c.2.2 ++ ")*" ++ yPow c.1 ++ "/(" ++ polyStr p ++
+    (if c.2.1 = 1 then ")" else s!")^{c.2.1}")
 
 end Rat
 
@@ -388,6 +972,73 @@ end Rat
 def Fl : Sup.BPoly ℚ := [[0, -1], [1]]
 
 instance : Fact (Irreducible (CPoly.toPoly (fKc Fl))) := ⟨fKc_irr_linear [0, -1]⟩
+
+/-! ### Number fields `ℚ(ζₙ)` for the `n`-th root front ends over an exponential or with poles -/
+
+instance instFlLit : Fact (Irreducible (CPoly.toPoly (fKc ([[0, -1], [1]] : Sup.BPoly ℚ)))) :=
+  ⟨fKc_irr_linear [0, -1]⟩
+
+lemma monic_of_last_one (M : CPoly ℚ) (h : M.getD (M.length - 1) 0 = 1) :
+    (CPoly.toPoly M).Monic := by
+  have hne : M.getD (M.length - 1) 0 ≠ 0 := by rw [h]; exact one_ne_zero
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, Sup.natDegree_of_last hne, CPoly.coeff_toPoly, h]
+
+lemma liftIrrFl (M : CPoly ℚ) (h1 : M.getD (M.length - 1) 0 = 1)
+    (hi : CPoly.Kron.irredQ M = true) (m : ℕ) :
+    Irreducible (CPoly.toPoly (liftQ Fl m M)) :=
+  liftQ_irr_linear [0, -1] M (monic_of_last_one M h1) (CPoly.Kron.irredQ_sound M hi) m
+
+instance instM3 (m : ℕ) : Fact (Irreducible (CPoly.toPoly (liftQ Fl m [1, 1, 1]))) :=
+  ⟨liftIrrFl [1, 1, 1] rfl (by decide +kernel) m⟩
+instance instM4 (m : ℕ) : Fact (Irreducible (CPoly.toPoly (liftQ Fl m [1, 0, 1]))) :=
+  ⟨liftIrrFl [1, 0, 1] rfl (by decide +kernel) m⟩
+instance instM6 (m : ℕ) : Fact (Irreducible (CPoly.toPoly (liftQ Fl m [1, -1, 1]))) :=
+  ⟨liftIrrFl [1, -1, 1] rfl (by decide +kernel) m⟩
+instance instC3 (m : ℕ) : Fact (Irreducible (CPoly.toPoly (cycK Fl m 3))) :=
+  ⟨cycK_irr_linear [0, -1] m 3 (by norm_num)⟩
+instance instC4 (m : ℕ) : Fact (Irreducible (CPoly.toPoly (cycK Fl m 4))) :=
+  ⟨cycK_irr_linear [0, -1] m 4 (by norm_num)⟩
+instance instC6 (m : ℕ) : Fact (Irreducible (CPoly.toPoly (cycK Fl m 6))) :=
+  ⟨cycK_irr_linear [0, -1] m 6 (by norm_num)⟩
+
+/-- **`frontRootAutoX` over `ℚ(ζₙ)`** for `n = 3, 4, 6`: rational expressions in an `n`-th root
+over a logarithm or an exponential, with the poles `pls` and residue roots `gss`. -/
+def rootX (n : ℕ) (a : EE) (s : SE) (pls : List (List EE)) (gss : List (List (CPoly ℚ)))
+    (N : ℕ) : Option Bool :=
+  if n = 3 then frontRootAutoX Fl [1, 1, 1] 3 [0, 1] a s pls gss [7, 13, 19, 31, 37, 43] 30
+    (fun _ ↦ 2) N
+  else if n = 4 then frontRootAutoX Fl [1, 0, 1] 4 [0, 1] a s pls gss [5, 13, 17, 29, 37, 41] 30
+    (fun _ ↦ 2) N
+  else if n = 6 then frontRootAutoX Fl [1, -1, 1] 6 [0, 1] a s pls gss [7, 13, 19, 31, 37, 43] 30
+    (fun _ ↦ 2) N
+  else none
+
+/-- **`frontRootAutoP` over `ℚ(ζₙ)`** (`n = 3, 4, 6`): poles, the top generator a logarithm. -/
+def rootP (n : ℕ) (a : EE) (s : SE) (pls : List (List EE)) (gss : List (List (CPoly ℚ)))
+    (N : ℕ) : Option Bool :=
+  if n = 3 then frontRootAutoP Fl [1, 1, 1] 3 [0, 1] a s pls gss [7, 13, 19, 31, 37, 43] 30
+    (fun _ ↦ 2) N
+  else if n = 4 then frontRootAutoP Fl [1, 0, 1] 4 [0, 1] a s pls gss [5, 13, 17, 29, 37, 41] 30
+    (fun _ ↦ 2) N
+  else if n = 6 then frontRootAutoP Fl [1, -1, 1] 6 [0, 1] a s pls gss [7, 13, 19, 31, 37, 43] 30
+    (fun _ ↦ 2) N
+  else none
+
+/-- `frontRootSumX` / `frontRootSumP` over `ℚ(ζₙ)` (`n = 3, 4, 6`) on the components `es`. -/
+def rootSum (useP : Bool) (n : ℕ) (a : EE) (es : List EE) (pls : List (List EE))
+    (gss : List (List (CPoly ℚ))) (N : ℕ) : Option Bool :=
+  let p3 := [7, 13, 19, 31, 37, 43]
+  let p4 := [5, 13, 17, 29, 37, 41]
+  if n = 3 then
+    if useP then frontRootSumP Fl [1, 1, 1] 3 [0, 1] a es pls gss p3 30 (fun _ ↦ 2) N
+    else frontRootSumX Fl [1, 1, 1] 3 [0, 1] a es pls gss p3 30 (fun _ ↦ 2) N
+  else if n = 4 then
+    if useP then frontRootSumP Fl [1, 0, 1] 4 [0, 1] a es pls gss p4 30 (fun _ ↦ 2) N
+    else frontRootSumX Fl [1, 0, 1] 4 [0, 1] a es pls gss p4 30 (fun _ ↦ 2) N
+  else if n = 6 then
+    if useP then frontRootSumP Fl [1, -1, 1] 6 [0, 1] a es pls gss p3 30 (fun _ ↦ 2) N
+    else frontRootSumX Fl [1, -1, 1] 6 [0, 1] a es pls gss p3 30 (fun _ ↦ 2) N
+  else none
 
 /-- Primes for the torsion tests of the radical front ends. -/
 def primes : List ℕ := [5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61]
@@ -415,55 +1066,3600 @@ def curveShow (Fc : Sup.BPoly ℚ) (e : EE) (N : ℕ) : List String :=
     else ["no answer at this bound"]
   else integrateShowF Fc e N
 
+/-- **The total integrator on the certified class** (`Front.integrateTF`: termination and both
+answers are theorems — `frontF_terminates`, `integrateTF_none`, `integrateTF_some`); `none`
+exactly when the tower of `e` is not certified (`frontOK e = false`). -/
+def lineTotal (e : EE) (top : Bool) (norm : ℕ := 0) : Option (List String) :=
+  if h : frontOK [0, -1] e = true then
+    let cert := if top then "[certified: decision and antiderivative, total integrator " ++
+      "integrateTF" ++ (if norm = 2 then ", for the normalized integrand]"
+        else if norm = 1 then ", exp(a + b) = exp(a) exp(b) by integrateS_none/_some]" else "]")
+      else "(by the total integrator integrateTF)"
+    -- `nodesOK`: the theorems `integrateTF_none_nat` / `integrateTF_some_nat` apply (any field
+    -- in which the nodes are exponentials and logarithms of their arguments)
+    let nat := if nodesOK [0, -1] e then []
+      else ["[node check failed: the statement holds for the compiled tower only]"]
+    match integrateTF [0, -1] e h with
+    | none => some (["not elementary", cert] ++ nat)
+    | some w => some ("elementary; tower:" :: nodesRender e ++
+        "antiderivative = sum of the pieces:" ::
+          ADW.render (lineC [0, -1]) (ksOf (lineC [0, -1]) e) (boundTF [0, -1] e h) _ w ++ [cert]
+          ++ nat)
+  else none
+
+/-- **Over a radical curve `yⁿ = p(x)`, `p` squarefree: the total integrator `integrateKum`**
+(`integrateKum_none`, `integrateKum_some`: no search bound). `none` when the curve or the tower is
+outside the certified class. -/
+def kumTotal (n : ℕ) (sp : CPoly ℚ) (e : EE) (top : Bool) (fast : Bool := true) :
+    Option (List String) :=
+  -- the residue-free class first: `kumFast_spec`, the same statement, in milliseconds
+  match (if fast && e.nodesOf.isEmpty then kumFast n sp e else none) with
+  | some b => some ((if b then "elementary" else "not elementary") ::
+      (if top then ["[certified decision: kumFast_spec]"] else []))
+  | none =>
+  if hk : kumOK n sp = true then
+    if h : frontOKc (kumC n sp) e = true then
+      let cert := if top then
+        ["[certified: decision and antiderivative, total integrator integrateKum]"] else []
+      match integrateKum n sp hk e h with
+      | none => some ("not elementary" :: cert)
+      | some w => some ("elementary; tower:" :: nodesRender e ++
+          "antiderivative = sum of the pieces:" ::
+            ADW.render (kumC n sp) (ksOf (kumC n sp) e) (boundKum n sp hk e h) _ w ++ cert)
+    else none
+  else none
+
 /-- Over the line: the expression as it is, then with `exp`/`log` normalized (`exp(a + b)`,
 `log(a b)`, common generators for `exp(q a)`), which removes dependent generators. -/
-def lineShow (e : EE) : List String :=
+def lineShow (e : EE) (top : Bool := false) : List String :=
+  match lineTotal e top with
+  | some r => ("integrand = " ++ e.toStr) :: r
+  | none =>
   match withBounds (fun N ↦ integrateShowF Fl e N) [3, 6, 12] with
   | ["no answer at this bound"] =>
+    -- the verified rewriting of dependent exponentials first (`evF_normalizeS`)
+    let eS := e.normalizeS
+    match (if eS = e then none else lineTotal eS top 1) with
+    | some r => ("integrand = " ++ e.toStr) :: ("exponentials rewritten: " ++ eS.toStr) :: r
+    | none =>
     let e' := e.normalize2
     if e' = e then ["integrand = " ++ e.toStr, "no answer at this bound"]
     else ("integrand = " ++ e.toStr) :: ("normalized: " ++ e'.toStr) ::
-      withBounds (fun N ↦ integrateShowF Fl e' N) [3, 6, 12]
+      ((lineTotal e' top 2).getD (withBounds (fun N ↦ integrateShowF Fl e' N) [3, 6, 12]))
   | r => ("integrand = " ++ e.toStr) :: r
+
+/-! ### Trigonometric functions of one angle: `u = tan(q x / 2)` -/
+
+/-- The arguments of `sin` and `cos`. -/
+def PE.trigArgs : PE → List PE
+  | .x | .num _ => []
+  | .add a b | .mul a b =>
+    let l := a.trigArgs
+    l ++ b.trigArgs.filter fun e ↦ !l.contains e
+  | .neg a | .inv a | .exp a | .log a | .root _ a | .atan a => a.trigArgs
+  | .sin a | .cos a => [a]
+
+/-- `(cos kα, sin kα)` from `C = cos α`, `S = sin α`. -/
+def trigMul (C S : PE) : ℕ → PE × PE
+  | 0 => (.num 1, .num 0)
+  | 1 => (C, S)
+  | k + 1 =>
+    let cs := trigMul C S k
+    (.add (.mul cs.1 C) (.neg (.mul cs.2 S)), .add (.mul cs.2 C) (.mul cs.1 S))
+
+/-- Replace `sin(k q₀ x)`, `cos(k q₀ x)` by their expressions in `S`, `C`; `none` if `x` occurs
+elsewhere. -/
+def PE.trigSubst (q0 : ℚ) (S C : PE) : PE → Option PE
+  | .x => none
+  | .num q => some (.num q)
+  | .add a b => do pure (.add (← PE.trigSubst q0 S C a) (← PE.trigSubst q0 S C b))
+  | .mul a b => do pure (.mul (← PE.trigSubst q0 S C a) (← PE.trigSubst q0 S C b))
+  | .neg a => do pure (.neg (← PE.trigSubst q0 S C a))
+  | .inv a => do pure (.inv (← PE.trigSubst q0 S C a))
+  | .exp a => do pure (.exp (← PE.trigSubst q0 S C a))
+  | .log a => do pure (.log (← PE.trigSubst q0 S C a))
+  | .root n a => do pure (.root n (← PE.trigSubst q0 S C a))
+  | .atan a => do pure (.atan (← PE.trigSubst q0 S C a))
+  | .sin a => do
+    let k := (← a.linCoeff?) / q0
+    if k.den ≠ 1 then none
+    else
+      let s := (trigMul C S k.num.natAbs).2
+      pure (if k.num < 0 then .neg s else s)
+  | .cos a => do
+    let k := (← a.linCoeff?) / q0
+    if k.den ≠ 1 then none else pure (trigMul C S k.num.natAbs).1
+
+/-- Replace `tan(q x)`, `cot(q x)` (as parsed: `sin/cos`, `cos/sin`) by `W`, `1/W`; `none` if
+`sin`, `cos` or `x` occur in any other way. -/
+def PE.tanSubst (q : ℚ) (W : PE) : PE → Option PE
+  | .x => none
+  | .num c => some (.num c)
+  | .mul (.sin a) (.inv (.cos b)) =>
+    if a = b ∧ a.linCoeff? = some q then some W else none
+  | .mul (.cos a) (.inv (.sin b)) =>
+    if a = b ∧ a.linCoeff? = some q then some (.inv W) else none
+  | .add a b => do pure (.add (← PE.tanSubst q W a) (← PE.tanSubst q W b))
+  | .mul a b => do pure (.mul (← PE.tanSubst q W a) (← PE.tanSubst q W b))
+  | .neg a => do pure (.neg (← PE.tanSubst q W a))
+  | .inv a => do pure (.inv (← PE.tanSubst q W a))
+  | .exp a => do pure (.exp (← PE.tanSubst q W a))
+  | .log a => do pure (.log (← PE.tanSubst q W a))
+  | .root n a => do pure (.root n (← PE.tanSubst q W a))
+  | .sin _ | .cos _ | .atan _ => none
+
+/-- Polynomials in `t` with coefficients in `ℚ(u)`. -/
+abbrev TP := List RF
+
+def tpAdd (a b : TP) : TP :=
+  (List.range (max a.length b.length)).map fun i ↦ RF.add (rvGet a i) (rvGet b i)
+
+def tpMul (a b : TP) : TP :=
+  if a.isEmpty || b.isEmpty then []
+  else (List.range (a.length + b.length - 1)).map fun k ↦
+    (List.range (k + 1)).foldl (fun acc i ↦ RF.add acc (RF.mul (rvGet a i) (rvGet b (k - i))))
+      RF.zero
+
+/-- An expression in `x`, `sin(k q₀ x)`, `cos(k q₀ x)` as a quotient of polynomials in
+`t = q₀ x/2 = arctan u` over `ℚ(u)`, `u = tan(q₀ x/2)`. -/
+def PE.toUT (q0 : ℚ) (S C : PE) : PE → Option (TP × TP)
+  | .x => some ([RF.zero, RF.ofPoly [2 / q0]], [RF.ofPoly [1]])
+  | .num q => some ([RF.ofPoly [q]], [RF.ofPoly [1]])
+  | .add a b => do
+    let u ← PE.toUT q0 S C a
+    let v ← PE.toUT q0 S C b
+    pure (tpAdd (tpMul u.1 v.2) (tpMul v.1 u.2), tpMul u.2 v.2)
+  | .mul a b => do
+    let u ← PE.toUT q0 S C a
+    let v ← PE.toUT q0 S C b
+    pure (tpMul u.1 v.1, tpMul u.2 v.2)
+  | .neg a => do let u ← PE.toUT q0 S C a; pure (u.1.map RF.neg, u.2)
+  | .inv a => do
+    let u ← PE.toUT q0 S C a
+    if u.1.all RF.isZ then none else pure (u.2, u.1)
+  | .sin a => do
+    let k := (← a.linCoeff?) / q0
+    if k.den ≠ 1 then none
+    else
+      let pq ← (trigMul C S k.num.natAbs).2.rat?
+      let r := RF.mk' pq.1 pq.2
+      pure ([if k.num < 0 then r.neg else r], [RF.ofPoly [1]])
+  | .cos a => do
+    let k := (← a.linCoeff?) / q0
+    if k.den ≠ 1 then none
+    else
+      let pq ← (trigMul C S k.num.natAbs).1.rat?
+      pure ([RF.mk' pq.1 pq.2], [RF.ofPoly [1]])
+  | _ => none
+
+/-- Trigonometric functions mixed with `x`: the decision by `Tower.integratePrim` over
+`ℚ(u)(t)`, `t′ = 1/(1 + u²)`. -/
+def trigPrim (q0 : ℚ) (p : PE) :
+    Option (Bool × List (CPoly ℚ × CPoly ℚ) × List (CPoly ℚ × CPoly ℚ)) := do
+  let nd ← PE.toUT q0 (pdiv [0, 2] [1, 0, 1]) (pdiv [1, 0, -1] [1, 0, 1]) p
+  let En : CPoly ℚ := [1]
+  let Ed : CPoly ℚ := [1, 0, 1]
+  let Iη := CPoly.integrateRational En Ed
+  let dx : RF := RF.mk' [2 / q0] [1, 0, 1]
+  let A : List (CPoly ℚ × CPoly ℚ) := nd.1.map fun r ↦ let r' := RF.mul dx r; (r'.num, r'.den)
+  let D : List (CPoly ℚ × CPoly ℚ) := nd.2.map fun r ↦ (r.num, r.den)
+  if CPoly.rationalCheck En Ed Iη && !CPoly.isZero Iη.r && !nd.2.all RF.isZ then
+    some (Tower.integratePrim En Ed Iη A D, A, D)
+  else none
+
+/-- Codes of `ℚ(u)` and of `ℚ(u)(t)`. -/
+abbrev L1 := CPoly ℚ × CPoly ℚ
+abbrev L2 := List L1 × List L1
+
+def tpToL2 (nd : TP × TP) : L2 :=
+  (nd.1.map fun (r : RF) ↦ (r.num, r.den), nd.2.map fun (r : RF) ↦ (r.num, r.den))
+
+/-- The arguments of the logarithms. -/
+def PE.logArgs : PE → List PE
+  | .x | .num _ => []
+  | .add a b | .mul a b =>
+    let l := a.logArgs
+    l ++ b.logArgs.filter fun e ↦ !l.contains e
+  | .neg a | .inv a | .exp a | .root _ a | .sin a | .cos a | .atan a => a.logArgs
+  | .log a => a.logArgs ++ [a]
+
+/-- An expression in `x`, `sin`, `cos` and the one logarithm `log(lg)` as a quotient of
+polynomials in `t₂ = log(lg)` over `ℚ(u)(t)`. -/
+partial def PE.toUT2 (q0 : ℚ) (S C lg : PE) (O : COps L2) (e : PE) :
+    Option (List L2 × List L2) :=
+  if e.logArgs.isEmpty then (PE.toUT q0 S C e).map fun nd ↦ ([tpToL2 nd], [O.one])
+  else match e with
+    | .log a => if a = lg then some ([O.zero, O.one], [O.one]) else none
+    | .add a b => do
+      let u ← PE.toUT2 q0 S C lg O a
+      let v ← PE.toUT2 q0 S C lg O b
+      pure (GPoly.add O (GPoly.mul O u.1 v.2) (GPoly.mul O v.1 u.2), GPoly.mul O u.2 v.2)
+    | .mul a b => do
+      let u ← PE.toUT2 q0 S C lg O a
+      let v ← PE.toUT2 q0 S C lg O b
+      pure (GPoly.mul O u.1 v.1, GPoly.mul O u.2 v.2)
+    | .neg a => do let u ← PE.toUT2 q0 S C lg O a; pure (GPoly.neg O u.1, u.2)
+    | .inv a => do
+      let u ← PE.toUT2 q0 S C lg O a
+      if GPoly.isZero O u.1 then none else pure (u.2, u.1)
+    | _ => none
+
+/-- Trigonometric functions, `x` and one logarithm: the decision by `Tower.integrateNestedLog`
+over `ℚ(u)(t)(log U)`, `t′ = 1/(1 + u²)`; `none` if a hypothesis of
+`integrateNestedLog_decides` fails. -/
+def trigLog (q0 : ℚ) (p : PE) : Option Bool :=
+  match p.logArgs with
+  | [a] => do
+    let S := pdiv [0, 2] [1, 0, 1]
+    let C := pdiv [1, 0, -1] [1, 0, 1]
+    let En : CPoly ℚ := [1]
+    let Ed : CPoly ℚ := [1, 0, 1]
+    let Iη := CPoly.integrateRational En Ed
+    let O1 := Tower.ops₁g ℚ
+    let O := Tower.ops₂p En Ed
+    let U := tpToL2 (← PE.toUT q0 S C a)
+    let W := O.mul (O.deriv U) (O.inv U)
+    let nd ← PE.toUT2 q0 S C a O p
+    let dx : L2 := ([([2 / q0], [1, 0, 1])], [O1.one])
+    let A := GPoly.mul O nd.1 [dx]
+    let D := nd.2
+    let hW := GPoly.hermite O1 [(En, Ed)] W.1 W.2
+    if CPoly.rationalCheck En Ed Iη && !CPoly.isZero Iη.r && !GPoly.isZero O1 W.2 &&
+        !GPoly.isZero O1 (GPoly.divMod O1 hW.b hW.s).2 &&
+        !Tower.isDerivPrim En Ed Iη W.1 W.2 && !O.isZero U &&
+        O.isZero (O.add (O.mul W U) (O.neg (O.deriv U))) && !GPoly.isZero O D then
+      some (Tower.integrateNestedLog En Ed Iη W A D)
+    else none
+  | _ => none
+
+/-! ### Exponential sums over `ℚ(i)`
+
+An expression built from rational functions of `x`, `exp(c x)`, `sin(c x)`, `cos(c x)` by sums and
+products is a sum `∑ⱼ Rⱼ(x) exp(λⱼ x)` with `λⱼ ∈ ℚ(i)`, `Rⱼ ∈ ℚ(i)(x)`. Each term lies in
+`ℚ(i)(x)(exp(λⱼ x))` and is decided by `Tower.integrateExp` over the computable field
+`ℚ(i) = ℚ[g]/(g² + 1)` (`integrateExp_decides`, an iff); a sum of elementary integrands is
+elementary (`HasElementaryIntegral.add`, after `HasElementaryIntegral.over_ext`). -/
+
+/-- `∑ⱼ (reⱼ + i imⱼ) exp((aⱼ + i bⱼ) x)`. -/
+abbrev ESum := List ((ℚ × ℚ) × (RF × RF))
+
+def esAdd (u v : ESum) : ESum :=
+  v.foldl (fun (acc : ESum) t ↦
+    if acc.any (fun s ↦ s.1 = t.1) then
+      acc.map fun s ↦ if s.1 = t.1 then (s.1, (RF.add s.2.1 t.2.1, RF.add s.2.2 t.2.2)) else s
+    else acc ++ [t]) u
+
+def cmulRF (p q : RF × RF) : RF × RF :=
+  (RF.sub (RF.mul p.1 q.1) (RF.mul p.2 q.2), RF.add (RF.mul p.1 q.2) (RF.mul p.2 q.1))
+
+def esMul (u v : ESum) : ESum :=
+  (u.flatMap fun s ↦ v.map fun t ↦
+    ((s.1.1 + t.1.1, s.1.2 + t.1.2), cmulRF s.2 t.2)).foldl (fun acc t ↦ esAdd acc [t]) []
+
+def esClean (u : ESum) : ESum := u.filter fun t ↦ !(t.2.1.isZ && t.2.2.isZ)
+
+/-- The exponential sum of an expression. -/
+def PE.toES : PE → Option ESum
+  | .x => some [((0, 0), (RF.ofPoly [0, 1], RF.zero))]
+  | .num q => some [((0, 0), (RF.ofPoly [q], RF.zero))]
+  | .add a b => do pure (esAdd (← a.toES) (← b.toES))
+  | .mul a b => do pure (esMul (← a.toES) (← b.toES))
+  | .neg a => do pure ((← a.toES).map fun t ↦ (t.1, (t.2.1.neg, t.2.2.neg)))
+  | .inv a => do
+    match esClean (← a.toES) with
+    | [((0, 0), (re, im))] =>
+      let n := RF.add (RF.mul re re) (RF.mul im im)
+      if n.isZ then none
+      else pure [((0, 0), (RF.mul re n.inv, RF.mul im.neg n.inv))]
+    | _ => none
+  | .exp a => do pure [((← a.linCoeff?, 0), (RF.ofPoly [1], RF.zero))]
+  | .sin a => do
+    let c ← a.linCoeff?
+    pure [((0, c), (RF.zero, RF.ofPoly [-1 / 2])), ((0, -c), (RF.zero, RF.ofPoly [1 / 2]))]
+  | .cos a => do
+    let c ← a.linCoeff?
+    pure [((0, c), (RF.ofPoly [1 / 2], RF.zero)), ((0, -c), (RF.ofPoly [1 / 2], RF.zero))]
+  | _ => none
+
+/-- The decision for `∑ₖ Rₖ(x) tᵏ`, `t = exp(λ₀ x)`, `λ₀ ≠ 0`, `k ∈ ℤ`, over `ℚ(i)`. -/
+def expClassDecide (lam : ℚ × ℚ) (ts : List (ℤ × (RF × RF))) : Option Bool :=
+  let M : CPoly ℚ := [1, 0, 1]
+  if hM : CPoly.Kron.irredQ M = true then
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    let O := Tower.ops₁g (NFC.NF M)
+    let code (c : RF × RF) : CPoly (NFC.NF M) × CPoly (NFC.NF M) :=
+      let D := qdiv (CPoly.trim (CPoly.mul c.1.den c.2.den)) (qgcd c.1.den c.2.den)
+      let pr := CPoly.trim (CPoly.mul c.1.num (qdiv D c.1.den))
+      let pi := CPoly.trim (CPoly.mul c.2.num (qdiv D c.2.den))
+      ((List.range (max pr.length pi.length)).map fun k ↦ NFC.mk M [pr.getD k 0, pi.getD k 0],
+        D.map fun q ↦ NFC.mk M [q])
+    let lo := ts.foldl (fun (m : ℤ) t ↦ min m t.1) 0
+    let hi := ts.foldl (fun (m : ℤ) t ↦ max m t.1) 0
+    let A := (List.range ((hi - lo).toNat + 1)).map fun j ↦
+      match ts.find? fun t ↦ t.1 = lo + j with
+      | some t => code t.2
+      | none => O.zero
+    let Dd := List.replicate (-lo).toNat O.zero ++ [O.one]
+    let a : CPoly (NFC.NF M) := [0, NFC.mk M [lam.1, lam.2]]
+    some (Tower.integrateExp a A Dd)
+  else none
+
+/-- Group the exponents into classes of rational multiples of one `λ₀`: the classes
+`(λ₀, [(k, coefficient)])` with integer `k`. -/
+def esClasses (es : ESum) : List ((ℚ × ℚ) × List (ℤ × (RF × RF))) :=
+  let nz := es.filter fun t ↦ t.1 ≠ (0, 0)
+  let ratio (l l0 : ℚ × ℚ) : Option ℚ :=
+    if l.1 * l0.2 ≠ l.2 * l0.1 then none
+    else if l0.1 ≠ 0 then some (l.1 / l0.1) else some (l.2 / l0.2)
+  let reps := nz.foldl (fun (acc : List (ℚ × ℚ)) t ↦
+    if acc.any (fun l0 ↦ (ratio t.1 l0).isSome) then acc else acc ++ [t.1]) []
+  reps.map fun l0 ↦
+    let mem := nz.filterMap fun t ↦ (ratio t.1 l0).map fun k ↦ (k, t.2)
+    let d : ℕ := mem.foldl (fun (m : ℕ) (kt : ℚ × (RF × RF)) ↦ Nat.lcm m kt.1.den) 1
+    ((l0.1 / d, l0.2 / d), mem.map fun (kt : ℚ × (RF × RF)) ↦ ((kt.1 * (d : ℚ)).num, kt.2))
+
+/-- A Gaussian rational function as text. -/
+def gaussStr (c : RF × RF) : String :=
+  if c.2.isZ then rfStr c.1 else if c.1.isZ then "i*(" ++ rfStr c.2 ++ ")"
+  else "(" ++ rfStr c.1 ++ ") + i*(" ++ rfStr c.2 ++ ")"
+
+def lamStr (l : ℚ × ℚ) : String :=
+  if l.2 = 0 then qStr l.1 else if l.1 = 0 then qStr l.2 ++ "*i"
+  else "(" ++ qStr l.1 ++ " + " ++ qStr l.2 ++ "*i)"
+
+/-- **Exponential sums**: the lines of the answer, if the classes decide it. -/
+def expSumShow (p : PE) : Option (List String) := do
+  let es := esClean (← p.toES)
+  let cls := esClasses es
+  let const := es.filter fun t ↦ t.1 = (0, 0)
+  let echo := "integrand = " ++ " + ".intercalate (es.map fun t ↦
+    "(" ++ gaussStr t.2 ++ ")" ++ (if t.1 = (0, 0) then "" else "*exp(" ++ lamStr t.1 ++ "*x)"))
+  match cls with
+  | [] => none
+  | [(l0, ts)] =>
+    -- one class: the whole integrand lies in `ℚ(i)(x)(exp(λ₀ x))`
+    let b ← expClassDecide l0 (ts ++ const.map fun t ↦ ((0 : ℤ), t.2))
+    some [echo, if b then "elementary (decided over Q(i)(x)(exp(" ++ lamStr l0 ++
+      "*x)) by Tower.integrateExp; the antiderivative is not displayed)" else "not elementary"]
+  | _ =>
+    let res ← cls.mapM fun c ↦ expClassDecide c.1 c.2
+    if res.all id then
+      some [echo, "elementary (each class of exponentials decided over Q(i)(x)(exp) by " ++
+        "Tower.integrateExp; the antiderivative is not displayed)"]
+    else none
+
+/-! ### One transcendental constant `λ = log c`
+
+Rational expressions in `x`, `λ` and `c^(k x) = exp(k λ x)` lie in `ℚ(λ)(x)(t)`, `t = exp(λ x/d)`,
+with constants the computable field `ℚ(λ)` (`RFC.RatFuncC ℚ`): `Tower.integrateExp` decides them
+(`integrateExp_decides`, an iff for every computable constant field). -/
+
+open GenAnti in
+/-- `tᵏ` for an integer `k`, as a tree. -/
+def mePZ (t : ME) (k : ℤ) : ME :=
+  let p := (List.range k.natAbs).foldl (fun (acc : ME) _ ↦ ME.mul acc t) (ME.cst 1)
+  if k < 0 then .inv p else p
+
+abbrev QL := RFC.RatFuncC ℚ
+abbrev LF := CPoly QL × CPoly QL
+
+def lamC : QL := RFC.mk [0, 1] [1]
+
+/-- An expression as a quotient of polynomials in `t = exp(λ x/d)` over `ℚ(λ)(x)`. -/
+def PE.toLam (c : ℚ) (d : ℕ) (O : COps LF) : PE → Option (List LF × List LF)
+  | .x => some ([(([0, 1] : CPoly QL), [1])], [O.one])
+  | .num q => some ([(([((q : ℚ) : QL)] : CPoly QL), [1])], [O.one])
+  | .log a => if a.const? = some c then some ([(([lamC] : CPoly QL), [1])], [O.one]) else none
+  | .exp a => do
+    let k1 ← (PE.setLog c 1 a).linCoeff?
+    let k2 ← (PE.setLog c 2 a).linCoeff?
+    let k := k1 * d
+    if k2 ≠ 2 * k1 ∨ k.den ≠ 1 then none
+    else if 0 ≤ k.num then some (GPoly.monomial O k.num.toNat O.one, [O.one])
+    else some ([O.one], GPoly.monomial O (-k.num).toNat O.one)
+  | .add a b => do
+    let u ← PE.toLam c d O a
+    let v ← PE.toLam c d O b
+    pure (GPoly.add O (GPoly.mul O u.1 v.2) (GPoly.mul O v.1 u.2), GPoly.mul O u.2 v.2)
+  | .mul a b => do
+    let u ← PE.toLam c d O a
+    let v ← PE.toLam c d O b
+    pure (GPoly.mul O u.1 v.1, GPoly.mul O u.2 v.2)
+  | .neg a => do let u ← PE.toLam c d O a; pure (GPoly.neg O u.1, u.2)
+  | .inv a => do
+    let u ← PE.toLam c d O a
+    if GPoly.isZero O u.1 then none else pure (u.2, u.1)
+  | _ => none
+
+/-! ### Rational expressions in `x`, `exp(c x)`, `sin(c x)`, `cos(c x)`
+
+They lie in `ℚ(i)(x)(t₁)(t₂)` with `t₁ = exp(x/d)`, `t₂ = exp(i x/d)`: two exponentials whose
+exponents are independent over `ℤ` (`Tower.expIndZNF`), decided by `Tower.integrateExpExp` over
+the computable field `ℚ(i)` (`integrateExpExp_decidesZ`, an iff). -/
+
+/-- An expression as text. -/
+def PE.str : PE → String
+  | .x => "x"
+  | .num q => qStr q
+  | .add a b => "(" ++ a.str ++ " + " ++ b.str ++ ")"
+  | .mul a b => a.str ++ "*" ++ b.str
+  | .neg a => "-" ++ a.str
+  | .inv a => "1/(" ++ a.str ++ ")"
+  | .exp a => "exp(" ++ a.str ++ ")"
+  | .log a => "log(" ++ a.str ++ ")"
+  | .root n a => "root(" ++ a.str ++ s!", {n})"
+  | .sin a => "sin(" ++ a.str ++ ")"
+  | .cos a => "cos(" ++ a.str ++ ")"
+  | .atan a => "atan(" ++ a.str ++ ")"
+
+section ExpTrig
+
+variable (M : CPoly ℚ) [Fact (Irreducible (CPoly.toPoly M))]
+
+/-- A quotient of polynomials in `t₂` over `ℚ[θ]/(M)(x)(t₁)`; `im` is the code of `i`. -/
+def PE.toET (kE kT : PE → Option ℚ) (im : NFC.NF M) (O1 : COps (GFrac (NFC.NF M)))
+    (O2 : COps (GFrac (GFrac (NFC.NF M)))) :
+    PE → Option (List (GFrac (GFrac (NFC.NF M))) × List (GFrac (GFrac (NFC.NF M))))
+  | .x => some ([([(([0, 1] : CPoly (NFC.NF M)), [1])], [O1.one])], [O2.one])
+  | .num q => some ([([(([((q : ℚ) : NFC.NF M)] : CPoly (NFC.NF M)), [1])], [O1.one])], [O2.one])
+  | .add a b => do
+    let u ← PE.toET kE kT im O1 O2 a
+    let v ← PE.toET kE kT im O1 O2 b
+    pure (GPoly.add O2 (GPoly.mul O2 u.1 v.2) (GPoly.mul O2 v.1 u.2), GPoly.mul O2 u.2 v.2)
+  | .mul a b => do
+    let u ← PE.toET kE kT im O1 O2 a
+    let v ← PE.toET kE kT im O1 O2 b
+    pure (GPoly.mul O2 u.1 v.1, GPoly.mul O2 u.2 v.2)
+  | .neg a => do let u ← PE.toET kE kT im O1 O2 a; pure (GPoly.neg O2 u.1, u.2)
+  | .inv a => do
+    let u ← PE.toET kE kT im O1 O2 a
+    if GPoly.isZero O2 u.1 then none else pure (u.2, u.1)
+  | .exp a => do
+    let k ← kE a
+    if k.den ≠ 1 then none
+    else if 0 ≤ k.num then
+      pure ([(GPoly.monomial O1 k.num.toNat O1.one, [O1.one])], [O2.one])
+    else pure ([([O1.one], GPoly.monomial O1 (-k.num).toNat O1.one)], [O2.one])
+  | .sin a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let m := k.num.natAbs
+      let sgn : ℚ := if k.num < 0 then -1 else 1
+      -- `(t₂^(2m) − 1)/(2 i t₂^m)`
+      let num := GPoly.add O2 (GPoly.monomial O2 (2 * m) O2.one) [O2.neg O2.one]
+      let c : GFrac (GFrac (NFC.NF M)) :=
+        ([(([((2 * sgn : ℚ) : NFC.NF M) * im] : CPoly (NFC.NF M)), [1])], [O1.one])
+      pure (num, GPoly.monomial O2 m c)
+  | .cos a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let m := k.num.natAbs
+      let num := GPoly.add O2 (GPoly.monomial O2 (2 * m) O2.one) [O2.one]
+      let c : GFrac (GFrac (NFC.NF M)) :=
+        ([(([((2 : ℚ) : NFC.NF M)] : CPoly (NFC.NF M)), [1])], [O1.one])
+      pure (num, GPoly.monomial O2 m c)
+  | _ => none
+
+end ExpTrig
+
+/-- A non-constant polynomial argument without constant term. -/
+def PE.polyArg? (e : PE) : Option (CPoly ℚ) :=
+  match e.rat? with
+  | some (p, q) =>
+    let r := RF.mk' p q
+    if r.den = [1] ∧ 2 ≤ r.num.length ∧ r.num.getD 0 0 = 0 then some r.num else none
+  | none => none
+
+/-- `k` with `p = k b`. -/
+def polyRatio (b p : CPoly ℚ) : Option ℚ :=
+  let k := CPoly.lead p / CPoly.lead b
+  if CPoly.trim (CPoly.sub p (CPoly.smul k b)) = [] then some k else none
+
+/-- The base polynomial of a family of proportional polynomials: `b` with every member an
+integer multiple of `b`. -/
+def polyBase (ps : List (CPoly ℚ)) : Option (CPoly ℚ) :=
+  match ps with
+  | [] => none
+  | b :: _ => do
+    let ks ← ps.mapM (polyRatio b)
+    let d : ℕ := ks.foldl (fun (m : ℕ) (k : ℚ) ↦ Nat.lcm m k.den) 1
+    pure (CPoly.smul ((1 : ℚ) / d) b)
+
+/-- A non-constant polynomial argument (a constant term is allowed). -/
+def PE.polyArgC? (e : PE) : Option (CPoly ℚ) :=
+  match e.rat? with
+  | some (pn, pd) =>
+    let r := RF.mk' pn pd
+    if r.den = [1] ∧ 2 ≤ r.num.length then some r.num else none
+  | none => none
+
+/-- The polynomial `q` with `a = λ q(x)`, `λ = log c`: `a` is homogeneous of degree one in `λ`
+and a non-constant polynomial in `x`. -/
+def PE.lamPoly? (c : ℚ) (a : PE) : Option (CPoly ℚ) := do
+  let p1 ← (PE.setLog c 1 a).polyArgC?
+  let p2 ← (PE.setLog c 2 a).polyArgC?
+  if CPoly.trim (CPoly.sub p2 (CPoly.smul 2 p1)) = [] then some p1 else none
+
+open GenAnti in
+/-- An expression in `x`, `λ = log c` and `exp(k λ b(x))` (`k` integers; `c^x`, `c^(x²)`) as a
+tree over the atoms `0 ↦ x`, `1 ↦ t = exp(λ b)`, `2 ↦ λ`. -/
+def PE.toMElam (c : ℚ) (b : CPoly ℚ) : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .log a => if a.const? = some c then some (.atom 2) else none
+  | .exp a => do
+    let q ← a.lamPoly? c
+    let k ← polyRatio b q
+    if k.den ≠ 1 then none else some (mePZ (.atom 1) k.num)
+  | .add a b' => do pure (.add (← PE.toMElam c b a) (← PE.toMElam c b b'))
+  | .mul a b' => do pure (.mul (← PE.toMElam c b a) (← PE.toMElam c b b'))
+  | .neg a => do pure (.neg (← PE.toMElam c b a))
+  | .inv a => do pure (.inv (← PE.toMElam c b a))
+  | _ => none
+
+/-- **The decision over `ℚ(λ)(x)(exp(λ b(x)))`**, `λ = log c`, `b` a polynomial, by
+`Tower.decideExp` on the tree in `x`, `t`, `λ` (`decideExp_spec`: the compilation to codes is
+inside the theorem): the polynomial `b` and the answer. -/
+def lamDecide (c : ℚ) (p : PE) : Option (String × Bool) := do
+  let qs ← p.expArgs.mapM fun a ↦ a.lamPoly? c
+  let b ← polyBase qs
+  let a : CPoly QL := b.map fun q ↦ lamC * ((q : ℚ) : QL)
+  if (CPoly.trim (CPoly.deriv a)).isEmpty then none
+  let e ← PE.toMElam c b p
+  some (polyStr b, Tower.decideExp a (fun _ ↦ lamC) e)
+
+open GenAnti in
+/-- An expression in `x`, `exp(k b)`, `sin(k a)`, `cos(k a)` (`k` integers) as a tree over the
+atoms `0 ↦ x`, `1 ↦ t₁ = exp b`, `2 ↦ t₂ = exp(i a)`, `3 ↦ i`:
+`sin(k a) = (t₂ᵏ − t₂⁻ᵏ)/(2i)`, `cos(k a) = (t₂ᵏ + t₂⁻ᵏ)/2`. -/
+def PE.toMEee (kE kT : PE → Option ℚ) : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toMEee kE kT) (← b.toMEee kE kT))
+  | .mul a b => do pure (.mul (← a.toMEee kE kT) (← b.toMEee kE kT))
+  | .neg a => do pure (.neg (← a.toMEee kE kT))
+  | .inv a => do pure (.inv (← a.toMEee kE kT))
+  | .exp a => do
+    let k ← kE a
+    if k.den ≠ 1 then none else pure (mePZ (.atom 1) k.num)
+  | .sin a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := mePZ (.atom 2) k.num
+      pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) (.atom 3))))
+  | .cos a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := mePZ (.atom 2) k.num
+      pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+  | _ => none
+
+/-- Does the expression contain a sine or cosine? -/
+def PE.hasTrig : PE → Bool
+  | .x | .num _ => false
+  | .add a b | .mul a b => a.hasTrig || b.hasTrig
+  | .neg a | .inv a | .exp a | .log a | .root _ a | .atan a => a.hasTrig
+  | .sin _ | .cos _ => true
+
+/-- Does the expression contain `x` or an exponential outside the arguments of sines and
+cosines? -/
+def PE.hasXorExp : PE → Bool
+  | .x | .exp _ => true
+  | .num _ | .sin _ | .cos _ => false
+  | .add a b | .mul a b => a.hasXorExp || b.hasXorExp
+  | .neg a | .inv a | .log a | .root _ a | .atan a => a.hasXorExp
+
+/-- A denominator that mixes sines or cosines with `x` or an exponential (`1/(eˣ + sin x)`):
+on these the two-exponential decision procedure works with unreduced fractions two levels deep
+and does not finish in a reasonable time. -/
+def PE.mixedDen : PE → Bool
+  | .x | .num _ => false
+  | .add a b | .mul a b => a.mixedDen || b.mixedDen
+  | .inv a => (a.hasTrig && a.hasXorExp) || a.mixedDen
+  | .neg a | .exp a | .log a | .root _ a | .atan a | .sin a | .cos a => a.mixedDen
+
+open GenAnti in
+/-- An expression in `x`, `sin(k a)`, `cos(k a)` (`k` integers) as a tree over the atoms
+`0 ↦ x`, `1 ↦ t = exp(i a)`, `2 ↦ i`. -/
+def PE.toMEe1 (kT : PE → Option ℚ) : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toMEe1 kT) (← b.toMEe1 kT))
+  | .mul a b => do pure (.mul (← a.toMEe1 kT) (← b.toMEe1 kT))
+  | .neg a => do pure (.neg (← a.toMEe1 kT))
+  | .inv a => do pure (.inv (← a.toMEe1 kT))
+  | .sin a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := mePZ (.atom 1) k.num
+      pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) (.atom 2))))
+  | .cos a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := mePZ (.atom 1) k.num
+      pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+  | _ => none
+
+/-- **The decision for rational expressions in `x`, the exponentials of integer multiples of a
+polynomial `b` and the sines and cosines of integer multiples of a polynomial `a`**: the
+description of the tower, the answer, and the theorem that covers it.
+
+* Without exponentials: `ℚ(i)(x)(t)`, `t = exp(i a)`, by `Tower.decideExp` over `ℚ(i)` on the
+  tree in `x`, `t`, `i` (`decideExp_spec`).
+* With exponentials: `ℚ(i)(x)(exp b)(exp(i a))`, by `Tower.decideExpExp` on the tree in `x`,
+  `t₁`, `t₂`, `i` (`decideExpExp_spec`). -/
+def expTrigDecide (p : PE) : Option (String × Bool × String) :=
+  let M : CPoly ℚ := [1, 0, 1]
+  if hM : CPoly.Kron.irredQ M = true then
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    do
+      let es ← p.expArgs.mapM PE.polyArg?
+      -- a non-constant polynomial argument (a constant term is allowed: `sin(x + 1)`)
+      let polyArgC : PE → Option (CPoly ℚ) := fun e ↦
+        match e.rat? with
+        | some (pn, pd) =>
+          let r := RF.mk' pn pd
+          if r.den = [1] ∧ 2 ≤ r.num.length then some r.num else none
+        | none => none
+      let ts ← p.trigArgs.mapM polyArgC
+      let bT ← polyBase ts
+      let kT : PE → Option ℚ := fun e ↦ do polyRatio bT (← polyArgC e)
+      let im : NFC.NF M := NFC.mk M [0, 1]
+      let a : CPoly (NFC.NF M) := bT.map fun q ↦ NFC.mk M [0, q]
+      match (if es.isEmpty then PE.toMEe1 kT p else none) with
+      | some e =>
+        if (CPoly.trim (CPoly.deriv a)).isEmpty then none
+        else some (s!"in Q(i)(x)(t) with t = exp(i*({polyStr bT}))",
+          Tower.decideExp a (fun _ ↦ im) e, "decideExp_spec over Q(i), on the tree in x, t, i")
+      | none =>
+      -- (no answer rather than a run without end: see `PE.mixedDen`)
+      if p.mixedDen then none else
+      -- without exponentials: `exp(x)` as a first generator that does not occur
+      let bE := (polyBase es).getD [0, 1]
+      let kE : PE → Option ℚ := fun e ↦ do polyRatio bE (← e.polyArg?)
+      let a₁ : CPoly (NFC.NF M) := bE.map fun q ↦ ((q : ℚ) : NFC.NF M)
+      let O1 := Tower.ops₁g (NFC.NF M)
+      let O2 := Tower.ops₂e a₁
+      let nd ← PE.toET M kE kT im O1 O2 p
+      let hd := s!"in Q(i)(x)(t1)(t2) with t1 = exp({polyStr bE}), t2 = exp(i*({polyStr bT}))"
+      if Tower.expIndZNF M a₁ a && !GPoly.isZero O2 nd.2 then
+        match PE.toMEee kE kT p with
+        | some e => some (hd, Tower.decideExpExp a₁ a (fun _ ↦ im) e,
+            "decideExpExp_spec, on the tree in x, t1, t2, i")
+        | none => some (hd, Tower.integrateExpExp a₁ a nd.1 nd.2,
+            "integrateExpExp_decidesZ_field")
+      else none
+  else none
+
+/-- A polynomial in `t` with coefficients fractions in `x`, as text. -/
+def tpStr (p : List (CPoly ℚ × CPoly ℚ)) : String :=
+  let ts := (p.zipIdx.filterMap fun (ci : (CPoly ℚ × CPoly ℚ) × ℕ) ↦
+    let r := RF.mk' ci.1.1 ci.1.2
+    if r.isZ then none
+    else some ("(" ++ rfStr r ++ ")" ++
+      (if ci.2 = 0 then "" else if ci.2 = 1 then "*t" else s!"*t^{ci.2}")))
+  if ts.isEmpty then "0" else " + ".intercalate ts
+
+/-- **The antiderivative found by `Tower.integratePrim`** over `ℚ(x)(t)`, `t′ = En/Ed`, for the
+integrand `A/D`: the Hermite part, the polynomial part `∑ⱼ qⱼ tʲ` rebuilt from `primLoop`
+(`qⱼ = Qⱼ + cⱼ₋₁/j`), the logarithmic part as a sum over roots, and the integrand in `x` alone
+that remains at level `0`. A display: nothing is proved about it. -/
+def primShow (En Ed : CPoly ℚ) (A D : List (CPoly ℚ × CPoly ℚ)) :
+    Option (List String × RF) :=
+  let Iη := CPoly.integrateRational En Ed
+  let h := GPoly.hermite (Tower.ops₁g ℚ) [(En, Ed)] A D
+  let qr := GPoly.divMod (Tower.ops₁g ℚ) h.b h.s
+  let len := qr.1.length
+  match CPoly.primLoop En Ed Iη (Tower.polyA qr.1) (Tower.polyD qr.1) len ([], [1]) with
+  | none => none
+  | some L =>
+    -- `L[len - j] = (cⱼ, Qⱼ)` for `1 ≤ j ≤ len`
+    let cAt (j : ℕ) : ℚ := if 1 ≤ j ∧ j ≤ len then (L.getD (len - j) (0, ([], [1]))).1 else 0
+    let qAt (j : ℕ) : RF :=
+      if 1 ≤ j ∧ j ≤ len then
+        let Q := (L.getD (len - j) (0, ([], [1]))).2
+        RF.mk' Q.1 Q.2
+      else RF.zero
+    let polyPart := (List.range (len + 1)).filterMap fun j ↦
+      if j = 0 then none
+      else
+        let q := RF.add (qAt j) (RF.ofPoly [cAt (j - 1) / j])
+        if q.isZ then none
+        else some ("(" ++ rfStr q ++ ")" ++ (if j = 1 then "*t" else s!"*t^{j}"))
+    let herm := if (h.gn.all fun (c : CPoly ℚ × CPoly ℚ) ↦ (CPoly.trim c.1).isEmpty) then []
+      else ["(" ++ tpStr h.gn ++ ")/(" ++ tpStr h.gd ++ ")"]
+    let lg := if (qr.2.all fun (c : CPoly ℚ × CPoly ℚ) ↦ (CPoly.trim c.1).isEmpty) then []
+      else ["sum over the roots b of " ++ tpStr h.s ++ " (as a polynomial in t) of (" ++
+        tpStr (GPoly.residuePoly (Tower.ops₁g ℚ) [(En, Ed)] qr.2 h.s) ++ ")[t := b] * log(t - b)"]
+    -- level 0: `p₀ − η Q₁`
+    let p0 := (qr.1.getD 0 ([], [1]))
+    let g0 := RF.sub (RF.mk' p0.1 p0.2) (RF.mul (RF.mk' En Ed) (qAt 1))
+    some (herm ++ polyPart ++ lg, g0)
+
+/-! ### Poles of a radical integrand over one transcendental `T`
+
+For the front ends with poles (`frontSqrtAutoP`, `frontSqrtPAuto`, `frontRootAutoX`) the poles
+`T = c_q` of each component must be supplied. Here the components (expressions in `x` and the
+single node `T = exp(…)` or `log(…)`) are written as quotients of polynomials in `T` over `ℚ(x)`
+and the roots in `ℚ(x)` of the denominator outside the radicand are found (degree at most two,
+after removing constant roots). The front ends check the data: this is untrusted. -/
+
+def tpTrim (a : TP) : TP := (a.reverse.dropWhile RF.isZ).reverse
+
+def tpScale (c : RF) (a : TP) : TP := a.map (RF.mul c)
+
+/-- Division with remainder in `ℚ(x)[T]`. -/
+def tpDivMod (a b : TP) : TP × TP :=
+  let b := tpTrim b
+  if b.isEmpty then ([], a) else
+  let lb := (rvGet b (b.length - 1)).inv
+  let rec go : ℕ → TP → TP → TP × TP
+    | 0, q, r => (q, r)
+    | fuel + 1, q, r =>
+      let r := tpTrim r
+      if r.length < b.length then (q, r)
+      else
+        let k := r.length - b.length
+        let c := RF.mul (rvGet r (r.length - 1)) lb
+        let mono : TP := List.replicate k RF.zero ++ [c]
+        go fuel (tpAdd q mono) (tpAdd r (tpScale (RF.ofPoly [-1]) (tpMul mono b)))
+  go (a.length + 1) [] a
+
+def tpGcd (a b : TP) : TP :=
+  let rec go : ℕ → TP → TP → TP
+    | 0, a, _ => a
+    | fuel + 1, a, b =>
+      let b := tpTrim b
+      if b.isEmpty then tpTrim a else go fuel b (tpDivMod a b).2
+  go (a.length + b.length + 2) a b
+
+def tpDeriv (a : TP) : TP :=
+  (a.zipIdx.drop 1).map fun (ci : RF × ℕ) ↦ RF.mul (RF.ofPoly [(ci.2 : ℚ)]) ci.1
+
+/-- An expression in `x` and the node `T` as a quotient of polynomials in `T` over `ℚ(x)`. -/
+def eeToT (T : EE) : EE → Option (TP × TP)
+  | .x => some ([RF.ofPoly [0, 1]], [RF.ofPoly [1]])
+  | .y => none
+  | .cst c => some ([RF.ofPoly [c]], [RF.ofPoly [1]])
+  | .add a b => do
+    let u ← eeToT T a
+    let v ← eeToT T b
+    pure (tpAdd (tpMul u.1 v.2) (tpMul v.1 u.2), tpMul u.2 v.2)
+  | .mul a b => do
+    let u ← eeToT T a
+    let v ← eeToT T b
+    pure (tpMul u.1 v.1, tpMul u.2 v.2)
+  | .neg a => do let u ← eeToT T a; pure (u.1.map RF.neg, u.2)
+  | .inv a => do
+    let u ← eeToT T a
+    if (tpTrim u.1).isEmpty then none else pure (u.2, u.1)
+  | .exp a => if EE.exp a = T then some ([RF.zero, RF.ofPoly [1]], [RF.ofPoly [1]]) else none
+  | .log a => if EE.log a = T then some ([RF.zero, RF.ofPoly [1]], [RF.ofPoly [1]]) else none
+
+/-- A square root in `ℚ(x)`, if there is one. -/
+def rfSqrt? (r : RF) : Option RF :=
+  if r.isZ then some RF.zero
+  else
+    let sn := rootSplit 2 r.num
+    let sd := rootSplit 2 r.den
+    match sn.1, sd.1 with
+    | [c], [e] => (qsqrt? (c / e)).map fun q ↦ RF.mk' (CPoly.smul q sn.2) sd.2
+    | _, _ => none
+
+/-- The roots in `ℚ(x)` of a squarefree polynomial in `T` (`none` if some are not found). -/
+def tpRoots (S : TP) : Option (List RF) :=
+  let rec peel : ℕ → TP → List RF → TP × List RF
+    | 0, S, acc => (S, acc)
+    | fuel + 1, S, acc =>
+      match ptCands.find? fun c ↦
+          (S.zipIdx.foldl (fun (a : RF) (ci : RF × ℕ) ↦
+            RF.add a (RF.mul ci.1 (RF.ofPoly [c ^ ci.2]))) RF.zero).isZ with
+      | some c => peel fuel (tpDivMod S [RF.ofPoly [-c], RF.ofPoly [1]]).1 (acc ++ [RF.ofPoly [c]])
+      | none => (S, acc)
+  let pr := peel S.length (tpTrim S) []
+  match tpTrim pr.1 with
+  | [] | [_] => some pr.2
+  | [s0, s1] => some (pr.2 ++ [RF.mul s0.neg s1.inv])
+  | [s0, s1, s2] =>
+    let disc := RF.sub (RF.mul s1 s1) (RF.mul (RF.ofPoly [4]) (RF.mul s0 s2))
+    (rfSqrt? disc).map fun r ↦
+      let i2 := (RF.mul (RF.ofPoly [2]) s2).inv
+      pr.2 ++ [RF.mul (RF.add s1.neg r) i2, RF.mul (RF.sub s1.neg r) i2]
+  | _ => none
+
+/-- **The poles `T = c_q`** of a component `e` outside the zeros of the radicand `A` (and outside
+`T = 0` when `T` is an exponential), as expressions. -/
+def polesOf (T : EE) (isExp : Bool) (A : TP) (e : EE) : Option (List EE) := do
+  let nd ← eeToT T e
+  let g := tpGcd nd.1 nd.2
+  let D := tpTrim (tpDivMod nd.2 g).1
+  let strip (F : TP) (D : TP) : TP :=
+    (List.range D.length).foldl (fun (D : TP) _ ↦
+      let h := tpGcd D F
+      if h.length ≤ 1 then D else tpTrim (tpDivMod D h).1) D
+  let D := strip A D
+  let D := if isExp then strip [RF.zero, RF.ofPoly [1]] D else D
+  let S := tpTrim (tpDivMod D (tpGcd D (tpDeriv D))).1
+  let rs ← tpRoots S
+  rs.mapM fun (r : RF) ↦ r.toPE.toEE
+
+/-- A component in lowest terms: `N(T)/D(T)` with coprime numerator and denominator, as an
+expression (Horner in `T`). -/
+def reduceT (T : EE) (e : EE) : Option EE := do
+  let nd ← eeToT T e
+  let g := tpGcd nd.1 nd.2
+  let N := tpTrim (tpDivMod nd.1 g).1
+  let D := tpTrim (tpDivMod nd.2 g).1
+  let lc := (rvGet D (D.length - 1)).inv
+  let toE (P : TP) : Option EE := do
+    let cs ← P.mapM fun (r : RF) ↦ r.toPE.toEE
+    match cs.reverse with
+    | [] => pure (EE.cst 0)
+    | c :: rest => pure (rest.foldl (fun acc c' ↦
+        if c' = EE.cst 0 then EE.mul T acc else EE.add c' (EE.mul T acc)) c)
+  if N.isEmpty then pure (EE.cst 0)
+  else
+    let n ← toE (tpScale lc N)
+    let d ← toE (tpScale lc D)
+    pure (if d = EE.cst 1 then n else EE.mul n (EE.inv d))
+
+/-! ### Arctangents: one primitive over `ℚ(x)`
+
+`atan(u)`, `u ∈ ℚ(x)`, is a primitive `t` with `t′ = u′/(1 + u²)`; rational expressions in `x`
+and `t` are decided by `Tower.integratePrim` (`integratePrim_decides`), and the antiderivative is
+rebuilt by `primShow`. `asin`, `acos`, `acot` are read as arctangents (of expressions with a
+radical, which the radical routes rationalise first). -/
+
+/-- The arguments of `atan`. -/
+def PE.atanArgs : PE → List PE
+  | .x | .num _ => []
+  | .add a b | .mul a b =>
+    let l := a.atanArgs
+    l ++ b.atanArgs.filter fun e ↦ !l.contains e
+  | .neg a | .inv a | .exp a | .log a | .root _ a | .sin a | .cos a => a.atanArgs
+  | .atan a => a.atanArgs ++ [a]
+
+/-- An expression in `x` and `t = atan(u)` as a quotient of polynomials in `t` over `ℚ(x)`. -/
+def PE.toAT (u : PE) : PE → Option (TP × TP)
+  | .x => some ([RF.ofPoly [0, 1]], [RF.ofPoly [1]])
+  | .num q => some ([RF.ofPoly [q]], [RF.ofPoly [1]])
+  | .add a b => do
+    let v ← PE.toAT u a
+    let w ← PE.toAT u b
+    pure (tpAdd (tpMul v.1 w.2) (tpMul w.1 v.2), tpMul v.2 w.2)
+  | .mul a b => do
+    let v ← PE.toAT u a
+    let w ← PE.toAT u b
+    pure (tpMul v.1 w.1, tpMul v.2 w.2)
+  | .neg a => do let v ← PE.toAT u a; pure (v.1.map RF.neg, v.2)
+  | .inv a => do
+    let v ← PE.toAT u a
+    if v.1.all RF.isZ then none else pure (v.2, v.1)
+  | .atan a => if a = u then some ([RF.zero, RF.ofPoly [1]], [RF.ofPoly [1]]) else none
+  | _ => none
+
+open GenAnti in
+/-- A rational expression in `x` and `atan(u)` as a tree over the atoms `0 ↦ x`, `1 ↦ atan(u)`. -/
+def PE.toMEat (u : PE) : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← PE.toMEat u a) (← PE.toMEat u b))
+  | .mul a b => do pure (.mul (← PE.toMEat u a) (← PE.toMEat u b))
+  | .neg a => do pure (.neg (← PE.toMEat u a))
+  | .inv a => do pure (.inv (← PE.toMEat u a))
+  | .atan a => if a = u then some (.atom 1) else none
+  | _ => none
+
+/-- **The decision for a rational expression in `x` and `t = atan(u)`** (`u ∈ ℚ(x)`), by
+`Tower.decidePrim` on the tree in `x`, `t` (`decidePrim_spec`: any differential field generated
+by `x`, a primitive `t` of `u′/(1 + u²)` and constants): the heading and the answer. -/
+def atanDecide (p : PE) : Option (String × Bool) :=
+  match p.atanArgs with
+  | [u] => do
+    let pq ← u.rat?
+    let r := RF.mk' pq.1 pq.2
+    let eta := RF.mk' (CPoly.sub (CPoly.mul (CPoly.deriv r.num) r.den)
+        (CPoly.mul r.num (CPoly.deriv r.den)))
+      (CPoly.add (CPoly.mul r.num r.num) (CPoly.mul r.den r.den))
+    let e ← PE.toMEat u p
+    let Iη := CPoly.integrateRational eta.num eta.den
+    if CPoly.rationalCheck eta.num eta.den Iη && !CPoly.isZero Iη.r then
+      some (s!"integrand = {p.str}, with t = atan({u.str}), t' = {rfStr eta}",
+        Tower.decidePrim eta.num eta.den Iη (fun _ ↦ 0) e)
+    else none
+  | _ => none
+
+/-- **Integrate a rational expression in `x` and `atan(u)`**. -/
+def atanShow (lineOf : RF → List String) (p : PE) : Option (List String) :=
+  match p.atanArgs with
+  | [u] => do
+    let pq ← u.rat?
+    let r := RF.mk' pq.1 pq.2
+    -- `η = (p′ q − p q′)/(p² + q²)`
+    let eta := RF.mk' (CPoly.sub (CPoly.mul (CPoly.deriv r.num) r.den)
+        (CPoly.mul r.num (CPoly.deriv r.den)))
+      (CPoly.add (CPoly.mul r.num r.num) (CPoly.mul r.den r.den))
+    let nd ← PE.toAT u p
+    let Iη := CPoly.integrateRational eta.num eta.den
+    let A : List (CPoly ℚ × CPoly ℚ) := nd.1.map fun (c : RF) ↦ (c.num, c.den)
+    let D : List (CPoly ℚ × CPoly ℚ) := nd.2.map fun (c : RF) ↦ (c.num, c.den)
+    if CPoly.rationalCheck eta.num eta.den Iη && !CPoly.isZero Iη.r && !nd.2.all RF.isZ then
+      let hd := s!"integrand = {p.str}, with t = atan({u.str}), t' = {rfStr eta}"
+      if (match PE.toMEat u p with
+          | some e => Tower.decidePrim eta.num eta.den Iη (fun _ ↦ 0) e
+          | none => Tower.integratePrim eta.num eta.den Iη A D) then
+        match primShow eta.num eta.den A D with
+        | some (pieces, g0) =>
+          some ([hd, "elementary; antiderivative = sum of the pieces:",
+            "in t: " ++ (if pieces.isEmpty then "0" else " + ".intercalate pieces)] ++
+            (if g0.isZ then [] else (s!"plus the integral of {rfStr g0}:" :: lineOf g0)))
+        | none => some [hd, "elementary (decided by Tower.integratePrim)"]
+      else some [hd, "not elementary"]
+    else none
+  | _ => none
+
+/-! ### Two generators over `ℚ(x)`: the towers of `Tower.Tower3Spec`
+
+An expression whose transcendental nodes are two "atoms" `g₁`, `g₂` (`atan`, `log` or `exp`
+nodes, `g₂` possibly built on `g₁`) lies in `ℚ(x)(t₁)(t₂)`. The shape of the tower is read off the
+atoms, its certificates are checked (`Tower3Spec.certs`), and `Tower3Spec.integrate3` decides
+(`integrate3_decides`, an iff). This is how arctangents combine with one logarithm or exponential
+(`log(x) atan(x)`, `eˣ atan(x)`, `exp(atan x)`). -/
+
+/-- The transcendental nodes (`exp`, `log`, `atan`), innermost first. -/
+def PE.atoms : PE → List PE
+  | .x | .num _ => []
+  | .add a b | .mul a b =>
+    let l := a.atoms
+    l ++ b.atoms.filter fun e ↦ !l.contains e
+  | .neg a | .inv a | .root _ a | .sin a | .cos a => a.atoms
+  | .exp a => let l := a.atoms; if l.contains (.exp a) then l else l ++ [.exp a]
+  | .log a => let l := a.atoms; if l.contains (.log a) then l else l ++ [.log a]
+  | .atan a => let l := a.atoms; if l.contains (.atan a) then l else l ++ [.atan a]
+
+/-- An expression in `x` and the atom `g` as a quotient of polynomials in `g` over `ℚ(x)`. -/
+partial def PE.toG1 (g : PE) (e : PE) : Option (TP × TP) :=
+  if e = g then some ([RF.zero, RF.ofPoly [1]], [RF.ofPoly [1]])
+  else match e with
+    | .x => some ([RF.ofPoly [0, 1]], [RF.ofPoly [1]])
+    | .num q => some ([RF.ofPoly [q]], [RF.ofPoly [1]])
+    | .add a b => do
+      let v ← PE.toG1 g a
+      let w ← PE.toG1 g b
+      pure (tpAdd (tpMul v.1 w.2) (tpMul w.1 v.2), tpMul v.2 w.2)
+    | .mul a b => do
+      let v ← PE.toG1 g a
+      let w ← PE.toG1 g b
+      pure (tpMul v.1 w.1, tpMul v.2 w.2)
+    | .neg a => do let v ← PE.toG1 g a; pure (v.1.map RF.neg, v.2)
+    | .inv a => do
+      let v ← PE.toG1 g a
+      if v.1.all RF.isZ then none else pure (v.2, v.1)
+    | _ => none
+
+/-- An expression in `x`, `g₁`, `g₂` as a quotient of polynomials in `g₂` over `ℚ(x)(g₁)`. -/
+partial def PE.toG2 (g1 g2 : PE) (O : COps L2) (e : PE) : Option (List L2 × List L2) :=
+  if e = g2 then some ([O.zero, O.one], [O.one])
+  else if !(e.atoms.contains g2) then (PE.toG1 g1 e).map fun nd ↦ ([tpToL2 nd], [O.one])
+  else match e with
+    | .add a b => do
+      let u ← PE.toG2 g1 g2 O a
+      let v ← PE.toG2 g1 g2 O b
+      pure (GPoly.add O (GPoly.mul O u.1 v.2) (GPoly.mul O v.1 u.2), GPoly.mul O u.2 v.2)
+    | .mul a b => do
+      let u ← PE.toG2 g1 g2 O a
+      let v ← PE.toG2 g1 g2 O b
+      pure (GPoly.mul O u.1 v.1, GPoly.mul O u.2 v.2)
+    | .neg a => do let u ← PE.toG2 g1 g2 O a; pure (GPoly.neg O u.1, u.2)
+    | .inv a => do
+      let u ← PE.toG2 g1 g2 O a
+      if GPoly.isZero O u.1 then none else pure (u.2, u.1)
+    | _ => none
+
+/-- The derivative `η` of a primitive atom `atan(u)` or `log(u)`, `u ∈ ℚ(x)`. -/
+def primEtaOf (g : PE) : Option RF :=
+  match g with
+  | .atan u => do
+    let pq ← u.rat?
+    let r := RF.mk' pq.1 pq.2
+    pure (RF.mk' (CPoly.sub (CPoly.mul (CPoly.deriv r.num) r.den)
+        (CPoly.mul r.num (CPoly.deriv r.den)))
+      (CPoly.add (CPoly.mul r.num r.num) (CPoly.mul r.den r.den)))
+  | .log u => do
+    let pq ← u.rat?
+    let r := RF.mk' pq.1 pq.2
+    pure (RF.mk' (CPoly.sub (CPoly.mul (CPoly.deriv r.num) r.den)
+        (CPoly.mul r.num (CPoly.deriv r.den))) (CPoly.mul r.num r.den))
+  | _ => none
+
+/-- A polynomial exponent `a ∈ ℚ[x]`. -/
+def polyOf? (e : PE) : Option (CPoly ℚ) :=
+  match e.rat? with
+  | some (p, q) => let r := RF.mk' p q; if r.den = [1] then some r.num else none
+  | none => none
+
+open GenAnti in
+/-- An expression in `x` and two atoms as a tree over the atoms `0 ↦ x`, `1 ↦ g₁`, `2 ↦ g₂`. -/
+partial def PE.toME2 (g1 g2 : PE) (e : PE) : Option ME :=
+  if e = g2 then some (.atom 2)
+  else if e = g1 then some (.atom 1)
+  else match e with
+    | .x => some (.atom 0)
+    | .num q => some (.cst q)
+    | .add a b => do pure (.add (← PE.toME2 g1 g2 a) (← PE.toME2 g1 g2 b))
+    | .mul a b => do pure (.mul (← PE.toME2 g1 g2 a) (← PE.toME2 g1 g2 b))
+    | .neg a => do pure (.neg (← PE.toME2 g1 g2 a))
+    | .inv a => do pure (.inv (← PE.toME2 g1 g2 a))
+    | _ => none
+
+open Tower in
+/-- **The tower of two atoms** and the decision for `p` in it, by `Tower.decide3` on the tree in
+`x`, `t₁`, `t₂` when the tree translates (third component: the theorem that covers the answer;
+`decide3_prim2_spec`, `decide3_expPrim_spec`, `decide3_expExp_spec` and, for every shape,
+`decide3_spec`: in any differential field generated by the atoms and constants). -/
+def twoGenDecide (g1 g2 p : PE) : Option (String × Bool × String) := do
+  -- the first generator
+  let k1 : (COps L2) × (Option (CPoly ℚ × CPoly ℚ × CPoly.RationalIntegral ℚ)) × Option (CPoly ℚ) ←
+    match primEtaOf g1 with
+    | some eta =>
+      let I := CPoly.integrateRational eta.num eta.den
+      some (ops₂p eta.num eta.den, some (eta.num, eta.den, I), none)
+    | none => match g1 with
+      | .exp a => (polyOf? a).map fun a₁ ↦ (ops₂e a₁, none, some a₁)
+      | _ => none
+  let O := k1.1
+  -- the second generator
+  let spec : Tower3Spec ℚ ← match g2, k1.2.1, k1.2.2 with
+    | .exp b, some (En, Ed, I), _ =>
+      match polyOf? b with
+      | some bp => some (Tower3Spec.expPrim En Ed I bp)
+      | none => do
+        let nd ← PE.toG1 g1 b
+        -- a polynomial in `t₁` over `ℚ(x)`: the denominator must be free of `t₁`
+        match nd.2 with
+        | [d] => some (Tower3Spec.expArgPrim En Ed I
+            (nd.1.map fun (c : RF) ↦ let c' := RF.mul c d.inv; (c'.num, c'.den)))
+        | _ => none
+    | .exp b, none, some a₁ =>
+      match polyOf? b with
+      | some bp => some (Tower3Spec.expExp a₁ bp)
+      | none => do
+        let nd ← PE.toG1 g1 b
+        match nd.2 with
+        | [d] => some (Tower3Spec.expArgExp a₁
+            (nd.1.map fun (c : RF) ↦ let c' := RF.mul c d.inv; (c'.num, c'.den)))
+        | _ => none
+    | g, some (En, Ed, I), _ =>
+      match primEtaOf g with
+      | some eta2 => some (Tower3Spec.prim2 En Ed eta2.num eta2.den I
+          (CPoly.integrateRational eta2.num eta2.den))
+      | none => match g with
+        | .log v => do
+          let U := tpToL2 (← PE.toG1 g1 v)
+          some (Tower3Spec.nestedLog En Ed I (O.mul (O.deriv U) (O.inv U)) U)
+        | _ => none
+    | .log v, none, some a₁ => do
+      let U := tpToL2 (← PE.toG1 g1 v)
+      some (Tower3Spec.primExp a₁ (O.mul (O.deriv U) (O.inv U)) U)
+    | _, _, _ => none
+  let nd ← PE.toG2 g1 g2 spec.ops₂ p
+  if spec.certs && !GPoly.isZero spec.ops₂ nd.2 then
+    let tw := s!"t1 = {g1.str}, t2 = {g2.str}"
+    match PE.toME2 g1 g2 p with
+    | some e =>
+      let tag := match spec with
+        | .prim2 .. => "decide3_prim2_spec, on the tree in x, t1, t2"
+        | .expPrim .. => "decide3_expPrim_spec, on the tree in x, t1, t2"
+        | .expExp .. => "decide3_expExp_spec, on the tree in x, t1, t2"
+        | _ => "decide3_spec, on the tree in x, t1, t2"
+      some (tw, Tower.decide3 spec (fun _ ↦ 0) e, tag)
+    | none => some (tw, spec.integrate3 nd.1 nd.2, "integrate3_decides")
+  else none
+
+/-! ### Sines and cosines with one logarithm or arctangent: `ℚ(i)(x)(t₁)(exp(i a))`
+
+The shape `expPrim` of `Tower3Spec` over the constant field `ℚ(i)` (`NFC.NF [1, 0, 1]`, with
+`HasNatTest` and `HasRatRoots` from `Algebraic/NFInstances.lean`): `t₁` a primitive of a rational
+function (`log u`, `atan u`), `t₂ = exp(i a(x))`. Decided by `Tower.decide3` on the tree in `x`,
+`t₁`, `t₂`, `i` (`decide3_expPrim_spec`). -/
+
+open GenAnti in
+/-- An expression in `x`, the atom `g₁`, `sin(k a)`, `cos(k a)` as a tree over the atoms
+`0 ↦ x`, `1 ↦ g₁`, `2 ↦ t₂ = exp(i a)`, `3 ↦ i`. -/
+partial def PE.toMEtl (g1 : PE) (kT : PE → Option ℚ) (e : PE) : Option ME :=
+  if e = g1 then some (.atom 1)
+  else match e with
+    | .x => some (.atom 0)
+    | .num q => some (.cst q)
+    | .add a b => do pure (.add (← PE.toMEtl g1 kT a) (← PE.toMEtl g1 kT b))
+    | .mul a b => do pure (.mul (← PE.toMEtl g1 kT a) (← PE.toMEtl g1 kT b))
+    | .neg a => do pure (.neg (← PE.toMEtl g1 kT a))
+    | .inv a => do pure (.inv (← PE.toMEtl g1 kT a))
+    | .sin a => do
+      let k ← kT a
+      if k.den ≠ 1 then none
+      else
+        let t := mePZ (.atom 2) k.num
+        pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) (.atom 3))))
+    | .cos a => do
+      let k ← kT a
+      if k.den ≠ 1 then none
+      else
+        let t := mePZ (.atom 2) k.num
+        pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+    | _ => none
+
+/-- **The decision for sines and cosines with one logarithm or arctangent**: the tower, the
+answer, the theorem. -/
+def trigPrimDecide (p : PE) : Option (String × Bool × String) :=
+  let M : CPoly ℚ := [1, 0, 1]
+  if hM : CPoly.Kron.irredQ M = true then
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    match p.atoms with
+    | [g1] => do
+      if p.mixedDen then none
+      let eta ← primEtaOf g1
+      let polyArgC : PE → Option (CPoly ℚ) := fun e ↦
+        match e.rat? with
+        | some (pn, pd) =>
+          let r := RF.mk' pn pd
+          if r.den = [1] ∧ 2 ≤ r.num.length then some r.num else none
+        | none => none
+      let ts ← p.trigArgs.mapM polyArgC
+      let bT ← polyBase ts
+      let kT : PE → Option ℚ := fun e ↦ do polyRatio bT (← polyArgC e)
+      let im : NFC.NF M := NFC.mk M [0, 1]
+      let toNF (c : CPoly ℚ) : CPoly (NFC.NF M) := c.map fun q ↦ ((q : ℚ) : NFC.NF M)
+      let En := toNF eta.num
+      let Ed := toNF eta.den
+      let a : CPoly (NFC.NF M) := bT.map fun q ↦ NFC.mk M [0, q]
+      let spec := Tower.Tower3Spec.expPrim En Ed (CPoly.integrateRational En Ed) a
+      let e ← PE.toMEtl g1 kT p
+      if spec.certs then
+        some (s!"in Q(i)(x)(t1)(t2) with t1 = {g1.str}, t2 = exp(i*({polyStr bT}))",
+          Tower.decide3 spec (fun _ ↦ im) e,
+          "decide3_expPrim_spec over Q(i), on the tree in x, t1, t2, i")
+      else none
+    | _ => none
+  else none
+
+/-! ### The logarithm of a trigonometric expression: `ℚ(i)(x)(exp(i a))(log U)`
+
+`log(sin x)`, `log(2 + cos x)`: the shape `primExp` of `Tower3Spec` over `ℚ(i)`, `t₁ = exp(i a)`,
+`t₂ = log U` with `U ∈ ℚ(i)(x)(t₁)`, `W = U′/U` computed by the verified operations of the level.
+Decided by `Tower.decide3` on the tree in `x`, `t₁`, `t₂`, `i` (`decide3_spec`). -/
+
+open GenAnti in
+/-- An expression in `x`, the atom `g`, `sin(k a)`, `cos(k a)` as a tree over the atoms
+`0 ↦ x`, `1 ↦ t₁ = exp(i a)`, `2 ↦ g`, `3 ↦ i`. -/
+partial def PE.toMElt (g : PE) (kT : PE → Option ℚ) (e : PE) : Option ME :=
+  if e = g then some (.atom 2)
+  else match e with
+    | .x => some (.atom 0)
+    | .num q => some (.cst q)
+    | .add a b => do pure (.add (← PE.toMElt g kT a) (← PE.toMElt g kT b))
+    | .mul a b => do pure (.mul (← PE.toMElt g kT a) (← PE.toMElt g kT b))
+    | .neg a => do pure (.neg (← PE.toMElt g kT a))
+    | .inv a => do pure (.inv (← PE.toMElt g kT a))
+    | .sin a => do
+      let k ← kT a
+      if k.den ≠ 1 then none
+      else
+        let t := mePZ (.atom 1) k.num
+        pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) (.atom 3))))
+    | .cos a => do
+      let k ← kT a
+      if k.den ≠ 1 then none
+      else
+        let t := mePZ (.atom 1) k.num
+        pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+    | _ => none
+
+/-- **The decision for sines and cosines with the logarithm of a trigonometric expression**:
+the tower, the answer, the theorem. -/
+def trigLogDecide (p : PE) : Option (String × Bool × String) :=
+  let M : CPoly ℚ := [1, 0, 1]
+  if hM : CPoly.Kron.irredQ M = true then
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    match p.atoms with
+    | [.log v] => do
+      if p.mixedDen ∨ v.trigArgs.isEmpty then none
+      let ts ← p.trigArgs.mapM PE.polyArgC?
+      let bT ← polyBase ts
+      let kT : PE → Option ℚ := fun e ↦ do polyRatio bT (← e.polyArgC?)
+      let im : NFC.NF M := NFC.mk M [0, 1]
+      let a₁ : CPoly (NFC.NF M) := bT.map fun q ↦ NFC.mk M [0, q]
+      let O := Tower.ops₂e a₁
+      -- `U` as a code of the level `ℚ(i)(x)(t₁)`, by the verified compiler
+      let ev ← PE.toMEe1 kT v
+      -- (reduced by the gcd in `t₁`: the certificate `W U = U′` of the shape is what is
+      -- trusted, not this reduction)
+      let O1 := Tower.ops₁g (NFC.NF M)
+      let U := GPoly.redFrac O1 (GenAnti.ME.comp O (Tower.atomE fun _ ↦ im) ev)
+      let W := GPoly.redFrac O1 (O.mul (O.deriv U) (O.inv U))
+      let spec := Tower.Tower3Spec.primExp a₁ W U
+      let e ← PE.toMElt (.log v) kT p
+      if spec.certs then
+        some (s!"in Q(i)(x)(t1)(t2) with t1 = exp(i*({polyStr bT})), t2 = log({v.str})",
+          Tower.decide3 spec (fun _ ↦ im) e,
+          "decide3_spec (primExp over Q(i)), on the tree in x, t1, t2, i")
+      else none
+    | _ => none
+  else none
+
+/-! ### One hyperexponential over `ℚ(x)`: `exp(g)` with `g′ ∈ ℚ(x)`
+
+`exp(atan x)`, `exp(1/x)`, `exp(x + log(x)/2)` (excluded by the certificate when it is algebraic):
+`t′ = (Gn/Gd) t`. Decided by `Tower.decide2 (.hyperexp …)` on the tree in `x`, `t`
+(`decideHexp_spec`). -/
+
+/-- The derivative of an exponent, when it is a rational function: rational functions, `atan` and
+`log` of rational functions, their sums and rational multiples. -/
+partial def PE.etaRat (g : PE) : Option RF :=
+  match g.rat? with
+  | some (p, q) =>
+    let r := RF.mk' p q
+    some (RF.mk' (CPoly.sub (CPoly.mul (CPoly.deriv r.num) r.den)
+      (CPoly.mul r.num (CPoly.deriv r.den))) (CPoly.mul r.den r.den))
+  | none =>
+    match g with
+    | .add a b => do pure (RF.add (← a.etaRat) (← b.etaRat))
+    | .neg a => do pure (RF.neg (← a.etaRat))
+    | .mul a b =>
+      match a.const?, b.const? with
+      | some c, _ => do pure (RF.mul (RF.ofPoly [c]) (← b.etaRat))
+      | _, some c => do pure (RF.mul (RF.ofPoly [c]) (← a.etaRat))
+      | _, _ => none
+    | .atan _ | .log _ => primEtaOf g
+    | _ => none
+
+open GenAnti in
+/-- An expression in `x` and one atom as a tree over the atoms `0 ↦ x`, `1 ↦ g`. -/
+partial def PE.toME1 (g : PE) (e : PE) : Option ME :=
+  if e = g then some (.atom 1)
+  else match e with
+    | .x => some (.atom 0)
+    | .num q => some (.cst q)
+    | .add a b => do pure (.add (← PE.toME1 g a) (← PE.toME1 g b))
+    | .mul a b => do pure (.mul (← PE.toME1 g a) (← PE.toME1 g b))
+    | .neg a => do pure (.neg (← PE.toME1 g a))
+    | .inv a => do pure (.inv (← PE.toME1 g a))
+    | _ => none
+
+/-- **The decision for a rational expression in `x` and one hyperexponential `t = exp(g)`**:
+the tower, the answer, the theorem. -/
+def hexpDecide (p : PE) : Option (String × Bool × String) :=
+  match p.atoms.getLast? with
+  | some (.exp g) => do
+    let eta ← g.etaRat
+    if eta.num.isEmpty || CPoly.isZero eta.num then none
+    let e ← PE.toME1 (.exp g) p
+    let spec := Tower.Tower2Spec.hyperexp eta.num eta.den (Tower.hexpMu eta.num eta.den)
+    if spec.certs then
+      some (s!"in Q(x)(t) with t = exp({g.str}), t'/t = {rfStr eta}",
+        Tower.decide2 spec (fun _ ↦ 0) e, "decideHexp_spec, on the tree in x, t")
+    else none
+  | _ => none
+
+/-! ### One exponential or logarithm over a conic: `conicDecide1` -/
+
+/-- The derivative of a rational function. -/
+def RF.deriv (r : RF) : RF :=
+  RF.mk' (CPoly.sub (CPoly.mul (CPoly.deriv r.num) r.den) (CPoly.mul r.num (CPoly.deriv r.den)))
+    (CPoly.mul r.den r.den)
+
+/-- The derivative in `ℚ(x)[y]/(y² − q)`: `(u + v y)′ = u′ + (v′ + v q′/(2q)) y`. -/
+def conicDeriv (q : CPoly ℚ) (w : RVec) : RVec :=
+  [(rvGet w 0).deriv, RF.add (rvGet w 1).deriv
+    (RF.mul (rvGet w 1) (RF.mk' (CPoly.deriv q) (CPoly.smul 2 q)))]
+
+/-- Polynomials in `T` with coefficients in `ℚ(x, y)`. -/
+abbrev CP := List RVec
+
+def cvAdd (u v : RVec) : RVec := [RF.add (rvGet u 0) (rvGet v 0), RF.add (rvGet u 1) (rvGet v 1)]
+
+def cpAdd (a b : CP) : CP :=
+  (List.range (max a.length b.length)).map fun i ↦ cvAdd (a.getD i []) (b.getD i [])
+
+def cpMul (q : CPoly ℚ) (a b : CP) : CP :=
+  if a.isEmpty || b.isEmpty then []
+  else (List.range (a.length + b.length - 1)).map fun k ↦
+    (List.range (k + 1)).foldl (fun acc i ↦
+      cvAdd acc (rvMul 2 (RF.ofPoly q) (a.getD i []) (b.getD (k - i) []))) []
+
+/-- An expression in `x`, `y` and the atom `g` as a quotient of polynomials in `g` over
+`ℚ(x, y)`, `y² = q`. -/
+partial def PE.toC1 (q : CPoly ℚ) (g : PE) (e : PE) : Option (CP × CP) :=
+  let one : RVec := [RF.ofPoly [1], RF.zero]
+  if e = g then some ([[RF.zero, RF.zero], one], [one])
+  else if !(e.atoms.contains g) then (PE.canon 2 q e).map fun v ↦ ([v], [one])
+  else match e with
+    | .add a b => do
+      let u ← PE.toC1 q g a
+      let v ← PE.toC1 q g b
+      pure (cpAdd (cpMul q u.1 v.2) (cpMul q v.1 u.2), cpMul q u.2 v.2)
+    | .mul a b => do
+      let u ← PE.toC1 q g a
+      let v ← PE.toC1 q g b
+      pure (cpMul q u.1 v.1, cpMul q u.2 v.2)
+    | .neg a => do let u ← PE.toC1 q g a; pure (u.1.map fun c ↦ c.map RF.neg, u.2)
+    | .inv a => do
+      let u ← PE.toC1 q g a
+      if u.1.all (fun c ↦ c.all RF.isZ) then none else pure (u.2, u.1)
+    | _ => none
+
+/-- A pair `u + v y` as an input code. -/
+def toI0 (v : RVec) : Tower.Genus0Auto.ICode 0 :=
+  (((rvGet v 0).num, (rvGet v 0).den), ((rvGet v 1).num, (rvGet v 1).den))
+
+/-- **The certified decision over one exponential or logarithm on a conic.** -/
+def conicTower1 (q : CPoly ℚ) (p : PE) : Option (String × Bool) :=
+  match p.atoms with
+  | [g] => do
+    let kl : Tower.Genus0Auto.IKind 0 × Tower.Genus0Auto.ICode 0 ← match g with
+      | .exp b => (PE.canon 2 q b).map fun bv ↦
+          (Tower.Genus0Auto.IKind.exp (toI0 bv), Tower.Genus0Auto.zc 0)
+      | .log w => do
+        let wv ← PE.canon 2 q w
+        let wi ← rvInv 2 (RF.ofPoly q) wv
+        pure (Tower.Genus0Auto.IKind.prim (toI0 (rvMul 2 (RF.ofPoly q) (conicDeriv q wv) wi)),
+          toI0 wv)
+      | _ => none
+    let nd ← PE.toC1 q g p
+    let I : Tower.Genus0Auto.ICode 1 := (nd.1.map toI0, nd.2.map toI0)
+    (Tower.Genus0Auto.conicDecide1 q kl.1 kl.2 I).map fun b ↦ (g.str, b)
+  | _ => none
+
+/-- The names of the substitution variables. -/
+def varNames : List String := ["u", "v", "w", "z", "s", "r"]
+
+/-- `x ↦ X` in an expression in `x`, `y`. -/
+def eeSubstX (X : EE) : EE → EE
+  | .x => X
+  | .y => .y
+  | .cst c => .cst c
+  | .add a b => .add (eeSubstX X a) (eeSubstX X b)
+  | .mul a b => .mul (eeSubstX X a) (eeSubstX X b)
+  | .neg a => .neg (eeSubstX X a)
+  | .inv a => .inv (eeSubstX X a)
+  | .exp a => .exp (eeSubstX X a)
+  | .log a => .log (eeSubstX X a)
+
+/-- An expression in `x`, `y` as text, through its canonical form `∑ⱼ Rⱼ(x) yʲ`. -/
+def canonStr (n : ℕ) (sp : CPoly ℚ) (e : EE) : String :=
+  match PE.canon n sp (eeToPE n sp e) with
+  | some v =>
+    let ts := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ !ci.1.isZ).map fun (ci : RF × ℕ) ↦
+      if ci.2 = 0 then rfStr ci.1
+      else (if rfStr ci.1 = "1" then "" else "(" ++ rfStr ci.1 ++ ")*") ++ yPow ci.2
+    if ts.isEmpty then "0" else " + ".intercalate ts
+  | none => e.toStr
+
+/-- A candidate as text. -/
+def antiStr (n : ℕ) (sp : CPoly ℚ) (A : KAntiR) : String :=
+  let lg := A.logs.map fun (cu : ℚ × EE) ↦ s!"({qStr cu.1})*log({canonStr n sp cu.2})"
+  let rs := A.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦
+    "sum over the roots a of " ++ (polyStr t.2.1).replace "x" "a" ++ " of (" ++
+      (polyStr t.1).replace "x" "a" ++ ")/(" ++ (polyStr (CPoly.deriv t.2.1)).replace "x" "a" ++
+      ") * log(" ++ canonStr n sp t.2.2 ++ " - a)"
+  let v := canonStr n sp A.v
+  " + ".intercalate ((if v = "0" ∧ !(lg ++ rs).isEmpty then [] else [v]) ++ lg ++ rs)
+
+/-- The check of a candidate and the tags of its theorem: `antiCheck_spec` without sums over
+roots, `antiCheckR_elementary` with them. -/
+def checkCand (n : ℕ) (sp : CPoly ℚ) (A : KAntiR) (e : EE) : Option (List String) :=
+  if A.rs.isEmpty then
+    if antiCheck n sp (ksOf (kumC n sp) e) ⟨A.v, A.logs⟩ e then
+      some ["[certified antiderivative: antiCheck_spec]",
+        "[certified decision: antiCheck_elementary]"]
+    else none
+  else if antiCheckR n sp (ksOf (kumC n sp) e) A e then
+    some ["[certified antiderivative: antiCheckR_elementary, sums over roots by " ++
+      "hasElementaryIntegral_rootSum]", "[certified decision: antiCheckR_elementary]"]
+  else none
+
+/-- **An antiderivative candidate on a conic or on `yⁿ = b x + c`** for the integrand `q` (an
+expression in `x` and the radical): the rationalised integrand is integrated as a rational
+function of `u`, and `u` is replaced by its expression in `x`, `y`. Only when the logarithmic
+part has rational residues. Untrusted: the candidate is checked by `antiCheck`. -/
+def conicCand (n : ℕ) (sp : CPoly ℚ) (q : PE) : Option KAntiR :=
+  match (curveParam n sp).orElse fun _ ↦ twoParam n sp with
+  | none => none
+  | some par =>
+    match (PE.mul (PE.subst par.X par.Y q) par.D).rat? with
+    | none => none
+    | some (num, den) =>
+      let I0 := CPoly.integrateRational num den
+      -- lowest terms
+      let g := qgcd I0.r I0.s
+      let g2 := qgcd I0.gn I0.gd
+      let I : CPoly.RationalIntegral ℚ :=
+        { I0 with r := CPoly.trim (qdiv I0.r g), s := CPoly.trim (qdiv I0.s g),
+                  gn := CPoly.trim (qdiv I0.gn g2), gd := CPoly.trim (qdiv I0.gd g2) }
+      let roots := (ptCands.filter fun (a : ℚ) ↦ CPoly.Kron.evalC I.s a = 0).dedup
+      -- (large candidates are skipped: the canonical form would take seconds)
+      if I.gn.length + I.gd.length + I.Q.length ≤ 30 then
+        let hE (c : CPoly ℚ) : EE :=
+          c.foldr (fun (a : ℚ) (acc : EE) ↦ EE.add (EE.cst a) (EE.mul par.U acc)) (EE.cst 0)
+        let v := canonEE n sp (EE.add (EE.mul (hE I.gn) (EE.inv (hE I.gd))) (hE I.Q))
+        if CPoly.isZero I.r then some ⟨v, [], []⟩
+        else if roots.length + 1 == (CPoly.trim I.s).length then
+          -- rational residues: logarithms with rational coefficients
+          some ⟨v, roots.map fun (a : ℚ) ↦
+            (CPoly.Kron.evalC I.r a / CPoly.Kron.evalC (CPoly.deriv I.s) a,
+              canonEE n sp (EE.sub par.U (EE.cst a))), []⟩
+        else
+          -- algebraic residues: a sum over the roots of `s`
+          some ⟨v, [], [(I.r, I.s, canonEE n sp par.U)]⟩
+      else none
+
+/-! ### Trigonometric integrands: antiderivative candidates checked by `trig_spec`
+
+`u = tan(x/2)`: the model `ℚ(x)(u)`, `u′ = (1 + u²)/2` (`GenAnti.trigMod`), atoms `0 ↦ x`,
+`1 ↦ u`, `2k ↦ sin kx`, `2k + 1 ↦ cos kx`. The candidates below are untrusted; `gCheck` decides. -/
+
+/-- `a = k x` with `k` an integer. -/
+def intMult (a : PE) : Option ℤ :=
+  match a.rat? with
+  | some (p, d) =>
+    if CPoly.trim d = [1] then
+      match CPoly.trim p with
+      | [0, k] => if k.den = 1 then some k.num else none
+      | _ => none
+    else none
+  | none => none
+
+open GenAnti in
+/-- An expression in `x`, `sin kx`, `cos kx` over the atoms of `trigMod`. -/
+def PE.toME : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toME) (← b.toME))
+  | .mul a b => do pure (.mul (← a.toME) (← b.toME))
+  | .neg a => do pure (.neg (← a.toME))
+  | .inv a => do pure (.inv (← a.toME))
+  | .sin a => do
+    let k ← intMult a
+    if k = 0 then none
+    else pure (if k > 0 then .atom (2 * k.natAbs) else .neg (.atom (2 * k.natAbs)))
+  | .cos a => do
+    let k ← intMult a
+    if k = 0 then none else pure (.atom (2 * k.natAbs + 1))
+  | _ => none
+
+/-- `(cos kx, sin kx)` as rational functions of `u`. -/
+def trigRF : ℕ → RF × RF
+  | 0 => (RF.ofPoly [1], RF.zero)
+  | k + 1 =>
+    let c := RF.mk' [1, 0, -1] [1, 0, 1]
+    let s := RF.mk' [0, 2] [1, 0, 1]
+    let p := trigRF k
+    (RF.sub (RF.mul p.1 c) (RF.mul p.2 s), RF.add (RF.mul p.2 c) (RF.mul p.1 s))
+
+open GenAnti in
+/-- An expression without `x` as a rational function of `u`. -/
+def meToRFu : ME → Option RF
+  | .atom i =>
+    if i = 0 then none else if i = 1 then some (RF.ofPoly [0, 1])
+    else if i % 2 = 0 then some (trigRF (i / 2)).2 else some (trigRF (i / 2)).1
+  | .cst q => some (RF.ofPoly [q])
+  | .add a b => do pure (RF.add (← meToRFu a) (← meToRFu b))
+  | .mul a b => do pure (RF.mul (← meToRFu a) (← meToRFu b))
+  | .neg a => do pure (RF.neg (← meToRFu a))
+  | .inv a => do
+    let r ← meToRFu a
+    if r.isZ then none else pure (RF.inv r)
+
+open GenAnti in
+/-- A polynomial in `x`. -/
+def mePolyX? : ME → Option (CPoly ℚ)
+  | .atom i => if i = 0 then some [0, 1] else none
+  | .cst q => some [q]
+  | .add a b => do pure (CPoly.trim (CPoly.add (← mePolyX? a) (← mePolyX? b)))
+  | .mul a b => do pure (CPoly.trim (CPoly.mul (← mePolyX? a) (← mePolyX? b)))
+  | .neg a => do pure (CPoly.neg (← mePolyX? a))
+  | .inv _ => none
+
+open GenAnti in
+/-- The factors of a product. -/
+def meFactors : ME → List ME
+  | .mul a b => meFactors a ++ meFactors b
+  | e => [e]
+
+open GenAnti in
+/-- A rational function at an expression. -/
+def meRF (U : ME) (F : RF) : ME :=
+  if F.den = [1] then ME.polyAt U F.num
+  else .mul (ME.polyAt U F.num) (.inv (ME.polyAt U F.den))
+
+/-- The integral of a rational function `num/den` of `u`, in lowest terms: rational part and the
+logarithmic part `(r, s)`. -/
+def ratInt (num den : CPoly ℚ) : RF × CPoly ℚ × CPoly ℚ :=
+  let I0 := CPoly.integrateRational num den
+  let g := qgcd I0.r I0.s
+  (RF.add (RF.mk' I0.gn I0.gd) (RF.ofPoly I0.Q), CPoly.trim (qdiv I0.r g),
+    CPoly.trim (qdiv I0.s g))
+
+open GenAnti in
+/-- **`∫ P(x) f dx`, `f` rational in `u = tan(x/2)`**: by parts, as long as the integrals of `f`
+stay rational in `u`; the last one may have logarithms. With the text of the pieces. -/
+def trigCandP (P : CPoly ℚ) (f : RF) : Option (GAnti × List String) :=
+  let u : ME := .atom 1
+  let rec go (fuel : ℕ) (Pj : CPoly ℚ) (F : RF) (sgn : ℚ) (acc : ME) (strs : List String) :
+      Option (GAnti × List String) :=
+    match fuel with
+    | 0 => none
+    | fuel + 1 =>
+      -- `∫ F dx = ∫ F · 2/(1 + u²) du`
+      let I := ratInt (CPoly.mul [2] F.num) (CPoly.mul F.den [1, 0, 1])
+      let Fs := (rfStr I.1).replace "x" "u"
+      if (CPoly.trim Pj).length ≤ 1 then
+        let c := sgn * (CPoly.trim Pj).headD 0
+        let v := ME.add acc (.mul (.cst c) (meRF u I.1))
+        let r := CPoly.smul c I.2.1
+        let lg := if CPoly.isZero I.2.1 then [] else
+          ["sum over the roots a of " ++ (polyStr I.2.2).replace "x" "a" ++ " of (" ++
+            (polyStr r).replace "x" "a" ++ ")/(" ++
+            (polyStr (CPoly.deriv I.2.2)).replace "x" "a" ++ ") * log(u - a)"]
+        some (⟨v, [], if CPoly.isZero I.2.1 then [] else [(.cst 1, r, I.2.2, u)]⟩,
+          strs ++ (if I.1.isZ then [] else [s!"({qStr c})*(" ++ Fs ++ ")"]) ++ lg)
+      else if !CPoly.isZero I.2.1 then none
+      else
+        go fuel (CPoly.trim (CPoly.deriv Pj)) I.1 (-sgn)
+          (.add acc (.mul (.cst sgn) (.mul (ME.polyAt (.atom 0) Pj) (meRF u I.1))))
+          (strs ++ [s!"({qStr sgn})*(" ++ polyStr Pj ++ ")*(" ++ Fs ++ ")"])
+  go (P.length + 2) (CPoly.trim P) f 1 (.cst 0) []
+
+open GenAnti in
+/-- `∑ₖ Pₖ(x) cos kx + Qₖ(x) sin kx` (`k = 0`: a polynomial). -/
+partial def meLinTrig : ME → Option (List (ℕ × CPoly ℚ × CPoly ℚ))
+  | e =>
+    match mePolyX? e with
+    | some P => some [(0, P, [])]
+    | none =>
+      match e with
+      | .atom i => if i < 2 then none else if i % 2 = 0 then some [(i / 2, [], [1])]
+          else some [(i / 2, [1], [])]
+      | .add a b => do pure ((← meLinTrig a) ++ (← meLinTrig b))
+      | .neg a => do
+        pure ((← meLinTrig a).map fun (t : ℕ × CPoly ℚ × CPoly ℚ) ↦
+          (t.1, CPoly.neg t.2.1, CPoly.neg t.2.2))
+      | .mul a b =>
+        match mePolyX? a, mePolyX? b with
+        | some P, _ => do
+          pure ((← meLinTrig b).map fun (t : ℕ × CPoly ℚ × CPoly ℚ) ↦
+            (t.1, CPoly.mul P t.2.1, CPoly.mul P t.2.2))
+        | _, some P => do
+          pure ((← meLinTrig a).map fun (t : ℕ × CPoly ℚ × CPoly ℚ) ↦
+            (t.1, CPoly.mul P t.2.1, CPoly.mul P t.2.2))
+        | _, _ => none
+      | _ => none
+
+open GenAnti in
+/-- **`∫ P cos kx + Q sin kx`** with polynomial `P`, `Q`: `A cos kx + B sin kx`,
+`A′ + k B = P`, `B′ − k A = Q`. -/
+def trigCandL (ts : List (ℕ × CPoly ℚ × CPoly ℚ)) : GAnti × List String :=
+  let x : ME := .atom 0
+  ts.foldl (fun (acc : GAnti × List String) (t : ℕ × CPoly ℚ × CPoly ℚ) ↦
+    let k := t.1
+    let P := CPoly.trim t.2.1
+    let Q := CPoly.trim t.2.2
+    if k = 0 then
+      -- a polynomial
+      let IP : CPoly ℚ := 0 :: P.zipIdx.map fun (ci : ℚ × ℕ) ↦ ci.1 / (ci.2 + 1)
+      (⟨.add acc.1.v (ME.polyAt x IP), [], []⟩, acc.2 ++ [polyStr IP])
+    else
+      let kq : ℚ := k
+      -- `A = ∑ⱼ (−1)ʲ R^{(2j)}/k^{2j}`, `R = (P′/k − Q)/k`
+      let R := CPoly.smul (1 / kq) (CPoly.sub (CPoly.smul (1 / kq) (CPoly.deriv P)) Q)
+      let A := ((List.range (P.length + Q.length + 2)).foldl
+        (fun (st : CPoly ℚ × CPoly ℚ × ℚ) _ ↦
+          (CPoly.add st.1 (CPoly.smul st.2.2 st.2.1),
+            CPoly.deriv (CPoly.deriv st.2.1), -st.2.2 / (kq * kq))) (([] : CPoly ℚ), R, (1 : ℚ))).1
+      let A := CPoly.trim A
+      let B := CPoly.trim (CPoly.smul (1 / kq) (CPoly.sub P (CPoly.deriv A)))
+      let ks := if k = 1 then "x" else s!"{k}x"
+      (⟨.add acc.1.v (.add (.mul (ME.polyAt x A) (.atom (2 * k + 1)))
+          (.mul (ME.polyAt x B) (.atom (2 * k)))), [], []⟩,
+        acc.2 ++ (if A.isEmpty then [] else ["(" ++ polyStr A ++ s!")*cos({ks})"]) ++
+          (if B.isEmpty then [] else ["(" ++ polyStr B ++ s!")*sin({ks})"])))
+    (⟨.cst 0, [], []⟩, [])
+
+open GenAnti in
+/-- **A checked antiderivative of a trigonometric integrand**: the text of the candidate that
+passes `gCheck` in the model `ℚ(x)(tan(x/2))` (`trig_spec`, `trig_elementary`). -/
+def trigAnti (p0 : PE) : Option (List String) := do
+  let e ← p0.toME
+  let fs := meFactors e
+  let polys := fs.filterMap mePolyX?
+  let rest := fs.filter fun f ↦ (mePolyX? f).isNone
+  let c1 : Option (GAnti × List String) := do
+    let P := polys.foldl (fun (acc : CPoly ℚ) (q : CPoly ℚ) ↦ CPoly.trim (CPoly.mul acc q)) [1]
+    let f ← rest.foldlM (fun (acc : RF) (m : ME) ↦ (meToRFu m).map (RF.mul acc)) (RF.ofPoly [1])
+    trigCandP P f
+  let c2 : Option (GAnti × List String) := (meLinTrig e).map trigCandL
+  let ok (c : Option (GAnti × List String)) : Option (List String) :=
+    c.bind fun (As : GAnti × List String) ↦
+      if gCheck OTrig atomTrig As.1 e then some As.2 else none
+  let strs ← (ok c2).orElse fun _ ↦ ok c1
+  pure ["elementary; antiderivative, with u = tan(x/2):",
+    "  " ++ (if strs.isEmpty then "0" else " + ".intercalate strs),
+    "[certified antiderivative: trig_spec]", "[certified decision: trig_elementary]"]
+
+/-! ### `arctan x`: antiderivative candidates checked by `mono1_spec` (`atan_elementary`) -/
+
+open GenAnti in
+/-- An expression in `x` and `atan(x)` over the atoms `0 ↦ x`, `1 ↦ θ`. -/
+def PE.toMEatan : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toMEatan) (← b.toMEatan))
+  | .mul a b => do pure (.mul (← a.toMEatan) (← b.toMEatan))
+  | .neg a => do pure (.neg (← a.toMEatan))
+  | .inv a => do pure (.inv (← a.toMEatan))
+  | .atan a => if a = .x then some (.atom 1) else none
+  | _ => none
+
+open GenAnti in
+/-- `e = a(x) θ + b(x)`. -/
+def meLinT : ME → Option (RF × RF)
+  | .atom i => if i = 0 then some (RF.zero, RF.ofPoly [0, 1]) else some (RF.ofPoly [1], RF.zero)
+  | .cst q => some (RF.zero, RF.ofPoly [q])
+  | .add a b => do
+    let u ← meLinT a
+    let v ← meLinT b
+    pure (RF.add u.1 v.1, RF.add u.2 v.2)
+  | .neg a => do let u ← meLinT a; pure (RF.neg u.1, RF.neg u.2)
+  | .mul a b => do
+    let u ← meLinT a
+    let v ← meLinT b
+    if u.1.isZ then pure (RF.mul u.2 v.1, RF.mul u.2 v.2)
+    else if v.1.isZ then pure (RF.mul u.1 v.2, RF.mul u.2 v.2)
+    else none
+  | .inv a => do
+    let u ← meLinT a
+    if u.1.isZ ∧ !u.2.isZ then pure (RF.zero, RF.inv u.2) else none
+
+open GenAnti in
+/-- **A checked antiderivative of `a(x) atan(x) + b(x)`**: `A θ + ∫(b − A/(1+x²))` with
+`A = ∫a` rational, or `(c/2) θ² + ∫b` when `a = c/(1+x²)`. -/
+def atanAnti (p0 : PE) : Option (List String) := do
+  let e ← p0.toMEatan
+  let ab ← meLinT e
+  let x : ME := .atom 0
+  let th : ME := .atom 1
+  let a1 := RF.mul ab.1 (RF.ofPoly [1, 0, 1])
+  let first : Option (ME × RF × String) :=
+    if a1.den = [1] ∧ a1.num.length ≤ 1 then
+      let c := a1.num.headD 0
+      some (.mul (.cst (c / 2)) (.mul th th), ab.2, s!"({qStr (c / 2)})*atan(x)^2")
+    else
+      let I := ratInt ab.1.num ab.1.den
+      if !CPoly.isZero I.2.1 then none
+      else some (.mul (meRF x I.1) th,
+        RF.sub ab.2 (RF.mul I.1 (RF.mk' [1] [1, 0, 1])), "(" ++ rfStr I.1 ++ ")*atan(x)")
+  let f ← first
+  let I2 := ratInt f.2.1.num f.2.1.den
+  let cand : GAnti := ⟨.add f.1 (meRF x I2.1), [],
+    if CPoly.isZero I2.2.1 then [] else [(.cst 1, I2.2.1, I2.2.2, x)]⟩
+  let strs := [f.2.2] ++ (if I2.1.isZ then [] else [rfStr I2.1]) ++
+    (if CPoly.isZero I2.2.1 then [] else
+      ["sum over the roots a of " ++ (polyStr I2.2.2).replace "x" "a" ++ " of (" ++
+        (polyStr I2.2.1).replace "x" "a" ++ ")/(" ++
+        (polyStr (CPoly.deriv I2.2.2)).replace "x" "a" ++ ") * log(x - a)"])
+  if gCheck (O1.monomial wAtan) atom1 cand e then
+    pure ["elementary; antiderivative:", "  " ++ " + ".intercalate strs,
+      "[certified antiderivative: mono1_spec]", "[certified decision: atan_elementary]"]
+  else none
+
+/-- **An antiderivative candidate for a rational function** `num/den` of `x`: the rational and
+polynomial parts, and the logarithmic part as a sum over the roots of its denominator.
+Untrusted. -/
+def ratCand (num den : CPoly ℚ) : KAntiR :=
+  let I0 := CPoly.integrateRational num den
+  let g := qgcd I0.r I0.s
+  let g2 := qgcd I0.gn I0.gd
+  let r := CPoly.trim (qdiv I0.r g)
+  let s := CPoly.trim (qdiv I0.s g)
+  let v := EE.add (EE.mul (polyE (CPoly.trim (qdiv I0.gn g2)))
+    (EE.inv (polyE (CPoly.trim (qdiv I0.gd g2))))) (polyE I0.Q)
+  ⟨v, [], if CPoly.isZero r then [] else [(r, s, EE.x)]⟩
+
+/-! ### A radical over `exp(x)` or `log(x)`: candidates checked by `rad1_elementary` -/
+
+/-- Replace the subterm `T` by `U` and the other occurrences of `x` by `X`. -/
+partial def substAtomPE (T U X : PE) : PE → PE
+  | e =>
+    if e = T then U else
+    match e with
+    | .x => X
+    | .num q => .num q
+    | .add a b => .add (substAtomPE T U X a) (substAtomPE T U X b)
+    | .mul a b => .mul (substAtomPE T U X a) (substAtomPE T U X b)
+    | .neg a => .neg (substAtomPE T U X a)
+    | .inv a => .inv (substAtomPE T U X a)
+    | .exp a => .exp (substAtomPE T U X a)
+    | .log a => .log (substAtomPE T U X a)
+    | .root n a => .root n (substAtomPE T U X a)
+    | .sin a => .sin (substAtomPE T U X a)
+    | .cos a => .cos (substAtomPE T U X a)
+    | .atan a => .atan (substAtomPE T U X a)
+
+/-- Does `x` occur outside the subterm `T`? -/
+partial def bareX (T : PE) : PE → Bool
+  | e =>
+    if e = T then false else
+    match e with
+    | .x => true
+    | .num _ => false
+    | .add a b | .mul a b => bareX T a || bareX T b
+    | .neg a | .inv a | .exp a | .log a | .root _ a | .sin a | .cos a | .atan a => bareX T a
+
+open GenAnti in
+/-- An expression in `x`, the generator `T` and the radical `R` over the atoms `0, 1, 2`. -/
+partial def toMErad (T R : PE) : PE → Option ME
+  | e =>
+    if e = T then some (.atom 1) else if e = R then some (.atom 2) else
+    match e with
+    | .x => some (.atom 0)
+    | .num q => some (.cst q)
+    | .add a b => do pure (.add (← toMErad T R a) (← toMErad T R b))
+    | .mul a b => do pure (.mul (← toMErad T R a) (← toMErad T R b))
+    | .neg a => do pure (.neg (← toMErad T R a))
+    | .inv a => do pure (.inv (← toMErad T R a))
+    | _ => none
+
+open GenAnti in
+/-- An expression in `u`, `y` (as `x`, `y`) over the atoms `1`, `2`. -/
+def eeToMEuy : EE → ME
+  | .x => .atom 1
+  | .y => .atom 2
+  | .cst c => .cst c
+  | .add a b => .add (eeToMEuy a) (eeToMEuy b)
+  | .mul a b => .mul (eeToMEuy a) (eeToMEuy b)
+  | .neg a => .neg (eeToMEuy a)
+  | .inv a => .inv (eeToMEuy a)
+  | .exp _ => .cst 0
+  | .log _ => .cst 0
+
+open GenAnti in
+/-- **A checked antiderivative of an integrand in `T = exp(x)` or `log(x)` and one radical
+`ⁿ√p(T)`**: the candidate of the conic (or linear radicand) in `u = T`, checked in the model
+`ℚ(x)(T)(y)` (`rad1_elementary`). -/
+def radTAnti (p0 : PE) : Option (List String) :=
+  match p0.radicands with
+  | [(n, a)] =>
+    [(PE.exp .x, true), (PE.log .x, false)].findSome? fun (Tb : PE × Bool) ↦ do
+      let T := Tb.1
+      let R : PE := .root n a
+      let e ← toMErad T R p0
+      -- the radicand must be a polynomial in `T` alone: the model has `yⁿ = sp(T)`
+      if bareX T a then none
+      -- the radicand as a polynomial in `u`
+      let au := substAtomPE T .x (.num 2) a
+      let spd ← au.rat?
+      if CPoly.trim spd.2 != [1] then none
+      let sp := CPoly.trim spd.1
+      -- `du = u dx` for `exp`, `du = dx/x` for `log` (`x` is replaced by a constant: the
+      -- candidate is checked afterwards)
+      let q0 := substAtomPE T .x (.num 2) p0
+      let q : PE := if Tb.2 then .mul q0 (.inv .x) else .mul q0 (.num 2)
+      let A ← conicCand n sp q
+      let cand : GAnti := ⟨eeToMEuy A.v,
+        A.logs.map fun (cu : ℚ × EE) ↦ (ME.cst cu.1, eeToMEuy cu.2),
+        A.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦ (ME.cst 1, t.1, t.2.1, eeToMEuy t.2.2)⟩
+      let w : GPoly (GFrac ℚ) := if Tb.2 then [([], [1]), ([1], [1])] else [([1], [0, 1])]
+      let c : GFrac (GFrac ℚ) := (sp.map fun (r : ℚ) ↦ (([r] : CPoly ℚ), ([1] : CPoly ℚ)),
+        [(([1] : CPoly ℚ), ([1] : CPoly ℚ))])
+      if gCheck ((O1.monomial w).algExt (radP (O1.monomial w) n c)) atomR cand e then
+        pure ["elementary; antiderivative, with u = " ++ T.str ++ s!", y^{n} = " ++
+            (polyStr sp).replace "x" "u" ++ ":",
+          "  " ++ (antiStr n sp A).replace "x" "u",
+          "[certified antiderivative: rad1_elementary (gCheck_spec)]",
+          "[certified decision: rad1_elementary]"]
+      else none
+  | _ => none
+
+/-! ### `arctan`/`log` of an algebraic function on a conic (`asin`, `asinh`, …): candidates
+checked in the tower `ℚ(x)(y)(θ)` (`Lev.spec`) -/
+
+open GenAnti in
+/-- An expression with the subterm `T` as atom `iT`, the radical `R` as atom `iR`, `x` as
+atom `0`. -/
+partial def toME3 (T R : PE) (iT iR : ℕ) : PE → Option ME
+  | e =>
+    if e = T then some (.atom iT) else if e = R then some (.atom iR) else
+    match e with
+    | .x => some (.atom 0)
+    | .num q => some (.cst q)
+    | .add a b => do pure (.add (← toME3 T R iT iR a) (← toME3 T R iT iR b))
+    | .mul a b => do pure (.mul (← toME3 T R iT iR a) (← toME3 T R iT iR b))
+    | .neg a => do pure (.neg (← toME3 T R iT iR a))
+    | .inv a => do pure (.inv (← toME3 T R iT iR a))
+    | _ => none
+
+open GenAnti in
+/-- An expression in `x`, `y` over the atoms `0`, `1`. -/
+def eeToMExy : EE → ME
+  | .x => .atom 0
+  | .y => .atom 1
+  | .cst c => .cst c
+  | .add a b => .add (eeToMExy a) (eeToMExy b)
+  | .mul a b => .mul (eeToMExy a) (eeToMExy b)
+  | .neg a => .neg (eeToMExy a)
+  | .inv a => .inv (eeToMExy a)
+  | .exp _ => .cst 0
+  | .log _ => .cst 0
+
+/-- Replace the subterm `T` by `U`. -/
+partial def replSub (T U : PE) : PE → PE
+  | e =>
+    if e = T then U else
+    match e with
+    | .x => .x
+    | .num q => .num q
+    | .add a b => .add (replSub T U a) (replSub T U b)
+    | .mul a b => .mul (replSub T U a) (replSub T U b)
+    | .neg a => .neg (replSub T U a)
+    | .inv a => .inv (replSub T U a)
+    | .exp a => .exp (replSub T U a)
+    | .log a => .log (replSub T U a)
+    | .root n a => .root n (replSub T U a)
+    | .sin a => .sin (replSub T U a)
+    | .cos a => .cos (replSub T U a)
+    | .atan a => .atan (replSub T U a)
+
+open GenAnti in
+/-- **A checked antiderivative of a polynomial in `θ = arctan G` or `log G`** with coefficients
+in `ℚ(x, y)`, `y² = p(x)` a conic with a rational parametrisation, `G ∈ ℚ(x, y)`: the
+coefficients `Aⱼ` of `∑ Aⱼ θʲ` from the top, `Aⱼ = ∫(aⱼ − (j+1) Aⱼ₊₁ θ′)` on the conic. -/
+def primRadAnti (p0 : PE) : Option (List String) :=
+  match p0.radicands, p0.atoms with
+  | [(2, a)], [Θ0] => do
+    let spd ← a.rat?
+    if CPoly.trim spd.2 != [1] then none
+    let sp := CPoly.trim spd.1
+    -- the radical in the form expected by the canonical-form functions (same radicand)
+    let R : PE := .root 2 (PE.ofPoly sp)
+    let p0 := replSub (.root 2 a) R p0
+    let Θ := replSub (.root 2 a) R Θ0
+    let bG ← (match Θ with
+      | .atan G => some (true, G)
+      | .log G => some (false, G)
+      | _ => none : Option (Bool × PE))
+    if !bG.2.atoms.isEmpty then none
+    let gME ← toME3 Θ R 2 1 bG.2
+    let e ← toME3 Θ R 2 1 p0
+    let qs := RF.ofPoly sp
+    let scale (q : ℚ) (v : RVec) : RVec := v.map (RF.mul (RF.ofPoly [q]))
+    -- the coefficients of the powers of `θ`
+    let nd ← PE.toC1 sp Θ p0
+    let d0 ← (match nd.2 with
+      | [dd] => rvInv 2 qs dd
+      | _ => none : Option RVec)
+    let cs : List RVec := nd.1.map fun (v : RVec) ↦ rvMul 2 qs v d0
+    -- `ρ = θ′`
+    let gv ← PE.canon 2 sp bG.2
+    let den ← rvInv 2 qs (if bG.1 then cvAdd [RF.ofPoly [1], RF.zero] (rvMul 2 qs gv gv) else gv)
+    let rho := rvMul 2 qs (conicDeriv sp gv) den
+    let th : ME := .atom 2
+    -- the logarithmic part of the rationalised integrand, as a rational function of `u`
+    let logRF (q : PE) : Option RF := do
+      let par ← curveParam 2 sp
+      let ndq ← (PE.mul (PE.subst par.X par.Y q) par.D).rat?
+      let I := ratInt ndq.1 ndq.2
+      pure (RF.mk' I.2.1 I.2.2)
+    let lr ← logRF (rvToPE 2 sp rho)
+    let thPow (j : ℕ) : ME := (List.range j).foldl (fun (acc : ME) _ ↦ ME.mul acc th) (ME.cst 1)
+    let st ← (List.range cs.length).reverse.foldlM
+      (fun (st : RVec × ME × List String × KAntiR) (j : ℕ) ↦ do
+        let bj0 := cvAdd (cs.getD j []) (scale (-((j : ℚ) + 1)) (rvMul 2 qs st.1 rho))
+        -- the constant of integration of `Aⱼ₊₁`: `∫ bⱼ = algebraic + λ θ` gives `λ θʲ⁺¹/(j+1)`
+        let lb ← logRF (rvToPE 2 sp bj0)
+        let lam : ℚ :=
+          if lb.isZ || lr.isZ then 0
+          else
+            let q := RF.mul lb (RF.inv lr)
+            if q.den = [1] ∧ q.num.length ≤ 1 then q.num.headD 0 else 0
+        let bj := cvAdd bj0 (scale (-lam) rho)
+        let st : RVec × ME × List String × KAntiR :=
+          if lam = 0 then st
+          else (st.1, ME.add st.2.1 (ME.mul (ME.cst (lam / ((j : ℚ) + 1))) (thPow (j + 1))),
+            st.2.2.1 ++ [s!"({qStr (lam / ((j : ℚ) + 1))})*t^{j + 1}"], st.2.2.2)
+        let cand ← conicCand 2 sp (rvToPE 2 sp bj)
+        if j = 0 then pure (st.1, ME.add st.2.1 (eeToMExy cand.v), st.2.2.1, cand)
+        else if !cand.logs.isEmpty || !cand.rs.isEmpty then none
+        else
+          let Aj ← PE.canon 2 sp (eeToPE 2 sp cand.v)
+          let pw := thPow j
+          pure (Aj, ME.add st.2.1 (ME.mul (eeToMExy cand.v) pw),
+            st.2.2.1 ++ ["(" ++ canonStr 2 sp cand.v ++ ")*" ++
+              (if j = 1 then "t" else s!"t^{j}")], st.2.2.2))
+      (([] : RVec), ME.cst 0, ([] : List String), (⟨EE.cst 0, [], []⟩ : KAntiR))
+    let A0 := st.2.2.2
+    let cand : GAnti := ⟨st.2.1,
+      A0.logs.map fun (cu : ℚ × EE) ↦ (ME.cst cu.1, eeToMExy cu.2),
+      A0.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦ (ME.cst 1, t.1, t.2.1, eeToMExy t.2.2)⟩
+    let c := cPrim 2 bG.1 gME (cRad 1 2 (ME.polyAt (.atom 0) sp) cBase)
+    if gCheck c.O c.atom cand e then
+      pure [s!"elementary; antiderivative, with y^2 = {polyStr sp}, t = {Θ.str}:",
+        "  " ++ " + ".intercalate (st.2.2.1 ++ [antiStr 2 sp A0]),
+        "[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]
+    else none
+  | _, _ => none
+
+/-! ### Polynomials times `exp(a x) cos(b x)`, `exp(a x) sin(b x)`: candidates checked in the
+tower `ℚ(x)(eˣ)(tan(x/2))` (`Lev.spec`) -/
+
+open GenAnti in
+/-- `(cos kx, sin kx)` as expressions in the atom `u = tan(x/2)`: the reduced rational functions
+of `u` (`cos x = (1 − u²)/(1 + u²)`, `sin x = 2u/(1 + u²)`, multiples by the addition
+formulas). -/
+def meTrig (u : ME) (k : ℕ) : ME × ME :=
+  (meRF u (trigRF k).1, meRF u (trigRF k).2)
+
+open GenAnti in
+/-- `tᵏ` for an integer `k`. -/
+def mePowZ (t : ME) (k : ℤ) : ME :=
+  let p := (List.range k.natAbs).foldl (fun (acc : ME) _ ↦ ME.mul acc t) (ME.cst 1)
+  if k < 0 then .inv p else p
+
+open GenAnti in
+/-- An expression in `x`, `exp(k x)`, `sin(k x)`, `cos(k x)` (`k` integers) over the atoms
+`0 ↦ x`, `1 ↦ eˣ`, `2 ↦ tan(x/2)`. -/
+def PE.toMEet : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toMEet) (← b.toMEet))
+  | .mul a b => do pure (.mul (← a.toMEet) (← b.toMEet))
+  | .neg a => do pure (.neg (← a.toMEet))
+  | .inv a => do pure (.inv (← a.toMEet))
+  | .exp a => do let k ← intMult a; pure (mePowZ (.atom 1) k)
+  | .sin a => do
+    let k ← intMult a
+    let s := (meTrig (.atom 2) k.natAbs).2
+    pure (if k < 0 then .neg s else s)
+  | .cos a => do let k ← intMult a; pure (meTrig (.atom 2) k.natAbs).1
+  | _ => none
+
+open GenAnti in
+/-- **A checked antiderivative of `∑ P(x) exp(a x) cos(b x) + Q(x) exp(a x) sin(b x)`**
+(`P`, `Q` polynomials, `a`, `b` integers): each `C(x) e^{λx}`, `λ = a + b i`, is integrated by
+`e^{λx} ∑ⱼ (−1)ʲ C⁽ʲ⁾/λʲ⁺¹` over `ℚ(i)` and the real form is checked in the tower. -/
+def expTrigAnti (p0 : PE) : Option (List String) := do
+  if p0.trigArgs.isEmpty then none
+  let e ← p0.toMEet
+  let es := esClean (← p0.toES)
+  let x : ME := .atom 0
+  let pieces ← es.mapM fun (t : (ℚ × ℚ) × (RF × RF)) ↦ do
+    let a := t.1.1
+    let b := t.1.2
+    if a.den ≠ 1 ∨ b.den ≠ 1 ∨ t.2.1.den ≠ [1] ∨ t.2.2.den ≠ [1] then none
+    let re := CPoly.trim t.2.1.num
+    let im := CPoly.trim t.2.2.num
+    let res : CPoly ℚ × CPoly ℚ :=
+      if a = 0 ∧ b = 0 then
+        -- a polynomial
+        ((0 : ℚ) :: re.zipIdx.map fun (ci : ℚ × ℕ) ↦ ci.1 / (ci.2 + 1), [])
+      else
+        -- `μ = 1/λ`
+        let nrm := a * a + b * b
+        let mu : ℚ × ℚ := (a / nrm, -b / nrm)
+        let cmul (z : ℚ × ℚ) (c : CPoly ℚ × CPoly ℚ) : CPoly ℚ × CPoly ℚ :=
+          (CPoly.sub (CPoly.smul z.1 c.1) (CPoly.smul z.2 c.2),
+            CPoly.add (CPoly.smul z.1 c.2) (CPoly.smul z.2 c.1))
+        ((List.range (re.length + im.length + 1)).foldl
+          (fun (st : (CPoly ℚ × CPoly ℚ) × (CPoly ℚ × CPoly ℚ) × (ℚ × ℚ)) _ ↦
+            let term := cmul st.2.2 st.2.1
+            ((CPoly.add st.1.1 term.1, CPoly.add st.1.2 term.2),
+              (CPoly.deriv st.2.1.1, CPoly.deriv st.2.1.2),
+              (-(st.2.2.1 * mu.1 - st.2.2.2 * mu.2), -(st.2.2.1 * mu.2 + st.2.2.2 * mu.1))))
+          ((([] : CPoly ℚ), ([] : CPoly ℚ)), (re, im), mu)).1
+    let A := CPoly.trim res.1
+    let B := CPoly.trim res.2
+    let cs := meTrig (.atom 2) b.num.natAbs
+    let sgn : ℚ := if b < 0 then -1 else 1
+    -- the real part of `(A + iB) e^{ax} (cos bx + i sin bx)`
+    let m : ME := .mul (mePowZ (.atom 1) a.num)
+      (.add (.mul (ME.polyAt x A) cs.1) (.neg (.mul (.cst sgn) (.mul (ME.polyAt x B) cs.2))))
+    let es := if a = 0 then "" else s!"exp({qStr a}x)*"
+    let bs := s!"{b.num.natAbs}x"
+    let str := if a = 0 ∧ b = 0 then polyStr A
+      else es ++ "((" ++ polyStr A ++ s!")*cos({bs}) - (" ++ polyStr (CPoly.smul sgn B) ++
+        s!")*sin({bs}))"
+    pure (m, str)
+  let v := pieces.foldl (fun (acc : ME) (ms : ME × String) ↦ ME.add acc ms.1) (.cst 0)
+  let c := cTan 2 (.atom 0) (cExp 1 (.atom 0) cBase)
+  if gCheck c.O c.atom ⟨v, [], []⟩ e then
+    pure ["elementary; antiderivative:", "  " ++ " + ".intercalate (pieces.map (·.2)),
+      "[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]
+  else none
+
+/-! ### A generic candidate search in a tower without radicals
+
+The tower `ℚ(x)(λ)(t)(θ₁, …)(u)` of the integrand (`λ = log c`, `t = exp`, `θᵢ = log`/`arctan`,
+`u = tan(x/2)`) is described as a `CLev`; a candidate `∑ qᵢ mᵢ + ∑ cⱼ log uⱼ` with unknown
+rational `qᵢ`, `cⱼ` over a basis of monomials `mᵢ` and the denominators `uⱼ` of the integrand is
+found by exact linear algebra on the values at random rational points (the generators are
+independent variables there), and then **checked by `gCheck`** (`Lev.spec`): nothing in the
+search is trusted. -/
+
+open GenAnti in
+/-- The symbolic derivative, from the derivatives of the atoms. -/
+def dME (dAt : List ME) : ME → ME
+  | .atom i => dAt.getD i (.cst 0)
+  | .cst _ => .cst 0
+  | .add a b => .add (dME dAt a) (dME dAt b)
+  | .mul a b => .add (.mul (dME dAt a) b) (.mul a (dME dAt b))
+  | .neg a => .neg (dME dAt a)
+  | .inv a => .neg (.mul (dME dAt a) (.inv (.mul a a)))
+
+open GenAnti in
+/-- The value at a rational point. -/
+def evME (pt : List ℚ) : ME → Option ℚ
+  | .atom i => pt[i]?
+  | .cst q => some q
+  | .add a b => do pure ((← evME pt a) + (← evME pt b))
+  | .mul a b => do pure ((← evME pt a) * (← evME pt b))
+  | .neg a => do pure (-(← evME pt a))
+  | .inv a => do
+    let v ← evME pt a
+    if v = 0 then none else pure v⁻¹
+
+open GenAnti in
+/-- The arguments of the inverses in an expression (not constants). -/
+def meDens : ME → List ME
+  | .atom _ | .cst _ => []
+  | .add a b | .mul a b =>
+    let l := meDens a
+    l ++ (meDens b).filter fun e ↦ !l.contains e
+  | .neg a => meDens a
+  | .inv a =>
+    let l := meDens a
+    if l.contains a then l else l ++ [a]
+
+/-- Gaussian elimination over `ℚ` on an augmented matrix: a solution (free unknowns `0`), or
+`none` if the system is inconsistent. -/
+def gaussQ (rows : List (List ℚ)) (n : ℕ) : Option (List ℚ) :=
+  let rec go (fuel col : ℕ) (rows done : List (List ℚ)) (piv : List (ℕ × List ℚ)) :
+      Option (List (ℕ × List ℚ)) :=
+    match fuel with
+    | 0 => if rows.all (fun r ↦ r.getD n 0 = 0) then some piv else none
+    | fuel + 1 =>
+      if col ≥ n then (if rows.all (fun r ↦ r.getD n 0 = 0) then some piv else none)
+      else
+        match rows.find? (fun r ↦ r.getD col 0 ≠ 0) with
+        | none => go fuel (col + 1) rows done piv
+        | some r =>
+          let c := r.getD col 0
+          let r' := r.map (· / c)
+          let elim (q : List ℚ) : List ℚ :=
+            let f := q.getD col 0
+            if f = 0 then q else (q.zip r').map fun (ab : ℚ × ℚ) ↦ ab.1 - f * ab.2
+          let rest := (rows.filter (· != r)).map elim
+          go fuel (col + 1) rest done ((col, r') :: piv.map fun (kp : ℕ × List ℚ) ↦ (kp.1, elim kp.2))
+  (go (n + 1) 0 rows [] []).map fun piv ↦
+    (List.range n).map fun j ↦ ((piv.find? (·.1 = j)).map fun (kp : ℕ × List ℚ) ↦ kp.2.getD n 0).getD 0
+
+/-! ### Logarithms at torsion points of `y² = p(x)`, `deg p` odd
+
+For `ω = N(x) dx / (D(x) y)` with simple poles at rational points `(a, ±b)`: if `n (a, b) ~ n ∞`
+there is `g = A(x) + B(x) y` with divisor `n (a, b) − n ∞`, found by linear algebra (`g` has a
+pole of order `n` at infinity and vanishes to order `n` at `(a, b)`), and
+`(r/n) log((A + B y)/(A − B y))` has the residues `± r` of `ω` there. The candidate is untrusted:
+`antiCheck` decides. -/
+
+/-- A rational square root. -/
+def sqrtQ? (q : ℚ) : Option ℚ :=
+  if q < 0 then none
+  else
+    let n := Nat.sqrt q.num.toNat
+    let d := Nat.sqrt q.den
+    if n * n = q.num.toNat ∧ d * d = q.den then some ((n : ℚ) / d) else none
+
+/-- `p(a + s)` as a polynomial in `s`. -/
+def shiftP (p : CPoly ℚ) (a : ℚ) : CPoly ℚ :=
+  p.foldr (fun (c : ℚ) (acc : CPoly ℚ) ↦ CPoly.trim (CPoly.add [c] (CPoly.mul [a, 1] acc))) []
+
+/-- The first `n` coefficients of the series `y = b + …` with `y² = P(s)`, `P(0) = b²`. -/
+def sqrtSeries (P : CPoly ℚ) (b : ℚ) (n : ℕ) : List ℚ :=
+  (List.range n).foldl (fun (ys : List ℚ) (k : ℕ) ↦
+    if k = 0 then [b]
+    else
+      let conv := ((List.range (k - 1)).map fun (i : ℕ) ↦
+        ys.getD (i + 1) 0 * ys.getD (k - 1 - i) 0).sum
+      ys ++ [(P.getD k 0 - conv) / (2 * b)]) []
+
+/-- `g = A + B y` with a pole of order exactly `n` at infinity and a zero of order `n` at
+`(a, b)` on `y² = sp` (`deg sp = dg` odd), if there is one. -/
+def torsFn (sp : CPoly ℚ) (dg : ℕ) (a b : ℚ) (n : ℕ) : Option (CPoly ℚ × CPoly ℚ) := do
+  let P := shiftP sp a
+  let Y := sqrtSeries P b n
+  let lin : List ℚ := [a, 1]
+  let powS (i : ℕ) : CPoly ℚ := (List.range i).foldl (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc lin) [1]
+  -- the basis: `xⁱ` (order `2i`), `xʲ y` (order `2j + dg`)
+  let bas : List ((Bool × ℕ) × CPoly ℚ) :=
+    ((List.range (n / 2 + 1)).map fun (i : ℕ) ↦ ((false, i), powS i)) ++
+    ((List.range (if n < dg then 0 else (n - dg) / 2 + 1)).map fun (j : ℕ) ↦
+      ((true, j), CPoly.mul (powS j) Y))
+  let top : Bool × ℕ := if n % 2 = 0 then (false, n / 2) else (true, (n - dg) / 2)
+  if n % 2 = 1 ∧ n < dg then none
+  let rest := bas.filter fun (e : (Bool × ℕ) × CPoly ℚ) ↦ e.1 != top
+  let topS ← (bas.find? fun (e : (Bool × ℕ) × CPoly ℚ) ↦ e.1 == top).map (·.2)
+  let rows : List (List ℚ) := (List.range n).map fun (k : ℕ) ↦
+    (rest.map fun (e : (Bool × ℕ) × CPoly ℚ) ↦ e.2.getD k 0) ++ [-(topS.getD k 0)]
+  let sol ← gaussQ rows rest.length
+  let coef (t : Bool × ℕ) : ℚ :=
+    if t = top then 1
+    else ((rest.zip sol).find? fun (ec : ((Bool × ℕ) × CPoly ℚ) × ℚ) ↦ ec.1.1 == t).map (·.2)
+      |>.getD 0
+  let A := CPoly.trim ((List.range (n / 2 + 1)).map fun (i : ℕ) ↦ coef (false, i))
+  let B := CPoly.trim ((List.range (if n < dg then 0 else (n - dg) / 2 + 1)).map fun (j : ℕ) ↦
+    coef (true, j))
+  pure (A, B)
+
+/-- **A candidate `∑ (r/n) log((A + B y)/(A − B y))`** for `q = N/(D y)` on `y² = sp`. -/
+def torsCand (sp : CPoly ℚ) (e0 : EE) : Option KAntiR := do
+  let v ← PE.canon 2 sp (eeToPE 2 sp e0)
+  if !(rvGet v 0).isZ then none
+  let W := RF.mul (rvGet v 1) (RF.ofPoly sp)
+  let D := CPoly.trim W.den
+  let roots := (ptCands.filter fun (a : ℚ) ↦ CPoly.Kron.evalC D a = 0).dedup
+  if roots.isEmpty ∨ roots.length + 1 != D.length then none
+  let dg := (CPoly.trim sp).length - 1
+  let logs ← roots.mapM fun (a : ℚ) ↦ do
+    let b ← sqrtQ? (CPoly.Kron.evalC sp a)
+    if b = 0 then none
+    let r := CPoly.Kron.evalC W.num a / (CPoly.Kron.evalC (CPoly.deriv D) a * b)
+    let ng ← (List.range 12).findSome? fun (m : ℕ) ↦
+      (torsFn sp dg a b (m + 2)).map fun (AB : CPoly ℚ × CPoly ℚ) ↦ (m + 2, AB)
+    let n := ng.1
+    let G (sgn : ℚ) : EE :=
+      rvToEE [RF.ofPoly ng.2.1, RF.ofPoly (CPoly.smul sgn ng.2.2)]
+    pure [(r / n, G 1), (-r / n, G (-1))]
+  pure ⟨EE.cst 0, logs.flatten, []⟩
+
+/-- **A checked antiderivative with logarithms at torsion points of `y² = p(x)`.** -/
+def torsAnti (p0 : PE) : Option (List String) :=
+  match p0.radicands with
+  | [(2, a)] => do
+    let sd ← a.rat?
+    if CPoly.trim sd.2 != [1] then none
+    let sp := CPoly.trim sd.1
+    if sp.length % 2 = 1 ∨ sp.length < 4 then none
+    let e0 := p0.toEEy
+    if !e0.nodesOf.isEmpty then none
+    let A ← torsCand sp e0
+    let tags ← checkCand 2 sp A e0
+    pure ([s!"integrand = {e0.toStr}, where y^2 = {polyStr sp}", "elementary; antiderivative:",
+      "  " ++ antiStr 2 sp A] ++ tags)
+  | _ => none
+
+/-- **Sines and cosines with a root of `x`** (`√x sin x`, `sin √x`): with `x = uᵏ`,
+`dx = k uᵏ⁻¹ du`, the integrand times `k uᵏ⁻¹` is a tree in `u`, `exp(i a(u))`, `i`, decided by
+`Tower.decideExp` / `decideExpExp`; the change of variable is inside the theorem
+(`decideExp_spec_subst`, `decideExpExp_spec_subst`: the derivation `d/dx` rescaled by
+`dx/du`). -/
+def rootTrigDecide (p0 : PE) : Option (List String) :=
+  match p0.radicands with
+  | [(k, .x)] =>
+    if k < 2 ∨ p0.trigArgs.isEmpty then none
+    else
+      let p' := PE.subst (PE.npow .x k) .x p0
+      let ec : PE := .mul (.num ((k : ℕ) : ℚ)) (PE.npow .x (k - 1))
+      match expTrigDecide (.mul ec p') with
+      | some (tw, b, tg) =>
+        if tg.startsWith "decideExp_spec" || tg.startsWith "decideExpExp_spec" then
+          some [s!"integrand = {p0.str}; with x = u^{k}, dx = {k}*u^{k - 1} du: " ++
+              renameVar "u" tw, if b then "elementary" else "not elementary",
+            "[certified decision: " ++ (if tg.startsWith "decideExpExp" then
+              "decideExpExp_spec_subst" else "decideExp_spec_subst over Q(i)") ++
+              s!", on the tree in u, t, i with x = u^{k}]"]
+        else none
+      | none => none
+  | _ => none
+
+/-- **A checked antiderivative on a parametrised radical curve** (`conicCand`, including
+`yⁿ = c (x + b₁)(x + b₂)^j`), for an integrand rational in `x` and one radical. -/
+def paramAnti (p0 : PE) : Option (List String) :=
+  match p0.radicands with
+  | [(n, a)] => do
+    let sd ← a.rat?
+    if CPoly.trim sd.2 != [1] then none
+    let sp := CPoly.trim sd.1
+    let e0 := p0.toEEy
+    if !e0.nodesOf.isEmpty then none
+    let A ← conicCand n sp p0
+    let tags ← checkCand n sp A e0
+    pure ([s!"integrand = {e0.toStr}, where y^{n} = {polyStr sp}", "elementary; antiderivative:",
+      "  " ++ antiStr n sp A] ++ tags)
+  | _ => none
+
+open GenAnti in
+/-- Does the atom `i` occur in the expression? -/
+def meHasAtom (i : ℕ) : ME → Bool
+  | .atom j => i == j
+  | .cst _ => false
+  | .add a b | .mul a b => meHasAtom i a || meHasAtom i b
+  | .neg a | .inv a => meHasAtom i a
+
+open GenAnti in
+/-- A generator of the tower: `log g` / `arctan g`, `exp g`, or a radical `ⁿ√g`. -/
+inductive TGen where
+  | prim (b : Bool) (g : ME)
+  | exp (g : ME)
+  | rad (n : ℕ) (g : ME)
+  deriving Inhabited
+
+open GenAnti in
+/-- The description of the tower of an integrand, for the search: a constant `log c` (atom
+`1`), the exponential `T` of the linear exponents, `u = tan(q/2)`, then the other generators in
+order `(atom, generator)`; the derivatives of the atoms, the factors of the basis, the
+integrand, the names of the atoms. -/
+structure Tw where
+  hasL : Bool
+  eArg : Option (ℕ × ME)
+  iU : Option (ℕ × ME)
+  gens : List (ℕ × TGen)
+  dAt : List ME
+  facs : List (List (ME × String))
+  e : ME
+  names : List String
+  deriving Inhabited
+
+open GenAnti in
+/-- An expression as text, with the names of the atoms. -/
+def meShow (names : List String) : ME → String
+  | .atom i => names.getD i s!"a{i}"
+  | .cst q => if q < 0 then "(" ++ qStr q ++ ")" else qStr q
+  | .add a b => "(" ++ meShow names a ++ " + " ++ meShow names b ++ ")"
+  | .mul a b => meShow names a ++ "*" ++ meShow names b
+  | .neg a => "-(" ++ meShow names a ++ ")"
+  | .inv a => "1/(" ++ meShow names a ++ ")"
+
+open GenAnti in
+/-- The `CLev` of a description. -/
+def Tw.clev (tw : Tw) : CLev :=
+  let c1 : CLev := if tw.hasL then cConst 1 cBase else cBase
+  let c2 : CLev := match tw.eArg with
+    | some (k, g) => cExp k g c1
+    | none => c1
+  let c3 : CLev := match tw.iU with
+    | some (k, q) => cTan k q c2
+    | none => c2
+  tw.gens.foldl (fun (c : CLev) (kg : ℕ × TGen) ↦
+    match kg.2 with
+    | .prim b g => cPrim kg.1 b g c
+    | .exp g => cExp kg.1 g c
+    | .rad n g => cRad kg.1 n g c) c3
+
+open GenAnti in
+/-- **The tower of an expression**: `x`, at most one constant `log c`, the exponentials of
+integer multiples of `x` (or `λ x`), `sin`, `cos` of the integer multiples of one polynomial,
+then logarithms, arctangents, other exponentials and radicals, each of an expression in the
+generators before it. -/
+partial def towerOf (p0 : PE) : Option Tw := do
+  let x : ME := .atom 0
+  let consts := p0.constLogs
+  if consts.length > 1 then none
+  let hasL := !consts.isEmpty
+  let iL := 1
+  -- the exponent of a linear exponential: `k x` or `k λ x`
+  let expK (a : PE) : Option ℤ :=
+    match consts with
+    | [c] => do
+      let k1 ← (PE.setLog c 1 a).linCoeff?
+      let k2 ← (PE.setLog c 2 a).linCoeff?
+      if k2 = 2 * k1 ∧ k1.den = 1 then some k1.num else none
+    | _ => intMult a
+  let hasE := p0.expArgs.any fun (a : PE) ↦ (expK a).isSome
+  let iT := if hasL then 2 else 1
+  let iU := (if hasL then 1 else 0) + (if hasE then 1 else 0) + 1
+  -- the trigonometric arguments: integer multiples of `x`, or of the first one
+  let targs := p0.trigArgs
+  let hasU := !targs.isEmpty
+  let tbase : PE := if targs.all (fun (a : PE) ↦ (intMult a).isSome) then .x else targs.headD .x
+  let trigK (a : PE) : Option ℤ :=
+    if tbase = .x then intMult a
+    else do
+      let r ← a.rat?
+      let r0 ← tbase.rat?
+      let q := RF.mul (RF.mk' r.1 r.2) (RF.inv (RF.mk' r0.1 r0.2))
+      if q.den = [1] ∧ q.num.length = 1 then
+        let k := q.num.headD 0
+        if k.den = 1 then some k.num else none
+      else none
+  let i0 := iU + (if hasU then 1 else 0)
+  let rec tr (tab : List (PE × ℕ)) (e : PE) : Option ME :=
+    match tab.find? (·.1 = e) with
+    | some pi => some (.atom pi.2)
+    | none =>
+      match e with
+      | .x => some x
+      | .num q => some (.cst q)
+      | .add a b => do pure (.add (← tr tab a) (← tr tab b))
+      | .mul a b => do pure (.mul (← tr tab a) (← tr tab b))
+      | .neg a => do pure (.neg (← tr tab a))
+      | .inv a => do pure (.inv (← tr tab a))
+      | .exp a => do let k ← expK a; pure (mePowZ (.atom iT) k)
+      | .log a => if hasL ∧ a.const?.isSome then some (.atom iL) else none
+      | .sin a => do
+        let k ← trigK a
+        let sn := (meTrig (.atom iU) k.natAbs).2
+        pure (if k < 0 then .neg sn else sn)
+      | .cos a => do let k ← trigK a; pure (meTrig (.atom iU) k.natAbs).1
+      | _ => none
+  let d1 : List ME := [.cst 1] ++ (if hasL then [.cst 0] else [])
+  let eArg : ME := if hasL then .mul (.atom iL) x else x
+  let d2 : List ME := d1 ++ (if hasE then [.mul (dME d1 eArg) (.atom iT)] else [])
+  let qm ← tr [] tbase
+  let u : ME := .atom iU
+  let d3 : List ME := d2 ++
+    (if hasU then [.mul (.mul (.cst (1 / 2)) (dME d2 qm)) (.add (.cst 1) (.mul u u))] else [])
+  -- the other generators, each as soon as its argument is expressible
+  let cands : List PE := (p0.atoms.filter fun (a : PE) ↦ match a with
+    | .log g => g.const?.isNone
+    | .atan _ => true
+    | .exp a => (expK a).isNone
+    | _ => false) ++ p0.radicands.map fun (na : ℕ × PE) ↦ PE.root na.1 na.2
+  let st := (List.range (cands.length * cands.length + 1)).foldl
+    (fun (st : List PE × List (ℕ × TGen) × List ME × List (PE × ℕ)) _ ↦
+      match st.1.findSome? (fun (cnd : PE) ↦
+          let arg : Option (PE × (ME → TGen)) := match cnd with
+            | .log g => some (g, fun m ↦ TGen.prim false m)
+            | .atan g => some (g, fun m ↦ TGen.prim true m)
+            | .exp g => some (g, fun m ↦ TGen.exp m)
+            | .root n g => some (g, fun m ↦ TGen.rad n m)
+            | _ => none
+          arg.bind fun (gf : PE × (ME → TGen)) ↦
+            (tr st.2.2.2 gf.1).map fun (gm : ME) ↦ (cnd, gf.2 gm)) with
+      | none => st
+      | some (cnd, gen) =>
+        let k := i0 + st.2.1.length
+        let dk : ME := match gen with
+          | .prim false g => .mul (dME st.2.2.1 g) (.inv g)
+          | .prim true g => .mul (dME st.2.2.1 g) (.inv (.add (.cst 1) (.mul g g)))
+          | .exp g => .mul (dME st.2.2.1 g) (.atom k)
+          | .rad n g => .mul (dME st.2.2.1 g) (.mul (.atom k) (.inv (.mul (.cst n) g)))
+        (st.1.filter (· != cnd), st.2.1 ++ [(k, gen)], st.2.2.1 ++ [dk],
+          st.2.2.2 ++ [(cnd, k)]))
+    (cands, ([] : List (ℕ × TGen)), d3, ([] : List (PE × ℕ)))
+  if !st.1.isEmpty then none
+  let e ← tr st.2.2.2 p0
+  -- the factors of the basis
+  let pows (m : ME) (nm : String) (n : ℕ) : List (ME × String) :=
+    (List.range (n + 1)).map fun j ↦
+      ((List.range j).foldl (fun (acc : ME) _ ↦ ME.mul acc m) (ME.cst 1),
+        if j = 0 then "" else if j = 1 then nm else s!"{nm}^{j}")
+  let kmax := (targs.filterMap trigK).foldl (fun (acc : ℕ) (k : ℤ) ↦ acc + k.natAbs) 0
+  let tb := if tbase = .x then "x" else "(" ++ tbase.str ++ ")"
+  let facs : List (List (ME × String)) :=
+    [pows x "x" 4 ++ [(ME.inv x, "(1/x)")]] ++
+    (if hasL then [pows (.atom iL) "L" 1 ++ (List.range 5).map fun (j : ℕ) ↦
+      (ME.inv ((List.range j).foldl (fun (acc : ME) _ ↦ ME.mul acc (.atom iL)) (.atom iL)),
+        if j = 0 then "(1/L)" else s!"(1/L^{j + 1})")] else []) ++
+    (if hasE then [pows (.atom iT) "T" 2 ++ [(.inv (.atom iT), "(1/T)")]] else []) ++
+    (if hasU then [[(ME.cst 1, "")] ++ (List.range (min kmax 4)).flatMap fun (k : ℕ) ↦
+      [((meTrig u (k + 1)).2, s!"sin({k + 1}{tb})"), ((meTrig u (k + 1)).1, s!"cos({k + 1}{tb})")]]
+      else []) ++
+    (st.2.1.zip cands).map fun (kgc : (ℕ × TGen) × PE) ↦
+      let nm := (st.2.2.2.find? (·.2 = kgc.1.1)).map (·.1.str) |>.getD "g"
+      match kgc.1.2 with
+      | .prim _ _ => pows (.atom kgc.1.1) nm 3
+      | .exp _ => pows (.atom kgc.1.1) nm 2 ++ [(.inv (.atom kgc.1.1), "(1/" ++ nm ++ ")")]
+      | .rad n _ => pows (.atom kgc.1.1) nm (n - 1) ++ [(.inv (.atom kgc.1.1), "(1/" ++ nm ++ ")")]
+  let names : List String := ["x"] ++ (if hasL then ["L"] else []) ++
+    (if hasE then ["T"] else []) ++ (if hasU then [s!"tan({tb}/2)"] else []) ++
+    st.2.1.map fun (kg : ℕ × TGen) ↦
+      (st.2.2.2.find? (·.2 = kg.1)).map (·.1.str) |>.getD "g"
+  pure ⟨hasL, if hasE then some (iT, eArg) else none, if hasU then some (iU, qm) else none,
+    st.2.1, st.2.2.1, facs, e, names⟩
+
+/-- The prime of the modular search (`≡ 3 mod 4` and `≡ 2 mod 3`: square and cube roots are
+powers). -/
+def modP : ℕ := 2147483579
+
+def powM (a : ℕ) (e : ℕ) : ℕ := Id.run do
+  let mut r := 1
+  let mut b := a % modP
+  let mut k := e
+  while k > 0 do
+    if k % 2 = 1 then r := r * b % modP
+    b := b * b % modP
+    k := k / 2
+  return r
+
+def invM (a : ℕ) : ℕ := powM a (modP - 2)
+
+def ratM (q : ℚ) : ℕ :=
+  let n : ℕ := if q.num < 0 then modP - q.num.natAbs % modP else q.num.natAbs % modP
+  n % modP * invM (q.den % modP) % modP
+
+open GenAnti in
+/-- The value and the value of the derivative modulo `modP` (forward mode); `none` at a pole. -/
+def evDM (vals dvals : Array ℕ) : ME → Option (ℕ × ℕ)
+  | .atom i => some (vals.getD i 0, dvals.getD i 0)
+  | .cst q => some (ratM q, 0)
+  | .add a b => do
+    let u ← evDM vals dvals a
+    let v ← evDM vals dvals b
+    pure ((u.1 + v.1) % modP, (u.2 + v.2) % modP)
+  | .mul a b => do
+    let u ← evDM vals dvals a
+    let v ← evDM vals dvals b
+    pure (u.1 * v.1 % modP, (u.2 * v.1 % modP + u.1 * v.2 % modP) % modP)
+  | .neg a => do
+    let u ← evDM vals dvals a
+    pure ((modP - u.1) % modP, (modP - u.2) % modP)
+  | .inv a => do
+    let u ← evDM vals dvals a
+    if u.1 = 0 then none
+    else
+      let w := invM u.1
+      pure (w, (modP - u.2 * w % modP * w % modP) % modP)
+
+/-- Gaussian elimination modulo `modP` on an augmented matrix with `n` unknowns: a solution
+(free unknowns `0`), or `none` if inconsistent. -/
+def gaussM (rows : Array (Array ℕ)) (n : ℕ) : Option (Array ℕ) := Id.run do
+  let mut m := rows
+  let mut piv : Array (Option ℕ) := Array.replicate n none
+  let mut r := 0
+  for col in [0:n] do
+    if r < m.size then
+      -- a pivot row
+      let mut pr : Option ℕ := none
+      for i in [r:m.size] do
+        if pr.isNone ∧ (m[i]!).getD col 0 ≠ 0 then pr := some i
+      match pr with
+      | none => pure ()
+      | some i =>
+        let ri := m[i]!
+        let rr := m[r]!
+        m := (m.set! i rr).set! r ri
+        let w := invM (ri.getD col 0)
+        let prow := ri.map fun (a : ℕ) ↦ a * w % modP
+        m := m.set! r prow
+        for k in [0:m.size] do
+          if k ≠ r then
+            let f := (m[k]!).getD col 0
+            if f ≠ 0 then
+              let row := m[k]!
+              m := m.set! k ((Array.range (n + 1)).map fun (j : ℕ) ↦
+                (row.getD j 0 + (modP - f * prow.getD j 0 % modP)) % modP)
+        piv := piv.set! col (some r)
+        r := r + 1
+  -- consistency of the remaining rows
+  for k in [r:m.size] do
+    if (m[k]!).getD n 0 ≠ 0 then return none
+  return some ((Array.range n).map fun (j : ℕ) ↦
+    match piv.getD j none with
+    | some i => (m[i]!).getD n 0
+    | none => 0)
+
+/-- A rational number of small height from its residue modulo `modP`. -/
+def ratRec (s : ℕ) : Option ℚ := Id.run do
+  let B : ℤ := 30000
+  let mut r0 : ℤ := modP
+  let mut r1 : ℤ := s % modP
+  let mut t0 : ℤ := 0
+  let mut t1 : ℤ := 1
+  let mut fuel := 100
+  while r1 > B ∧ fuel > 0 do
+    let q := r0 / r1
+    let r2 := r0 - q * r1
+    let t2 := t0 - q * t1
+    r0 := r1; r1 := r2; t0 := t1; t1 := t2
+    fuel := fuel - 1
+  if t1 = 0 ∨ t1.natAbs > 30000 then return none
+  return some ((r1 : ℚ) / (t1 : ℚ))
+
+/-- An `n`-th root modulo `modP` (`n = 2, 3, 4, 6`), if there is one. -/
+def rootM (n : ℕ) (v : ℕ) : Option ℕ :=
+  let sq (a : ℕ) : Option ℕ :=
+    let r := powM a ((modP + 1) / 4)
+    if r * r % modP = a % modP then some r else none
+  let cb (a : ℕ) : ℕ := powM a ((2 * modP - 1) / 3)
+  let r : Option ℕ :=
+    if n = 1 then some (v % modP)
+    else if n = 2 then sq v
+    else if n = 3 then some (cb v)
+    else if n = 4 then (sq v).bind fun (r : ℕ) ↦ (sq r).orElse fun _ ↦ sq (modP - r)
+    else if n = 6 then (sq v).map cb
+    else none
+  r.bind fun (w : ℕ) ↦ if powM w n = v % modP then some w else none
+
+/-- A pseudo-random residue (xorshift): the sample points must not lie on an algebraic curve. -/
+def prM (r i : ℕ) : ℕ :=
+  let m : ℕ := 18446744073709551616
+  let step (s : ℕ) : ℕ :=
+    let s := s ^^^ ((s <<< 13) % m)
+    let s := s ^^^ (s >>> 7)
+    s ^^^ ((s <<< 17) % m)
+  step (step (step ((r * 11400714819323198485 + i * 13787848793156543929 + 88172645463325252) % m)))
+    % modP
+
+open GenAnti in
+/-- **The search**: `∑ qᵢ mᵢ + ∑ cⱼ log uⱼ` by linear algebra modulo a prime at random points
+(the generators are independent variables there), rational reconstruction, then `gCheck`. -/
+def towerAnti (p0 : PE) : Option (List String) := do
+  let tw ← towerOf p0
+  let dens := (meDens tw.e).filter fun (d : ME) ↦ (evME [] d).isNone
+  let denF : List (ME × String) := [(ME.cst 1, "")] ++ (dens.take 2).zipIdx.flatMap
+    fun (di : ME × ℕ) ↦ [(ME.inv di.1, s!"/D{di.2 + 1}"),
+      (ME.inv (ME.mul di.1 di.1), s!"/D{di.2 + 1}^2")]
+  -- the basis is kept below about 250 elements: the longest list of factors loses its last
+  -- entry until the product is small enough
+  let facs : List (List (ME × String)) := (List.range 30).foldl
+    (fun (fs : List (List (ME × String))) _ ↦
+      let size := fs.foldl (fun (acc : ℕ) (l : List (ME × String)) ↦ acc * l.length) denF.length
+      if size ≤ 250 then fs
+      else
+        let mx := fs.foldl (fun (acc : ℕ) (l : List (ME × String)) ↦ max acc l.length) 0
+        if mx ≤ 2 then fs
+        else (fs.foldl (fun (st : List (List (ME × String)) × Bool) (l : List (ME × String)) ↦
+          if !st.2 ∧ l.length = mx then (st.1 ++ [l.dropLast], true) else (st.1 ++ [l], st.2))
+          (([] : List (List (ME × String))), false)).1) tw.facs
+  -- the basis: products of one entry per factor, times a power of a denominator
+  let prods : List (ME × String) := facs.foldl
+    (fun (acc : List (ME × String)) (fs : List (ME × String)) ↦
+      acc.flatMap fun (a : ME × String) ↦ fs.map fun (f : ME × String) ↦
+        (if f.2 = "" then a.1 else if a.2 = "" then f.1 else ME.mul a.1 f.1,
+          if f.2 = "" then a.2 else if a.2 = "" then f.2 else a.2 ++ "*" ++ f.2))
+    [(ME.cst 1, "")]
+  let basis : List (ME × String) := (prods.flatMap fun (a : ME × String) ↦
+    denF.map fun (f : ME × String) ↦
+      (if f.2 = "" then a.1 else ME.mul a.1 f.1, (if a.2 = "" then "1" else a.2) ++ f.2)).take 600
+  -- logarithms of the denominators, with the constant multipliers `1`, `1/L`
+  -- (and of `1 + g²` for each generator `atan g`, whose derivative brings that denominator)
+  let atanDens : List ME := tw.gens.filterMap fun (kg : ℕ × TGen) ↦
+    match kg.2 with
+    | .prim true g => some (ME.add (.cst 1) (.mul g g))
+    | _ => none
+  let logs : List (ME × ME × String) := ((dens.take 3) ++ atanDens).zipIdx.flatMap fun (di : ME × ℕ) ↦
+    [(ME.cst 1, di.1, s!"log(D{di.2 + 1})")] ++
+      (if tw.hasL then [(ME.inv (.atom 1), di.1, s!"(1/L)*log(D{di.2 + 1})")] else [])
+  -- sums over roots `∑_{s(a)=0} r(a)/s′(a) log(U − a)` with unknown `r`: `U` a radical, a
+  -- radical over `x`, a quotient of two radicals, or `tan`; `s` from a fixed list
+  let radAtoms : List (ℕ × String) := tw.gens.filterMap fun (kg : ℕ × TGen) ↦
+    match kg.2 with
+    | .rad _ _ => some (kg.1, tw.names.getD kg.1 "y")
+    | _ => none
+  let us : List (ME × String) :=
+    (radAtoms.flatMap fun (kn : ℕ × String) ↦
+      [(ME.atom kn.1, kn.2), (ME.mul (.atom kn.1) (.inv (.atom 0)), kn.2 ++ "/x")]) ++
+    (match radAtoms with
+      | [a, b] => [(ME.mul (.atom a.1) (.inv (.atom b.1)), a.2 ++ "/" ++ b.2)]
+      | _ => []) ++
+    (if radAtoms.isEmpty then [] else
+      match tw.iU with
+      | some (k, _) => [(ME.atom k, tw.names.getD k "u")]
+      | none => []) ++
+    -- with an arctangent: the rational function left over has complex poles
+    (if atanDens.isEmpty then [] else [(ME.atom 0, "x")])
+  let ss0 : List (CPoly ℚ) := [[1, 0, 1], [-1, 0, 1], [-2, 0, 1], [2, 0, 1], [-3, 0, 1], [3, 0, 1],
+    [-1, 0, 0, 1], [1, 0, 0, 1], [1, 0, 0, 0, 1], [-1, 0, 0, 0, 1], [1, 1, 1], [1, -1, 1]]
+  let ss : List (CPoly ℚ) := ss0 ++ (atanDens.filterMap fun (d : ME) ↦
+    match mePolyX? d with
+    | some sp =>
+      let sp := CPoly.trim sp
+      let sp := CPoly.smul (1 / CPoly.lead sp) sp
+      if sp.length < 3 ∨ sp.length > 7 ∨ ss0.contains sp then none else some sp
+    | none => none)
+  let rsU : List ((ME × String) × CPoly ℚ × ℕ) := us.flatMap fun (U : ME × String) ↦
+    ss.flatMap fun (sp : CPoly ℚ) ↦ (List.range (sp.length - 1)).map fun (j : ℕ) ↦ (U, sp, j)
+  let n := basis.length + logs.length + rsU.length
+  let nAt := tw.dAt.length
+  -- the rows: one per random point
+  let rads : List (ℕ × ℕ × ME) := tw.gens.filterMap fun (kg : ℕ × TGen) ↦
+    match kg.2 with
+    | .rad m g => some (kg.1, m, g)
+    | _ => none
+  let rows : Array (Array ℕ) := (List.range (16 * (n + 8))).foldl
+    (fun (acc : Array (Array ℕ)) (r : ℕ) ↦
+      if acc.size ≥ n + 8 then acc else
+      match (do
+    -- the atoms in order: a radical takes a root of the value of its radicand
+    let vals ← (List.range nAt).foldlM (fun (acc : Array ℕ) (i : ℕ) ↦
+      match rads.find? (·.1 = i) with
+      | some (_, m, g) => do
+        let gv ← evDM acc #[] g
+        let w ← rootM m gv.1
+        if w = 0 then none else pure (acc.push w)
+      | none => some (acc.push (prM r i))) (#[] : Array ℕ)
+    -- the derivatives of the atoms at the point, in order
+    let dvals ← tw.dAt.foldlM (fun (acc : Array ℕ) (d : ME) ↦ do
+      let v ← evDM vals acc d
+      pure (acc.push v.1)) (#[] : Array ℕ)
+    let bs ← basis.mapM fun (m : ME × String) ↦ (evDM vals dvals m.1).map (·.2)
+    let ls ← logs.mapM fun (md : ME × ME × String) ↦ do
+      let v ← evDM vals dvals md.2.1
+      let mv ← evDM vals dvals md.1
+      if v.1 = 0 then none else pure (mv.1 * (v.2 * invM v.1 % modP) % modP)
+    -- `U′ Uʲ / s(U)`
+    let uv ← us.mapM fun (U : ME × String) ↦ evDM vals dvals U.1
+    let rsv ← (us.zip uv).flatMapM fun (Uv : (ME × String) × (ℕ × ℕ)) ↦
+      ss.flatMapM fun (sp : CPoly ℚ) ↦ do
+        let sv := sp.foldr (fun (c : ℚ) (acc : ℕ) ↦ (ratM c + Uv.2.1 * acc) % modP) 0
+        if sv = 0 then none
+        let w := Uv.2.2 * invM sv % modP
+        pure ((List.range (sp.length - 1)).map fun (j : ℕ) ↦ w * powM Uv.2.1 j % modP)
+    let ve ← evDM vals dvals tw.e
+    pure ((bs ++ ls ++ rsv ++ [ve.1]).toArray) : Option (Array ℕ)) with
+      | some row => acc.push row
+      | none => acc) (#[] : Array (Array ℕ))
+  if rows.size < n then none
+  let solM ← gaussM rows n
+  let sol ← solM.toList.mapM ratRec
+  let qs := sol.take basis.length
+  let cs := (sol.drop basis.length).take logs.length
+  let rcs := sol.drop (basis.length + logs.length)
+  -- the numerators `r` of the sums over roots
+  let rsF : List ((ME × String) × CPoly ℚ × CPoly ℚ) := (us.flatMap fun (U : ME × String) ↦
+    ss.filterMap fun (sp : CPoly ℚ) ↦
+      let r : CPoly ℚ := CPoly.trim ((List.range (sp.length - 1)).map fun (j : ℕ) ↦
+        ((rsU.zip rcs).find? fun (ur : ((ME × String) × CPoly ℚ × ℕ) × ℚ) ↦
+          ur.1.1.2 = U.2 ∧ ur.1.2.1 = sp ∧ ur.1.2.2 = j).map (·.2) |>.getD 0)
+      if r.isEmpty then none else some (U, r, sp))
+  let v : ME := (basis.zip qs).foldl (fun (acc : ME) (mq : (ME × String) × ℚ) ↦
+    if mq.2 = 0 then acc else ME.add acc (ME.mul (ME.cst mq.2) mq.1.1)) (ME.cst 0)
+  let lg : List (ME × ME) :=
+    ((logs.zip cs).filter fun (dc : (ME × ME × String) × ℚ) ↦ dc.2 ≠ 0).map
+      fun (dc : (ME × ME × String) × ℚ) ↦ (ME.mul (ME.cst dc.2) dc.1.1, dc.1.2.1)
+  let c := tw.clev
+  let rsG : List (ME × CPoly ℚ × CPoly ℚ × ME) :=
+    rsF.map fun (t : (ME × String) × CPoly ℚ × CPoly ℚ) ↦ (ME.cst 1, t.2.1, t.2.2, t.1.1)
+  -- (with a radical under a radical the verified check of a candidate with logarithms works
+  -- with unreduced fractions over nested algebraic extensions and does not finish in a
+  -- reasonable time: such candidates are not checked)
+  let nested : Bool := rads.any fun (r : ℕ × ℕ × ME) ↦
+    rads.any fun (r' : ℕ × ℕ × ME) ↦ meHasAtom r'.1 r.2.2
+  if nested ∧ (!lg.isEmpty ∨ !rsG.isEmpty) then none
+  if gCheck c.O c.atom ⟨v, lg, rsG⟩ tw.e then
+    let strs := ((basis.zip qs).filter fun (mq : (ME × String) × ℚ) ↦ mq.2 ≠ 0).map
+        (fun (mq : (ME × String) × ℚ) ↦ s!"({qStr mq.2})*{mq.1.2}") ++
+      (((logs.zip cs).filter fun (dc : (ME × ME × String) × ℚ) ↦ dc.2 ≠ 0).map
+        fun (dc : (ME × ME × String) × ℚ) ↦ s!"({qStr dc.2})*{dc.1.2.2}") ++
+      (rsF.map fun (t : (ME × String) × CPoly ℚ × CPoly ℚ) ↦
+        "sum over the roots a of " ++ (polyStr t.2.2).replace "x" "a" ++ " of (" ++
+          (polyStr t.2.1).replace "x" "a" ++ ")/(" ++
+          (polyStr (CPoly.deriv t.2.2)).replace "x" "a" ++ ") * log(" ++ t.1.2 ++ " - a)")
+    let used := " + ".intercalate strs
+    let defs := (((dens.take 3) ++ atanDens).zipIdx.filter fun (di : ME × ℕ) ↦
+        (used.splitOn s!"D{di.2 + 1}").length > 1).map
+      fun (di : ME × ℕ) ↦ s!"D{di.2 + 1} = {meShow tw.names di.1}"
+    pure (["elementary; antiderivative in the tower Q(" ++ ", ".intercalate tw.names ++ ")" ++
+        (if tw.hasL then " (L = log of the base, T = exp(L x))"
+          else if tw.eArg.isSome then " (T = exp(x))" else "") ++ ":",
+      "  " ++ (if strs.isEmpty then "0" else used)] ++
+      (if defs.isEmpty then [] else ["  where " ++ ", ".intercalate defs]) ++
+      ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"])
+  else none
+
+open Curves CPoly in
+/-- **Integrate a parsed expression** (`d`: the number of substitutions made so far). -/
+partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool := false) :
+    List String :=
+  let nm := varNames.getD d "u"
+  -- answers reached without any unverified substitution carry the name of their theorem
+  let certD (t : String) : List String :=
+    if d = 0 then ["[certified decision: " ++ t ++ "]"] else []
+  -- `chg`: the substitution is a change of the independent variable inside the field of the
+  -- integrand (`q = f · dx/du` as a tree in `u`). Then a theorem that decides `q` for `d/du`
+  -- decides `f` for `d/dx` (`hasElementaryIntegral_rescale_iff`); when `q` is decided at once,
+  -- the tags of that decision are repeated, marked as holding after the change of variable
+  -- (the substituted tree is the tool's reading).
+  let sub (desc : String) (q : PE) (chg : Bool := true) : List String :=
+    if d ≥ 5 then ["no answer at this bound"]
+    else
+      let inner := (integratePE (d + 1) q).map (renameVar nm)
+      let tags : List String :=
+        -- (only on request, `chain := true`: the decision of `q` at top level runs the
+        -- certified deciders, which can take seconds; it is asked for by `integrateText` when
+        -- nothing else certifies the answer. The inner call has `chain := false`, so this does
+        -- not recurse.)
+        if chg ∧ chain ∧ d = 0 then
+          let top := integratePE 0 q false false
+          if top.contains "not elementary" == inner.contains "not elementary" then
+            (top.filter fun (l : String) ↦ l.startsWith "[certified").map fun (l : String) ↦
+              "[after the change of variable (hasElementaryIntegral_rescale_iff): " ++ l.drop 1
+          else []
+        else []
+      desc :: inner ++ tags
+  -- one constant `λ = log c`, occurring only as `exp(k λ x)` with `x` nowhere else:
+  -- `t = λ x`, `∫ f(exp(k λ x)) dx = (1/λ) ∫ f(exp(k t)) dt`
+  let lam : Option (ℚ × PE) :=
+    match p0.constLogs with
+    | [c] =>
+      if p0.constLogOutside then none
+      else
+        let p1 := PE.setLog c 1 p0
+        let p2 := PE.setLog c 2 p0
+        match p1.expArgs.mapM PE.linCoeff?, p2.expArgs.mapM PE.linCoeff?, p1.expSub? with
+        | some l1, some l2, some _ => if l1.map (2 * ·) = l2 then some (c, p1) else none
+        | _, _, _ => none
+    | _ => none
+  -- the certified decision for one constant `L = log c`: `ℚ(L)(x)(exp(L x/d))`
+  let lamCert : Option (List String) :=
+    match p0.constLogs, p0.toEE with
+    | [c], some e =>
+      if d ≠ 0 then none else
+      (lamDecide c p0).map fun (db : String × Bool) ↦
+        [s!"integrand = {e.toStr}, in Q(L)(x)(t) with the constant L = log({qStr c}) and " ++
+          s!"t = exp(L*({db.1}))", if db.2 then "elementary" else "not elementary",
+          "[certified decision: decideExp_spec over Q(L), on the tree in x, t, L]"]
+    | _, _ => none
+  let withCert (disp : List String) : List String :=
+    match lamCert with
+    | some cl =>
+      if cl.contains "not elementary" then cl
+      else if disp.any (fun (l : String) ↦ l.startsWith "elementary") then
+        cl ++ ("antiderivative (display, through the substitution below):" ::
+          disp.filter fun (l : String) ↦ !l.startsWith "elementary" && !l.startsWith "[")
+      else cl
+    | none => disp
+  match lam with
+  | some (c, p1) =>
+    withCert (sub (s!"substitution: {nm} = log({qStr c})*x, dx = d{nm}/log({qStr c}); the " ++
+      s!"antiderivative below is to be divided by log({qStr c})") p1 false)
+  | none =>
+  -- sums of terms homogeneous in the occurrences of `x` outside `c^(k x)`: with `t = λ x` a
+  -- term of degree `k` is `λ^(-k-1)` times the same term in `t` with `λ = 1`; the groups of
+  -- different degrees are integrated one by one
+  let lamPoly : Option (List String) :=
+    match p0.constLogs with
+    | [c] =>
+      let p1 := PE.setLog c 1 p0
+      let p2 := PE.setLog c 2 p0
+      let tsHom := p0.terms.mapM fun (t : PE) ↦ t.homDeg.map fun k ↦ (k, t)
+      let tsPoly : Option (List (ℤ × PE)) :=
+        if p0.constLogOutside then none
+        else p0.xPoly.map fun cf ↦
+          (cf.zipIdx.filter fun (ci : PE × ℕ) ↦ !ci.1.isZeroS).map fun (ci : PE × ℕ) ↦
+            ((ci.2 : ℤ), PE.mul (PE.npow .x ci.2) ci.1)
+      match p1.expArgs.mapM PE.linCoeff?, p2.expArgs.mapM PE.linCoeff?, tsHom.orElse fun _ ↦ tsPoly with
+      | some l1, some l2, some ts =>
+        if l1.map (2 * ·) ≠ l2 ∨ d ≥ 5 then none
+        else
+          let degs := (ts.map Prod.fst).dedup
+          let res := degs.map fun (k : ℤ) ↦
+            let grp := (ts.filter fun (kt : ℤ × PE) ↦ kt.1 = k).map Prod.snd
+            let e := match grp with
+              | [] => PE.num 0
+              | t :: rest => rest.foldl PE.add t
+            (k, (integratePE (d + 1) (PE.setLog c 1 e)).map (renameVar nm))
+          let bad := res.filter fun (r : ℤ × List String) ↦
+            !(r.2.any fun (l : String) ↦ l.startsWith "elementary")
+          let hd := s!"substitution: {nm} = log({qStr c})*x; a term of degree k in x " ++
+            s!"becomes log({qStr c})^(-k-1) times the integrand shown"
+          if res.length = 1 then some (hd :: (res.headD (0, [])).2)
+          else if bad.isEmpty then
+            some (hd :: "elementary; antiderivative = sum of the terms:" ::
+              res.flatMap fun (r : ℤ × List String) ↦
+                s!"terms of degree {r.1} (to be multiplied by log({qStr c})^({-r.1 - 1})):" ::
+                  r.2.filter fun (l : String) ↦ !l.startsWith "elementary")
+          else if bad.length = 1 ∧
+              (bad.all fun (r : ℤ × List String) ↦ r.2.contains "not elementary") then
+            some [hd, "not elementary"]
+          else none
+      | _, _, _ => none
+    | _ => none
+  match lamPoly with
+  | some ls => withCert ls
+  | none =>
+  let lamGen : Option (List String) :=
+    match p0.constLogs, p0.toEE with
+    | [c], some e =>
+      (lamDecide c p0).map fun (db : String × Bool) ↦
+        [s!"integrand = {e.toStr}, in Q(L)(x)(t) with the constant L = log({qStr c}) and " ++
+          s!"t = exp(L*({db.1}))",
+          if db.2 then "elementary (decided by Tower.integrateExp over the constants Q(L); " ++
+            "the antiderivative is not displayed)" else "not elementary"]
+    | _, _ => none
+  match lamGen with
+  | some ls => ls ++ certD "decideExp_spec over Q(L), on the tree in x, t, L"
+  | none =>
+  match p0.trigArgs with
+  | α :: αs =>
+    -- a checked antiderivative in `ℚ(x)(tan(x/2))` first
+    match (if d = 0 then trigAnti p0 else none) with
+    | some r => ("integrand = " ++ p0.str) :: r
+    | none =>
+    let disp : List String :=
+      match (α :: αs).mapM PE.linCoeff? with
+      | some (c :: cs) =>
+        let q0 := cs.foldl qgcdRat (if c < 0 then -c else c)
+        -- `u = tan(q₀ x/2)`: `sin = 2u/(1+u²)`, `cos = (1−u²)/(1+u²)`, `dx = 2/(q₀(1+u²)) du`
+        -- only `tan`, `cot` of one angle: `w = tan(q x)`, `dx = dw/(q (1 + w²))`
+        match (if cs.isEmpty then PE.tanSubst c .x p0 else none) with
+        | some q' => sub (s!"substitution: {nm} = tan({polyStr [0, c]})")
+            (.mul q' (pdiv [1 / c] [1, 0, 1]))
+        | none =>
+        match PE.trigSubst q0 (pdiv [0, 2] [1, 0, 1]) (pdiv [1, 0, -1] [1, 0, 1]) p0 with
+        | some q' => sub (s!"substitution: {nm} = tan(({polyStr [0, q0]})/2)")
+            (.mul q' (pdiv [2 / q0] [1, 0, 1]))
+        | none =>
+          let hd := s!"substitution: {nm} = tan(({polyStr [0, q0]})/2), t = arctan({nm}) = " ++
+            s!"({polyStr [0, q0]})/2 with dt/d{nm} = 1/(1 + {nm}^2); the integrand is rational " ++
+            s!"in {nm} and t"
+          if !p0.logArgs.isEmpty then
+            match trigLog q0 p0 with
+            | some true => [hd ++ " and of one logarithm", "elementary (decided over Q(" ++ nm ++
+                ")(t)(log) by Tower.integrateNestedLog; the antiderivative is not displayed)"]
+            | some false => [hd ++ " and of one logarithm", "not elementary"]
+            | none => ["unsupported: trigonometric functions with these logarithms"]
+          else
+          match trigPrim q0 p0 with
+          | some (true, A, D) =>
+            match primShow [1] [1, 0, 1] A D with
+            | some (pieces, g0) =>
+              let base := if g0.isZ then [] else
+                match g0.toPE.toEE with
+                | some e0 => (s!"plus the integral of {rfStr g0} d{nm}:" ::
+                    ((lineShow e0).drop 1).filter fun (l : String) ↦ !l.startsWith "elementary")
+                | none => []
+              ([hd, "elementary; antiderivative = sum of the pieces:",
+                "in t: " ++ (if pieces.isEmpty then "0" else " + ".intercalate pieces)] ++
+                base).map (renameVar nm) |>.map fun (l : String) ↦
+                  if l.startsWith "substitution:" then hd else l
+            | none => [hd, "elementary (decided over Q(" ++ nm ++ ")(t) by Tower.integratePrim)"]
+          | some (false, _, _) => [hd, "not elementary"]
+          | none =>
+            match expTrigDecide p0 with
+            | some (tw, b, tg) =>
+              [s!"integrand = {p0.str}, " ++ tw,
+                if b then "elementary (decided over Q(i); " ++
+                  "the antiderivative is not displayed)" else "not elementary"] ++
+                certD tg
+            | none =>
+            match expSumShow p0 with
+            | some ls => ls
+            | none => ["unsupported: trigonometric functions inside exp, log or radicals, or " ++
+                "with logarithms and exponentials together, or in a denominator together with x and " ++
+                "an exponential"]
+      | _ =>
+        match expTrigDecide p0 with
+        | some (tw, b, tg) =>
+          [s!"integrand = {p0.str}, " ++ tw,
+            if b then "elementary (decided over Q(i); " ++
+              "the antiderivative is not displayed)" else "not elementary"] ++
+            certD tg
+        | none => ["unsupported: trigonometric functions of these arguments"]
+    -- the certified decision: `ℚ(i)(x)(exp b)(exp(i a))`, `integrateExpExp_decidesZ`
+    match (if d = 0 then ((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
+        trigLogDecide p0 else none) with
+    | some (tw, b, tg) =>
+      let hd := [s!"integrand = {p0.str}, " ++ tw,
+        if b then "elementary" else "not elementary",
+        "[certified decision: " ++ tg ++ "]"]
+      if !b then hd
+      else if disp.any (fun (l : String) ↦ l.startsWith "elementary") then
+        hd ++ ("antiderivative (display, through the substitution below):" ::
+          disp.filter fun (l : String) ↦ !l.startsWith "elementary" && !l.startsWith "[")
+      else hd
+    | none => disp
+  | [] =>
+  -- a checked antiderivative in `ℚ(x)(arctan x)` first
+  match (if d = 0 ∧ !p0.atanArgs.isEmpty then atanAnti p0 else none) with
+  | some r => ("integrand = " ++ p0.str) :: r
+  | none =>
+  let p1 := p0.simpRad
+  -- several roots of one radicand: a single root of the least common index
+  let p := match p1.radicands with
+    | (n, a) :: rest =>
+      if !rest.isEmpty && rest.all (fun (mb : ℕ × PE) ↦ mb.2 = a) then
+        (PE.mergeRoots (rest.foldl (fun (N : ℕ) (mb : ℕ × PE) ↦ Nat.lcm N mb.1) n) a p1).simpRad
+      else p1
+    | [] => p1
+  -- fallback for radicals over `exp(q x)`: `u = exp(q₀ x)`
+  let expTry : List String → List String := fun fallback ↦
+    match p.expSub? with
+    | some (q0, q) => sub (s!"substitution: {nm} = exp({polyStr [0, q0]})") q
+    | none => fallback
+  match p.radicands with
+  | [] =>
+    if !p.atanArgs.isEmpty then
+      match (atanShow (fun g ↦ match g.toPE.toEE with
+        | some e0 => ((lineShow e0).drop 1).filter fun (l : String) ↦ !l.startsWith "elementary"
+        | none => []) p) with
+      | some ls => ls ++ certD "decidePrim_spec, on the tree in x, t"
+      | none =>
+        match p.atoms with
+        | [g1, g2] =>
+          -- a primitive that does not involve the other generator goes first
+          let swap := (primEtaOf g2).isSome && (primEtaOf g1).isNone
+          match (if swap then twoGenDecide g2 g1 p else twoGenDecide g1 g2 p) with
+          | some (tw, b, tg3) =>
+            [s!"integrand = {p.str}, in Q(x)(t1)(t2) with {tw}",
+              if b then "elementary (decided by Tower.integrate3; the antiderivative is not " ++
+                "displayed)" else "not elementary"] ++ certD tg3
+          | none => ["unsupported: this tower of two generators is not one of the decided shapes"]
+        | _ => ["unsupported: arctangents together with more than one other transcendental"]
+    else
+    match p.toEE with
+    | none => ["internal error"]
+    | some e =>
+      if p.hasConstLog then
+        ["unsupported: the logarithm of a constant (a new transcendental constant), except " ++
+          "as c^(k*x) with x nowhere else"]
+      else lineShow e (d == 0)
+  | [(n, a)] =>
+    match a.rat? with
+    | some (sp, _) =>
+      if sp.length ≤ 1 then
+        ["unsupported: a root of a constant that is not a perfect power in Q"]
+      else
+      let eqn := s!"y^{n} = " ++ polyStr sp
+      match (if skip then none else curveParam n sp) with
+      | some par =>
+        -- the certified decision on a conic: `conicDecide_spec` (substitution inside the theorem)
+        -- from the input tree when it is an expression in `x` and this one radical
+        -- (`kumConic_spec`), otherwise on the tool's canonical form
+        let treeOKc : Bool := (match p0.radicands with
+          | [(n0, a0)] => n0 == n &&
+              (a0.rat?.map fun (nd : CPoly ℚ × CPoly ℚ) ↦ (CPoly.trim nd.1, CPoly.trim nd.2)) ==
+                some (CPoly.trim sp, [1])
+          | _ => false) && p0.trigArgs.isEmpty && p0.atanArgs.isEmpty
+        let conicT : Option (List String) :=
+          if n = 2 ∧ d = 0 ∧ treeOKc then
+            (kumConic sp p0.toEEy).map fun b ↦
+              [s!"integrand = {p0.toEEy.toStr}, where " ++ eqn,
+                if b then "elementary" else "not elementary",
+                "[certified decision: kumConic_spec]"]
+          else none
+        let conic : Option (List String) :=
+          if conicT.isSome then conicT else
+          if n = 2 ∧ d = 0 then
+            (PE.canon 2 sp p).bind fun v ↦
+              let r0 := rvGet v 0
+              let r1 := rvGet v 1
+              (Tower.Genus0Auto.conicDecide sp ((r0.num, r0.den), (r1.num, r1.den))).map fun b ↦
+                ["integrand = (" ++ rfStr r0 ++ ") + (" ++ rfStr r1 ++ ")*y, where " ++ eqn,
+                  if b then "elementary" else "not elementary",
+                  "[certified decision: conicDecide_spec]"]
+          else none
+        let conic := if conic.isNone ∧ n = 2 ∧ d = 0 then
+            (conicTower1 sp p).map fun (gb : String × Bool) ↦
+              [s!"integrand = {p.str}, in Q(x, y)(t) with t = {gb.1}, where " ++ eqn,
+                if gb.2 then "elementary" else "not elementary",
+                "[certified decision: conicDecide1_spec]"]
+          else conic
+        -- an arctangent over the conic (`asin x`): after the parametrisation, a primitive over
+        -- `ℚ(u)`; the change of variable is inside the theorem (`decidePrim_spec_subst`)
+        let conic := if conic.isNone ∧ d = 0 then
+            (atanDecide (PE.mul par.D (PE.subst par.X par.Y p))).map fun (hb : String × Bool) ↦
+              ["substitution: " ++ eqn ++ ", " ++ par.desc nm, renameVar nm hb.1,
+                if hb.2 then "elementary" else "not elementary",
+                "[certified decision: decidePrim_spec_subst, on the tree in " ++ nm ++
+                  ", t (" ++ par.desc nm ++ ")]"]
+          else conic
+        let disp := sub ("substitution: " ++ eqn ++ ", " ++ par.desc nm)
+          (PE.mul (PE.subst par.X par.Y p) par.D)
+        let conic := if n ≥ 3 ∧ n ≤ 4 ∧ d = 0 ∧ !skip then
+            let alt := integratePE 0 p0 true
+            if alt.any (fun (l : String) ↦ l.startsWith "[certified") then
+              some (alt.filter fun (l : String) ↦ !l.startsWith "radical part: (not")
+            else none
+          else conic
+        -- **the antiderivative as a candidate, checked inside a theorem** (`antiCheck_spec`):
+        -- the substituted integrand is a rational function of `u`; when its logarithmic part
+        -- has rational residues the antiderivative `g(u) + ∑ cⱼ log(u − aⱼ)`, `u = U(x, y)`,
+        -- is differentiated on the curve and compared with the input tree
+        let lin : Option (List String) :=
+          if d = 0 ∧ treeOKc ∧ p0.toEEy.nodesOf.isEmpty then
+            (conicCand n sp p0).bind fun A ↦
+              let e0 := p0.toEEy
+              (checkCand n sp A e0).map fun tags ↦
+                [s!"integrand = {e0.toStr}, where " ++ eqn,
+                  "elementary; antiderivative:", "  " ++ antiStr n sp A] ++ tags
+          else none
+        match lin with
+        | some r => r
+        | none =>
+        match conic with
+        | some cl =>
+          if cl.contains "not elementary" then cl
+          else cl ++ ("antiderivative (display, through the substitution below):" ::
+            disp.filter fun (l : String) ↦ !l.startsWith "elementary" && !l.startsWith "[")
+        | none => disp
+      | none =>
+        let general : Unit → List String := fun _ ↦
+          if skip then ["no answer at this bound"] else
+          let Fc : Sup.BPoly ℚ := (CPoly.neg sp :: List.replicate (n - 1) []) ++ [[1]]
+          let e := p.toEEy
+          if curveShape Fc then
+            ("integrand = " ++ e.toStr ++ ", where " ++ eqn) ::
+              ((kumTotal n sp e (d == 0)).getD (withBounds (fun N ↦ curveShow Fc e N) [3, 6]))
+          else ["unsupported: the curve " ++ eqn ++ " is not accepted"]
+        match PE.canon n sp p with
+        | none => general ()
+        | some v =>
+          let r0 := rvGet v 0
+          -- the canonical data computed from the expression tree inside the theorems
+          -- (`kumData`); only when no rewriting of the radicals was applied
+          -- `treeOK`: the input itself is an expression in `x` and this one radical of a
+          -- polynomial, so the theorems speak of the input tree `p0`
+          let treeOK : Bool := (match p0.radicands with
+            | [(n0, a0)] => n0 == n &&
+                (a0.rat?.map fun (nd : CPoly ℚ × CPoly ℚ) ↦ (CPoly.trim nd.1, CPoly.trim nd.2)) ==
+                  some (CPoly.trim sp, [1])
+            | _ => false) && p0.trigArgs.isEmpty && p0.atanArgs.isEmpty
+          let tree : Option (List (CPoly ℚ) × CPoly ℚ) :=
+            if treeOK then kumData n sp p0.toEEy else none
+          let ratLines : Unit → List String := fun _ ↦
+            if r0.isZ then [] else
+              match r0.toPE.toEE with
+              | some e0 => ("rational part " ++ rfStr r0 ++ ":") :: (lineShow e0).drop 1
+              | none => []
+          -- 1. the residue-free class, over `ℚ`
+          let super : Option (List String) :=
+            match superTerms sp v with
+            | none => none
+            | some cs =>
+              let echo := "integrand = " ++ " + ".intercalate
+                ((if r0.isZ then [] else [rfStr r0]) ++ cs.map (termStr sp)) ++ ", where " ++ eqn
+              match superFront n sp r0.den cs with
+              | some false => some [echo, "not elementary"]
+              | some true =>
+                match cs.mapM fun c ↦ (superAnti n sp c).map fun (pb : List (CPoly ℚ × ℕ) × CPoly ℚ) ↦ (c.1, pb.1) with
+                | some ps =>
+                  let strs := ps.flatMap fun (jp : ℕ × List (CPoly ℚ × ℕ)) ↦ jp.2.map (pieceStr sp jp.1)
+                  -- the displayed radical part as a candidate, checked by differentiation
+                  -- inside a theorem (`antiCheck_spec`), on the input tree
+                  let vE : EE := ps.foldl (fun (acc : EE) (jp : ℕ × List (CPoly ℚ × ℕ)) ↦
+                    jp.2.foldl (fun (acc2 : EE) (gm : CPoly ℚ × ℕ) ↦
+                      EE.add acc2 (EE.mul (EE.mul (polyE gm.1) (EE.pow EE.y jp.1))
+                        (EE.pow (EE.inv (polyE sp)) gm.2))) acc) (EE.cst 0)
+                  let e0 := p0.toEEy
+                  -- with a rational part: its integral joins the candidate (a sum over roots)
+                  let cand : KAntiR := if r0.isZ then ⟨vE, [], []⟩
+                    else
+                      let R := ratCand r0.num r0.den
+                      ⟨EE.add vE R.v, [], R.rs⟩
+                  let tags : List String :=
+                    if d == 0 && treeOK then
+                      ((checkCand n sp cand e0).map fun (t : List String) ↦ t.take 1).getD []
+                    else []
+                  some ([echo, "elementary; antiderivative = sum of the pieces:",
+                    "radical part: " ++ (if strs.isEmpty then "0" else " + ".intercalate strs)]
+                    ++ ((ratLines ()).filter fun (l : String) ↦ !l.startsWith "elementary")
+                    ++ tags)
+                | none => none
+              | none => none
+          match super with
+          | some ls =>
+            -- the same decision from the expression tree, by a theorem (`kumFast_spec`)
+            let viaTree := match (if treeOK then kumFast n sp p0.toEEy else none) with
+              | some b => b == !ls.contains "not elementary"
+              | none => false
+            ls ++ certD (if viaTree then "kumFast_spec" else "superFront_spec")
+          | none =>
+          -- 2. `u = xᵏ`
+          match (if skip then none else powSubst sp v) with
+          | some (k, s', v') =>
+            -- a candidate through `u = xᵏ` and the rationalising substitution of the conic
+            -- in `u`, checked on the input tree
+            let candP : Option (List String) :=
+              if d = 0 ∧ treeOK then
+                (conicCand n s' (rvToPE n s' v')).bind fun A ↦
+                  let sx (e : EE) : EE := canonEE n sp (eeSubstX (EE.pow EE.x k) e)
+                  let A' : KAntiR := ⟨sx A.v, A.logs.map fun (cu : ℚ × EE) ↦ (cu.1, sx cu.2),
+                    A.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦ (t.1, t.2.1, sx t.2.2)⟩
+                  let e0 := p0.toEEy
+                  (checkCand n sp A' e0).map fun tags ↦
+                    [s!"integrand = {e0.toStr}, where " ++ eqn,
+                      "elementary; antiderivative:", "  " ++ antiStr n sp A'] ++ tags
+              else none
+            match candP with
+            | some r => r
+            | none =>
+            -- first the certified routes on the integrand itself, then the display
+            let alt := if d = 0 then integratePE 0 p0 true else []
+            let disp := sub (s!"substitution: {nm} = x^{k}") (rvToPE n s' v')
+            if alt.any (fun (l : String) ↦ l.startsWith "[certified") then
+              if alt.contains "not elementary" then alt
+              else (alt.filter fun (l : String) ↦ !l.startsWith "radical part: (not") ++
+                ("antiderivative (display, through the substitution below):" ::
+                  disp.filter fun (l : String) ↦ !l.startsWith "elementary" && !l.startsWith "[")
+            else disp
+          | none =>
+          -- 1b. odd degree, poles at rational points: over `ℚ` or one quadratic field
+          let pts : Option (List String) :=
+            if n = 2 ∧ 4 ≤ sp.length ∧ sp.length % 2 = 0 then
+              let r1 := rvGet v 1
+              let D := qdiv (trim (CPoly.mul r0.den r1.den)) (qgcd r0.den r1.den)
+              let A0 := trim (CPoly.mul r0.num (qdiv D r0.den))
+              let A1 := trim (CPoly.mul r1.num (qdiv D r1.den))
+              let quad : List (CPoly ℚ) := (ptCands.filter fun c ↦
+                  Kron.evalC D c = 0 ∧ Kron.evalC sp c ≠ 0 ∧
+                    (qsqrt? (Kron.evalC sp c)).isNone).dedup.map fun c ↦
+                let d := Kron.evalC sp c
+                [-((d.num * d.den : ℤ) : ℚ), 0, 1]
+              let echo := "integrand = " ++ (if r0.isZ then "" else rfStr r0 ++ " + ") ++
+                "(" ++ rfStr r1 ++ ")*y, where " ++ eqn
+              match ([0, 1] :: quad.take 2).findSome? fun (M : CPoly ℚ) ↦
+                  (Sup.hypPtsFront M sp (tree.getD ([A0, A1], D)).1
+                    (tree.getD ([A0, A1], D)).2 30).map fun b ↦ (b, M) with
+              | some (false, _) => some [echo, "not elementary"]
+              | some (true, M) =>
+                let sh := Sup.supPtsShow M sp 2 [A0, A1] D 30
+                some ([echo, "elementary; antiderivative = sum of the pieces:"] ++
+                  (if sh.isEmpty then ["radical part: (not displayed)"] else sh) ++
+                  (ratLines ()).filter fun (l : String) ↦ !l.startsWith "elementary")
+              | none => none
+            else none
+          match pts with
+          | some ls => ls ++ certD (if tree.isSome then "kumHypPts_spec" else "hypPtsFront_spec")
+          | none =>
+          -- 1c. `n = 2, 3, 4, 6` with poles or `n ∣ deg`: over `ℚ(ζₙ)` with the `n`-th roots of
+          -- `p(a)` at the rational poles adjoined
+          let cyc : Option (CPoly ℚ) :=
+            if n = 2 then some [0, 1] else if n = 3 then some [1, 1, 1]
+            else if n = 4 then some [1, 0, 1] else if n = 6 then some [1, -1, 1] else none
+          let nth : Option (List String) :=
+            match cyc with
+            | none => none
+            | some M0 =>
+              let D := v.foldl (fun (acc : CPoly ℚ) (r : RF) ↦
+                qdiv (trim (CPoly.mul acc r.den)) (qgcd acc r.den)) [1]
+              -- the `n`-th roots of `p(a)` at the rational poles `a` are adjoined
+              let vals := ((ptCands.filter fun c ↦
+                Kron.evalC D c = 0 ∧ Kron.evalC sp c ≠ 0).dedup.map (Kron.evalC sp)).dedup
+              let M := if vals.length ≤ 2 then Sup.extNth n vals M0 else M0
+              -- poles at irrational points: their coordinates are adjoined too
+              let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField n sp D 3 M
+              let A := v.map fun (r : RF) ↦ trim (CPoly.mul r.num (qdiv D r.den))
+              let deg := sp.length - 1
+              let ans : Option Bool :=
+                if Nat.Coprime n deg then
+                  [80, 140].findSome? fun (B : ℕ) ↦
+                    Sup.supPtsFrontC M sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 B
+                else if deg % n = 0 then
+                  (ptCands.filter fun c ↦ Kron.evalC sp c = 0).dedup.take 1 |>.findSome? fun c ↦
+                    Sup.supMobFrontA M [c] sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 80
+                else none
+              let mobE : Option ℚ := (ptCands.filter fun c ↦ Kron.evalC sp c = 0).dedup.head?
+              let echo := "integrand = " ++ " + ".intercalate
+                ((v.zipIdx.filter fun (ci : RF × ℕ) ↦ !ci.1.isZ).map fun (ci : RF × ℕ) ↦
+                  if ci.2 = 0 then rfStr ci.1 else "(" ++ rfStr ci.1 ++ ")*" ++ yPow ci.2) ++
+                ", where " ++ eqn
+              match ans with
+              | some false => some [echo, "not elementary"]
+              | some true =>
+                let sh := if Nat.Coprime n deg then
+                    ([80, 140].map fun (B : ℕ) ↦ Sup.supPtsShow M sp n A D B).find?
+                      (fun (l : List String) ↦ !l.isEmpty) |>.getD []
+                  else match mobE with
+                    | some c => Sup.supMobShow M [c] sp n A D 80
+                    | none => []
+                some ([echo, "elementary; antiderivative = sum of the pieces:"] ++
+                  (if sh.isEmpty then ["radical part: (not displayed by this route)"] else sh) ++
+                  (ratLines ()).filter fun (l : String) ↦ !l.startsWith "elementary")
+              | none => none
+          match nth with
+          | some ls => ls ++ certD (if tree.isSome then "kumSupPts_spec / kumSupMob_spec"
+              else "supPtsFrontC_spec / supMobFrontA_spec")
+          | none =>
+          -- 3. even degree: a branch point moved to infinity, over the field of that point
+          let mob : Option (List String) :=
+            if n = 2 ∧ 5 ≤ sp.length ∧ sp.length % 2 = 1 then
+              let r1 := rvGet v 1
+              let D := qdiv (trim (CPoly.mul r0.den r1.den)) (qgcd r0.den r1.den)
+              let A0 := trim (CPoly.mul r0.num (qdiv D r0.den))
+              let A1 := trim (CPoly.mul r1.num (qdiv D r1.den))
+              let rat : List (CPoly ℚ × CPoly ℚ) :=
+                ((ptCands.filter fun c ↦ Kron.evalC sp c = 0).take 1).map fun c ↦ ([0, 1], [c])
+              let cands := if rat.isEmpty then [(Kron.quickIrr (Kron.degC sp + 1) sp, [0, 1])]
+                else rat
+              let echo := "integrand = " ++ (if r0.isZ then "" else rfStr r0 ++ " + ") ++
+                "(" ++ rfStr r1 ++ ")*y, where " ++ eqn
+              match cands.findSome? fun (Me : CPoly ℚ × CPoly ℚ) ↦
+                  (Sup.hypMobFront Me.1 Me.2 sp (tree.getD ([A0, A1], D)).1
+                    (tree.getD ([A0, A1], D)).2 30).map fun b ↦ (b, Me) with
+              | some (false, _) => some [echo, "not elementary"]
+              | some (true, Me) =>
+                let anti : Option (List String) := do
+                  let kb ← powDen sp r1
+                  let pb ← superAnti 2 sp (1, kb.1, kb.2)
+                  if pb.2.isEmpty then
+                    pure ["elementary; antiderivative = sum of the pieces:",
+                      "radical part: " ++ (if pb.1.isEmpty then "0"
+                        else " + ".intercalate (pb.1.map (pieceStr sp 1)))]
+                  else none
+                let sh := if anti.isSome then [] else Sup.supMobShow Me.1 Me.2 sp 2 [A0, A1] D 30
+                -- the algebraic pieces as a candidate, checked on the input tree
+                let antiTag : List String := (do
+                  let kb ← powDen sp r1
+                  let pb ← superAnti 2 sp (1, kb.1, kb.2)
+                  let vE : EE := pb.1.foldl (fun (acc : EE) (gm : CPoly ℚ × ℕ) ↦
+                    EE.add acc (EE.mul (EE.mul (polyE gm.1) EE.y)
+                      (EE.pow (EE.inv (polyE sp)) gm.2))) (EE.cst 0)
+                  let e0 := p0.toEEy
+                  if pb.2.isEmpty && d == 0 && treeOK && r0.isZ &&
+                      antiCheck 2 sp (ksOf (kumC 2 sp) e0) ⟨vE, []⟩ e0 then
+                    pure ["[certified antiderivative: antiCheck_spec]"]
+                  else none).getD []
+                some (echo :: (anti.getD ("elementary; antiderivative = sum of the pieces:" ::
+                  (if sh.isEmpty then ["radical part: (not displayed)"] else sh))) ++
+                  ((ratLines ()).filter fun (l : String) ↦ !l.startsWith "elementary") ++ antiTag)
+              | none => none
+            else none
+          match mob with
+          | some ls => ls ++ certD (if tree.isSome then "kumHypMob_spec" else "hypMobFront_spec")
+          | none =>
+          -- 3b. `yⁿ = c (x+b₁)^i (x+b₂)^j`, `n ∣ i+j`: `z = (x+b₁)/(x+b₂)`,
+          -- `y = (x+b₂)^((i+j)/n) (c z^i)^(1/n)`
+          let two : Option (List String) :=
+            match twoLinear n sp with
+            | some (c, b1, i, b2, j) =>
+              let X := pdiv [-b1, b2] [1, -1]
+              let L2 := pdiv [b2 - b1] [1, -1]
+              let R := PE.mul (L2.npow ((i + j) / n)) (.root n (PE.ofPoly (CPoly.smul c
+                (List.replicate i 0 ++ [1]))))
+              some (sub (s!"substitution: {nm} = ({polyStr [b1, 1]})/({polyStr [b2, 1]}), " ++
+                  s!"y = ({polyStr [b2, 1]})^{(i + j) / n} * ({qStr c}*{nm}^{i})^(1/{n})")
+                (PE.mul (PE.substRootBy X R n a p) (pdiv [b2 - b1] [1, -2, 1])))
+            | none => none
+          match two with
+          | some ls => ls
+          | none =>
+          -- 3c. composite index `n = n₁ n₂` with `w^(n₁) = p` parametrisable: `y = w^(1/n₂)`
+          let comp : Option (List String) :=
+            ((List.range n).filter fun n1 ↦ 2 ≤ n1 ∧ n % n1 = 0).findSome? fun n1 ↦
+              (curveParam n1 sp).map fun par ↦
+                sub (s!"substitution: w^{n1} = " ++ polyStr sp ++ s!" with w = y^{n / n1}, " ++
+                    (par.desc nm).replace "y" "w")
+                  (PE.mul (PE.substRootBy par.X (.root (n / n1) par.Y) n a p) par.D)
+          match comp with
+          | some ls => ls
+          | none =>
+          -- 4. conics without rational point: genus zero
+          if n = 2 ∧ sp.length = 3 ∧ squarefreeCheck sp then
+            let r1 := rvGet v 1
+            let echo := "integrand = " ++ (if r0.isZ then "" else rfStr r0 ++ " + ") ++
+              "(" ++ rfStr r1 ++ ")*y, where " ++ eqn
+            let a := sp.getD 2 0
+            let closed : Option (List String) := do
+              let kb ← powDen sp r1
+              let pb ← superAnti 2 sp (1, kb.1, kb.2)
+              let b0 := pb.2.getD 0 0
+              let strs := pb.1.map (pieceStr sp 1)
+              let lg := if b0 = 0 then [] else
+                [s!"({qStr b0})/sqrt({qStr a}) * log({polyStr [sp.getD 1 0, 2 * a]} + " ++
+                  s!"2*sqrt({qStr a})*y)"]
+              pure (["elementary (genus 0); antiderivative = sum of the pieces:",
+                "radical part: " ++ (if (strs ++ lg).isEmpty then "0"
+                  else " + ".intercalate (strs ++ lg))]
+                ++ (ratLines ()).filter fun (l : String) ↦ !l.startsWith "elementary")
+            echo :: (closed.getD ["elementary (genus 0: every integrand on a conic has an " ++
+              "elementary integral); the antiderivative needs algebraic constants and is not " ++
+              "displayed"]) ++ certD (if treeOK && genus0OK sp && CPoly.trim sp == sp
+                then "kum_genus0" else "genus0_elementary_gen")
+          else general ()
+    | none =>
+      -- a checked antiderivative in `ℚ(x)(T)(y)`, `T = exp(x)` or `log(x)`, first
+      match (if d = 0 then radTAnti p0 else none) with
+      | some r => ("integrand = " ++ p0.str) :: r
+      | none =>
+      -- commensurable exponentials become powers of one generator
+      let pn := (PE.mul p (.root n a)).normExp
+      let certN (t : String) : List String :=
+        if pn = PE.mul p (.root n a) then certD t else []
+      let (p, a) := match pn with
+        | .mul p' (.root _ a') => (p', a')
+        | _ => (p, a)
+      match a.toEE, PE.toSE n a p with
+      | some ae, some se =>
+        -- `treeN`: the radicand and the expression handed to the front ends are those of the
+        -- input itself (no rewriting by the tool), so their theorems speak of the input tree
+        let treeN : Bool := match p0.radicands with
+          | [(n0, a0)] => n0 == n && a0.toEE == some ae && PE.toSE n a0 p0 == some se
+          | _ => false
+        let certT (t : String) : List String :=
+          if treeN then certD (t ++ ", on the input tree") else certN t
+        let r :=
+          if n = 2 then
+            withBounds (fun N ↦
+              match frontSqrtAutoShow Fl ae se primes 30 (fun _ ↦ 2) N with
+              | [_, "no answer at this bound"] => ["no answer at this bound"]
+              | r => r) [3, 6]
+          else
+            withBounds (fun N ↦
+              match frontRootAutoShow Fl n ae se N with
+              | [_, "no answer at this bound"] => ["no answer at this bound"]
+              | r => r) [3, 6]
+        -- with poles outside the branch points: the front ends with poles
+        let poleRoute : Option (List String) :=
+          if !(r.any (fun (l : String) ↦ l.startsWith "no answer")) then none
+          else match (EE.add ae (PE.toEEy p)).nodesOf with
+          | [T] =>
+            let isExp := match T with | .exp _ => true | _ => false
+            match eeToT T ae with
+            | some (An, _) =>
+              if n = 2 then
+                let e01 := se.split ae
+                let e1 := (reduceT T e01.2).getD e01.2
+                match polesOf T isExp An e1 with
+                | some (c :: cs) =>
+                  let echo := s!"integrand = ({e01.1.toStr}) + ({e1.toStr})*sqrt({ae.toStr}); " ++
+                    "poles of the second coefficient at " ++ T.toStr ++ " = " ++
+                    ", ".intercalate ((c :: cs).map EE.toStr)
+                  let ans := ([3, 6].findSome? fun (N : ℕ) ↦
+                    frontSqrtSumP Fl ae e01.1 e1 (c :: cs) primes 30 (fun _ ↦ 2) N).orElse fun _ ↦
+                      if e01.1 = EE.cst 0 then
+                        [1, 2, 3].findSome? fun (N : ℕ) ↦ frontSqrtPAuto [0, -1] ae e1 (c :: cs) N
+                      else none
+                  ans.map fun b ↦ [echo, if b then "elementary (decided by the front ends " ++
+                    "with poles; the antiderivative is not displayed)" else "not elementary"]
+                | _ => none
+              else
+                let comps := (se.splitN n ae).map fun e ↦ (reduceT T e).getD e
+                match (comps.zipIdx.mapM fun (ej : EE × ℕ) ↦
+                    if ej.2 = 0 then some [] else polesOf T isExp An ej.1) with
+                | some pls =>
+                  if pls.all List.isEmpty then none
+                  else
+                    let gcands : List (CPoly ℚ) := [[1], [-1], [2], [1 / 2], [3], [1 / 3], [0, 1],
+                      [0, -1], [4], [1 / 4]]
+                    let echo := s!"integrand = {p.str}, with the {n}-th root of {ae.toStr}; " ++
+                      "poles at " ++ T.toStr ++ " = " ++
+                      ", ".intercalate (pls.flatten.dedup.map EE.toStr)
+                    (gcands.findSome? fun g ↦
+                      let gss := pls.map fun l ↦ l.map fun _ ↦ g
+                      (if isExp then none else rootSum true n ae comps pls gss 8).orElse fun _ ↦
+                        rootSum false n ae comps pls gss 8).map fun b ↦
+                      [echo, if b then "elementary (decided by the n-th root front ends with " ++
+                        "poles; the antiderivative is not displayed)" else "not elementary"]
+                | none => none
+            | none => none
+          | _ => none
+        match poleRoute with
+        | some ls => ls ++ certT (if n = 2 then "frontSqrtSumP_sound / frontSqrtPAuto_sound"
+            else "frontRootSumP_sound / frontRootSumX_sound")
+        | none =>
+        if r.any (fun (l : String) ↦ l.startsWith "no answer") then
+          -- `n`-th roots over an exponential (or a logarithm): `frontRootAutoX` over `ℚ(ζₙ)`
+          match (if n = 2 ∨ p.expSub?.isSome then none else rootX n ae se [] [] 8) with
+          | some b => [s!"integrand = {p.str}, with the {n}-th root of {ae.toStr}",
+              if b then "elementary (decided by frontRootAutoX; the antiderivative is not " ++
+                "displayed)" else "not elementary"] ++ certT "frontRootAutoX_sound"
+          | none => expTry r
+        else r ++ certT (if n = 2 then "frontSqrtAuto_sound" else "frontRootAuto_sound")
+      | _, _ => expTry ["unsupported: a radical inside exp, log or another radical"]
+  | rads =>
+    -- several radicals: eliminate one whose curve has a rational parametrisation
+    let step : Option (List String) := rads.findSome? fun (na : ℕ × PE) ↦
+      match na.2.rat? with
+      | some (sp, _) =>
+        (curveParam na.1 sp).map fun par ↦
+          sub (s!"substitution: y^{na.1} = " ++ polyStr sp ++ ", " ++ par.desc nm)
+            (PE.mul (PE.substRoot par.X par.Y na.1 na.2 p) par.D)
+      | none => none
+    match step with
+    | some ls => ls
+    | none => expTry ["unsupported: several different radicals"]
+
+/-- **Strict mode**: only the total integrators with a theorem are used — `integrateTF` over the
+line (`integrateTF_none_sem`, `integrateTF_some_sem`), the same after the verified rewriting of
+dependent exponentials (`integrateS_none`, `integrateS_some`), and `integrateKum` over one radical
+`ⁿ√p`, `p` squarefree (`integrateKum_none`, `integrateKum_some`). No substitution, no search
+bound, no rewriting other than `normalizeS`. -/
+def totalPE (p0 : PE) (anti : Bool := false) : List String :=
+  let outside (why : String) : List String :=
+    ["outside the class of the total integrators: " ++ why]
+  match (if anti then none else (primRadAnti p0).orElse fun _ ↦
+      if (trigAnti p0).isSome then none else expTrigAnti p0) with
+  | some r => ("integrand = " ++ p0.str) :: r
+  | none =>
+  if !p0.trigArgs.isEmpty || !p0.atanArgs.isEmpty then
+    -- a checked antiderivative of the input tree in `ℚ(x)(tan(x/2))` (`trig_spec`)
+    -- the decision on the tree in `x`, `exp b`, `exp(i a)`, `i` (`decideExpExp_spec`)
+    let dec : Option (List String × Bool) :=
+      match ((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
+          trigLogDecide p0 with
+      | some (tw, b, tg) =>
+        if tg.startsWith "decide" then
+          some ([s!"integrand = {p0.str}, " ++ tw, if b then "elementary" else "not elementary",
+            "[certified decision: " ++ tg ++ "]"], b)
+        else none
+      | none => none
+    let dec : Option (List String × Bool) := dec.orElse fun _ ↦
+      if p0.trigArgs.isEmpty then
+        (atanDecide p0).map fun (hb : String × Bool) ↦
+          ([hb.1, if hb.2 then "elementary" else "not elementary",
+            "[certified decision: decidePrim_spec, on the tree in x, t]"], hb.2)
+      else none
+    -- one hyperexponential over `ℚ(x)` (`decideHexp_spec`)
+    let dec : Option (List String × Bool) := dec.orElse fun _ ↦
+      if p0.trigArgs.isEmpty then
+        (hexpDecide p0).map fun (r : String × Bool × String) ↦
+          ([s!"integrand = {p0.str}, " ++ r.1, if r.2.1 then "elementary" else "not elementary",
+            "[certified decision: " ++ r.2.2 ++ "]"], r.2.1)
+      else none
+    -- two generators: the shapes with a theorem in any differential field
+    let dec : Option (List String × Bool) := dec.orElse fun _ ↦
+      match (if p0.trigArgs.isEmpty then p0.atoms else []) with
+      | [g1, g2] =>
+        let swap := (primEtaOf g2).isSome && (primEtaOf g1).isNone
+        match (if swap then twoGenDecide g2 g1 p0 else twoGenDecide g1 g2 p0) with
+        | some (tw, b, tg) =>
+          if tg.startsWith "decide3_" then
+            some ([s!"integrand = {p0.str}, in Q(x)(t1)(t2) with {tw}",
+              if b then "elementary" else "not elementary",
+              "[certified decision: " ++ tg ++ "]"], b)
+          else none
+        | none => none
+      | _ => none
+    match dec with
+    | some (ls, false) => ls
+    | _ =>
+    match ((trigAnti p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ towerAnti p0 with
+    | some r => ("integrand = " ++ p0.str) :: r
+    | none =>
+      match dec with
+      | some (ls, _) => ls
+      | none => outside "trigonometric and inverse trigonometric functions"
+  else
+  match p0.radicands with
+  | [] =>
+    match p0.toEE with
+    | none => outside "the expression"
+    | some e =>
+      match lineTotal e true with
+      | some r => ("integrand = " ++ e.toStr) :: r
+      | none =>
+        let eS := e.normalizeS
+        match (if eS = e then none else lineTotal eS true 1) with
+        | some r => ("integrand = " ++ e.toStr) :: ("exponentials rewritten: " ++ eS.toStr) :: r
+        | none =>
+          -- one constant base: the decision on the tree in `x`, `t`, `L` (`decideExp_spec`)
+          let dec : Option (List String × Bool) :=
+            match p0.constLogs with
+            | [c] => (lamDecide c p0).map fun (db : String × Bool) ↦
+              ([s!"integrand = {e.toStr}, in Q(L)(x)(t) with the constant L = log({qStr c}) " ++
+                s!"and t = exp(L*({db.1}))", if db.2 then "elementary" else "not elementary",
+                "[certified decision: decideExp_spec over Q(L), on the tree in x, t, L]"], db.2)
+            | _ => none
+          match dec with
+          | some (ls, false) => ls
+          | _ =>
+          match towerAnti p0 with
+          | some r => ("integrand = " ++ p0.str) :: r
+          | none =>
+            match dec with
+            | some (ls, _) => ls
+            | none => outside "the tower is not certified independent (frontOK = false)"
+  | [(n, a)] =>
+    match a.rat? with
+    | some (sp, den) =>
+      if CPoly.trim den != [1] then outside "a radicand with a denominator"
+      else
+        let e := p0.toEEy
+        let hd := s!"integrand = {e.toStr}, where y^{n} = " ++ polyStr sp
+        -- `anti`: the total integrator with its antiderivative witness, whatever the time
+        if anti then
+          match kumTotal n sp e true false with
+          | some r => hd :: r
+          | none => outside "the radicand is not squarefree of positive degree"
+        else
+        -- conics: every integrand is elementary (`kum_genus0`)
+        if n = 2 ∧ genus0OK sp ∧ CPoly.trim sp = sp ∧ e.nodesOf.isEmpty then
+          [hd, "elementary", "[certified decision: kum_genus0]"]
+        else
+        -- the residue-free class (`kumFast_spec`)
+        match (if e.nodesOf.isEmpty then kumFast n sp e else none) with
+        | some b =>
+          -- with the antiderivative when the tool's candidate passes `antiCheck`
+          let viaD := if b then integratePE 0 p0 else []
+          if viaD.any (fun (l : String) ↦ l.startsWith "[certified antiderivative") &&
+              viaD.contains "[certified decision: kumFast_spec]" then viaD
+          else [hd, if b then "elementary" else "not elementary",
+            "[certified decision: kumFast_spec]"]
+        | none =>
+        -- poles: the number-field front ends on the data of the tree (`kumHypPts_spec`,
+        -- `kumSupPts_spec`, `kumSupMob_spec`, `kumHypMob_spec`); the number field is found by
+        -- the tool, the decision is inside the theorem
+        let viaD := if e.nodesOf.isEmpty then integratePE 0 p0 else []
+        -- a checked antiderivative of the input tree (`antiCheck_spec`): the whole answer
+        if viaD.any (fun (l : String) ↦ l.startsWith "[certified decision: antiCheck") then viaD
+        else
+        match viaD.find? (fun (l : String) ↦ l.startsWith "[certified decision: kum") with
+        | some tag =>
+          if viaD.any (fun (l : String) ↦ l.startsWith "[certified antiderivative:") then viaD
+          else [hd, if viaD.contains "not elementary" then "not elementary"
+            else "elementary", tag]
+        | none =>
+        match kumTotal n sp e true with
+        | some r => hd :: r
+        | none => outside ("the radicand is not squarefree of positive degree, or the tower " ++
+            "is not certified independent")
+    | none =>
+      -- a radical over `exp`/`log`: the front ends `frontSqrtAuto`, `frontRootAuto`, … are
+      -- stated on the expression tree (`…_sound`: every answer is correct); they search up to
+      -- a bound, so they may give no answer
+      let viaD := integratePE 0 p0
+      if viaD.contains "[certified decision: rad1_elementary]" then viaD else
+      match viaD.find? (fun (l : String) ↦ l.endsWith "on the input tree]") with
+      | some tag => ["integrand = " ++ p0.str,
+          if viaD.any (fun (l : String) ↦ l.startsWith "not elementary") then "not elementary"
+          else "elementary", tag]
+      | none => outside "a radical of a non-rational function, not answered by the sound front ends"
+  | _ => outside "several radicals"
+
+def totalText (s : String) (anti : Bool := false) : List String :=
+  match parse s with
+  | .error m => ["parse error: " ++ m]
+  | .ok p0 =>
+    let r := totalPE p0 anti
+    -- outside the classes above, or elementary without its antiderivative: a checked
+    -- antiderivative (torsion logarithms, parametrised radical curves, the generic search)
+    let r := if !anti ∧ r.any (fun (l : String) ↦ l.startsWith "outside the class") then
+        (rootTrigDecide p0).getD r
+      else r
+    let hasAnti := r.any fun (l : String) ↦
+      l.startsWith "[certified: decision and antiderivative" ||
+        l.startsWith "[certified antiderivative"
+    if !anti ∧ (r.any (fun (l : String) ↦ l.startsWith "outside the class") ∨
+        (!r.contains "not elementary" ∧ !hasAnti)) then
+      match ((torsAnti p0).orElse fun _ ↦ paramAnti p0).orElse fun _ ↦
+          (towerAnti p0).map fun a ↦ ("integrand = " ++ p0.str) :: a with
+      | some a => a
+      | none => r
+    else r
 
 /-- **Integrate a text formula**: the lines of the answer. -/
 def integrateText (s : String) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
   | .ok p0 =>
-    let p := p0.simpRad
-    match p.radicands with
-    | [] =>
-      match p.toEE with
-      | none => ["internal error"]
-      | some e => lineShow e
-    | [a] =>
-      match a.rat? with
-      | some (sp, _) =>
-        if sp.length ≤ 1 then
-          ["unsupported: the square root of a constant that is not a square in ℚ"]
-        else match conicParam sp with
-        | some par =>
-          match (PE.mul (PE.subst par.X par.Y p) par.D).toEE with
-          | none => ["internal error"]
-          | some e =>
-            ("substitution: y^2 = " ++ (PE.toEEy a).toStr ++ ", " ++ par.desc ++
-              "; integrand in u = " ++ renameU e.toStr) ::
-              ((lineShow e).drop 1).map renameU
-        | none =>
-          let Fc : Sup.BPoly ℚ := [CPoly.neg sp, [], [1]]
-          let e := p.toEEy
-          if curveShape Fc then
-            ("integrand = " ++ e.toStr ++ ", where y^2 = " ++ (PE.toEEy a).toStr) ::
-              withBounds (fun N ↦ curveShow Fc e N) [3, 6]
-          else ["unsupported: the curve y^2 = " ++ (PE.toEEy a).toStr ++ " is not accepted"]
-      | none =>
-        match a.toEE, PE.toSE a p with
-        | some ae, some se => withBounds (fun N ↦
-            match frontSqrtAutoShow Fl ae se primes 30 (fun _ ↦ 2) N with
-            | [_, "no answer at this bound"] => ["no answer at this bound"]
-            | r => r) [3, 6]
-        | _, _ => ["unsupported: a radical inside exp, log or another radical"]
-    | _ => ["unsupported: several different radicals"]
+    -- checked antiderivatives in a tower over a conic first
+    match (primRadAnti p0).orElse fun _ ↦
+        if (trigAnti p0).isSome then none else expTrigAnti p0 with
+    | some r => ("integrand = " ++ p0.str) :: r
+    | none =>
+      let r := integratePE 0 p0
+      -- nothing decided: one hyperexponential over `ℚ(x)` (`decideHexp_spec`)
+      let r := if r.any (fun (l : String) ↦ l.startsWith "unsupported") then
+          match hexpDecide p0 with
+          | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+              if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
+          | none => (rootTrigDecide p0).getD r
+        else r
+      -- no certificate, and the answer went through a substitution: the theorem that decides
+      -- the substituted integrand, if there is one (`hasElementaryIntegral_rescale_iff`)
+      let withChg (r : List String) : List String :=
+        if r.any (fun (l : String) ↦ l.startsWith "[certified") ||
+            !r.any (fun (l : String) ↦ l.startsWith "substitution") then r
+        else r ++ (integratePE 0 p0 false true).filter fun (l : String) ↦
+          l.startsWith "[after the change of variable"
+      -- an elementary answer without a certified antiderivative: the generic search
+      if r.contains "not elementary" then withChg r
+      else if r.any (fun (l : String) ↦ l.startsWith "[certified: decision and antiderivative" ||
+            l.startsWith "[certified antiderivative") then r
+      else match ((torsAnti p0).orElse fun _ ↦ paramAnti p0).orElse fun _ ↦
+          (towerAnti p0).map fun a ↦ ("integrand = " ++ p0.str) :: a with
+        | some a => a
+        | none => withChg r
+
+/-- **The answer without the antiderivative searches** (`primRadAnti`, `expTrigAnti`,
+`torsAnti`, `paramAnti`, `towerAnti`): the decision routes only. Used by `rtb` when the full
+answer is not ready within its time limit — the verified check of a candidate found by a search
+can take very long in a tower of several radicals. -/
+def integrateTextQuick (s : String) : List String :=
+  match parse s with
+  | .error m => ["parse error: " ++ m]
+  | .ok p0 =>
+    let r := integratePE 0 p0
+    if r.any (fun (l : String) ↦ l.startsWith "unsupported") then
+      match hexpDecide p0 with
+      | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+          if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
+      | none => (rootTrigDecide p0).getD r
+    else r
 
 end RTB.CLI
