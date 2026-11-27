@@ -3241,30 +3241,6 @@ def torsAnti (p0 : PE) : Option (List String) :=
       "  " ++ antiStr 2 sp A] ++ tags)
   | _ => none
 
-/-- **Sines and cosines with a root of `x`** (`√x sin x`, `sin √x`): with `x = uᵏ`,
-`dx = k uᵏ⁻¹ du`, the integrand times `k uᵏ⁻¹` is a tree in `u`, `exp(i a(u))`, `i`, decided by
-`Tower.decideExp` / `decideExpExp`; the change of variable is inside the theorem
-(`decideExp_spec_subst`, `decideExpExp_spec_subst`: the derivation `d/dx` rescaled by
-`dx/du`). -/
-def rootTrigDecide (p0 : PE) : Option (List String) :=
-  match p0.radicands with
-  | [(k, .x)] =>
-    if k < 2 ∨ p0.trigArgs.isEmpty then none
-    else
-      let p' := PE.subst (PE.npow .x k) .x p0
-      let ec : PE := .mul (.num ((k : ℕ) : ℚ)) (PE.npow .x (k - 1))
-      match expTrigDecide (.mul ec p') with
-      | some (tw, b, tg) =>
-        if tg.startsWith "decideExp_spec" || tg.startsWith "decideExpExp_spec" then
-          some [s!"integrand = {p0.str}; with x = u^{k}, dx = {k}*u^{k - 1} du: " ++
-              renameVar "u" tw, if b then "elementary" else "not elementary",
-            "[certified decision: " ++ (if tg.startsWith "decideExpExp" then
-              "decideExpExp_spec_subst" else "decideExp_spec_subst over Q(i)") ++
-              s!", on the tree in u, t, i with x = u^{k}]"]
-        else none
-      | none => none
-  | _ => none
-
 /-- **A checked antiderivative on a parametrised radical curve** (`conicCand`, including
 `yⁿ = c (x + b₁)(x + b₂)^j`), for an integrand rational in `x` and one radical. -/
 def paramAnti (p0 : PE) : Option (List String) :=
@@ -4590,6 +4566,41 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
           else "elementary", tag]
       | none => outside "a radical of a non-rational function, not answered by the sound front ends"
   | _ => outside "several radicals"
+
+/-- **Sines and cosines with a root of `x`** (`√x sin x`, `sin √x`): with `x = uᵏ`,
+`dx = k uᵏ⁻¹ du`, the integrand times `k uᵏ⁻¹` is a tree in `u`, `exp(i a(u))`, `i`, decided by
+`Tower.decideExp` / `decideExpExp`; the change of variable is inside the theorem
+(`decideExp_spec_subst`, `decideExpExp_spec_subst`: the derivation `d/dx` rescaled by
+`dx/du`). -/
+def rootTrigDecide (p0 : PE) : Option (List String) :=
+  match p0.radicands with
+  | [(k, .x)] =>
+    if k < 2 ∨ p0.trigArgs.isEmpty then none
+    else
+      let p' := PE.subst (PE.npow .x k) .x p0
+      let ec : PE := .mul (.num ((k : ℕ) : ℚ)) (PE.npow .x (k - 1))
+      match expTrigDecide (.mul ec p') with
+      | some (tw, b, tg) =>
+        if tg.startsWith "decideExp_spec" || tg.startsWith "decideExpExp_spec" then
+          -- an elementary answer: a checked antiderivative of the substituted integrand in `u`
+          let q : PE := .mul ec p'
+          let anti : List String :=
+            if !b then []
+            else match ((trigAnti q).orElse fun _ ↦ expTrigAnti q).orElse fun _ ↦ towerAnti q with
+              | some ls => s!"antiderivative in u = x^(1/{k}):" :: ls.map fun (l : String) ↦
+                  if l.startsWith "[certified" then
+                    "[after the change of variable (hasElementaryIntegral_rescale_iff): " ++
+                      l.drop 1
+                  else if l.startsWith "elementary" then "  (in u)" else renameVar "u" l
+              | none => []
+          some ([s!"integrand = {p0.str}; with x = u^{k}, dx = {k}*u^{k - 1} du: " ++
+              renameVar "u" tw, if b then "elementary" else "not elementary",
+            "[certified decision: " ++ (if tg.startsWith "decideExpExp" then
+              "decideExpExp_spec_subst" else "decideExp_spec_subst over Q(i)") ++
+              s!", on the tree in u, t, i with x = u^{k}]"] ++ anti)
+        else none
+      | none => none
+  | _ => none
 
 def totalText (s : String) (anti : Bool := false) : List String :=
   match parse s with

@@ -357,6 +357,8 @@ E | cbrt((x-1) (x+2)^2)/x
 N | sqrt(x) sin(x)
 N | sin(x)/sqrt(x)
 N | cos(sqrt(x))/x
+E | sin(sqrt(x))
+E | exp(sqrt(x)) sin(sqrt(x))
 # --- the logarithm of a trigonometric expression: Q(i)(x)(exp(i x))(log U) (decide3_spec, primExp)
 N | log(sin(x))
 N | x log(sin(x))
