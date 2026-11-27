@@ -27,6 +27,7 @@ import RischTragerBronstein.Computable.Tree3Kinds
 import RischTragerBronstein.Computable.Tree3All
 import RischTragerBronstein.Computable.Tree2All
 import RischTragerBronstein.Computable.SubstTree
+import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Algebraic.NFInstances
 
 /-!
@@ -2293,6 +2294,70 @@ def trigLogDecide (p : PE) : Option (String × Bool × String) :=
     | _ => none
   else none
 
+/-! ### A constant base with sines and cosines: `ℚ(i)(λ)(x)(exp(λ b))(exp(i a))`
+
+`2ˣ sin(x)/x`: constants `ℚ(i)(λ)`, `λ = log c` (`RFC.RatFuncC (NFC.NF [1, 0, 1])`),
+`t₁ = exp(λ b(x))`, `t₂ = exp(i a(x))`; the exponents have no integer relation
+(`Tower.expIndZ_lam`). Decided by `Tower.decideExpExp` on the tree in `x`, `t₁`, `t₂`, `i`, `λ`
+(`decideExpExp_spec`). -/
+
+open GenAnti in
+/-- An expression in `x`, `λ = log c`, `exp(k λ b)`, `sin(k a)`, `cos(k a)` as a tree over the
+atoms `0 ↦ x`, `1 ↦ t₁`, `2 ↦ t₂`, `3 ↦ i`, `4 ↦ λ`. -/
+def PE.toMElamT (c : ℚ) (b : CPoly ℚ) (kT : PE → Option ℚ) : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .log a => if a.const? = some c then some (.atom 4) else none
+  | .exp a => do
+    let q ← a.lamPoly? c
+    let k ← polyRatio b q
+    if k.den ≠ 1 then none else some (mePZ (.atom 1) k.num)
+  | .add a b' => do pure (.add (← PE.toMElamT c b kT a) (← PE.toMElamT c b kT b'))
+  | .mul a b' => do pure (.mul (← PE.toMElamT c b kT a) (← PE.toMElamT c b kT b'))
+  | .neg a => do pure (.neg (← PE.toMElamT c b kT a))
+  | .inv a => do pure (.inv (← PE.toMElamT c b kT a))
+  | .sin a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := mePZ (.atom 2) k.num
+      pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) (.atom 3))))
+  | .cos a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := mePZ (.atom 2) k.num
+      pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+  | _ => none
+
+/-- **The decision for a constant base with sines and cosines**: the tower, the answer, the
+theorem. -/
+def lamTrigDecide (p : PE) : Option (String × Bool × String) :=
+  let M : CPoly ℚ := [1, 0, 1]
+  if hM : CPoly.Kron.irredQ M = true then
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    match p.constLogs with
+    | [c] => do
+      if p.mixedDen ∨ p.trigArgs.isEmpty then none
+      let qs ← p.expArgs.mapM fun a ↦ a.lamPoly? c
+      let bE ← polyBase qs
+      let ts ← p.trigArgs.mapM PE.polyArgC?
+      let bT ← polyBase ts
+      let kT : PE → Option ℚ := fun e ↦ do polyRatio bT (← e.polyArgC?)
+      if (CPoly.trim (CPoly.deriv bE)).isEmpty ∨ (CPoly.trim (CPoly.deriv bT)).isEmpty then none
+      let iR : RFC.RatFuncC (NFC.NF M) := algebraMap (NFC.NF M) _ (NFC.mk M [0, 1])
+      let a₁ : CPoly (RFC.RatFuncC (NFC.NF M)) :=
+        bE.map fun q ↦ ((q : ℚ) : RFC.RatFuncC (NFC.NF M)) * RFC.tvar
+      let a : CPoly (RFC.RatFuncC (NFC.NF M)) :=
+        bT.map fun q ↦ ((q : ℚ) : RFC.RatFuncC (NFC.NF M)) * iR
+      let e ← PE.toMElamT c bE kT p
+      some (s!"in Q(i)(L)(x)(t1)(t2) with the constant L = log({qStr c}), " ++
+          s!"t1 = exp(L*({polyStr bE})), t2 = exp(i*({polyStr bT}))",
+        Tower.decideExpExp a₁ a (fun n ↦ if n = 0 then iR else RFC.tvar) e,
+        "decideExpExp_spec over Q(i)(L) with expIndZ_lam, on the tree in x, t1, t2, i, L")
+    | _ => none
+  else none
+
 /-! ### One hyperexponential over `ℚ(x)`: `exp(g)` with `g′ ∈ ℚ(x)`
 
 `exp(atan x)`, `exp(1/x)`, `exp(x + log(x)/2)` (excluded by the certificate when it is algebraic):
@@ -4447,8 +4512,8 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
     -- a checked antiderivative of the input tree in `ℚ(x)(tan(x/2))` (`trig_spec`)
     -- the decision on the tree in `x`, `exp b`, `exp(i a)`, `i` (`decideExpExp_spec`)
     let dec : Option (List String × Bool) :=
-      match ((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
-          trigLogDecide p0 with
+      match (((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
+          trigLogDecide p0).orElse fun _ ↦ lamTrigDecide p0 with
       | some (tw, b, tg) =>
         if tg.startsWith "decide" then
           some ([s!"integrand = {p0.str}, " ++ tw, if b then "elementary" else "not elementary",
@@ -4658,7 +4723,15 @@ def integrateText (s : String) : List String :=
           match hexpDecide p0 with
           | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
               if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
-          | none => (rootTrigDecide p0).getD r
+          | none =>
+            match rootTrigDecide p0 with
+            | some ls => ls
+            | none =>
+              match lamTrigDecide p0 with
+              | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+                  if b then "elementary" else "not elementary",
+                  "[certified decision: " ++ tg ++ "]"]
+              | none => r
         else r
       -- no certificate, and the answer went through a substitution: the theorem that decides
       -- the substituted integrand, if there is one (`hasElementaryIntegral_rescale_iff`)

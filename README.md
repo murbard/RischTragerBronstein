@@ -2000,15 +2000,15 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 322 vectors, all answered correctly, none over 20 s; about
-37 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **317 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 325 vectors, all answered correctly, none over 20 s; about
+38 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **320 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative —, 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
 `u`), and 3 certified *after a change of variable made by the tool* (`⁴√(x²+1)`, `1/⁴√(x²+1)`,
 `exp(sin x)`: see below). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of
-the input tree, see item 3) answers **318 of 322** correctly, none wrongly, in 10 s each at
+the input tree, see item 3) answers **321 of 325** correctly, none wrongly, in 10 s each at
 most; two time out (`⁴√(x²+1)`, `1/⁴√(x²+1)`: the total integrator `integrateKum` does not
 finish in 4 minutes on the first), and 2 are outside the class (`∛((x²+1)²)`, `exp(sin x)`).
 Strict mode accepts the answers whose change of variable is inside the theorem
@@ -2081,8 +2081,10 @@ procedure; not done. The same sweep led to: trigonometric arguments with a const
 antiderivative search (`atan(x)²/(1 + x²)`, `atan(x²)`, `atan(1/x)`); one hyperexponential
 `exp(g)`, `g′ ∈ ℚ(x)` (`exp(atan x)`: `decideHexp_spec`); a constant base with a polynomial
 exponent (`2^(x²)`: `decideExp_spec` over `ℚ(λ)`). `2ˣ sin x`, `2ˣ cos 2x` have a checked
-antiderivative from the search (basis around `1/(L² + k²)`); the non-elementary `2ˣ sin(x)/x`
-is still unsupported (it needs the two-exponential decision over `ℚ(i)(λ)`). Still unsupported:
+antiderivative from the search (basis around `1/(L² + k²)`), and the non-elementary
+`2ˣ sin(x)/x` is decided by `decideExpExp` over the constants `ℚ(i)(λ)`
+(`RFC.RatFuncC (NFC.NF M)`; `Computable/ExpIndLam.lean`, `expIndZ_lam`: `λ b₁′` and `i b₂′` have
+no integer relation because `1, λ` are independent over `ℚ(i)`). Still unsupported:
 `2ˣ 3ˣ` (two logarithms of constants: their algebraic independence is not known),
 `sin(log x)`, and the denominators that mix `sin`/`cos` with an exponential. The answers that
 had no theorem in it (`log(sin x)`, `exp(sin x)`, `acos(x)/x`, and `√x sin x`, `sin √x`,

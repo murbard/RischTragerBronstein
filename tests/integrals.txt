@@ -373,3 +373,7 @@ N | 1/root(x^2+1, 4)
 # --- a constant base with sines and cosines: search basis around L^2 + k^2 (Lev.spec)
 E | 2^x sin(x)
 E | 2^x cos(2x)
+# --- a constant base with sines and cosines, decision over Q(i)(L) (decideExpExp_spec, expIndZ_lam)
+N | 2^x sin(x)/x
+N | 3^x cos(x)/x^2
+N | 2^(x^2) sin(x)
