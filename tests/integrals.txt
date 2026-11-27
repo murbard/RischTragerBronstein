@@ -383,3 +383,7 @@ N | 1/(exp(x) sin(x)+1)
 N | exp(x)/(sin(x)+x)
 N | sin(x)/(exp(x)+cos(x))
 E | (exp(x)+cos(x))/(exp(x)+sin(x))
+# --- several constant bases that are powers of one: read with the single base (log 2 + log 3 = log 6)
+E | 2^x 3^x
+N | 2^x 3^x/x
+E | x 4^x/2^x

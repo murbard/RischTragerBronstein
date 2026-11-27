@@ -4684,6 +4684,98 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
       | none => outside "a radical of a non-rational function, not answered by the sound front ends"
   | _ => outside "several radicals"
 
+/-- Apply `f` to the arguments of the exponentials. -/
+def PE.mapExp (f : PE → PE) : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add (a.mapExp f) (b.mapExp f)
+  | .mul a b => .mul (a.mapExp f) (b.mapExp f)
+  | .neg a => .neg (a.mapExp f)
+  | .inv a => .inv (a.mapExp f)
+  | .exp a => .exp (f a)
+  | .log a => .log (a.mapExp f)
+  | .root n a => .root n (a.mapExp f)
+  | .sin a => .sin (a.mapExp f)
+  | .cos a => .cos (a.mapExp f)
+  | .atan a => .atan (a.mapExp f)
+
+/-- The factors of a product. -/
+def PE.factors : PE → List PE
+  | .mul a b => a.factors ++ b.factors
+  | e => [e]
+
+/-- Merge the exponentials of each product: `exp(a) exp(b) = exp(a + b)`, `1/exp(a) = exp(−a)`. -/
+partial def PE.mergeExp : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add a.mergeExp b.mergeExp
+  | .neg a => .neg a.mergeExp
+  | .inv a =>
+    match a.mergeExp with
+    | .exp e => .exp (.neg e)
+    | a' => .inv a'
+  | .exp a => .exp a.mergeExp
+  | .log a => .log a.mergeExp
+  | .root n a => .root n a.mergeExp
+  | .sin a => .sin a.mergeExp
+  | .cos a => .cos a.mergeExp
+  | .atan a => .atan a.mergeExp
+  | .mul a b =>
+    let fs := (PE.mul a b).factors.map PE.mergeExp
+    let es := fs.filterMap fun (f : PE) ↦ match f with | .exp e => some e | _ => none
+    let os := fs.filter fun (f : PE) ↦ match f with | .exp _ => false | _ => true
+    let ex : List PE := match es with
+      | [] => []
+      | e :: rest => [.exp (rest.foldl .add e)]
+    match os ++ ex with
+    | [] => .num 1
+    | f :: rest => rest.foldl .mul f
+
+/-- **Several constant bases that are powers of one**: when every exponent is
+`k (e₁ log c₁ + … + e_m log c_m) b(x)` for one integer vector `e` and one polynomial `b`
+(`2ˣ 3ˣ`, `4ˣ/2ˣ`), the exponents are rewritten with the single base `C = ∏ cᵢ^{eᵢ}`:
+`k b(x) log C`. This reads `∑ eᵢ log cᵢ` as `log C` — an identity of the real logarithms, and
+a hypothesis on the constants of the field of the integrand. `none` when the bases are not of
+this form (`2ˣ + 3ˣ`: two independent constants) or a `log c` occurs outside an exponent. -/
+def PE.mergeBases (p00 : PE) : Option (PE × String) :=
+  let cs := p00.constLogs
+  if cs.length < 2 ∨ p00.constLogOutside then none
+  else do
+    let p := p00.mergeExp
+    let setAll (v : ℚ → ℚ) (a : PE) : PE := cs.foldl (fun acc c' ↦ PE.setLog c' (v c') acc) a
+    let coef (a : PE) (c : ℚ) : Option (CPoly ℚ) := do
+      let nd ← (setAll (fun c' ↦ if c' = c then 1 else 0) a).rat?
+      let r := RF.mk' nd.1 nd.2
+      if r.den = [1] then some (CPoly.trim r.num) else none
+    let args := p.expArgs
+    -- each exponent is linear and homogeneous in the logarithms
+    if !(args.all fun a ↦ ((setAll (fun _ ↦ 0) a).rat?.any fun nd ↦ CPoly.trim nd.1 = []) &&
+        ((setAll (fun _ ↦ 2) a).rat?.bind fun n2 ↦ (setAll (fun _ ↦ 1) a).rat?.map fun n1 ↦
+          RF.mk' n2.1 n2.2 == RF.mul (RF.ofPoly [2]) (RF.mk' n1.1 n1.2)) == some true) then none
+    let vs ← args.mapM fun a ↦ cs.mapM (coef a)
+    let v0 ← vs.head?
+    let b ← v0.find? (· ≠ [])
+    let rs ← vs.mapM fun v ↦ v.mapM fun (pi : CPoly ℚ) ↦
+      if pi = [] then some (0 : ℚ) else polyRatio b pi
+    let r0 ← rs.head?
+    let d : ℕ := r0.foldl (fun (m : ℕ) (r : ℚ) ↦ Nat.lcm m r.den) 1
+    let g : ℕ := (r0.map fun (r : ℚ) ↦ (r * d).num.natAbs).foldl Nat.gcd 0
+    if g = 0 then none
+    let e0 : List ℤ := r0.map fun (r : ℚ) ↦ (r * d).num / g
+    let C : ℚ := (cs.zip e0).foldl (fun (acc : ℚ) (ce : ℚ × ℤ) ↦ acc * ce.1 ^ ce.2) 1
+    if C ≤ 0 ∨ C = 1 then none
+    let i0 := e0.findIdx (· ≠ 0)
+    let ks ← rs.mapM fun (r : List ℚ) ↦
+      let k := r.getD i0 0 / (e0.getD i0 1 : ℚ)
+      if r == e0.map (fun (z : ℤ) ↦ k * z) then some k else none
+    let tab := args.zip ks
+    let p' := p.mapExp fun a ↦
+      match tab.find? (·.1 == a) with
+      | some ak => .mul (PE.ofPoly (CPoly.smul ak.2 b)) (.log (.num C))
+      | none => a
+    some (p', "reading: " ++ " + ".intercalate (((cs.zip e0).filter fun (ce : ℚ × ℤ) ↦
+      ce.2 ≠ 0).map fun (ce : ℚ × ℤ) ↦ s!"{ce.2}*log({qStr ce.1})") ++ s!" = log({qStr C})")
+
 /-- **Sines and cosines with a root of `x`** (`√x sin x`, `sin √x`): with `x = uᵏ`,
 `dx = k uᵏ⁻¹ du`, the integrand times `k uᵏ⁻¹` is a tree in `u`, `exp(i a(u))`, `i`, decided by
 `Tower.decideExp` / `decideExpExp`; the change of variable is inside the theorem
@@ -4722,7 +4814,10 @@ def rootTrigDecide (p0 : PE) : Option (List String) :=
 def totalText (s : String) (anti : Bool := false) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
-  | .ok p0 =>
+  | .ok p00 =>
+    let mb := p00.mergeBases
+    let p0 := (mb.map (·.1)).getD p00
+    List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
     let r := totalPE p0 anti
     -- outside the classes above, or elementary without its antiderivative: a checked
     -- antiderivative (torsion logarithms, parametrised radical curves, the generic search)
@@ -4752,7 +4847,10 @@ def totalText (s : String) (anti : Bool := false) : List String :=
 def integrateText (s : String) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
-  | .ok p0 =>
+  | .ok p00 =>
+    let mb := p00.mergeBases
+    let p0 := (mb.map (·.1)).getD p00
+    List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
     -- checked antiderivatives in a tower over a conic first
     match (primRadAnti p0).orElse fun _ ↦
         if (trigAnti p0).isSome then none else expTrigAnti p0 with
@@ -4797,7 +4895,10 @@ can take very long in a tower of several radicals. -/
 def integrateTextQuick (s : String) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
-  | .ok p0 =>
+  | .ok p00 =>
+    let mb := p00.mergeBases
+    let p0 := (mb.map (·.1)).getD p00
+    List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
     let r := integratePE 0 p0
     if r.any (fun (l : String) ↦ l.startsWith "unsupported") then
       match hexpDecide p0 with
