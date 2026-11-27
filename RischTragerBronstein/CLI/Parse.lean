@@ -28,6 +28,7 @@ import RischTragerBronstein.Computable.Tree3All
 import RischTragerBronstein.Computable.Tree2All
 import RischTragerBronstein.Computable.SubstTree
 import RischTragerBronstein.Computable.ExpIndLam
+import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Algebraic.NFInstances
 
 /-!
@@ -947,6 +948,49 @@ def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ) :
       (.inv (PE.ofPoly D))
   pure (.mul (.mul (.mul (.mul (.num (c / n)) (zpow .x (.inv .x) J)) X')
     (zpow X (pdiv D [a]) N)) rad, r, s)
+
+/-- **A composite index, with the change of variables checked inside the theorem**
+(`kumSupPtsSub_spec`, `kumSupMobSub_spec`): on `yⁿ = sp`, `n = n₁ m`, with `w = yᵐ` and the conic
+or line `w^{n₁} = sp` parametrised by `u` (`x = X(u)`, `w = P_n(u)/P_d(u)`), the new radical is
+`v = y P_d(u)`, `vᵐ = P_n P_d^{m−1} =: p'(u)`. The data `(U, V, C, RX, RY)`, the canonical form
+of the substituted integrand and the number field are computed here; `substCheck` and the front
+end decide. `e` is the input tree. -/
+def compSubDecide (n n1 : ℕ) (sp : CPoly ℚ) (par : Param) (a p : PE) (e : EE) : Option Bool := do
+  let m := n / n1
+  if m < 2 then none
+  let wr ← par.Y.rat?
+  let w := RF.mk' wr.1 wr.2
+  let p' := CPoly.trim (CPoly.mul w.num
+    ((List.range (m - 1)).foldl (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc w.den) [1]))
+  let U : EE := Curves.MT.Front.subst2 EE.x (EE.pow EE.y m) par.U
+  let V : EE := EE.mul EE.y (Curves.MT.Front.polyAt U w.den)
+  let dr ← par.D.rat?
+  let dR := RF.mk' dr.1 dr.2
+  let C : EE := EE.mul (Curves.MT.Front.polyAt U dR.num) (EE.inv (Curves.MT.Front.polyAt U dR.den))
+  let xr ← par.X.rat?
+  let xR := RF.mk' xr.1 xr.2
+  let RX : EE := EE.mul (polyE xR.num) (EE.inv (polyE xR.den))
+  let RY : EE := EE.mul EE.y (EE.inv (polyE w.den))
+  let R : PE := .mul (.root m (PE.ofPoly p')) (.inv (PE.ofPoly w.den))
+  let qNew : PE := PE.mul (PE.substRootBy par.X R n a p) par.D
+  let AD ← Curves.MT.Front.kumData m p' qNew.toEEy
+  let A := AD.1
+  let D := AD.2
+  -- the number field, as for the front ends without substitution
+  let M0 ← if m = 2 then some ([0, 1] : CPoly ℚ) else if m = 3 then some [1, 1, 1]
+    else if m = 4 then some [1, 0, 1] else if m = 6 then some [1, -1, 1] else none
+  let vals := ((ptCands.filter fun c ↦
+    CPoly.Kron.evalC D c = 0 ∧ CPoly.Kron.evalC p' c ≠ 0).dedup.map (CPoly.Kron.evalC p')).dedup
+  let M := if vals.length ≤ 2 then Sup.extNth m vals M0 else M0
+  let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField m p' D 3 M
+  let deg := p'.length - 1
+  if Nat.Coprime m deg then
+    [80, 140].findSome? fun (B : ℕ) ↦
+      Curves.MT.Front.kumSupPtsSub M n sp e U V C RX RY m p' A D B
+  else if deg % m = 0 then
+    (ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).dedup.take 1 |>.findSome? fun c ↦
+      Curves.MT.Front.kumSupMobSub M [c] n sp e U V C RX RY m p' A D 80
+  else none
 
 /-- Rename the variable `x` in a line of output. -/
 def renameVar (v : String) (l : String) : String :=
@@ -4457,9 +4501,17 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
           let comp : Option (List String) :=
             ((List.range n).filter fun n1 ↦ 2 ≤ n1 ∧ n % n1 = 0).findSome? fun n1 ↦
               (curveParam n1 sp).map fun par ↦
-                sub (s!"substitution: w^{n1} = " ++ polyStr sp ++ s!" with w = y^{n / n1}, " ++
-                    (par.desc nm).replace "y" "w")
+                let disp := sub (s!"substitution: w^{n1} = " ++ polyStr sp ++
+                    s!" with w = y^{n / n1}, " ++ (par.desc nm).replace "y" "w")
                   (PE.mul (PE.substRootBy par.X (.root (n / n1) par.Y) n a p) par.D)
+                -- the same change of variables, checked inside the theorem, on the input tree
+                match (if d = 0 ∧ treeOK then compSubDecide n n1 sp par a p p0.toEEy else none) with
+                | some b =>
+                  if b == !disp.contains "not elementary" then
+                    disp ++ ["[certified decision: kumSupPtsSub_spec / kumSupMobSub_spec, " ++
+                      "on the input tree (change of variables checked by substCheck)]"]
+                  else disp
+                | none => disp
           match comp with
           | some ls => ls
           | none =>

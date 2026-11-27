@@ -53,9 +53,9 @@ def subst2 (U V : EE) : EE → EE
   | EE.log _ => EE.cst 0
 
 /-- `∑_{j<k} A_j(U)/D(U) · Vʲ`. -/
-def sumE (U V : EE) (A : List (CPoly ℚ)) (D : CPoly ℚ) : ℕ → EE
+def substSum (U V : EE) (A : List (CPoly ℚ)) (D : CPoly ℚ) : ℕ → EE
   | 0 => EE.cst 0
-  | k + 1 => EE.add (sumE U V A D k)
+  | k + 1 => EE.add (substSum U V A D k)
       (EE.mul (EE.mul (polyAt U (A.getD k [])) (EE.inv (polyAt U D))) (EE.pow V k))
 
 /-- **The check of a change of variables** `(x, y) ↦ (u, v) = (U, V)`, `dx = C du`, onto
@@ -65,7 +65,7 @@ def substCheck (n : ℕ) (p : CPoly ℚ) (ks : (m : ℕ) → KindC m) (e U V C R
   !isZero p && U.nf && V.nf && C.nf && RX.nf && RY.nf &&
     zeroE n p ks (EE.sub (EE.mul C (dE n p U)) (EE.cst 1)) &&
     zeroE n p ks (EE.sub (EE.pow V n') (polyAt U p')) &&
-    zeroE n p ks (EE.sub (EE.mul C e) (sumE U V A D n')) &&
+    zeroE n p ks (EE.sub (EE.mul C e) (substSum U V A D n')) &&
     zeroE n p ks (EE.sub EE.x (subst2 U V RX)) &&
     zeroE n p ks (EE.sub EE.y (subst2 U V RY))
 
@@ -78,13 +78,13 @@ lemma evE_pow (a : EE) : ∀ k : ℕ,
   | 0 => by simp [EE.pow, evE]
   | k + 1 => by simp only [EE.pow, evE, evE_pow a k, pow_succ]
 
-lemma evE_sumE (U V : EE) (A : List (CPoly ℚ)) (D : CPoly ℚ) : ∀ k : ℕ,
-    evE (kumC n p) T nodes (sumE U V A D k) = ∑ j ∈ Finset.range k,
+lemma evE_substSum (U V : EE) (A : List (CPoly ℚ)) (D : CPoly ℚ) : ∀ k : ℕ,
+    evE (kumC n p) T nodes (substSum U V A D k) = ∑ j ∈ Finset.range k,
       aeval (evE (kumC n p) T nodes U) (toPoly (A.getD j [])) /
         aeval (evE (kumC n p) T nodes U) (toPoly D) * evE (kumC n p) T nodes V ^ j
-  | 0 => by simp [sumE, evE]
+  | 0 => by simp [substSum, evE]
   | k + 1 => by
-    simp only [sumE, evE, evE_sumE U V A D k, evE_polyAt, evE_pow, Finset.sum_range_succ,
+    simp only [substSum, evE, evE_substSum U V A D k, evE_polyAt, evE_pow, Finset.sum_range_succ,
       div_eq_mul_inv]
 
 /-- The value of a substituted expression lies in `Cc(u, v)`. -/
@@ -210,7 +210,7 @@ theorem kum_subst (n : ℕ) (p : CPoly ℚ) (e U V C RX RY : EE) (n' : ℕ) (p' 
     linear_combination e2
   -- the integrand
   have e3 := zeroE_spec n p _ h3 T' nodes
-  simp only [EE.sub, evE, evE_sumE] at e3
+  simp only [EE.sub, evE, evE_substSum] at e3
   have hsum : (∑ j ∈ Finset.range n',
       aeval uu ((toPoly (A.getD j [])).map (algebraMap ℚ (constants L'))) /
         aeval uu ((toPoly D).map (algebraMap ℚ (constants L'))) * vv ^ j) = cc * ff := by
