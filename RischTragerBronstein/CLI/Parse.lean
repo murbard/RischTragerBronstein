@@ -3415,14 +3415,25 @@ partial def towerOf (p0 : PE) : Option Tw := do
         if j = 0 then "" else if j = 1 then nm else s!"{nm}^{j}")
   let kmax := (targs.filterMap trigK).foldl (fun (acc : ℕ) (k : ℤ) ↦ acc + k.natAbs) 0
   let tb := if tbase = .x then "x" else "(" ++ tbase.str ++ ")"
+  -- a constant base together with sines and cosines (`cˣ sin(k x)`): a smaller basis around
+  -- the denominators `L² + k²` of the frequencies `k` that occur
+  let lu := hasL ∧ hasU
+  let ks : List ℕ := ((targs.filterMap trigK).map Int.natAbs).dedup.filter (· ≠ 0)
   let facs : List (List (ME × String)) :=
-    [pows x "x" 4 ++ [(ME.inv x, "(1/x)")]] ++
-    (if hasL then [pows (.atom iL) "L" 1 ++ (List.range 5).map fun (j : ℕ) ↦
+    [pows x "x" (if lu then 2 else 4) ++ [(ME.inv x, "(1/x)")]] ++
+    (if lu then [pows (.atom iL) "L" 2]
+     else if hasL then [pows (.atom iL) "L" 1 ++ (List.range 5).map fun (j : ℕ) ↦
       (ME.inv ((List.range j).foldl (fun (acc : ME) _ ↦ ME.mul acc (.atom iL)) (.atom iL)),
         if j = 0 then "(1/L)" else s!"(1/L^{j + 1})")] else []) ++
-    (if hasE then [pows (.atom iT) "T" 2 ++ [(.inv (.atom iT), "(1/T)")]] else []) ++
-    (if hasU then [[(ME.cst 1, "")] ++ (List.range (min kmax 4)).flatMap fun (k : ℕ) ↦
-      [((meTrig u (k + 1)).2, s!"sin({k + 1}{tb})"), ((meTrig u (k + 1)).1, s!"cos({k + 1}{tb})")]]
+    (if lu then [[(ME.cst 1, "")] ++ (ks.take 2).flatMap fun (k : ℕ) ↦
+      let dk : ME := .add (.mul (.atom iL) (.atom iL)) (.cst ((k * k : ℕ) : ℚ))
+      [(ME.inv dk, s!"(1/(L^2+{k * k}))"), (ME.inv (.mul dk dk), s!"(1/(L^2+{k * k})^2)")]]
+      else []) ++
+    (if hasE then [if lu then pows (.atom iT) "T" 1
+      else pows (.atom iT) "T" 2 ++ [(.inv (.atom iT), "(1/T)")]] else []) ++
+    (if hasU then [[(ME.cst 1, "")] ++
+      (if lu then ks.take 2 else (List.range (min kmax 4)).map (· + 1)).flatMap fun (k : ℕ) ↦
+      [((meTrig u k).2, s!"sin({k}{tb})"), ((meTrig u k).1, s!"cos({k}{tb})")]]
       else []) ++
     (st.2.1.zip cands).map fun (kgc : (ℕ × TGen) × PE) ↦
       let nm := (st.2.2.2.find? (·.2 = kgc.1.1)).map (·.1.str) |>.getD "g"

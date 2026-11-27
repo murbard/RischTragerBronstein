@@ -2000,19 +2000,30 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 320 vectors, all answered correctly, none over 20 s; about
-36 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **315 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 322 vectors, all answered correctly, none over 20 s; about
+37 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **317 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative —, 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
 `u`), and 3 certified *after a change of variable made by the tool* (`⁴√(x²+1)`, `1/⁴√(x²+1)`,
 `exp(sin x)`: see below). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of
-the input tree, see item 3) answers **316 of 320** correctly, none wrongly, in 10 s each at
+the input tree, see item 3) answers **318 of 322** correctly, none wrongly, in 10 s each at
 most; two time out (`⁴√(x²+1)`, `1/⁴√(x²+1)`: the total integrator `integrateKum` does not
 finish in 4 minutes on the first), and 2 are outside the class (`∛((x²+1)²)`, `exp(sin x)`).
 Strict mode accepts the answers whose change of variable is inside the theorem
 (`decideExp_spec_subst`, `decidePrim_spec_subst`: `√x sin x`, `asin(x)/x`).
+
+**One function, one theorem, for the towers of height two and three over `R(x)`**
+(`Computable/TowerProblem.lean`). `Tower.Problem R` is a shape of height two (`Tower2Spec`: a
+primitive, `exp a(x)`, a hyperexponential) or three (the 15 shapes of `Tower3Spec`);
+`Problem.decide p cs e` decides an expression tree. `Problem.decide_spec`: if the certificates
+pass and the generators satisfy the equations of the shape in a differential field `L` generated
+by them and its constants (`p.Sat`), then `HasElementaryIntegral (e.ev …) ↔ p.decide cs e = true`.
+This is the completeness statement in its final form for this class — every rational expression
+in `x` and at most two generators of the decided shapes, in any field, with any constants. What
+it does not cover is the list of the next section: height four and more, generators whose
+certificates fail, algebraic generators, and the antiderivative.
 
 **Changes of variable** (`Elementary/Rescale.lean`, already in the library:
 `hasElementaryIntegral_rescale_iff`, *`f` has an elementary integral for `∂` iff `φ f` has one
@@ -2069,7 +2080,9 @@ procedure; not done. The same sweep led to: trigonometric arguments with a const
 (`sin(x + 1)/x`), cubes of a primitive and sums over the roots of a polynomial in `x` in the
 antiderivative search (`atan(x)²/(1 + x²)`, `atan(x²)`, `atan(1/x)`); one hyperexponential
 `exp(g)`, `g′ ∈ ℚ(x)` (`exp(atan x)`: `decideHexp_spec`); a constant base with a polynomial
-exponent (`2^(x²)`: `decideExp_spec` over `ℚ(λ)`). Still unsupported in it: `2ˣ sin x`,
+exponent (`2^(x²)`: `decideExp_spec` over `ℚ(λ)`). `2ˣ sin x`, `2ˣ cos 2x` have a checked
+antiderivative from the search (basis around `1/(L² + k²)`); the non-elementary `2ˣ sin(x)/x`
+is still unsupported (it needs the two-exponential decision over `ℚ(i)(λ)`). Still unsupported:
 `2ˣ 3ˣ` (two logarithms of constants: their algebraic independence is not known),
 `sin(log x)`, and the denominators that mix `sin`/`cos` with an exponential. The answers that
 had no theorem in it (`log(sin x)`, `exp(sin x)`, `acos(x)/x`, and `√x sin x`, `sin √x`,

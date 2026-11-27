@@ -370,3 +370,6 @@ E | asin(x)/x^2
 # --- decided after a change of variable made by the tool (rescaling theorem + a theorem in u)
 N | exp(sin(x))
 N | 1/root(x^2+1, 4)
+# --- a constant base with sines and cosines: search basis around L^2 + k^2 (Lev.spec)
+E | 2^x sin(x)
+E | 2^x cos(2x)
