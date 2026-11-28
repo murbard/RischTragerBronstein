@@ -1381,6 +1381,35 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
           wrap (kumCertsAux (fuel - 1) s p' q' true heavy) fun (c' : KumCert) ↦
             KumCert.quotT U V C RX RY n n s p' q'.toEEy c'
       | none => []
+    -- `yⁿ = a + b xᵏ` and one monomial `c x^m y^J` with `k ∣ m + 1`: `u = y` rationalises
+    -- (`dx/dy = n y^{n-1}/(b k x^{k-1})`, `xᵏ = (yⁿ − a)/b`)
+    let ysub : List (Unit → List KumCert) :=
+      (do
+        let kk := sp.length - 1
+        let a := sp.headD 0
+        let b := lead sp
+        if kk = 0 ∨ a = 0 ∨ !(sp.drop 1).dropLast.all (· = 0) then none
+        let nz := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ !ci.1.isZ)
+        let (rj, j) ← match nz with
+          | [ci] => some ci
+          | _ => none
+        if j = 0 then none
+        let (cm, k') ← (List.range 3).findSome? fun (k' : ℕ) ↦
+          (RF.mul rj (RF.ofPoly ((List.range k').foldl
+            (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc sp) [1]))).mono?.map
+              fun (cm : ℚ × ℤ) ↦ (cm, k')
+        let m := cm.2
+        let J : ℤ := (j : ℤ) - (k' * n : ℕ)
+        if (m + 1) % (kk : ℤ) ≠ 0 then none
+        let t : ℤ := (m + 1) / (kk : ℤ) - 1
+        let zpow (e ei : PE) (z : ℤ) : PE := if z ≥ 0 then e.npow z.toNat else ei.npow (-z).toNat
+        let W : CPoly ℚ := (-a) :: (List.replicate (n - 1) 0 ++ [1])
+        let qy : PE := .mul (.mul (.num (cm.1 * n / (b * kk))) (zpow .x (.inv .x) (J + n - 1)))
+          (zpow (pdiv W [b]) (pdiv [b] W) t)
+        let AD ← qy.rat?
+        let C : EE := EE.mul (EE.cst ((n : ℚ) / (b * kk)))
+          (EE.mul (EE.pow EE.y (n - 1)) (EE.inv (EE.pow EE.x (kk - 1))))
+        pure [fun (_ : Unit) ↦ [KumCert.ratSub EE.y C (trim AD.1) (trim AD.2)]]).getD []
     -- only powers `y^{g j}`: the curve `v^{n/g} = sp`, `v = y^g`
     let idx : List (Unit → List KumCert) :=
       let g := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ 1 ≤ ci.2 ∧ !ci.1.isZ).foldl
@@ -1408,7 +1437,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       | some AD => (frontStages n sp AD.2 heavy).map fun (g : Unit → List FrontSel) ↦
           fun (_ : Unit) ↦ (g ()).map KumCert.front
       | none => []
-    base :: (idx ++ pw ++ powRad ++ comp ++ binom ++ fronts)
+    base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fronts)
 
 /-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
 integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given

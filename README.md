@@ -2011,9 +2011,10 @@ item 3) answers **397 of 397** correctly, none outside the class. `tests/slow.tx
 vectors, 90 s each): 7 answered, 5 without an answer within the 16 s limit of the tool
 (`1/((x−1) ∛(x²+1))`; `1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
-`scripts/cheb.py` (200 random binomials `xᵐ (a + b xᵏ)^{j/n}` against Chebyshev's criterion):
-173 answered, all correctly and all but one by a certificate, 27 without an answer in 25 s,
-in the default and in the strict mode.
+`scripts/cheb.py` (200 random binomials `xᵐ (a + b xᵏ)^{j/n}` against Chebyshev's criterion,
+two seeds): 175 and 167 answered, all correctly and all but one by a certificate; 25 and 33
+without an answer in 25 s — non-elementary ones of index 5 or 6 with a coefficient that is not
+a power, where the field of the branch points has degree 12 or more.
 
 **Radicals of sines and cosines** (`√(sin x)`, `1/√(1 + cos² x)`, `√(1 + sin² x)`,
 `∛(tan x)`). With `u = tan(x/2)` (or `u = tan x`), `dx = c du`, the integrand is an expression
@@ -2162,7 +2163,8 @@ subfield `C(u, v)` with the derivation `c ∂`, over which the field is finite.
 
 `rtb` (`kumCertsAux`, `kumAuto`) lists certificates by stages, recursively: the direct ones;
 the reduction of the index when only powers `y^{g j}` occur (`v = y^g`); `u = xᵏ`; a radicand
-`c qᵏ`; a composite index over a parametrised conic; the binomial substitution `u = y/x`; each
+`c qᵏ`; a composite index over a parametrised conic; the binomial substitution `u = y/x`;
+`u = y` on `yⁿ = a + b xᵏ` when `k ∣ m + 1` (a rational integrand); each
 followed by the certificates of the new integrand on the new curve; then the number-field
 front ends. `⁴√((x²+1)³)` is "not elementary" by the composition of two changes of variables
 and a front end. `KumCert.sound_rescale`: the same for a rescaled derivation (the radicals of
