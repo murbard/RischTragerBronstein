@@ -2019,10 +2019,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 510 vectors, all answered correctly, none over 20 s; about
+**Counts** (`tests/integrals.txt`, 514 vectors, all answered correctly, none over 20 s; about
 121 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
 antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **472 complete certified answers** —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **476 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 38
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2030,11 +2030,12 @@ displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **510 of 510** correctly, none outside the class (109 s, the slowest 4 s). `tests/slow.txt` (11 harder
-vectors): with `--no-limit`, 10 are answered in 0.01 s to 17 s (`1/((x−1)(x−2) √(x³+x+1))` in
-1.4 s, it took 34 s; `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` in 6 s, it took 44 s; `∛(x²+1) eˣ` in
-17 s), and `∛(x³+x+1)`, which did not finish in 100 s, takes 25 s; `⁶√(2x⁶+1)` still does not
-finish in 120 s. The gain comes from the test of a divisor that is not principal:
+item 3) answers **514 of 514** correctly, none outside the class (109 s, the slowest 4 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+`tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
+the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
+`∛(x²+1) eˣ` 17 s), `∛(x³+x+1)`, which did not finish in 100 s, takes 25 s, and `⁶√(2x⁶+1)`
+still does not finish (the irreducibility test of the field of the sixth roots of 2 over
+the sixth roots of unity, by Kronecker's method). The gain comes from the test of a divisor that is not principal:
 `Sup.nullSearch` looked for a relation among the columns by solving one linear system per
 column; `rankFull` shows by one elimination that the columns are independent, then there is no
 relation (`nullSearch_eq_none_of_rankFull`), and `nullSearch_eq_nullSearchF` (`@[csimp]`)
@@ -2227,9 +2228,8 @@ prints its value, the certificate search of the tool (`uSearch`: the routes for 
 two radicals, several square roots) being the search argument; an expression outside the class
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
-(`uDecide0`, `uRun0`). On the 510 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **428 answered, all correctly, none over 20 s** (56 s in total, the
-slowest 2.4 s), 82 outside (exponentials of arctangents, arcsines, logarithms of sines,
+(`uDecide0`, `uRun0`). On the 514 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
+`tests/baseline-ref.txt`): **430 answered, all correctly, none over 20 s**, 84 outside (exponentials of arctangents, arcsines, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on
