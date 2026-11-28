@@ -2090,19 +2090,22 @@ node a value that is a root, an exponential or a logarithm of the value of its a
 `uRun c e` runs a certificate `c` on the expression `e` itself — the translations to the trees
 of the procedures above (`polyOf`, `ratOf`, `toEE`, `toME`) are parts of the function and are
 proved — for the classes: towers of exponentials and logarithms over `ℚ(x)` (the total
-integrator `integrateTF`, no certificate: `line_none`, `line_some`), rational functions, one
+integrator `integrateTF`, no certificate: `line_none`, `line_some`) and over one root of a
+squarefree polynomial (the total integrator `integrateKum`; `Mixed/NatCurve.lean` builds the
+realization of the natural data over a curve, `integrateKum_none_nat`, `integrateKum_some_nat`),
+rational functions, one
 root of a squarefree polynomial, one root of a rational function, a root of a linear polynomial
 with a root of a polynomial in `x` and that root, two square roots. `uRun_spec`: an answer of
 `uRun c e` is the decision for `⟦e⟧` in every such field. `rtb` gives its answer for these
 classes as the value of `uRun` on the parsed expression whenever `uRun` reads the same trees
-(145 of the 439 vectors in the strict mode; tag `uRun_spec`): between the parser and the
+(160 of the 467 vectors in the strict mode; tag `uRun_spec`): between the parser and the
 theorem there is then only the reading of the input as a `UE`.
 **Totality** (`uRun_total`): the certificates `line`, `rat`, `radT` (one root of a squarefree
-polynomial: `kumDecideTotal`, the certificates first, then the total integrator `integrateKum`)
-and `biquadT` (two square roots: `biquadTotal`, each of the three parts by `kumDecideTotal`)
+polynomial: `kumDecideTotal`, the certificates first, then the total integrator `integrateKum`),
+`radTower` (exponentials and logarithms over such a root) and `biquadT` (two square roots: `biquadTotal`, each of the three parts by `kumDecideTotal`)
 need no search; on the decidable class `c.cls e` — the checks that `uRun` makes on the
 expression — `uRun c e` gives an answer, and by `uRun_spec` that answer is the decision. For
-these four classes the Lean function is a terminating program that returns "elementary" or
+these five classes the Lean function is a terminating program that returns "elementary" or
 "not elementary" and is proved correct; the lists of certificates of `radT`, `biquadT` change
 its running time only. **`uDecide e`** is the decision as a function of the expression alone:
 `uAuto` reads the total certificate from the nodes of `e` (no search; the fixed certificates
@@ -2111,10 +2114,10 @@ class `uClass`. `rtb --ref` prints its value (`scripts/bench.py 20 tests/integra
 of the 463 vectors of that run, **116 answered within 20 s, all correctly**, 73 in its class but
 not within 20 s (the total integrator `integrateKum` without a certificate found by a search:
 `1/√(x⁴+1)` takes 15 s there and 0.1 s with one), 274 outside its class (trigonometric
-functions, the classes decided only by a checked antiderivative, exponentials over a radical,
-dependent exponentials). The other modes of `rtb` give the same decisions with certificates
+functions, the classes decided only by a checked antiderivative, dependent exponentials; that
+run was made before exponentials and logarithms over a radical joined the class). The other modes of `rtb` give the same decisions with certificates
 found by a search, which are run by the same verified functions. Not yet under this statement:
-exponentials and logarithms over a radical, dependent exponentials (`integrateS`),
+dependent exponentials (`integrateS`),
 trigonometric functions, and the checked antiderivatives (`Lev.spec`, `antiCheck`).
 *An algebraic constant in the integrand* (`algConstDecide`). A root of a rational number,
 `κ = ⁿ√c`, is read as the generator of the number field `ℚ[k]/(f)`, `f` an irreducible factor

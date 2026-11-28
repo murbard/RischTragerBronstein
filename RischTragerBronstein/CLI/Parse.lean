@@ -2026,8 +2026,20 @@ def kumTotal (n : ℕ) (sp : CPoly ℚ) (e : EE) (top : Bool) (fast : Bool := tr
   | none =>
   if hk : kumOK n sp = true then
     if h : frontOKc (kumC n sp) e = true then
+      -- `uni`: `e` is the tree that `Uni.runRadTower` reads from the expression in `x` and the
+      -- root `root(sp, n)`, with the same curve, and passes its node check: the answer is the
+      -- value of `Uni.uRun (.radTower …)` on that expression
+      let uni : Bool :=
+        match (PE.ofPoly sp).toUE with
+        | some aU =>
+          let ue := Uni.UE.ofEEr (.root n aU) e
+          (Uni.UE.polyOf aU).map CPoly.trim == some sp &&
+            Uni.UE.toEEr (.root n aU) ue == some e && Uni.UE.radTowerOK n aU sp ue e
+        | none => false
       let cert := if top then
-        ["[certified: decision and antiderivative, total integrator integrateKum]"] else []
+        ["[certified: decision and antiderivative, total integrator integrateKum]"] ++
+          (if uni then ["[the same decision is the value of uRun on the expression in x and " ++
+            "the root: uRun_spec, radTower]"] else []) else []
       match integrateKum n sp hk e h with
       | none => some ("not elementary" :: cert)
       | some w => some ("elementary; tower:" :: nodesRender e ++
