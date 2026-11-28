@@ -2139,6 +2139,20 @@ over `ℚ(κ)(u)` (`decideExpExp_spec_subst`, their exponents independent by `ex
 `x sin(log x)` (elementary), `sin(log x)/log x` (not elementary) with the sine read through
 `exp(i log x)`. When the other routes of `rtb` have no answer for an input, `rtb` prints the
 value of the one function on it (as `--ref` does), in every mode.
+*Sines and cosines* (`Mixed/UnifiedTrig.lean`, `runTrig_spec`, `tDecide_spec`). `UT`:
+expressions built from expressions of `UE` and from the sine and the cosine of one argument
+`b`. In a differential field they are realized by two elements `S`, `C` with `S′ = b′C`,
+`C′ = −b′S`, `S² + C² = 1`. `UT.read b e` is the expression of `UE` with
+`sin b = (τ − 1/τ)/(2i)`, `cos b = (τ + 1/τ)/2`, `τ = exp(i b)`, `i = root(−1, 2)`, and
+`runTrig_spec` says that an answer of `uRun0` on the reading is the decision for the value of
+`e` in the given field: the proof realizes the reading in the finite extension `E(i)` (inside
+an algebraic closure, with `τ = C + i S`), where the field is generated over its constants by
+`x`, `i`, `τ` and the other nodes, and integrability is the same over a finite extension. So
+the reading through `exp(i b)` is inside the theorem. `tDecide b e` reads the certificate from
+the expression. Of the 510 vectors, 61 are answered by `tDecide` (`x sin x`, `1/(1 + cos x)`,
+`sin(x²)`, `log x · sin x`, `eˣ sin x`, `sin(log x)`); the sines of several multiples of one
+argument (`cos 2x · sin x`) are tied to one another only up to constants, like dependent
+exponentials, and are still read by the tool (11 vectors; 13 with dependent exponentials).
 *A constant factor* (`runConstMul_spec`, the certificate `constMul` of `uRun0`). `e = k g`
 with `k` a non-zero constant expression with roots of rationals (`√2 · √(x²+1)`,
 `√(x³+1)/√3`): the values of the nodes of `k` are constants, so they lie in the field of

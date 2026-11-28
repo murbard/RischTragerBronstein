@@ -1,3 +1,4 @@
+import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
 import RischTragerBronstein.Mixed.FrontSqrtAuto
 import RischTragerBronstein.Mixed.FrontRootAuto
@@ -7055,6 +7056,25 @@ def integrateText (s : String) : List String :=
       | some t => t ++ r.filter fun (l : String) ↦ l.startsWith "[certified decision"
       | none => r
 
+/-- The expression with the sine and the cosine of the one argument `b`, as an expression of
+`Uni.UT`: the parts without sine and cosine are expressions of `Uni.UE`. -/
+def PE.toUTrig (b : PE) : PE → Option Uni.UT
+  | .add a c =>
+    if (PE.add a c).trigArgs.isEmpty then (PE.add a c).toUE.map Uni.UT.u
+    else do pure (.add (← PE.toUTrig b a) (← PE.toUTrig b c))
+  | .mul a c =>
+    if (PE.mul a c).trigArgs.isEmpty then (PE.mul a c).toUE.map Uni.UT.u
+    else do pure (.mul (← PE.toUTrig b a) (← PE.toUTrig b c))
+  | .neg a =>
+    if a.trigArgs.isEmpty then (PE.neg a).toUE.map Uni.UT.u
+    else do pure (.neg (← PE.toUTrig b a))
+  | .inv a =>
+    if a.trigArgs.isEmpty then (PE.inv a).toUE.map Uni.UT.u
+    else do pure (.inv (← PE.toUTrig b a))
+  | .sin a => if a = b then some .sin else none
+  | .cos a => if a = b then some .cos else none
+  | q => q.toUE.map Uni.UT.u
+
 /-- `k` with `a = k log x`. -/
 def PE.logXMult? : PE → Option ℚ
   | .log .x => some 1
@@ -7174,7 +7194,20 @@ def refText (s : String) : List String :=
       pure [s!"integrand = {p.str}, read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
           "t = exp(i*log(x)), i = root(-1, 2)", ans b,
         "[certified decision: the value of uDecide0 on that expression (uDecide0_spec)]"]
-    match ((direct.orElse pow).orElse trig).orElse trigLog with
+    -- the sine and the cosine of one argument: the reading is part of the theorem
+    -- (`runTrig_spec`, `tDecide_spec`)
+    let trigV : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty ∨ p.mixedDen then none
+      let bP ← p.trigArgs.head?
+      if !(p.trigArgs.all fun (a : PE) ↦ decide (a = bP)) then none
+      let bU ← bP.toUE
+      let ut ← PE.toUTrig bP p
+      let b ← Uni.tDecide bU ut
+      pure [s!"integrand = {p.str}, an expression in the sine and the cosine of {bP.str}", ans b,
+        "[certified decision: the value of tDecide on the parsed expression (tDecide_spec: " ++
+          "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading " ++
+          "through exp(i b) is inside the theorem)]"]
+    match (((direct.orElse pow).orElse trigV).orElse trig).orElse trigLog with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
