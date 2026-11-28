@@ -34,6 +34,7 @@ import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Mixed.KumCert
 import RischTragerBronstein.Mixed.KumRatRad
 import RischTragerBronstein.Mixed.KumLinRad
+import RischTragerBronstein.Mixed.KumBiquad
 import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
@@ -1306,27 +1307,27 @@ structure TriOpt where
   dtds : PE
 
 open Curves.MT.Front in
-partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
-    (heavy : ℕ) (run : KumCert → Option Bool) : Option Bool :=
+partial def kumCertsAux {α : Type} (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
+    (heavy : ℕ) (run : KumCert → Option α) : Option α :=
   if fuel = 0 then none else
   let sp := trim sp0
   let e := q.toEEy
-  let tryList (cs : List KumCert) : Option Bool := cs.findSome? run
+  let tryList (cs : List KumCert) : Option α := cs.findSome? run
   -- a change of variables onto `(n', p')` with the integrand `q'`: the search goes on there,
   -- each certificate found being wrapped by `mk` (depth first, on demand)
   let wrapS (n' : ℕ) (p' : CPoly ℚ) (q' : PE) (mk : KumCert → KumCert) :
-      List (Unit → Option Bool) :=
+      List (Unit → Option α) :=
     [fun (_ : Unit) ↦ kumCertsAux (fuel - 1) n' p' q' true heavy fun (c' : KumCert) ↦ run (mk c')]
   -- (the passes `heavy ≥ 1` differ from the first one only in the front ends: the certificates
   -- without a front end are not run again)
-  let base : Unit → Option Bool := fun _ ↦
+  let base : Unit → Option α := fun _ ↦
     if heavy ≠ 0 then none else
     tryList ([KumCert.fast] ++
       (if n = 2 ∧ sp.length = 3 then
         [KumCert.genus0 (sp.getD 2 0) (sp.getD 1 0) (sp.getD 0 0)] else []) ++
       (if n = 2 then [KumCert.conic] else []))
   -- a radicand `c qᵏ`, `gcd(k, n) = 1`: `v = y^a q^b`, `vⁿ = c^a q`, `y = c^b v^k`
-  let powRad : List (Unit → Option Bool) :=
+  let powRad : List (Unit → Option α) :=
     (do
       if sp.length < 2 ∨ n < 2 then none
       let g := qgcd sp (CPoly.deriv sp)
@@ -1349,7 +1350,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         KumCert.quotT EE.x V (EE.cst 1) EE.x RY 1 1 n p' qNew.toEEy c')).getD []
   -- a composite index `n = n₁ m` with `w^(n₁) = sp` parametrised by `u`: `w = y^m = W(u)`,
   -- `v = y · den W`, `v^m = num W · (den W)^(m-1)`
-  let comp : List (Unit → Option Bool) :=
+  let comp : List (Unit → Option α) :=
     ((List.range n).filter fun (n1 : ℕ) ↦ 2 ≤ n1 ∧ n % n1 = 0 ∧ 2 ≤ n / n1).flatMap
       fun (n1 : ℕ) ↦
         (do
@@ -1385,7 +1386,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
   -- **A quadratic radicand**, `yⁿ = c x² + b₁ x + c₀`, `n ≥ 3`: with `u = y` and
   -- `v = 2c x + b₁` the curve is `v² = 4c uⁿ + (b₁² − 4c c₀)`, a square root of a binomial
   -- (`x = (v − b₁)/(2c)`, `dx/du = n u^{n-1}/v`)
-  let swap : List (Unit → Option Bool) :=
+  let swap : List (Unit → Option α) :=
     if sp.length ≠ 3 ∨ n < 3 then []
     else
       let c := sp.getD 2 0
@@ -1410,7 +1411,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
   -- (`A = 3λ²s − p₂`, `B = 3λs² − p₁`, `C = s³ − p₀`), so `v = 2A x + B` has
   -- `v² = B² − 4AC`, a quartic in `s`: a square-root curve over `ℚ`
   -- (`x = (v − B)/(2A)`, `y = λx + s`, `dx/ds = −3y²/v`)
-  let cubic : List (Unit → Option Bool) :=
+  let cubic : List (Unit → Option α) :=
     (do
       if n ≠ 3 ∨ sp.length ≠ 4 then none
       let lam ← qroot? 3 (sp.getD 3 0)
@@ -1440,7 +1441,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
   -- `W² = (2αT − γ)² − 8μT(T² + 2βT − δ)`, a cubic in `T` (`dx/dT = −2y/W`).
   -- (b) a rational point `(x₀, y₀)`, `y₀ ≠ 0`: `σ = 1/(x − x₀)`, `Y = y σ²`,
   -- `Y² = σ⁴ Q(x₀ + 1/σ)`, of leading coefficient `y₀²`; then (a).
-  let quartic : List (Unit → Option Bool) :=
+  let quartic : List (Unit → Option α) :=
     (do
       if n ≠ 2 ∨ sp.length ≠ 5 then none
       let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
@@ -1493,10 +1494,10 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
           KumCert.quotT U V C RX RY 1 1 2 Qt qNew.toEEy c')).getD []
   match canon with
   | none => (base :: (powRad ++ comp ++ swap ++ cubic ++ quartic)).findSome?
-      fun (g : Unit → Option Bool) ↦ g ()
+      fun (g : Unit → Option α) ↦ g ()
   | some v =>
     -- the binomial substitution `u = y/x` on `yⁿ = a + b xⁿ`
-    let binom : List (Unit → Option Bool) :=
+    let binom : List (Unit → Option α) :=
       match (binomSub n sp v).filter fun (qrs : PE × ℕ × ℕ × PE) ↦
           qrs.2.1 = 0 ∨ qrs.2.2.1 < n with
       | some (_, r, s, q') =>
@@ -1520,7 +1521,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       | none => []
     -- `yⁿ = a + b xᵏ` and one monomial `c x^m y^J` with `k ∣ m + 1`: `u = y` rationalises
     -- (`dx/dy = n y^{n-1}/(b k x^{k-1})`, `xᵏ = (yⁿ − a)/b`)
-    let ysub : List (Unit → Option Bool) :=
+    let ysub : List (Unit → Option α) :=
       (do
         let kk := sp.length - 1
         let a := sp.headD 0
@@ -1556,7 +1557,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
     -- `v^N = κ L₁(s) L₂(s)`, a squarefree quadratic with rational roots: a quotient curve of
     -- small genus, whatever `a`, `b`. Everything is a monomial in `x`, `y`; `quotCheckT`
     -- verifies it.
-    let fermat : List (Unit → Option Bool) :=
+    let fermat : List (Unit → Option α) :=
       (do
         let kk := sp.length - 1
         let a := sp.headD 0
@@ -1632,7 +1633,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
     -- `c A ≡ ε ∈ {0, 1}` modulo `N`, `v = w^c t^{-e₁} g^{-e₂}` has `v^N = t^ε (a + b t^e)`,
     -- a squarefree radicand. Also with `s = 1/t` (`h = b + a s^e = g s^e`,
     -- `w^N = s^{-A-eB} h^B`).
-    let fermat2 : List (Unit → Option Bool) :=
+    let fermat2 : List (Unit → Option α) :=
       (do
         let kk := sp.length - 1
         let a := sp.headD 0
@@ -1702,7 +1703,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
               dat.2.2.2.2.2.2.1 dat.2.2.2.2.2.2.2.1 dat.1 n dat.2.1 dat.2.2.1
               dat.2.2.2.2.2.2.2.2.toEEy c')).getD []
     -- only powers `y^{g j}`: the curve `v^{n/g} = sp`, `v = y^g`
-    let idx : List (Unit → Option Bool) :=
+    let idx : List (Unit → Option α) :=
       let g := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ 1 ≤ ci.2 ∧ !ci.1.isZ).foldl
         (fun (g : ℕ) (ci : RF × ℕ) ↦ Nat.gcd g ci.2) n
       if g < 2 ∨ n ≤ g then []
@@ -1713,7 +1714,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         wrapS n' sp q' fun (c' : KumCert) ↦
           KumCert.quotT EE.x (EE.pow EE.y g) (EE.cst 1) EE.x EE.y 1 g n' sp q'.toEEy c'
     -- `u = xᵏ`
-    let pw : List (Unit → Option Bool) :=
+    let pw : List (Unit → Option α) :=
       match powSubst sp v with
       | some (k, s', v') =>
         let q' := rvToPE n s' v'
@@ -1722,7 +1723,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
             (EE.mul (EE.cst (1 / (k : ℚ))) (EE.inv (EE.pow EE.x (k - 1)))) EE.x EE.y k 1 n s'
             q'.toEEy c'
       | none => []
-    let fronts : List (Unit → Option Bool) :=
+    let fronts : List (Unit → Option α) :=
       if !plain then [] else
       match Curves.MT.Front.kumData n sp e with
       | some AD => (frontStages n sp AD.2 heavy).map fun (g : Unit → List FrontSel) ↦
@@ -1731,7 +1732,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
     -- (the cubic model of a quartic after the front ends of the quartic itself: neither order
     -- is always the faster one)
     (base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fermat ++ swap ++ cubic ++ fronts ++
-      quartic ++ fermat2)).findSome? fun (g : Unit → Option Bool) ↦ g ()
+      quartic ++ fermat2)).findSome? fun (g : Unit → Option α) ↦ g ()
 
 /-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
 integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given
@@ -5731,6 +5732,72 @@ def linRadDecide (p0 : PE) : Option (List String) :=
     else (go n1 a1 n2 a2).orElse fun _ ↦ go n2 a2 n1 a1
   | _ => none
 
+/-- **Two square roots** (`biquad_spec`): the integrand is `(n₀ + n₁ y₁ + n₂ y₂ + n₃ y₁y₂)/d`
+(`Biquad.norm4`), and its integral is elementary iff those of `n₁ y₁/d`, `(n₀ + n₂ y₂)/d`,
+`n₃ y₁y₂/d` are, each in `x` and one square root. The certificates are searched part by part,
+by increasing cost; one part that is not elementary settles the answer. -/
+def biquadDecide (p0 : PE) : Option (List String) :=
+  let poly? (a : PE) : Option (CPoly ℚ) :=
+    match a.rat? with
+    | some (pn, pd) =>
+      let r := RF.mk' pn pd
+      if r.den = [1] ∧ 1 < (CPoly.trim r.num).length then some (CPoly.trim r.num) else none
+    | none => none
+  match p0.radicands with
+  | [(2, a1), (2, a2)] =>
+    if !p0.expArgs.isEmpty ∨ !p0.logArgs.isEmpty ∨ !p0.trigArgs.isEmpty ∨ !p0.atanArgs.isEmpty
+    then none
+    else do
+      let a ← poly? a1
+      let b ← poly? a2
+      let g := qgcd a b
+      let cc := CPoly.trim (CPoly.mul (qdiv a g) (qdiv b g))
+      if cc.length < 2 then none
+      let e ← toME3 (.root 2 a1) (.root 2 a2) 1 2 p0
+      let z ← Biquad.norm4 a b e
+      let fr (n : CPoly ℚ) : PE := (RF.mk' n z.d).toPE
+      let parts : List (CPoly ℚ × EE × PE) := [
+        (a, Curves.MT.Front.biquadT1 z, .mul (fr z.n1) (.root 2 (PE.ofPoly a))),
+        (b, Curves.MT.Front.biquadT2 z,
+          .add (fr z.n0) (.mul (fr z.n2) (.root 2 (PE.ofPoly b)))),
+        (cc, Curves.MT.Front.biquadT3 g z,
+          .mul (fr (CPoly.mul z.n3 g)) (.root 2 (PE.ofPoly cc)))]
+      let neg (st : List (Option (Curves.MT.Front.KumCert × Bool))) : Bool :=
+        st.any fun (r : Option (Curves.MT.Front.KumCert × Bool)) ↦
+          match r with
+          | some (_, false) => true
+          | _ => false
+      let search (h : ℕ) (pt : CPoly ℚ × EE × PE) : Option (Curves.MT.Front.KumCert × Bool) :=
+        kumCertsAux 4 2 pt.1 pt.2.2 true h fun (c : Curves.MT.Front.KumCert) ↦
+          (c.run 2 pt.1 pt.2.1).map fun (d : Bool) ↦ (c, d)
+      let step (st : List (Option (Curves.MT.Front.KumCert × Bool))) (h : ℕ) :
+          List (Option (Curves.MT.Front.KumCert × Bool)) :=
+        if neg st || st.all Option.isSome then st
+        else (st.zip parts).foldl
+          (fun (acc : List (Option (Curves.MT.Front.KumCert × Bool)))
+              (rp : Option (Curves.MT.Front.KumCert × Bool) × (CPoly ℚ × EE × PE)) ↦
+            if neg acc then acc ++ [rp.1]
+            else acc ++ [rp.1.orElse fun _ ↦ search h rp.2]) []
+      let fin := [0, 1, 2, 3, 4, 5].foldl step [none, none, none]
+      -- a negative part alone gives the answer; the others are not run again
+      let cs : List (Option Curves.MT.Front.KumCert) :=
+        fin.map fun (r : Option (Curves.MT.Front.KumCert × Bool)) ↦
+          match r with
+          | some (c, d) => if neg fin ∧ d then none else some c
+          | none => none
+      let ans ← Curves.MT.Front.biquadRun (cs.getD 0 none) (cs.getD 1 none) (cs.getD 2 none)
+        a b cc g e
+      pure [s!"integrand = {p0.str}, with y1 = sqrt({polyStr a}), y2 = sqrt({polyStr b}), " ++
+          s!"y1*y2 = ({polyStr g})*sqrt({polyStr cc}): the parts in (x, y1), (x, y2), (x, y1*y2)",
+        if ans then "elementary" else "not elementary",
+        "[certified decision: biquad_spec (the split over the three quadratic subfields; " ++
+          "certificates found by the tool, run by KumCert.run), on the tree in x, y1, y2]"]
+  | _ => none
+
+/-- Two radicals: `linRad_spec`, then `biquad_spec`. -/
+def twoRadDecide (p0 : PE) : Option (List String) :=
+  (linRadDecide p0).orElse fun _ ↦ biquadDecide p0
+
 /-- **Strict mode**: only the total integrators with a theorem are used — `integrateTF` over the
 line (`integrateTF_none_sem`, `integrateTF_some_sem`), the same after the verified rewriting of
 dependent exponentials (`integrateS_none`, `integrateS_some`), and `integrateKum` over one radical
@@ -5913,7 +5980,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
           else "elementary", tag]
       | none => outside "a radical of a non-rational function, not answered by the sound front ends"
   | _ =>
-    match linRadDecide p0 with
+    match twoRadDecide p0 with
     | some ls => ls
     | none => outside "several radicals"
 
@@ -6121,7 +6188,7 @@ def integrateCore (p0 : PE) : List String :=
       | some (false, hd) => [hd, "not elementary", kumAutoTag]
       | _ =>
       -- two radicals, one of a linear polynomial (`linRad_spec`): a negative answer is final
-      let lin : Option (List String) := linRadDecide p0
+      let lin : Option (List String) := twoRadDecide p0
       match (lin.filter fun (ls : List String) ↦ ls.contains "not elementary") with
       | some ls => ls
       | none =>
@@ -6223,12 +6290,12 @@ def integrateText (s : String) : List String :=
     let r0 := integrateCore p0
     -- no certificate: two radicals, one of a linear polynomial (`linRad_spec`)
     let r := if r0.any (fun (l : String) ↦ l.startsWith "[certified") then r0
-      else match linRadDecide p0 with
+      else match twoRadDecide p0 with
         | some ls =>
           if ls.contains "not elementary" == r0.contains "not elementary" &&
               r0.any (fun (l : String) ↦ (l.splitOn "elementary").length > 1) then
             r0 ++ [ls.getLastD ""]
-          else r0
+          else ls
         | none => r0
     -- no antiderivative yet: a sum, term by term
     if r.contains "not elementary" || r.any (fun (l : String) ↦
@@ -6263,7 +6330,7 @@ def integrateTextQuick (s : String) : List String :=
           else none
         | none => none
       | _ => none
-    match auto.orElse fun _ ↦ linRadDecide p0 with
+    match auto.orElse fun _ ↦ twoRadDecide p0 with
     | some ls => ls
     | none =>
     let r := integratePE 0 p0
