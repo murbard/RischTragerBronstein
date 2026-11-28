@@ -1900,7 +1900,7 @@ description of the tower, the answer, and the theorem that covers it.
   tree in `x`, `t`, `i` (`decideExp_spec`).
 * With exponentials: `ℚ(i)(x)(exp b)(exp(i a))`, by `Tower.decideExpExp` on the tree in `x`,
   `t₁`, `t₂`, `i` (`decideExpExp_spec`). -/
-def expTrigDecide (p : PE) : Option (String × Bool × String) :=
+def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × String) :=
   let M : CPoly ℚ := [1, 0, 1]
   if hM : CPoly.Kron.irredQ M = true then
     haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
@@ -1926,13 +1926,15 @@ def expTrigDecide (p : PE) : Option (String × Bool × String) :=
       | none =>
       -- a denominator that mixes sines or cosines with the exponential (`PE.mixedDen`): with
       -- `exp(i a)` on top the procedure does not finish; with the exponential on top, and only
-      -- its first power, the denominator is linear in the top generator
+      -- its first power, the denominator is linear in the top generator. Higher powers are
+      -- decided too, in seconds to minutes: only on request (`slow`), as a last resort
       if p.mixedDen then
         (do
           let bE ← polyBase es
           let kE : PE → Option ℚ := fun e ↦ do polyRatio bE (← e.polyArg?)
           let aE : CPoly (NFC.NF M) := bE.map fun q ↦ ((q : ℚ) : NFC.NF M)
-          if !(p.expArgs.all fun (e : PE) ↦ kE e == some 1 || kE e == some (-1)) then none
+          if !slow && !(p.expArgs.all fun (e : PE) ↦ kE e == some 1 || kE e == some (-1)) then
+            none
           if !Tower.expIndZNF M a aE then none
           let e ← PE.toMEeeS kE kT p
           pure (s!"in Q(i)(x)(t1)(t2) with t1 = exp(i*({polyStr bT})), t2 = exp({polyStr bE})",
@@ -4887,7 +4889,11 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
     | none =>
       match dec with
       | some (ls, _) => ls
-      | none => outside "trigonometric and inverse trigonometric functions"
+      | none =>
+        match (if p0.mixedDen then expTrigDecide p0 true else none) with
+        | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+            if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
+        | none => outside "trigonometric and inverse trigonometric functions"
   else
   match p0.radicands with
   | [] =>
@@ -5174,7 +5180,14 @@ def integrateCore (p0 : PE) : List String :=
       else match ((torsAnti p0).orElse fun _ ↦ paramAnti p0).orElse fun _ ↦
           (towerAnti p0).map fun a ↦ ("integrand = " ++ p0.str) :: a with
         | some a => a
-        | none => withChg r
+        | none =>
+          -- last resort: the slow decision for a denominator mixing sines or cosines with a
+          -- higher power of the exponential
+          match (if r.any (fun (l : String) ↦ l.startsWith "unsupported") && p0.mixedDen then
+              expTrigDecide p0 true else none) with
+          | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+              if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
+          | none => withChg r
 
 /-- **A sum, term by term**: when every term has an elementary integral with a certified
 antiderivative, so has the sum (`HasElementaryIntegral.add`; a term decided over a subfield is
@@ -5239,7 +5252,8 @@ def integrateTextQuick (s : String) : List String :=
         match rootTrigDecide p0 with
         | some ls => ls
         | none =>
-          match lam2Decide p0 with
+          match (lam2Decide p0).orElse fun _ ↦
+              if p0.mixedDen then expTrigDecide p0 true else none with
           | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
               if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
           | none => r

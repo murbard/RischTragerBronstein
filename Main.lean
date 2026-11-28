@@ -8,10 +8,11 @@ line from standard input. `--time` prints the time taken by each formula; `--tot
 the total integrators with a theorem (`totalPE`): no substitution, no search bound; `--witness`
 runs the total integrator with its antiderivative witness on one radical, whatever the time.
 
-**Time limit** (default mode): the full answer is computed for at most 8 s; then the decision
-routes alone (`integrateTextQuick`, no antiderivative search) for at most 8 s more; then
-`no answer within the time limit`. `--no-limit` removes the limit. The procedures are total
-functions; the limit is about patience, not termination.
+**Time limit** (default mode): the full answer and the decision routes alone
+(`integrateTextQuick`, no antiderivative search) are computed side by side. The full answer is
+taken if it is ready within 8 s; otherwise the decision alone, as soon as it is ready and within
+16 s of the start; then `no answer within the time limit`. `--no-limit` removes the limit. The
+procedures are total functions; the limit is about patience, not termination.
 -/
 
 open RTB.CLI
@@ -29,7 +30,35 @@ def withLimit (ms : Nat) (f : Unit → List String) : IO (Option (List String)) 
     if step < 20 then step := step + 1
   return none
 
-/-- Print the answer; `true` if a computation was abandoned at its time limit. -/
+/-- The full answer `f` if it is ready within `ms1` milliseconds; otherwise the quick answer `g`
+(started at the same time, in its own thread) if it is ready within `ms2` milliseconds of the
+start — or the full one, if it finishes first after all. `(answer, was it the quick one)`, and
+whether a computation is left running in its thread. -/
+def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
+    IO (Option (List String × Bool) × Bool) := do
+  let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  let mut tg : Option (Task (List String)) := none
+  repeat
+    if ← IO.hasFinished tf then
+      let left ← match tg with
+        | some t => do pure !(← IO.hasFinished t)
+        | none => pure false
+      return (some (tf.get, false), left)
+    let dt := (← IO.monoMsNow) - t0
+    -- the quick computation starts only when the full one is not immediate
+    if tg.isNone && dt > 300 then tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
+    if dt > ms1 then
+      match tg with
+      | some t => if ← IO.hasFinished t then return (some (t.get, true), true)
+      | none => pure ()
+    if dt > ms2 then return (none, true)
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return (none, true)
+
+/-- Print the answer; `true` if a computation is left running in its thread. -/
 def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
     (limit : Bool := true) : IO Bool := do
   IO.println ("∫ " ++ s ++ " dx")
@@ -39,14 +68,14 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     if total || anti then pure (totalText s anti)
     else if !limit then pure (integrateText s)
     else
-      match ← withLimit 8000 fun _ ↦ integrateText s with
-      | some ls => pure ls
-      | none =>
-        late := true
-        match ← withLimit 8000 fun _ ↦ integrateTextQuick s with
-        | some ls => pure (ls ++ ["(the search for a certified antiderivative was abandoned " ++
-            "after 8 s)"])
-        | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
+      let (r, left) ← withTwo 8000 16000 (fun _ ↦ integrateText s)
+        (fun _ ↦ integrateTextQuick s)
+      late := left
+      match r with
+      | some (ls, false) => pure ls
+      | some (ls, true) =>
+        pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
+      | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
   for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"

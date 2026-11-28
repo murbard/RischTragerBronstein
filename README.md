@@ -2000,16 +2000,23 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 352 vectors, all answered correctly, none over 20 s; about
-60 s in total on an idle machine, the slowest 3.7 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **349 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 354 vectors, all answered correctly, none over 20 s; about
+67 s in total on an idle machine (86 s on the loaded workstation), the slowest 4–5 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **351 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative —, 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
 `u`), and 1 certified *after a change of variable made by the tool* (`exp(sin x)`: see below).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **349 of 352** correctly, none wrongly, none over 10 s; 3 are outside the class
+item 3) answers **351 of 354** correctly, none wrongly, none over 10 s; 3 are outside the class
 (`∛((x²+1)²)`, `exp(sin x)`, `2ˣ + 3ˣ + 5ˣ`).
+
+**Denominators mixing `sin`, `cos` with powers of the exponential**
+(`eˣ/(e^{2x} + sin x)`): decided by `Tower.decideExpExp` with the exponential on top
+(`decideExpExp_spec`), 4–16 s for the examples tried and more for larger ones; it is the last
+resort, after the antiderivative searches (which answer `(2e^{2x}+eˣ+cos x)/(e^{2x}+eˣ+sin x)`
+at once). `rtb` computes the full answer and the decision alone side by side, takes the full
+one if it is ready within 8 s and otherwise the decision if it comes within 16 s.
 
 **Two constant bases** (`2ˣ + 3ˣ`, `2ˣ/(3ˣ + 1)`, `2ˣ 3^{x²}`). The tower is
 `ℚ(M)(L)(x)(exp(L b₁))(exp(M b₂))` over the constant field `ℚ(M)(L)` (two indeterminates,

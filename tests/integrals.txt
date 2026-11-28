@@ -409,3 +409,6 @@ E | x 2^x + 3^x/9
 N | 2^x/(3^x+1)
 N | 2^x 3^(x^2)
 N | (2^x + 3^x)/x
+# --- a denominator mixing sin/cos with a higher power of the exponential: the slow decision, as a last resort
+N | exp(x)/(exp(2x)+sin(x))
+E | (2exp(2x)+exp(x)+cos(x))/(exp(2x)+exp(x)+sin(x))
