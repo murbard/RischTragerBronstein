@@ -88,6 +88,16 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       | some (ls, true) =>
         pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
       | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
+  -- an input that these routes do not answer: the value of the one function `uDecideS`
+  -- (`uDecide0` with algebraic constants), as `--ref` prints it
+  let failed : Bool := lines.any fun (l : String) ↦
+    l.startsWith "unsupported" || l.startsWith "outside the class"
+  let lines :=
+    if !reference && failed then
+      let r := refText s
+      if r.any (fun (l : String) ↦ l.startsWith "outside the class" ||
+          l.startsWith "parse error") then lines else r
+    else lines
   for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"

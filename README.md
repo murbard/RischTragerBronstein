@@ -2019,18 +2019,18 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 503 vectors, all answered correctly, none over 20 s; about
-123 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
+**Counts** (`tests/integrals.txt`, 507 vectors, all answered correctly, none over 20 s; about
+126 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
 antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **468 complete certified answers** —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 35
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **470 complete certified answers** —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 37
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **503 of 503** correctly, none outside the class (111 s, the slowest 4 s). `tests/slow.txt` (11 harder
+item 3) answers **507 of 507** correctly, none outside the class (115 s, the slowest 4 s). `tests/slow.txt` (11 harder
 vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of the tool
 (`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
@@ -2131,6 +2131,14 @@ embeds in the constants (`RFC.evalHom`), and `Tower.decideExp` over the computab
 `ℚ(λ)` decides the expressions in `x`, `λ`, `exp(λ b(x))`: `2ˣ/x`, `x/(2ˣ+1)`, `2^(x²)` (not
 elementary), `x 2ˣ`, `(2ˣ log 2 + 1)/(2ˣ + x)` (elementary). Two bases (`2ˣ 3ˣ`) would need the
 algebraic independence of their logarithms and stay with the checked antiderivatives.
+*`x^κ` and sines of `log x`* (`runLogExpK_spec`, the certificate `logExpK` of `uRun0`).
+Expressions in `x`, `log x` and `exp(a(log x))` with an algebraic constant `κ`: with `u = log x`
+as the variable and the derivation `x d/dx`, `x = exp u` and `exp(a(u))` are two exponentials
+over `ℚ(κ)(u)` (`decideExpExp_spec_subst`, their exponents independent by `expIndZNF`).
+`x^√2` (elementary), `x^√2/log x`, `x^√3/(x+1)` (not elementary); `sin(log x)`,
+`x sin(log x)` (elementary), `sin(log x)/log x` (not elementary) with the sine read through
+`exp(i log x)`. When the other routes of `rtb` have no answer for an input, `rtb` prints the
+value of the one function on it (as `--ref` does), in every mode.
 *A root of `c qᵏ`* (`Mixed/KumPowRad.lean`, `powRad_specG`; the reduction `powRad` of `uRun`).
 `wⁿ = c q(x)ᵏ` with `q` squarefree and `k` prime to `n`: with `a k = b n + 1`, `v = wᵃ/qᵇ` has
 `vⁿ = cᵃ q` and `w = vᵏ/cᵇ`, so the field of `x`, `w` is the field of `x`, `v`, and a sound
@@ -2192,9 +2200,9 @@ prints its value, the certificate search of the tool (`uSearch`: the routes for 
 two radicals, several square roots) being the search argument; an expression outside the class
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
-(`uDecide0`, `uRun0`). On the 503 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **415 answered, all correctly, none over 20 s** (61 s in total, the
-slowest 3.3 s), 88 outside (exponentials of arctangents, arcsines, logarithms of sines,
+(`uDecide0`, `uRun0`). On the 507 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
+`tests/baseline-ref.txt`): **425 answered, all correctly, none over 20 s** (64 s in total, the
+slowest 3.4 s), 82 outside (exponentials of arctangents, arcsines, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on

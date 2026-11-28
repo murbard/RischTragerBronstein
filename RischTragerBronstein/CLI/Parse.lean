@@ -7055,6 +7055,14 @@ def integrateText (s : String) : List String :=
       | some t => t ++ r.filter fun (l : String) ↦ l.startsWith "[certified decision"
       | none => r
 
+/-- `k` with `a = k log x`. -/
+def PE.logXMult? : PE → Option ℚ
+  | .log .x => some 1
+  | .mul (.num k) (.log .x) => some k
+  | .mul (.log .x) (.num k) => some k
+  | .neg a => a.logXMult?.map fun (k : ℚ) ↦ -k
+  | _ => none
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -7153,7 +7161,17 @@ def refText (s : String) : List String :=
           ans b,
           "[certified decision: the value of uRun0 on that expression, the order of the two " ++
             "exponentials chosen by the tool (uRun0_spec)]"]
-    match (direct.orElse pow).orElse trig with
+    -- sines and cosines of the multiples of `log x`, through `exp(i log x)`
+    let trigLog : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty ∨ !p.expArgs.isEmpty then none
+      let _ ← p.trigArgs.mapM PE.logXMult?
+      let κU : Uni.UE := .root 2 (.cst (-1))
+      let ue ← PE.toUEtrig (.exp (.mul κU (.log .x))) κU PE.logXMult? p
+      let b ← Uni.uDecide0 ue
+      pure [s!"integrand = {p.str}, read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+          "t = exp(i*log(x)), i = root(-1, 2)", ans b,
+        "[certified decision: the value of uDecide0 on that expression (uDecide0_spec)]"]
+    match ((direct.orElse pow).orElse trig).orElse trigLog with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

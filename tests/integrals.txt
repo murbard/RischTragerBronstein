@@ -584,3 +584,8 @@ E | 1/(5^x+2)
 N | (x+1) 2^x/x
 N | atan(x)^2/x
 N | (atan(x)+x/(1+x^2)) exp(x)
+# --- x^κ with an algebraic constant: u = log x as the variable (uRun0: logExpK); answered by the one function in every mode
+E | x^(sqrt(2))
+N | x^(sqrt(2))/log(x)
+E | x^(sqrt(2)) log(x)
+N | x^(sqrt(3))/(x+1)
