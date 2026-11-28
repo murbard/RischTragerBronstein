@@ -1,0 +1,586 @@
+import RischTragerBronstein.Mixed.KumBiquad
+import RischTragerBronstein.Mixed.KumRatRad
+import RischTragerBronstein.Rational.IntegrableIn
+
+/-!
+# One statement for the decisions on expressions with radicals
+
+`UE` is the type of expressions in `x`: rational numbers, field operations, `n`-th roots, `exp`
+and `log`. Its semantics is the natural one: in a differential field `E` with an element `x`,
+`x′ = 1`, a function `ρ` gives a value to each node (a subterm `root n a`, `exp a`, `log a`),
+
+* `ρ (root n a) ^ n = ⟦a⟧`,
+* `(ρ (exp a))′ = ⟦a⟧′ ρ (exp a)`, `ρ (exp a) ≠ 0`,
+* `(ρ (log a))′ = ⟦a⟧′/⟦a⟧`, `⟦a⟧ ≠ 0`
+
+(`UE.Realizes`), and `E` is generated over its constants by `x` and the values of the nodes of the
+expression (`UE.Gen`).
+
+`uRun c e` runs the certificate `c` on the expression `e` itself: the translation to the trees
+of the decision procedures is a part of the function, and is proved. **`uRun_spec`**: an answer
+of `uRun c e` is the decision for `⟦e⟧`, in every such field.
+
+The classes of this file: rational functions (`UCert.rat`), one root of a squarefree polynomial
+(`UCert.rad`, `KumCert.sound_raw`), one root of a rational function (`UCert.ratRad`,
+`ratRad_spec`), a root of a linear polynomial and a root of a polynomial in `x` and that root
+(`UCert.linRad`, `linRad_spec`), two square roots (`UCert.biquad`, `biquad_spec`).
+-/
+
+open Polynomial Differential IntermediateField
+
+set_option linter.unusedSectionVars false
+
+namespace Uni
+
+open Curves Curves.LT Curves.MT CPoly Curves.MT.Front GenAnti Biquad
+
+/-- Expressions in `x`. -/
+inductive UE : Type
+  | x : UE
+  | cst (q : ℚ) : UE
+  | add (a b : UE) : UE
+  | mul (a b : UE) : UE
+  | neg (a : UE) : UE
+  | inv (a : UE) : UE
+  | root (n : ℕ) (a : UE) : UE
+  | exp (a : UE) : UE
+  | log (a : UE) : UE
+  deriving DecidableEq, Repr, Inhabited
+
+namespace UE
+
+/-- The nodes: the subterms `root n a`, `exp a`, `log a`. -/
+def nodes : UE → List UE
+  | .x => []
+  | .cst _ => []
+  | .add a b => a.nodes ++ b.nodes
+  | .mul a b => a.nodes ++ b.nodes
+  | .neg a => a.nodes
+  | .inv a => a.nodes
+  | .root n a => a.nodes ++ [.root n a]
+  | .exp a => a.nodes ++ [.exp a]
+  | .log a => a.nodes ++ [.log a]
+
+/-- The nodes of `e` are those of the list `L`. -/
+def nodesIn (e : UE) (L : List UE) : Bool :=
+  e.nodes.all (fun s ↦ decide (s ∈ L)) && L.all (fun s ↦ decide (s ∈ e.nodes))
+
+lemma nodesIn_iff {e : UE} {L : List UE} (h : nodesIn e L = true) :
+    (∀ s ∈ e.nodes, s ∈ L) ∧ ∀ s ∈ L, s ∈ e.nodes := by
+  simpa [nodesIn, List.all_eq_true] using h
+
+/-- A polynomial expression. -/
+def polyOf : UE → Option (CPoly ℚ)
+  | .x => some [0, 1]
+  | .cst q => some [q]
+  | .add a b => (polyOf a).bind fun p ↦ (polyOf b).bind fun q ↦ some (CPoly.add p q)
+  | .mul a b => (polyOf a).bind fun p ↦ (polyOf b).bind fun q ↦ some (CPoly.mul p q)
+  | .neg a => (polyOf a).bind fun p ↦ some (CPoly.neg p)
+  | .inv _ => none
+  | .root _ _ => none
+  | .exp _ => none
+  | .log _ => none
+
+/-- A rational expression, as a numerator and a nonzero denominator. -/
+def ratOf : UE → Option (CPoly ℚ × CPoly ℚ)
+  | .x => some ([0, 1], [1])
+  | .cst q => some ([q], [1])
+  | .add a b => (ratOf a).bind fun p ↦ (ratOf b).bind fun q ↦
+      some (CPoly.add (CPoly.mul p.1 q.2) (CPoly.mul q.1 p.2), CPoly.mul p.2 q.2)
+  | .mul a b => (ratOf a).bind fun p ↦ (ratOf b).bind fun q ↦
+      some (CPoly.mul p.1 q.1, CPoly.mul p.2 q.2)
+  | .neg a => (ratOf a).bind fun p ↦ some (CPoly.neg p.1, p.2)
+  | .inv a => (ratOf a).bind fun p ↦ some (if isZero p.1 then ([], [1]) else (p.2, p.1))
+  | .root _ _ => none
+  | .exp _ => none
+  | .log _ => none
+
+/-- The expression in `x` and `y`, `y` being the node `r`. -/
+def toEE (r : UE) : UE → Option EE
+  | .x => some EE.x
+  | .cst q => some (EE.cst q)
+  | .add a b => (toEE r a).bind fun a' ↦ (toEE r b).bind fun b' ↦ some (EE.add a' b')
+  | .mul a b => (toEE r a).bind fun a' ↦ (toEE r b).bind fun b' ↦ some (EE.mul a' b')
+  | .neg a => (toEE r a).bind fun a' ↦ some (EE.neg a')
+  | .inv a => (toEE r a).bind fun a' ↦ some (EE.inv a')
+  | .root n a => if UE.root n a = r then some EE.y else none
+  | .exp _ => none
+  | .log _ => none
+
+/-- The expression over the atoms `0 ↦ x`, `1 ↦ r₁`, `2 ↦ r₂`. -/
+def toME (r₁ r₂ : UE) : UE → Option ME
+  | .x => some (ME.atom 0)
+  | .cst q => some (ME.cst q)
+  | .add a b => (toME r₁ r₂ a).bind fun a' ↦ (toME r₁ r₂ b).bind fun b' ↦ some (ME.add a' b')
+  | .mul a b => (toME r₁ r₂ a).bind fun a' ↦ (toME r₁ r₂ b).bind fun b' ↦ some (ME.mul a' b')
+  | .neg a => (toME r₁ r₂ a).bind fun a' ↦ some (ME.neg a')
+  | .inv a => (toME r₁ r₂ a).bind fun a' ↦ some (ME.inv a')
+  | .root n a =>
+    if UE.root n a = r₁ then some (ME.atom 1)
+    else if UE.root n a = r₂ then some (ME.atom 2) else none
+  | .exp _ => none
+  | .log _ => none
+
+section Sem
+
+variable {E : Type*} [Field E]
+
+/-- **The value of an expression**, from `x` and the values of its nodes. -/
+noncomputable def val (x : E) (ρ : UE → E) : UE → E
+  | .x => x
+  | .cst q => (q : E)
+  | .add a b => val x ρ a + val x ρ b
+  | .mul a b => val x ρ a * val x ρ b
+  | .neg a => -val x ρ a
+  | .inv a => (val x ρ a)⁻¹
+  | .root n a => ρ (.root n a)
+  | .exp a => ρ (.exp a)
+  | .log a => ρ (.log a)
+
+/-- **`ρ` realizes the nodes of `e`**: a root, an exponential, a logarithm of the value of the
+argument. -/
+def Realizes [Differential E] (x : E) (ρ : UE → E) (e : UE) : Prop :=
+  (∀ n a, UE.root n a ∈ e.nodes → ρ (.root n a) ^ n = val x ρ a) ∧
+  (∀ a, UE.exp a ∈ e.nodes → (ρ (.exp a))′ = (val x ρ a)′ * ρ (.exp a) ∧ ρ (.exp a) ≠ 0) ∧
+  (∀ a, UE.log a ∈ e.nodes → (ρ (.log a))′ = (val x ρ a)′ / val x ρ a ∧ val x ρ a ≠ 0)
+
+/-- **The field is generated** over `Kc` by `x` and the values of the nodes of `e`. -/
+def Gen (Kc : Type*) [Field Kc] [Algebra Kc E] (x : E) (ρ : UE → E) (e : UE) : Prop :=
+  ∀ z : E, z ∈ adjoin Kc (insert x (ρ '' {t | t ∈ e.nodes}))
+
+variable [CharZero E] (x : E) (ρ : UE → E)
+
+lemma polyOf_val : ∀ (a : UE) (p : CPoly ℚ), polyOf a = some p → val x ρ a = P x p
+  | .x, p, h => by
+    obtain rfl := Option.some.inj h
+    simp [val, P_X]
+  | .cst q, p, h => by
+    obtain rfl := Option.some.inj h
+    simp [val, P_cst]
+  | .add a b, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p₂, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, polyOf_val a p₁ h₁, polyOf_val b p₂ h₂, P_add]
+  | .mul a b, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p₂, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, polyOf_val a p₁ h₁, polyOf_val b p₂ h₂, P_mul]
+  | .neg a, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, polyOf_val a p₁ h₁, P_neg]
+  | .inv _, p, h => by cases h
+  | .root _ _, p, h => by cases h
+  | .exp _, p, h => by cases h
+  | .log _, p, h => by cases h
+
+/-- The denominator is a nonzero polynomial. -/
+lemma ratOf_den : ∀ (a : UE) (p : CPoly ℚ × CPoly ℚ), ratOf a = some p → isZero p.2 = false
+  | .x, p, h => by
+    obtain rfl := Option.some.inj h
+    exact isZero_one
+  | .cst q, p, h => by
+    obtain rfl := Option.some.inj h
+    exact isZero_one
+  | .add a b, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p₂, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    exact isZero_mul_false (ratOf_den a p₁ h₁) (ratOf_den b p₂ h₂)
+  | .mul a b, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p₂, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    exact isZero_mul_false (ratOf_den a p₁ h₁) (ratOf_den b p₂ h₂)
+  | .neg a, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    exact ratOf_den a p₁ h₁
+  | .inv a, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    by_cases hz : isZero p₁.1 = true
+    · rw [if_pos hz]; exact isZero_one
+    · rw [if_neg hz]; simpa using hz
+  | .root _ _, p, h => by cases h
+  | .exp _, p, h => by cases h
+  | .log _, p, h => by cases h
+
+/-- The value of a rational expression. -/
+lemma ratOf_val (hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0) :
+    ∀ (a : UE) (p : CPoly ℚ × CPoly ℚ), ratOf a = some p → val x ρ a = P x p.1 / P x p.2
+  | .x, p, h => by
+    obtain rfl := Option.some.inj h
+    simp [val, P_X, P_one]
+  | .cst q, p, h => by
+    obtain rfl := Option.some.inj h
+    simp [val, P_cst, P_one]
+  | .add a b, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p₂, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, ratOf_val hP a p₁ h₁, ratOf_val hP b p₂ h₂,
+      div_add_div _ _ (hP _ (ratOf_den a p₁ h₁)) (hP _ (ratOf_den b p₂ h₂))]
+    simp only [P_add, P_mul]
+    ring
+  | .mul a b, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p₂, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, ratOf_val hP a p₁ h₁, ratOf_val hP b p₂ h₂, div_mul_div_comm]
+    simp only [P_mul]
+  | .neg a, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, ratOf_val hP a p₁ h₁]
+    simp only [P_neg]
+    ring
+  | .inv a, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, ratOf_val hP a p₁ h₁]
+    by_cases hz : isZero p₁.1 = true
+    · rw [if_pos hz]
+      have h0 : P x p₁.1 = 0 := by
+        unfold P
+        rw [(isZero_iff _).mp hz, map_zero]
+      simp [h0, P_nil]
+    · rw [if_neg hz, inv_div]
+  | .root _ _, p, h => by cases h
+  | .exp _, p, h => by cases h
+  | .log _, p, h => by cases h
+
+lemma toEE_val (r : UE) : ∀ (e : UE) (t : EE), toEE r e = some t → evRaw x (ρ r) t = val x ρ e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [evRaw, val, toEE_val r a a' h₁, toEE_val r b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [evRaw, val, toEE_val r a a' h₁, toEE_val r b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [evRaw, val, toEE_val r a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [evRaw, val, toEE_val r a a' h₁]
+  | .root n a, t, h => by
+    by_cases hr : UE.root n a = r
+    · rw [toEE, if_pos hr] at h
+      obtain rfl := Option.some.inj h
+      rw [evRaw, val, hr]
+    · rw [toEE, if_neg hr] at h
+      cases h
+  | .exp _, t, h => by cases h
+  | .log _, t, h => by cases h
+
+lemma toME_val (r₁ r₂ : UE) (g : ℕ → E) (h0 : g 0 = x) (h1 : g 1 = ρ r₁) (h2 : g 2 = ρ r₂) :
+    ∀ (e : UE) (t : ME), toME r₁ r₂ e = some t → t.ev g = val x ρ e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    exact h0
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toME_val r₁ r₂ g h0 h1 h2 a a' h₁, toME_val r₁ r₂ g h0 h1 h2 b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toME_val r₁ r₂ g h0 h1 h2 a a' h₁, toME_val r₁ r₂ g h0 h1 h2 b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toME_val r₁ r₂ g h0 h1 h2 a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toME_val r₁ r₂ g h0 h1 h2 a a' h₁]
+  | .root n a, t, h => by
+    by_cases hr : UE.root n a = r₁
+    · rw [toME, if_pos hr] at h
+      obtain rfl := Option.some.inj h
+      rw [ME.ev, val, hr, h1]
+    · rw [toME, if_neg hr] at h
+      by_cases hr' : UE.root n a = r₂
+      · rw [if_pos hr'] at h
+        obtain rfl := Option.some.inj h
+        rw [ME.ev, val, hr', h2]
+      · rw [if_neg hr'] at h
+        cases h
+  | .exp _, t, h => by cases h
+  | .log _, t, h => by cases h
+
+end Sem
+
+end UE
+
+open UE
+
+universe u
+
+variable {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
+  [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+
+/-- The generation by `x` and the nodes, as the generation by a set that contains them. -/
+lemma gen_mono {x : E} {ρ : UE → E} {e : UE} (hG : Gen Kc x ρ e) (L : List UE)
+    (hL : ∀ s ∈ e.nodes, s ∈ L) (S : Set E) (hx : x ∈ S) (hS : ∀ s ∈ L, ρ s ∈ S) (z : E) :
+    z ∈ adjoin Kc S := by
+  refine adjoin.mono Kc _ _ ?_ (hG z)
+  rintro w (rfl | ⟨s, hs, rfl⟩)
+  · exact hx
+  · exact hS s (hL s hs)
+
+/-! ### Rational functions -/
+
+/-- A rational function: always elementary. -/
+def runRat (e : UE) : Option Bool := (ratOf e).map fun _ ↦ true
+
+theorem runRat_spec (e : UE) (ans : Bool) (h : runRat e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (hx : x′ = 1) : ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runRat at h
+  obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp h
+  have hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0 := fun q hq ↦ P_ne_zero hC x hx q hq
+  refine ⟨fun _ ↦ ?_, fun _ ↦ rfl⟩
+  rw [ratOf_val x ρ hP e p hp]
+  have hD0 : (toPoly p.2).map (algebraMap ℚ Kc) ≠ 0 := by
+    intro h0
+    have h1 : toPoly p.2 = 0 :=
+      Polynomial.map_injective _ (algebraMap ℚ Kc).injective (by rw [h0, Polynomial.map_zero])
+    have h2 := ratOf_den e p hp
+    rw [(isZero_iff _).mpr h1] at h2
+    cases h2
+  have key := hasElementaryIntegral_rational_in hC x hx ((toPoly p.1).map (algebraMap ℚ Kc))
+    ((toPoly p.2).map (algebraMap ℚ Kc)) hD0 (0 : E)
+  rw [map_zero, zero_add, aeval_map_algebraMap, aeval_map_algebraMap] at key
+  exact key
+
+/-! ### One root of a squarefree polynomial -/
+
+/-- A certificate on `yⁿ = p(x)`, `y` the node `root n a`, `a` a polynomial expression. -/
+def runRad (n : ℕ) (a : UE) (c : KumCert) (e : UE) : Option Bool :=
+  if nodesIn e [.root n a] then
+    (polyOf a).bind fun p ↦ (toEE (.root n a) e).bind fun t ↦
+      if decide (0 < n) && squarefreeCheck p && decide (1 < (trim p).length) && t.nf then
+        c.run n p t
+      else none
+  else none
+
+theorem runRad_spec (n : ℕ) (a : UE) (c : KumCert) (e : UE) (ans : Bool)
+    (h : runRad n a c e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runRad at h
+  split_ifs at h with hN
+  obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hok
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+  obtain ⟨⟨⟨hn, hsq⟩, hlen⟩, hnf⟩ := hok
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  have hy : ρ (.root n a) ^ n = aeval x ((toPoly p).map (algebraMap ℚ Kc)) := by
+    rw [aeval_map_algebraMap]
+    exact (hR.1 n a (hmem _ (List.mem_singleton.mpr rfl))).trans (polyOf_val x ρ a p hp)
+  have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
+    have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
+      gen_mono hG [.root n a] hsub _ (Or.inl rfl)
+        (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
+    rw [← adjoin_adjoin_left] at hz
+    exact hz
+  rw [← toEE_val x ρ (.root n a) e t ht]
+  exact KumCert.sound_raw c n p t ans hn hsq hlen hnf h hC hconst x _ hx hy hgen
+
+/-! ### One root of a rational function -/
+
+/-- A certificate on `vⁿ = N D^{n-1}` for `y = ⁿ√(N/D)`, `y` the node `root n a`. -/
+def runRatRad (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert) (e : UE) : Option Bool :=
+  if nodesIn e [.root n a] then
+    (ratOf a).bind fun ND ↦ (toEE (.root n a) e).bind fun t ↦ ratRadRun c n ND.1 ND.2 p' t
+  else none
+
+theorem runRatRad_spec (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert) (e : UE) (ans : Bool)
+    (h : runRatRad n a p' c e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runRatRad at h
+  split_ifs at h with hN
+  obtain ⟨ND, hND, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  have hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0 := fun q hq ↦ P_ne_zero hC x hx q hq
+  have hD0 : P x ND.2 ≠ 0 := hP _ (ratOf_den a ND hND)
+  have hy : ρ (.root n a) ^ n * aeval x ((toPoly ND.2).map (algebraMap ℚ Kc)) =
+      aeval x ((toPoly ND.1).map (algebraMap ℚ Kc)) := by
+    rw [aeval_map_algebraMap, aeval_map_algebraMap,
+      hR.1 n a (hmem _ (List.mem_singleton.mpr rfl)), ratOf_val x ρ hP a ND hND]
+    exact div_mul_cancel₀ _ hD0
+  have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
+    have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
+      gen_mono hG [.root n a] hsub _ (Or.inl rfl)
+        (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
+    rw [← adjoin_adjoin_left] at hz
+    exact hz
+  rw [← toEE_val x ρ (.root n a) e t ht]
+  exact ratRad_spec c n ND.1 ND.2 p' t ans h hC hconst x _ hx hy hgen
+
+/-! ### Two square roots -/
+
+/-- Certificates for the three parts of an expression in `x`, `√a₁`, `√a₂`. -/
+def runBiquad (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCert) (e : UE) :
+    Option Bool :=
+  if nodesIn e [.root 2 a₁, .root 2 a₂] then
+    (polyOf a₁).bind fun a ↦ (polyOf a₂).bind fun b ↦
+      (toME (.root 2 a₁) (.root 2 a₂) e).bind fun t ↦ biquadRun c₁ c₂ c₃ a b cc g t
+  else none
+
+theorem runBiquad_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCert) (e : UE)
+    (ans : Bool) (h : runBiquad a₁ a₂ cc g c₁ c₂ c₃ e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runBiquad at h
+  split_ifs at h with hN
+  obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  have hy₁ : ρ (.root 2 a₁) ^ 2 = aeval x (toPoly a) :=
+    (hR.1 2 a₁ (hmem _ (by simp))).trans (polyOf_val x ρ a₁ a ha)
+  have hy₂ : ρ (.root 2 a₂) ^ 2 = aeval x (toPoly b) :=
+    (hR.1 2 a₂ (hmem _ (by simp))).trans (polyOf_val x ρ a₂ b hb)
+  have hgen : ∀ z : E, z ∈ adjoin Kc ({x, ρ (.root 2 a₁), ρ (.root 2 a₂)} : Set E) :=
+    gen_mono hG [.root 2 a₁, .root 2 a₂] hsub _ (Or.inl rfl) (fun s hs ↦ by
+      rcases List.mem_pair.mp hs with rfl | rfl
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl))
+  have hv := toME_val x ρ (.root 2 a₁) (.root 2 a₂)
+    (fun i ↦ if i = 0 then x else if i = 1 then ρ (.root 2 a₁) else ρ (.root 2 a₂))
+    rfl rfl rfl e t ht
+  rw [← hv]
+  exact biquad_spec c₁ c₂ c₃ a b cc g t ans h hC hconst x _ _ hx hy₁ hy₂ hgen _ rfl rfl rfl
+
+/-! ### A root of a linear polynomial and a root of a polynomial in `x` and that root -/
+
+/-- A certificate in the variable `u = ᵏ√(αx + β)` (the node `root k a₁`), for `y` the node
+`root n rad`, `rad` an expression in `x` and `u`. -/
+def runLinRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert) (e : UE) : Option Bool :=
+  if nodesIn e [.root k a₁, .root n rad] then
+    (polyOf a₁).bind fun l ↦
+      match trim l with
+      | [β, α] =>
+        if α = 0 then none
+        else
+          (toME (.root k a₁) (.root n rad) rad).bind fun radM ↦
+            (toME (.root k a₁) (.root n rad) e).bind fun t ↦ linRadRun c k n α β radM t
+      | _ => none
+  else none
+
+theorem runLinRad_spec (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert) (e : UE)
+    (ans : Bool) (h : runLinRad k a₁ n rad c e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runLinRad at h
+  split_ifs at h with hN
+  obtain ⟨l, hl, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  split at h
+  · rename_i β α hβα
+    split_ifs at h with hα
+    obtain ⟨radM, hradM, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨gg, hgg⟩ : ∃ gg : ℕ → E, gg = fun i ↦
+        if i = 0 then x else if i = 1 then ρ (.root k a₁) else ρ (.root n rad) := ⟨_, rfl⟩
+    have g0 : gg 0 = x := by rw [hgg]; rfl
+    have g1 : gg 1 = ρ (.root k a₁) := by rw [hgg]; rfl
+    have g2 : gg 2 = ρ (.root n rad) := by rw [hgg]; rfl
+    have hu : gg 1 ^ k = (α : E) * gg 0 + (β : E) := by
+      rw [g1, g0, hR.1 k a₁ (hmem _ (by simp)), polyOf_val x ρ a₁ l hl]
+      have h1 : P x l = P x (trim l) := by unfold P; rw [toPoly_trim]
+      rw [h1, hβα]
+      simp [P, CPoly.toPoly]
+      ring
+    have hy : gg 2 ^ n = radM.ev gg := by
+      rw [g2, hR.1 n rad (hmem _ (by simp)),
+        toME_val x ρ (.root k a₁) (.root n rad) gg g0 g1 g2 rad radM hradM]
+    have hαE : (α : E) ≠ 0 := Rat.cast_ne_zero.mpr hα
+    have hgen : ∀ z : E, z ∈ Kc⟮gg 1⟯⟮gg 2⟯ := fun z ↦ by
+      have hx' : x ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
+        have hxe : x = (gg 1 ^ k - (β : E)) / (α : E) := by
+          rw [hu, g0, add_sub_cancel_right, mul_div_cancel_left₀ _ hαE]
+        rw [hxe]
+        have hβ : (β : E) ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
+          simpa using (adjoin Kc ({gg 1} ∪ {gg 2} : Set E)).algebraMap_mem (β : Kc)
+        have hα' : (α : E) ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
+          simpa using (adjoin Kc ({gg 1} ∪ {gg 2} : Set E)).algebraMap_mem (α : Kc)
+        have hg1 : gg 1 ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) :=
+          subset_adjoin Kc _ (Or.inl rfl)
+        exact div_mem (sub_mem (pow_mem hg1 k) hβ) hα'
+      have hz : z ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
+        have hz0 := gen_mono hG [.root k a₁, .root n rad] hsub
+          ((adjoin Kc ({gg 1} ∪ {gg 2} : Set E) : IntermediateField Kc E) : Set E) hx'
+          (fun s hs ↦ by
+            rcases List.mem_pair.mp hs with rfl | rfl
+            · rw [← g1]; exact subset_adjoin Kc _ (Or.inl rfl)
+            · rw [← g2]; exact subset_adjoin Kc _ (Or.inr rfl)) z
+        rwa [adjoin_self] at hz0
+      rw [← adjoin_adjoin_left] at hz
+      exact hz
+    rw [← toME_val x ρ (.root k a₁) (.root n rad) gg g0 g1 g2 e t ht]
+    exact linRad_spec c k n α β radM t ans h hC hconst gg (by rw [g0]; exact hx) hu hy hgen
+  · cases h
+
+/-! ### The certificates and the one statement -/
+
+/-- **Certificates** for an expression with radicals. -/
+inductive UCert
+  | rat
+  | rad (n : ℕ) (a : UE) (c : KumCert)
+  | ratRad (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert)
+  | linRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert)
+  | biquad (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCert)
+
+/-- **The run of a certificate on an expression.** -/
+def uRun : UCert → UE → Option Bool
+  | .rat, e => runRat e
+  | .rad n a c, e => runRad n a c e
+  | .ratRad n a p' c, e => runRatRad n a p' c e
+  | .linRad k a₁ n rad c, e => runLinRad k a₁ n rad c e
+  | .biquad a₁ a₂ cc g c₁ c₂ c₃, e => runBiquad a₁ a₂ cc g c₁ c₂ c₃ e
+
+/-- **One statement.** An answer of `uRun c e` is the decision for the value of `e`: in every
+differential field `E` with constants `Kc`, `x′ = 1`, in which `ρ` realizes the nodes of `e` and
+which is generated over `Kc` by `x` and the values of these nodes, `⟦e⟧` has an elementary
+integral iff the answer is `true`. -/
+theorem uRun_spec (c : UCert) (e : UE) (ans : Bool) (h : uRun c e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  cases c with
+  | rat => exact runRat_spec e ans h hC x ρ hx
+  | rad n a c => exact runRad_spec n a c e ans h hC hconst x ρ hx hR hG
+  | ratRad n a p' c => exact runRatRad_spec n a p' c e ans h hC hconst x ρ hx hR hG
+  | linRad k a₁ n rad c => exact runLinRad_spec k a₁ n rad c e ans h hC hconst x ρ hx hR hG
+  | biquad a₁ a₂ cc g c₁ c₂ c₃ =>
+    exact runBiquad_spec a₁ a₂ cc g c₁ c₂ c₃ e ans h hC hconst x ρ hx hR hG
+
+end Uni
