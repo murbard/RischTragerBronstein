@@ -473,3 +473,7 @@ N | root(x^2+1, 6)
 N | x^2 root(x^7+3, 7)
 N | root(x^3+7, 3)
 N | 1/((x-1) cbrt(x^2+1))
+# --- genus 1 over Q: a cube root of a cubic as a square root of a quartic, a quartic with a rational point as a cubic
+N | x/cbrt(x^3+3x+1)^2
+N | sqrt(x^4+x+2)
+N | 1/sqrt(2x^4+x+1)

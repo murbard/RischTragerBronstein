@@ -1397,8 +1397,94 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let RX : EE := EE.mul (EE.add EE.y (EE.cst (-b1))) (EE.cst (1 / (2 * c)))
         wrap (kumCertsAux (fuel - 1) 2 p' qNew true heavy) fun (c' : KumCert) ↦
           KumCert.quotT EE.y V C RX EE.x 1 1 2 p' qNew.toEEy c'
+  -- **A cubic under a cube root with a rational point at infinity**, `y³ = λ³x³ + p₂x² +
+  -- p₁x + p₀`: with `s = y − λx` the equation is the quadratic `A(s) x² + B(s) x + C(s) = 0`
+  -- (`A = 3λ²s − p₂`, `B = 3λs² − p₁`, `C = s³ − p₀`), so `v = 2A x + B` has
+  -- `v² = B² − 4AC`, a quartic in `s`: a square-root curve over `ℚ`
+  -- (`x = (v − B)/(2A)`, `y = λx + s`, `dx/ds = −3y²/v`)
+  let cubic : List (Unit → List KumCert) :=
+    (do
+      if n ≠ 3 ∨ sp.length ≠ 4 then none
+      let lam ← qroot? 3 (sp.getD 3 0)
+      if lam = 0 then none
+      let Ap : CPoly ℚ := [-(sp.getD 2 0), 3 * lam * lam]
+      let Bp : CPoly ℚ := [-(sp.getD 1 0), 0, 3 * lam]
+      let Cp : CPoly ℚ := [-(sp.getD 0 0), 0, 0, 1]
+      let Δ := trim (CPoly.sub (CPoly.mul Bp Bp) (CPoly.smul 4 (CPoly.mul Ap Cp)))
+      if Δ.length < 4 ∨ !CPoly.squarefreeCheck Δ then none
+      let R : PE := .root 2 (PE.ofPoly Δ)
+      let X : PE := .mul (.add R (.neg (PE.ofPoly Bp))) (.inv (.mul (.num 2) (PE.ofPoly Ap)))
+      let Y : PE := .add (.mul (.num lam) X) .x
+      let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
+      let qNew : PE := .mul (.mul (PE.substRootBy X Y n a0 q) (.mul (.num (-3)) (Y.npow 2)))
+        (.inv R)
+      let U : EE := EE.add EE.y (EE.mul (EE.cst (-lam)) EE.x)
+      let V : EE := EE.add (EE.mul (EE.mul (EE.cst 2) (polyAt U Ap)) EE.x) (polyAt U Bp)
+      let C : EE := EE.mul (EE.mul (EE.cst (-3)) (EE.pow EE.y 2)) (EE.inv V)
+      let RX : EE := EE.mul (EE.add EE.y (EE.neg (polyE Bp)))
+        (EE.inv (EE.mul (EE.cst 2) (polyE Ap)))
+      let RY : EE := EE.add (EE.mul (EE.cst lam) RX) EE.x
+      pure (wrap (kumCertsAux (fuel - 1) 2 Δ qNew true heavy) fun (c' : KumCert) ↦
+        KumCert.quotT U V C RX RY 1 1 2 Δ qNew.toEEy c')).getD []
+  -- **A quartic under a square root with a rational point**: the cubic model, over `ℚ`.
+  -- (a) leading coefficient `μ²`: `Q = G² + (γx + δ)` with `G = μx² + αx + β`; `T = y − G`
+  -- satisfies `2μT x² + (2αT − γ)x + (T² + 2βT − δ) = 0`, so `W = 4μT x + 2αT − γ` has
+  -- `W² = (2αT − γ)² − 8μT(T² + 2βT − δ)`, a cubic in `T` (`dx/dT = −2y/W`).
+  -- (b) a rational point `(x₀, y₀)`, `y₀ ≠ 0`: `σ = 1/(x − x₀)`, `Y = y σ²`,
+  -- `Y² = σ⁴ Q(x₀ + 1/σ)`, of leading coefficient `y₀²`; then (a).
+  let quartic : List (Unit → List KumCert) :=
+    (do
+      if n ≠ 2 ∨ sp.length ≠ 5 then none
+      let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
+      match qsqrt? (lead sp) with
+      | some mu =>
+        if mu = 0 then none
+        let al := sp.getD 3 0 / (2 * mu)
+        let be := (sp.getD 2 0 - al * al) / (2 * mu)
+        let ga := sp.getD 1 0 - 2 * al * be
+        let de := sp.getD 0 0 - be * be
+        let G : CPoly ℚ := [be, al, mu]
+        -- `K(T) = (2αT − γ)² − 8μT(T² + 2βT − δ)`
+        let K := trim (CPoly.sub (CPoly.mul [-ga, 2 * al] [-ga, 2 * al])
+          (CPoly.smul (8 * mu) [0, -de, 2 * be, 1]))
+        if K.length ≠ 4 ∨ !CPoly.squarefreeCheck K then none
+        let R : PE := .root 2 (PE.ofPoly K)
+        let X : PE := .mul (.add R (.neg (PE.ofPoly [-ga, 2 * al])))
+          (.inv (.mul (.num (4 * mu)) .x))
+        let Y : PE := .add .x (.add (.add (.num be) (.mul (.num al) X))
+          (.mul (.num mu) (.mul X X)))
+        let qNew : PE := .mul (.mul (PE.substRootBy X Y n a0 q) (.mul (.num (-2)) Y)) (.inv R)
+        let U : EE := EE.add EE.y (EE.neg (polyE G))
+        let V : EE := EE.add (EE.mul (EE.mul (EE.cst (4 * mu)) U) EE.x)
+          (EE.add (EE.mul (EE.cst (2 * al)) U) (EE.cst (-ga)))
+        let C : EE := EE.mul (EE.mul (EE.cst (-2)) EE.y) (EE.inv V)
+        let RX : EE := EE.mul (EE.add EE.y (EE.neg (polyE [-ga, 2 * al])))
+          (EE.inv (EE.mul (EE.cst (4 * mu)) EE.x))
+        let RY : EE := EE.add EE.x (polyAt RX G)
+        pure (wrap (kumCertsAux (fuel - 1) 2 K qNew true heavy) fun (c' : KumCert) ↦
+          KumCert.quotT U V C RX RY 1 1 2 K qNew.toEEy c')
+      | none =>
+        let x0 ← ptCands.find? fun (c : ℚ) ↦
+          CPoly.Kron.evalC sp c ≠ 0 ∧ (qsqrt? (CPoly.Kron.evalC sp c)).isSome
+        -- `Q̃(σ) = σ⁴ Q(x₀ + 1/σ)`: the reversed Taylor coefficients at `x₀`
+        let tay : CPoly ℚ := (List.range 5).map fun (i : ℕ) ↦
+          ((List.range (5 - i)).foldl (fun (acc : ℚ) (jj : ℕ) ↦
+            acc + sp.getD (i + jj) 0 * (Nat.choose (i + jj) i : ℚ) * x0 ^ jj) 0)
+        let Qt := trim tay.reverse
+        if Qt.length ≠ 5 then none
+        let R : PE := .root 2 (PE.ofPoly Qt)
+        let X : PE := .add (.num x0) (.inv .x)
+        let Y : PE := .mul R (.inv (.mul .x .x))
+        let qNew : PE := .mul (PE.substRootBy X Y n a0 q) (.neg (.inv (.mul .x .x)))
+        let U : EE := EE.inv (EE.add EE.x (EE.cst (-x0)))
+        let V : EE := EE.mul EE.y (EE.mul U U)
+        let C : EE := EE.neg (EE.mul (EE.add EE.x (EE.cst (-x0))) (EE.add EE.x (EE.cst (-x0))))
+        let RX : EE := EE.add (EE.cst x0) (EE.inv EE.x)
+        let RY : EE := EE.mul EE.y (EE.inv (EE.mul EE.x EE.x))
+        pure (wrap (kumCertsAux (fuel - 1) 2 Qt qNew true heavy) fun (c' : KumCert) ↦
+          KumCert.quotT U V C RX RY 1 1 2 Qt qNew.toEEy c')).getD []
   match canon with
-  | none => base :: (powRad ++ comp ++ swap)
+  | none => base :: (powRad ++ comp ++ swap ++ cubic ++ quartic)
   | some v =>
     -- the binomial substitution `u = y/x` on `yⁿ = a + b xⁿ`
     let binom : List (Unit → List KumCert) :=
@@ -1558,7 +1644,10 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       | some AD => (frontStages n sp AD.2 heavy).map fun (g : Unit → List FrontSel) ↦
           fun (_ : Unit) ↦ (g ()).map KumCert.front
       | none => []
-    base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fermat ++ swap ++ fronts)
+    -- (the cubic model of a quartic after the front ends of the quartic itself: neither order
+    -- is always the faster one)
+    base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fermat ++ swap ++ cubic ++ fronts ++
+      quartic)
 
 /-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
 integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given

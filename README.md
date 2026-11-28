@@ -2015,14 +2015,14 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 406 vectors, all answered correctly, none over 20 s; about
-87 s in total on an idle machine, the slowest 4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **400 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 409 vectors, all answered correctly, none over 20 s; about
+95 s in total on an idle machine, the slowest 4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **403 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 6
 "elementary" by a theorem whose antiderivative is displayed in a new variable only
 (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`, `∛(tan x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **406 of 406** correctly, none outside the class. `tests/slow.txt` (11 harder
+item 3) answers **409 of 409** correctly, none outside the class. `tests/slow.txt` (11 harder
 vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of the tool
 (`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
@@ -2043,6 +2043,15 @@ of degree up to `n φ(n)`. `U`, `V`, `dx/ds` are monomials in `x`, `y`, and `quo
 verifies the whole change. On the quotient the residue-free decider `kumFast` or a front end
 over `ℚ(ζ_N)` answers in milliseconds: `1/⁵√(2x⁵+1)²`, `x ⁵√(x⁵+3)`, `x² ⁷√(x⁷+3)` (50–90 ms;
 no answer before), `∛(x³+7)` (14 ms; 1 s before).
+*Genus one over `ℚ`* (stages `cubic`, `quartic`). `y³ = λ³x³ + p₂x² + p₁x + p₀` has a rational
+point at infinity: with `s = y − λx` the equation is quadratic in `x`, and
+`v = 2A(s) x + B(s)` satisfies `v² = B² − 4AC`, a quartic in `s`. A quartic `y² = Q(x)` with a
+rational point (a square leading coefficient, or after `σ = 1/(x − x₀)`) has the cubic model
+`W² = (2αT − γ)² − 8μT(T² + 2βT − δ)`, `T = y − (μx² + αx + β)`. Both are `quotT`
+certificates with `kx = ky = 1`. They decide `x/∛(x³+3x+1)²` (3 s) and shorten
+`√(x⁴+x+2)` (0.3 s); `∛(x³+x+1)` itself still gets no answer in two minutes — its three poles
+at infinity have residues, and the torsion test of the front end over the field of the poles
+is the long part.
 *A quadratic radicand* (stage `swap`): on `yⁿ = c x² + b₁ x + c₀`, `u = y` and
 `v = 2c x + b₁` give `v² = 4c uⁿ + (b₁² − 4c c₀)`, the square root of a binomial; this
 decides the even `N` above (`x³ ⁶√(x⁶+2)`, `⁶√(x²+1)`) and `1/((x−1) ∛(x²+1))` (2 s; it was in
