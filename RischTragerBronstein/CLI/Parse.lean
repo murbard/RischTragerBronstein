@@ -2775,6 +2775,35 @@ def algConstDecide (p : PE) : Option (String × Bool × String) :=
     | none => none
   | _ => none
 
+/-- `tᵏ` for an integer `k`, as an expression of `Uni.UE`. -/
+def uePZ (t : Uni.UE) (k : ℤ) : Uni.UE :=
+  let p := (List.range k.natAbs).foldl (fun (acc : Uni.UE) _ ↦ Uni.UE.mul acc t) (Uni.UE.cst 1)
+  if k < 0 then .inv p else p
+
+/-- **The reading of sines and cosines by one exponential**: `sin(k a) = (tᵏ − t⁻ᵏ)/(2i)`,
+`cos(k a) = (tᵏ + t⁻ᵏ)/2`, with `t = τ` (the node `exp(i a)`) and `i = κ` (the node
+`root(−1, 2)`); `kT` gives `k`. The same shape as `PE.toMEe1`. -/
+def PE.toUEtrig (τ κ : Uni.UE) (kT : PE → Option ℚ) : PE → Option Uni.UE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toUEtrig τ κ kT) (← b.toUEtrig τ κ kT))
+  | .mul a b => do pure (.mul (← a.toUEtrig τ κ kT) (← b.toUEtrig τ κ kT))
+  | .neg a => do pure (.neg (← a.toUEtrig τ κ kT))
+  | .inv a => do pure (.inv (← a.toUEtrig τ κ kT))
+  | .sin a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := uePZ τ k.num
+      pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) κ)))
+  | .cos a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := uePZ τ k.num
+      pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+  | _ => none
+
 /-- **A rational function of `x` with algebraic constants** (roots of constants, nested or
 several: `√2 √3 x`, `1/(x² + √2 + ∛5)`): always elementary — the value lies in `C(x)`, the
 constants being constants of the field (`Uni.runRatK`, `uRun0_spec`). The antiderivative is
@@ -2820,8 +2849,25 @@ def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × St
       match (if es.isEmpty then PE.toMEe1 kT p else none) with
       | some e =>
         if (CPoly.trim (CPoly.deriv a)).isEmpty then none
-        else some (s!"in Q(i)(x)(t) with t = exp(i*({polyStr bT}))",
-          Tower.decideExp a (fun _ ↦ im) e, "decideExp_spec over Q(i), on the tree in x, t, i")
+        else
+          -- the same decision as the value of `Uni.uRun0` on the expression in which
+          -- `sin a`, `cos a` are read as `(t − 1/t)/(2i)`, `(t + 1/t)/2`, `t = exp(i a)`,
+          -- `i = root(−1, 2)`: an algebraic constant and one exponential (`uRun0_spec`)
+          let κU : Uni.UE := .root 2 (.cst (-1))
+          let uni : Option Bool :=
+            match (PE.ofPoly bT).toUE with
+            | some bU =>
+              let argU : Uni.UE := .mul κU bU
+              (PE.toUEtrig (.exp argU) κU kT p).bind fun (ue : Uni.UE) ↦
+                Uni.uRun0 (.expK [[1, 0, 1]] 1 2 (-1) argU) ue
+            | none => none
+          match uni with
+          | some b => some (s!"in Q(i)(x)(t) with t = exp(i*({polyStr bT}))", b,
+              "decideExp_spec over Q(i), as the value of uRun0 on the expression with " ++
+                "sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, t = exp(i*a), i = root(-1, 2) " ++
+                "(uRun0_spec)")
+          | none => some (s!"in Q(i)(x)(t) with t = exp(i*({polyStr bT}))",
+              Tower.decideExp a (fun _ ↦ im) e, "decideExp_spec over Q(i), on the tree in x, t, i")
       | none =>
       -- a denominator that mixes sines or cosines with the exponential (`PE.mixedDen`): with
       -- `exp(i a)` on top the procedure does not finish; with the exponential on top, and only

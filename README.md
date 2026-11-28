@@ -2098,7 +2098,7 @@ root of a squarefree polynomial, one root of a rational function, a root of a li
 with a root of a polynomial in `x` and that root, two square roots. `uRun_spec`: an answer of
 `uRun c e` is the decision for `⟦e⟧` in every such field. `rtb` gives its answer for these
 classes as the value of `uRun` on the parsed expression whenever `uRun` reads the same trees
-(181 of the 474 vectors in the strict mode; tags `uRun_spec`, `uRun0_spec`): between the parser and the
+(196 of the 474 vectors in the strict mode; tags `uRun_spec`, `uRun0_spec`): between the parser and the
 theorem there is then only the reading of the input as a `UE`.
 **Totality** (`uRun_total`). The radical classes other than two square roots are *reductions
 to one tree on one curve* (`Prep`: `rad`, `ratRad`, `linRad`, `ratSplit`; `Mixed/KumGen.lean`: `RawSoundN`,
@@ -2139,7 +2139,12 @@ statement with these classes; it is stated for fields of the lowest universe, as
 `decideExp_spec` compares fields of one universe. The antiderivative is not displayed. Not
 covered: several exponentials with a constant (decided by the tool on the tree in `x`, `t`,
 `k`, not on the input), a constant with a radical of a function of `x` (`√2 √(x²+1)`), with
-a logarithm or a trigonometric function.
+a logarithm.
+*Sines and cosines as an algebraic constant and one exponential.* With `i = root(−1, 2)` and
+`t = exp(i a)`, `sin(k a) = (tᵏ − t⁻ᵏ)/(2i)` and `cos(k a) = (tᵏ + t⁻ᵏ)/2`: a rational
+expression in `x` and the sines and cosines of the integer multiples of one polynomial `a` is
+read that way (`PE.toUEtrig`; the reading is printed in the tag) and is then an expression of
+class (2) above, decided by `Uni.uRun0` (`sin x/x`, `sin(x²)`, `sin(2x)/x`: not elementary).
 *Sines and cosines of `log x`* (`logTrigDecide`). With `u = log x`, `x = exp u`,
 `dx = exp(u) du`, the integrand times `exp u` is a tree in `u`, `exp u`, `exp(i u)`, `i`,
 decided by `Tower.decideExpExp` over `ℚ(i)`; the change of variable is inside the theorem
