@@ -18,8 +18,9 @@ given factorisation and answers when the answers agree.
 With `κ = √−1` and `τ = exp(κ a)` this is the class of the rational expressions in `x`,
 `sin a`, `cos a` read as `(τ − 1/τ)/(2κ)`, `(τ + 1/τ)/2`.
 
-**`uRun0_spec`**: the one statement with this class added. It is stated for fields in the
+**`uRun0_spec`**: the one statement with these classes added. It is stated for fields in the
 universe of the number fields (`decideExp_spec` compares fields of one universe).
+**`uDecide0`**: the decision as a function of the expression alone (`uDecide0_spec`).
 -/
 
 open Polynomial Differential IntermediateField
@@ -723,5 +724,43 @@ theorem uRun0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differenti
   | expK fs s n c arg => exact runExpK_spec fs s n c arg e ans h hC x ρ hx hR hG
   | expExpK fs s n c arg₁ arg₂ =>
     exact runExpExpK_spec fs s n c arg₁ arg₂ e ans h hC x ρ hx hR hG
+
+/-! ### One function on expressions, with the classes over number fields -/
+
+/-- The certificate for an algebraic constant with exponentials: the factorisation of `kⁿ − c`
+(`Kron.factorQ`; its factors are certified by `Kron.irredQ` in the run). -/
+def autoK (n : ℕ) (c : ℚ) : List (CPoly ℚ) × ℚ :=
+  let fs := (Kron.factorQ (n + 1) (powSubC n c)).map trim
+  let prod := trim (fs.foldl CPoly.mul [1])
+  (fs, 1 / prod.getLastD 1)
+
+/-- **The certificate of an expression**, read from its nodes: a rational function with
+algebraic constants; one root of a rational number with one or two exponentials; otherwise the
+certificate of `uAuto`. No search. -/
+def uAuto0 (e : UE) : Option UCert0 :=
+  if ratKE e && !e.nodes.isEmpty then some .ratK
+  else
+    match e.nodes.eraseDups with
+    | [.root n (.cst c), .exp arg] => some (.expK (autoK n c).1 (autoK n c).2 n c arg)
+    | [.exp arg, .root n (.cst c)] => some (.expK (autoK n c).1 (autoK n c).2 n c arg)
+    | [.root n (.cst c), .exp arg₁, .exp arg₂] =>
+      some (.expExpK (autoK n c).1 (autoK n c).2 n c arg₁ arg₂)
+    | [.exp arg₁, .root n (.cst c), .exp arg₂] =>
+      some (.expExpK (autoK n c).1 (autoK n c).2 n c arg₁ arg₂)
+    | _ => (uAuto e).map .base
+
+/-- **The decision of an expression**, a function of the expression alone. -/
+def uDecide0 (e : UE) : Option Bool := (uAuto0 e).bind fun c ↦ uRun0 c e
+
+/-- **`uDecide0` is correct.** -/
+theorem uDecide0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+    [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+    (e : UE) (ans : Bool) (h : uDecide0 e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold uDecide0 at h
+  obtain ⟨c, -, h⟩ := Option.bind_eq_some_iff.mp h
+  exact uRun0_spec c e ans h hC hconst x ρ hx hR hG
 
 end Uni

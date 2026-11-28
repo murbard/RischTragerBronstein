@@ -6841,12 +6841,22 @@ def refText (s : String) : List String :=
     match p.toUE with
     | none => ["outside the class of uDecide: a trigonometric function"]
     | some ue =>
-      if !Uni.uClass ue then ["outside the class of uDecide (uClass is false)"]
-      else match Uni.uDecide ue with
+      if Uni.uClass ue then
+        match Uni.uDecide ue with
         | some b => ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
             "[certified decision: the value of uDecide on the parsed expression, without " ++
               "certificates (uDecide_spec, uDecide_total)]"]
         | none => ["no answer"]
+      else
+        -- the classes over number fields (algebraic constants): `uDecide0`
+        match Uni.uAuto0 ue with
+        | some (.base _) | none => ["outside the class of uDecide (uClass is false)"]
+        | some _ =>
+          match Uni.uDecide0 ue with
+          | some b => ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+              "[certified decision: the value of uDecide0 on the parsed expression, without " ++
+                "certificates (uDecide0_spec)]"]
+          | none => ["outside the class of uDecide (no answer of uDecide0)"]
 
 /-- **The answer without the antiderivative searches** (`primRadAnti`, `expTrigAnti`,
 `torsAnti`, `paramAnti`, `towerAnti`): the decision routes only. Used by `rtb` when the full
