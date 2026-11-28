@@ -2000,16 +2000,23 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 354 vectors, all answered correctly, none over 20 s; about
-67 s in total on an idle machine (86 s on the loaded workstation), the slowest 4–5 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **351 complete certified answers** —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative —, 2
+**Counts** (`tests/integrals.txt`, 359 vectors, all answered correctly, none over 20 s; about
+66 s in total on an idle machine (86 s on the loaded workstation), the slowest 4–5 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **357 complete certified answers** —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
-`u`), and 1 certified *after a change of variable made by the tool* (`exp(sin x)`: see below).
-`scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **351 of 354** correctly, none wrongly, none over 10 s; 3 are outside the class
-(`∛((x²+1)²)`, `exp(sin x)`, `2ˣ + 3ˣ + 5ˣ`).
+`u`). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
+item 3) answers **357 of 359** correctly, none wrongly, none over 10 s; 2 are outside the class
+(`∛((x²+1)²)`: a radicand that is not squarefree; `2ˣ + 3ˣ + 5ˣ`: three constant bases, answered
+term by term in the default mode).
+
+**A hyperexponential of sines and cosines** (`exp(sin x)`, `cos x · exp(1/sin x)`,
+`exp(tan x)`): `u = tan(x/2)`, `dx = 2/(1 + u²) du`, `t = exp(g(u))` hyperexponential over
+`ℚ(u)`. `Tower.decideHexp_spec_subst` (`Computable/SubstTreeHexp.lean`) is `decideHexp_spec`
+for the derivation rescaled by `dx/du`: the hypotheses are `c u′ = 1`, `c t′ = (Gn/Gd)(u) t`,
+and the tree is in `u`, `t` — the change of variable is inside the theorem, as in
+`decideExp_spec_subst`, `decidePrim_spec_subst`.
 
 **Denominators mixing `sin`, `cos` with powers of the exponential**
 (`eˣ/(e^{2x} + sin x)`): decided by `Tower.decideExpExp` with the exponential on top

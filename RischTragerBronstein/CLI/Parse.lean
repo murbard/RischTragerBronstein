@@ -27,6 +27,7 @@ import RischTragerBronstein.Computable.Tree3Kinds
 import RischTragerBronstein.Computable.Tree3All
 import RischTragerBronstein.Computable.Tree2All
 import RischTragerBronstein.Computable.SubstTree
+import RischTragerBronstein.Computable.SubstTreeHexp
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Algebraic.NFInstances
@@ -2708,6 +2709,31 @@ def hexpDecide (p : PE) : Option (String × Bool × String) :=
     else none
   | _ => none
 
+/-- **A hyperexponential of sines and cosines**: `exp(g(sin x, cos x))` times a rational
+function of `sin x`, `cos x`, with `u = tan(q₀ x/2)`, `dx = 2/(q₀ (1 + u²)) du`,
+`t = exp(g)`, `t_u/t ∈ ℚ(u)`. The change of variable is inside the theorem
+(`decideHexp_spec_subst`): the tree is in `u`, `t`. -/
+def hexpTrigDecide (p : PE) : Option (String × Bool × String) := do
+  let cs ← p.trigArgs.mapM PE.linCoeff?
+  let c ← cs.head?
+  let q0 := cs.tail.foldl qgcdRat (if c < 0 then -c else c)
+  let q' ← PE.trigSubst q0 (pdiv [0, 2] [1, 0, 1]) (pdiv [1, 0, -1] [1, 0, 1]) p
+  match q'.atoms.getLast? with
+  | some (.exp g) => do
+    let eta ← g.etaRat
+    if eta.num.isEmpty || CPoly.isZero eta.num then none
+    let e ← PE.toME1 (.exp g) q'
+    let ec ← PE.toME1 (.exp g) (pdiv [2 / q0] [1, 0, 1])
+    let spec := Tower.Tower2Spec.hyperexp eta.num eta.den (Tower.hexpMu eta.num eta.den)
+    if spec.certs then
+      some (s!"in Q(u)(t) with u = tan(({polyStr [0, q0]})/2), " ++
+          s!"dx = ({qStr (2 / q0)})/(1 + u^2) du, t = exp({renameVar "u" g.str}), " ++
+          s!"dt/du = ({renameVar "u" (rfStr eta)}) t",
+        Tower.decide2 spec (fun _ ↦ 0) (.mul ec e),
+        "decideHexp_spec_subst, on the tree in u, t")
+    else none
+  | _ => none
+
 /-! ### One exponential or logarithm over a conic: `conicDecide1` -/
 
 /-- The derivative of a rational function. -/
@@ -4225,12 +4251,28 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
         -- `u = tan(q₀ x/2)`: `sin = 2u/(1+u²)`, `cos = (1−u²)/(1+u²)`, `dx = 2/(q₀(1+u²)) du`
         -- only `tan`, `cot` of one angle: `w = tan(q x)`, `dx = dw/(q (1 + w²))`
         match (if cs.isEmpty then PE.tanSubst c .x p0 else none) with
-        | some q' => sub (s!"substitution: {nm} = tan({polyStr [0, c]})")
+        | some q' =>
+          let disp := sub (s!"substitution: {nm} = tan({polyStr [0, c]})")
             (.mul q' (pdiv [1 / c] [1, 0, 1]))
+          -- a change of variable inside a theorem (`decideHexp_spec_subst`, half angle)
+          match (if d = 0 then hexpTrigDecide p0 else none) with
+          | some (_, b, tg) =>
+            if b == !disp.contains "not elementary" then
+              disp ++ ["[certified decision: " ++ tg ++ "]"]
+            else disp
+          | none => disp
         | none =>
         match PE.trigSubst q0 (pdiv [0, 2] [1, 0, 1]) (pdiv [1, 0, -1] [1, 0, 1]) p0 with
-        | some q' => sub (s!"substitution: {nm} = tan(({polyStr [0, q0]})/2)")
+        | some q' =>
+          let disp := sub (s!"substitution: {nm} = tan(({polyStr [0, q0]})/2)")
             (.mul q' (pdiv [2 / q0] [1, 0, 1]))
+          -- the same change of variable inside a theorem (`decideHexp_spec_subst`)
+          match (if d = 0 then hexpTrigDecide p0 else none) with
+          | some (_, b, tg) =>
+            if b == !disp.contains "not elementary" then
+              disp ++ ["[certified decision: " ++ tg ++ "]"]
+            else disp
+          | none => disp
         | none =>
           let hd := s!"substitution: {nm} = tan(({polyStr [0, q0]})/2), t = arctan({nm}) = " ++
             s!"({polyStr [0, q0]})/2 with dt/d{nm} = 1/(1 + {nm}^2); the integrand is rational " ++
@@ -4867,6 +4909,11 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
           ([s!"integrand = {p0.str}, " ++ r.1, if r.2.1 then "elementary" else "not elementary",
             "[certified decision: " ++ r.2.2 ++ "]"], r.2.1)
       else none
+    -- a hyperexponential of sines and cosines, `u = tan(x/2)` (`decideHexp_spec_subst`)
+    let dec : Option (List String × Bool) := dec.orElse fun _ ↦
+      (hexpTrigDecide p0).map fun (r : String × Bool × String) ↦
+        ([s!"integrand = {p0.str}, " ++ r.1, if r.2.1 then "elementary" else "not elementary",
+          "[certified decision: " ++ r.2.2 ++ "]"], r.2.1)
     -- two generators: the shapes with a theorem in any differential field
     let dec : Option (List String × Bool) := dec.orElse fun _ ↦
       match (if p0.trigArgs.isEmpty then p0.atoms else []) with

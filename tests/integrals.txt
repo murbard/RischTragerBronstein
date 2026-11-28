@@ -412,3 +412,9 @@ N | (2^x + 3^x)/x
 # --- a denominator mixing sin/cos with a higher power of the exponential: the slow decision, as a last resort
 N | exp(x)/(exp(2x)+sin(x))
 E | (2exp(2x)+exp(x)+cos(x))/(exp(2x)+exp(x)+sin(x))
+# --- a hyperexponential of sines and cosines: u = tan(x/2) inside the theorem (decideHexp_spec_subst)
+N | cos(x) exp(1/sin(x))
+N | exp(cos(2x))
+N | sin(x) exp(cos(x))/(1+cos(x))
+N | exp(tan(x))
+E | exp(sin(x)) cos(x)

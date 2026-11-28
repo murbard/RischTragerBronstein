@@ -1956,6 +1956,7 @@ import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Computable.TowerProblem
 import RischTragerBronstein.Computable.SubstTree
+import RischTragerBronstein.Computable.SubstTreeHexp
 import RischTragerBronstein.Computable.Tree2All
 import RischTragerBronstein.Computable.Tree3All
 import RischTragerBronstein.Algebraic.NFInstances
