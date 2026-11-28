@@ -61,6 +61,7 @@ inductive UE : Type
   | root (n : ℕ) (a : UE) : UE
   | exp (a : UE) : UE
   | log (a : UE) : UE
+  | atan (a : UE) : UE
   deriving DecidableEq, Repr, Inhabited
 
 namespace UE
@@ -76,6 +77,7 @@ def nodes : UE → List UE
   | .root n a => a.nodes ++ [.root n a]
   | .exp a => a.nodes ++ [.exp a]
   | .log a => a.nodes ++ [.log a]
+  | .atan a => a.nodes ++ [.atan a]
 
 /-- The nodes of `e` are those of the list `L`. -/
 def nodesIn (e : UE) (L : List UE) : Bool :=
@@ -96,6 +98,7 @@ def polyOf : UE → Option (CPoly ℚ)
   | .root _ _ => none
   | .exp _ => none
   | .log _ => none
+  | .atan _ => none
 
 /-- A rational expression, as a numerator and a nonzero denominator. -/
 def ratOf : UE → Option (CPoly ℚ × CPoly ℚ)
@@ -110,6 +113,7 @@ def ratOf : UE → Option (CPoly ℚ × CPoly ℚ)
   | .root _ _ => none
   | .exp _ => none
   | .log _ => none
+  | .atan _ => none
 
 /-- The expression in `x` and `y`, `y` being the node `r`. -/
 def toEE (r : UE) : UE → Option EE
@@ -122,6 +126,7 @@ def toEE (r : UE) : UE → Option EE
   | .root n a => if UE.root n a = r then some EE.y else none
   | .exp _ => none
   | .log _ => none
+  | .atan _ => none
 
 /-- The expression over the atoms `0 ↦ x`, `1 ↦ r₁`, `2 ↦ r₂`. -/
 def toME (r₁ r₂ : UE) : UE → Option ME
@@ -136,6 +141,7 @@ def toME (r₁ r₂ : UE) : UE → Option ME
     else if UE.root n a = r₂ then some (ME.atom 2) else none
   | .exp _ => none
   | .log _ => none
+  | .atan _ => none
 
 section Sem
 
@@ -152,13 +158,16 @@ noncomputable def val (x : E) (ρ : UE → E) : UE → E
   | .root n a => ρ (.root n a)
   | .exp a => ρ (.exp a)
   | .log a => ρ (.log a)
+  | .atan a => ρ (.atan a)
 
-/-- **`ρ` realizes the nodes of `e`**: a root, an exponential, a logarithm of the value of the
-argument. -/
+/-- **`ρ` realizes the nodes of `e`**: a root, an exponential, a logarithm, an arctangent of the
+value of the argument. -/
 def Realizes [Differential E] (x : E) (ρ : UE → E) (e : UE) : Prop :=
   (∀ n a, UE.root n a ∈ e.nodes → ρ (.root n a) ^ n = val x ρ a) ∧
   (∀ a, UE.exp a ∈ e.nodes → (ρ (.exp a))′ = (val x ρ a)′ * ρ (.exp a) ∧ ρ (.exp a) ≠ 0) ∧
-  (∀ a, UE.log a ∈ e.nodes → (ρ (.log a))′ = (val x ρ a)′ / val x ρ a ∧ val x ρ a ≠ 0)
+  (∀ a, UE.log a ∈ e.nodes → (ρ (.log a))′ = (val x ρ a)′ / val x ρ a ∧ val x ρ a ≠ 0) ∧
+  (∀ a, UE.atan a ∈ e.nodes →
+    (ρ (.atan a))′ = (val x ρ a)′ / (1 + val x ρ a ^ 2) ∧ 1 + val x ρ a ^ 2 ≠ 0)
 
 /-- **The field is generated** over `Kc` by `x` and the values of the nodes of `e`. -/
 def Gen (Kc : Type*) [Field Kc] [Algebra Kc E] (x : E) (ρ : UE → E) (e : UE) : Prop :=
@@ -191,6 +200,7 @@ lemma polyOf_val : ∀ (a : UE) (p : CPoly ℚ), polyOf a = some p → val x ρ 
   | .root _ _, p, h => by cases h
   | .exp _, p, h => by cases h
   | .log _, p, h => by cases h
+  | .atan _, p, h => by cases h
 
 /-- The denominator is a nonzero polynomial. -/
 lemma ratOf_den : ∀ (a : UE) (p : CPoly ℚ × CPoly ℚ), ratOf a = some p → isZero p.2 = false
@@ -223,6 +233,7 @@ lemma ratOf_den : ∀ (a : UE) (p : CPoly ℚ × CPoly ℚ), ratOf a = some p �
   | .root _ _, p, h => by cases h
   | .exp _, p, h => by cases h
   | .log _, p, h => by cases h
+  | .atan _, p, h => by cases h
 
 /-- The value of a rational expression. -/
 lemma ratOf_val (hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0) :
@@ -267,6 +278,7 @@ lemma ratOf_val (hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0) :
   | .root _ _, p, h => by cases h
   | .exp _, p, h => by cases h
   | .log _, p, h => by cases h
+  | .atan _, p, h => by cases h
 
 lemma toEE_val (r : UE) : ∀ (e : UE) (t : EE), toEE r e = some t → evRaw x (ρ r) t = val x ρ e
   | .x, t, h => by
@@ -302,6 +314,7 @@ lemma toEE_val (r : UE) : ∀ (e : UE) (t : EE), toEE r e = some t → evRaw x (
       cases h
   | .exp _, t, h => by cases h
   | .log _, t, h => by cases h
+  | .atan _, t, h => by cases h
 
 lemma toME_val (r₁ r₂ : UE) (g : ℕ → E) (h0 : g 0 = x) (h1 : g 1 = ρ r₁) (h2 : g 2 = ρ r₂) :
     ∀ (e : UE) (t : ME), toME r₁ r₂ e = some t → t.ev g = val x ρ e
@@ -343,6 +356,7 @@ lemma toME_val (r₁ r₂ : UE) (g : ℕ → E) (h0 : g 0 = x) (h1 : g 1 = ρ r�
         cases h
   | .exp _, t, h => by cases h
   | .log _, t, h => by cases h
+  | .atan _, t, h => by cases h
 
 end Sem
 
@@ -362,6 +376,7 @@ def toMEq (r : UE) (flip : Bool) : UE → Option ME
     else none
   | .exp _ => none
   | .log _ => none
+  | .atan _ => none
 
 /-- The value of that tree in a field that contains `u`, `Y`: the image of the value of the
 expression. -/
@@ -405,6 +420,7 @@ lemma toMEq_val {E M : Type*} [Field E] [Field M] (x : E) (ρ : UE → E) (r : U
       cases h
   | .exp _, t, h => by cases h
   | .log _, t, h => by cases h
+  | .atan _, t, h => by cases h
 
 end UE
 
@@ -863,6 +879,7 @@ def toEEt : UE → Option EE
   | .root _ _ => none
   | .exp a => (toEEt a).bind fun a' ↦ some (EE.exp a')
   | .log a => (toEEt a).bind fun a' ↦ some (EE.log a')
+  | .atan _ => none
 
 /-- The expression of a tree over the line `y = x`. -/
 def ofEE : EE → UE
@@ -910,6 +927,7 @@ lemma ofEE_toEEt : ∀ (e : UE) (t : EE), toEEt e = some t → ofEE t = e
     obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
     obtain rfl := Option.some.inj h
     rw [ofEE, ofEE_toEEt a a' h₁]
+  | .atan _, t, h => by cases h
 
 /-- The value of a tree whose nodes have the values given by `ρ` is the value of its
 expression. -/
@@ -994,7 +1012,7 @@ theorem line_nat (e : UE) (t : EE) (ht : toEEt e = some t) (hok : lineOK e t = t
     rw [hna] at h1
     simp only [Bool.and_eq_true] at h1
     rw [evN_eq_val x ρ t.nodesOf ts hts i a h1.2, hts i _ hi]
-    exact (hR.2.2 (ofEE a) (hsub1 (EE.log a) (List.mem_of_getElem? hi))).1
+    exact (hR.2.2.1 (ofEE a) (hsub1 (EE.log a) (List.mem_of_getElem? hi))).1
   · intro z
     have hz : z ∈ Subfield.closure (Set.range (algebraMap Kc E) ∪
         insert x (ρ '' {s | s ∈ e.nodes})) := hG z
@@ -1075,6 +1093,7 @@ def toSEr (r : UE) : UE → Option SE
   | .root n a => if UE.root n a = r then some SE.th else none
   | .exp a => (toEEt a).map SE.exp
   | .log a => (toEEt a).map SE.log
+  | .atan _ => none
 
 /-- Every exponential and logarithm of the expression is a node of the list. -/
 def seBelow (nodes : List EE) : SE → Bool
@@ -1144,6 +1163,7 @@ lemma evS_eq_val {ks : (m : ℕ) → KindC m} (x : E) (ρ : UE → E)
     simp only [seBelow] at hb
     rw [evS, hev _ hb]
     simp only [ofEE, ofEE_toEEt a b hb']
+  | .atan _, s, h, _ => by cases h
 
 /-- The checks for a root over a tower: the tower `t` of the exponentials and logarithms of the
 radicand and of the coefficients is certified independent, and its nodes are those of the
@@ -1209,7 +1229,7 @@ theorem tower_core (n : ℕ) (a e : UE) (ae : EE) (s : SE) (t : EE)
     rw [hna] at h1
     simp only [Bool.and_eq_true] at h1
     rw [evN_eq_val x ρ t.nodesOf ts hts i b h1.2, hts i _ hi]
-    exact (hR.2.2 (ofEE b) (hsub1 (EE.log b) (List.mem_of_getElem? hi))).1
+    exact (hR.2.2.1 (ofEE b) (hsub1 (EE.log b) (List.mem_of_getElem? hi))).1
   obtain ⟨T, hTn, hSx, hSy, hTts⟩ :=
     natTower_aux [0, -1] t x ts hx hc hnodes hexp hlog t.nodesOf.length le_rfl
   have hev : ∀ b : EE, belowE t.nodesOf t.nodesOf.length b = true →
@@ -1347,6 +1367,7 @@ def toEEr (r : UE) : UE → Option EE
   | .root n a => if UE.root n a = r then some EE.y else none
   | .exp a => (toEEr r a).bind fun a' ↦ some (EE.exp a')
   | .log a => (toEEr r a).bind fun a' ↦ some (EE.log a')
+  | .atan _ => none
 
 /-- The expression of a tree in `x`, `y`, `exp`, `log`, `y` being the node `r`. -/
 def ofEEr (r : UE) : EE → UE
@@ -1400,6 +1421,7 @@ lemma ofEEr_toEEr (r : UE) : ∀ (e : UE) (t : EE), toEEr r e = some t → ofEEr
     obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
     obtain rfl := Option.some.inj h
     rw [ofEEr, ofEEr_toEEr r a a' h₁]
+  | .atan _, t, h => by cases h
 
 /-- The value of a tree in `x`, `y`, `exp`, `log` whose nodes have the values given by `ρ` is
 the value of its expression. -/
@@ -1492,7 +1514,7 @@ theorem radTower_nat (n : ℕ) (a : UE) (p : CPoly ℚ) (e : UE) (t : EE)
     rw [hna] at h1
     simp only [Bool.and_eq_true] at h1
     rw [evNy_eq_val x ρ n a t.nodesOf ts hts i b h1.2, hts i _ hi]
-    exact (hR.2.2 (ofEEr (.root n a) b) (hsub1 (EE.log b) (List.mem_of_getElem? hi))).1
+    exact (hR.2.2.1 (ofEEr (.root n a) b) (hsub1 (EE.log b) (List.mem_of_getElem? hi))).1
   · intro z
     refine adjoin.mono Kc _ _ ?_ (hG z)
     rintro w (rfl | ⟨s, hs, rfl⟩)
@@ -1567,6 +1589,7 @@ def toMEn (rs : List UE) : UE → Option ME
   | .root n a => (rs.idxOf? (.root n a)).map fun i ↦ ME.atom (i + 1)
   | .exp _ => none
   | .log _ => none
+  | .atan _ => none
 
 lemma radPolys_spec {E : Type*} [Field E] [CharZero E] (x : E) (ρ : UE → E) :
     ∀ (rs : List UE) (as : List (CPoly ℚ)), radPolys rs = some as →
@@ -1605,6 +1628,7 @@ lemma radPolys_spec {E : Type*} [Field E] [CharZero E] (x : E) (ρ : UE → E) :
       | inv a => cases hp
       | exp a => cases hp
       | log a => cases hp
+      | atan a => cases hp
     | succ i =>
       simp only [List.getD_cons_succ]
       exact radPolys_spec x ρ rs ps hps (fun n a ha ↦ hr n a (List.mem_cons_of_mem _ ha)) i
@@ -1645,6 +1669,7 @@ lemma toMEn_val {E : Type*} [Field E] (x : E) (ρ : UE → E) (rs : List UE) (g 
     rw [List.getD_eq_getElem _ _ hlt, hget]
   | .exp _, t, h => by cases h
   | .log _, t, h => by cases h
+  | .atan _, t, h => by cases h
 
 end UE
 
@@ -1853,6 +1878,59 @@ def baseCerts (n : ℕ) (p : CPoly ℚ) : List KumCert :=
     (if n = 2 ∧ p.length = 3 then [KumCert.genus0 (p.getD 2 0) (p.getD 1 0) (p.getD 0 0)]
       else []) ++
     (if n = 2 then [KumCert.conic] else [])
+
+namespace UE
+
+/-- The expression over the atoms `0 ↦ x`, `1 ↦ atan u`. -/
+def toMEat (u : UE) : UE → Option ME
+  | .x => some (ME.atom 0)
+  | .cst q => some (ME.cst q)
+  | .add a b => (toMEat u a).bind fun a' ↦ (toMEat u b).bind fun b' ↦ some (ME.add a' b')
+  | .mul a b => (toMEat u a).bind fun a' ↦ (toMEat u b).bind fun b' ↦ some (ME.mul a' b')
+  | .neg a => (toMEat u a).bind fun a' ↦ some (ME.neg a')
+  | .inv a => (toMEat u a).bind fun a' ↦ some (ME.inv a')
+  | .atan a => if a = u then some (ME.atom 1) else none
+  | .root _ _ => none
+  | .exp _ => none
+  | .log _ => none
+
+lemma toMEat_val {E : Type*} [Field E] (x : E) (ρ : UE → E) (u : UE) (g : ℕ → E)
+    (h0 : g 0 = x) (h1 : g 1 = ρ (.atan u)) :
+    ∀ (e : UE) (t : ME), toMEat u e = some t → t.ev g = UE.val x ρ e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    exact h0
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, toMEat_val x ρ u g h0 h1 a a' h₁, toMEat_val x ρ u g h0 h1 b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, toMEat_val x ρ u g h0 h1 a a' h₁, toMEat_val x ρ u g h0 h1 b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, toMEat_val x ρ u g h0 h1 a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, toMEat_val x ρ u g h0 h1 a a' h₁]
+  | .atan a, t, h => by
+    simp only [toMEat] at h
+    split_ifs at h with heq
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, heq, h1]
+  | .root _ _, t, h => by cases h
+  | .exp _, t, h => by cases h
+  | .log _, t, h => by cases h
+
+end UE
 
 /-- A monic greatest common divisor (not verified: used to propose data that the runs check). -/
 def gcdM (p q : CPoly ℚ) : CPoly ℚ :=

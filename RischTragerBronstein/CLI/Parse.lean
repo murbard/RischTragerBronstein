@@ -1739,7 +1739,7 @@ partial def kumCertsAux {α : Type} (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (p
     (base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fermat ++ swap ++ cubic ++ fronts ++
       quartic ++ fermat2)).findSome? fun (g : Unit → Option α) ↦ g ()
 
-/-- The input as an expression of `Uni.UE` (no trigonometric function). -/
+/-- The input as an expression of `Uni.UE` (no sine or cosine). -/
 def PE.toUE : PE → Option Uni.UE
   | .x => some .x
   | .num q => some (.cst q)
@@ -1750,7 +1750,8 @@ def PE.toUE : PE → Option Uni.UE
   | .exp a => do pure (.exp (← a.toUE))
   | .log a => do pure (.log (← a.toUE))
   | .root n a => do pure (.root n (← a.toUE))
-  | .sin _ | .cos _ | .atan _ => none
+  | .atan a => do pure (.atan (← a.toUE))
+  | .sin _ | .cos _ => none
 
 /-- The integrand `q` with its only radical `ⁿ√sp`, as an expression of `Uni.UE` and its
 radicand, when `Uni.uRun` with a certificate `rad` runs that certificate on `(n, trim sp)` and
