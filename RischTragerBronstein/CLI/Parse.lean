@@ -1998,7 +1998,13 @@ def lineTotal (e : EE) (top : Bool) (norm : ℕ := 0) : Option (List String) :=
       else "(by the total integrator integrateTF)"
     -- `nodesOK`: the theorems `integrateTF_none_nat` / `integrateTF_some_nat` apply (any field
     -- in which the nodes are exponentials and logarithms of their arguments)
-    let nat := if nodesOK [0, -1] e then []
+    -- `uni`: `e` is the tree that `Uni.runLine` reads from the expression `ofEE e` (the input
+    -- when `norm = 0`), and passes its node check: the answer is the value of `Uni.uRun .line`
+    let ue := Uni.UE.ofEE e
+    let uni : Bool := norm = 0 && Uni.UE.toEEt ue == some e && Uni.UE.lineOK ue e
+    let nat := if uni then ["[the same decision is the value of uRun on the input expression: " ++
+        "uRun_spec, line_none / line_some]"]
+      else if nodesOK [0, -1] e then []
       else ["[node check failed: the statement holds for the compiled tower only]"]
     match integrateTF [0, -1] e h with
     | none => some (["not elementary", cert] ++ nat)
