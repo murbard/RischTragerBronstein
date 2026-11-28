@@ -2169,7 +2169,10 @@ polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−
 `tests/baseline-ref.txt`): **345 answered, all correctly, none over 20 s** (59 s in total, the
 slowest 3.3 s), 143 outside (arctangents and arcsines, `aˣ`, radicals over a tower with poles,
 sines of logarithms, radicands with several different multiplicities, the classes decided
-only by a checked antiderivative). The other modes of `rtb` give the same decisions with the same
+only by a checked antiderivative). Of the 345, 241 are in `uClass` — the decidable class on
+which an answer is guaranteed by `uDecideS_total` whatever the search —, 20 are answered by a
+certificate outside it (a root over a tower: the decisions there have a bound), 71 by
+`uDecide0`/`uRun0` over a number field, 13 after the reading of dependent exponentials. The other modes of `rtb` give the same decisions with the same
 certificates, and the checked antiderivatives. Exponentials of the integer multiples of one polynomial (`e^{2x}/(eˣ + 1)`, `cosh x`) are
 dependent nodes: their values are tied to one another only up to constants, so an expression
 with them has no decision that holds for every choice of the values. `rtb` reads `exp(k b)`

@@ -1904,7 +1904,8 @@ def autoLin (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) : Option UCert :=
 function; exponentials and logarithms only, the tower over `ℚ(x)`; one root of a polynomial or
 of a rational function, the reductions `rad`, `ratRad`; one root with exponentials and
 logarithms, `radTower`; two roots, one of a linear polynomial, the reduction `linRad`; two
-square roots, `biquadT` with `g = gcd(a, b)` and `c = (a/g)(b/g)`; three or more square roots,
+square roots, `biquadT` with `g = gcd(a, b)` and `c = (a/g)(b/g)`; one root of `c qᵏ`, the
+reduction `powRad` with `q` the squarefree part; three or more square roots,
 `multiT` with the table of squarefree parts (`sqSplit`, Yun's algorithm, checked by the run). No search: the lists of
 certificates are the fixed ones of `baseCerts`. -/
 def uAuto (e : UE) : Option UCert :=
@@ -1912,7 +1913,20 @@ def uAuto (e : UE) : Option UCert :=
   | [] => some .rat
   | [.root n a] =>
     match polyOf a with
-    | some p => some (.single (.rad n a) (.total (baseCerts n (trim p))))
+    | some p =>
+      if squarefreeCheck (trim p) then some (.single (.rad n a) (.total (baseCerts n (trim p))))
+      else
+        -- a radicand `c qᵏ` with `k` prime to `n`: the reduction `powRad` (checked by the run)
+        let g := gcdM (trim p) (CPoly.deriv (trim p))
+        let q0 := trim (divMod (trim p) g).1
+        let q := CPoly.smul (lead q0)⁻¹ q0
+        let k := ((trim p).length - 1) / (q.length - 1)
+        let c := lead (trim p)
+        match (List.range n).find? fun a' ↦ a' * k % n = 1 with
+        | some a' =>
+          some (.single (.powRad n a k a' ((a' * k - 1) / n) c q)
+            (.total (baseCerts n (CPoly.smul (c ^ a') q))))
+        | none => some (.single (.rad n a) (.total (baseCerts n (trim p))))
     | none =>
       (ratOf a).map fun ND ↦
         if 3 ≤ n ∧ (trim ND.2).length = 2 then
