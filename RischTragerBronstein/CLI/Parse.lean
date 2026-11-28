@@ -32,6 +32,7 @@ import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Mixed.KumCert
+import RischTragerBronstein.Mixed.KumRatRad
 import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
@@ -1660,6 +1661,23 @@ def kumAuto (n : ℕ) (sp : CPoly ℚ) (q : PE) (plain : Bool) (heavy : ℕ := 0
   -- the fields that cost more come in later passes, by increasing cost, at every depth
   -- (`heavy`: the last of these passes; `1`, `2` are quadratic and cyclotomic fields)
   (run 0).orElse fun _ ↦ ((List.range heavy).map (· + 1)).findSome? fun (h : ℕ) ↦ run h
+
+/-- **A radical of a rational function `N/D`** (`ratRad_spec`): `v = y D` has
+`vⁿ = N D^{n-1}`; the certificates are those of the integrand written with `v`, run on the
+tree `e(x, v/D)` by `ratRadRun`. `a` is the radicand, `p` the integrand. -/
+def ratRadDecide (n : ℕ) (N0 D0 : CPoly ℚ) (a p : PE) : Option Bool := do
+  let r := RF.mk' N0 D0
+  let N := trim r.num
+  let D := trim r.den
+  let p' := trim (CPoly.mul N ((List.range (n - 1)).foldl
+    (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc D) [1]))
+  if !Curves.MT.Front.ratRadOK n N D p' then none
+  let q' := PE.substRootBy .x (.mul (.root n (PE.ofPoly p')) (.inv (PE.ofPoly D))) n a p
+  let e := p.toEEy
+  [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦
+    (kumCertsAux 4 n p' q' true h).findSome? fun (g : Unit → List Curves.MT.Front.KumCert) ↦
+      (g ()).findSome? fun (c : Curves.MT.Front.KumCert) ↦
+        Curves.MT.Front.ratRadRun c n N D p' e
 
 /-- The tag of an answer of `kumAuto`. -/
 def kumAutoTag : String :=
@@ -5700,7 +5718,14 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
   | [(n, a)] =>
     match a.rat? with
     | some (sp, den) =>
-      if CPoly.trim den != [1] then outside "a radicand with a denominator"
+      if CPoly.trim den != [1] then
+        -- a radical of a rational function: `v = y D`, `vⁿ = N D^{n-1}` (`ratRad_spec`)
+        match (if p0.toEEy.nodesOf.isEmpty then ratRadDecide n sp den a p0 else none) with
+        | some b => [s!"integrand = {p0.toEEy.toStr}, where y^{n} = ({polyStr sp})/({polyStr den})",
+            if b then "elementary" else "not elementary",
+            "[certified decision: ratRad_spec (v = y D; certificates found by the tool, run " ++
+              "by KumCert.run), on the input tree]"]
+        | none => outside "a radicand with a denominator"
       else
         let e := p0.toEEy
         let hd := s!"integrand = {e.toStr}, where y^{n} = " ++ polyStr sp

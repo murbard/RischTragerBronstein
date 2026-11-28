@@ -477,3 +477,8 @@ N | 1/((x-1) cbrt(x^2+1))
 N | x/cbrt(x^3+3x+1)^2
 N | sqrt(x^4+x+2)
 N | 1/sqrt(2x^4+x+1)
+# --- a square root of a rational function: v = y D, v^2 = N D (ratRad_spec), strict mode too
+E | sqrt(x/(x^3+1))
+N | 1/sqrt((x^2+1)/(x^3+2))
+N | sqrt((x^3+1)/x)/x
+N | 1/((x+3) sqrt((x+2)/(x^3+1)))
