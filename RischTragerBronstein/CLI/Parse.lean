@@ -7087,12 +7087,15 @@ def refText (s : String) : List String :=
               "correct and total on uClass for every search)]"]
         | none =>
           -- the classes over number fields (algebraic constants): `uDecide0`
-          match Uni.uAuto0 ue with
-          | some (.base _) | none => none
-          | some _ =>
-            (Uni.uDecide0 ue).map fun (b : Bool) ↦ ["integrand = " ++ p.str, ans b,
-              "[certified decision: the value of uDecide0 on the parsed expression, without " ++
-                "certificates (uDecide0_spec)]"]
+          -- (when `uAuto0` gives the certificate of `uAuto`, already run: only the reduction
+          -- of a constant factor)
+          let r0 : Option Bool :=
+            match Uni.uAuto0 ue with
+            | some (.base _) | none => (Uni.autoConstMul ue).bind fun (c : Uni.UCert0) ↦ Uni.uRun0 c ue
+            | some _ => Uni.uDecide0 ue
+          r0.map fun (b : Bool) ↦ ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecide0 on the parsed expression, without " ++
+              "certificates (uDecide0_spec)]"]
     -- dependent exponentials: `exp(k b) = exp(b)ᵏ`
     let pow : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none

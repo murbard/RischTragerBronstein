@@ -1673,6 +1673,157 @@ theorem runLogExpK_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Diffe
     exact logExpKFor_spec f n c arg e b hfb hsub (hmem _ (by simp)) (hmem _ (by simp))
       hC x ρ hx hR hG hκ' hf0
 
+/-! ### A constant factor -/
+
+namespace UE
+
+/-- A constant expression that is not zero: products, inverses and roots of non-zero
+rationals. -/
+def constNZ : UE → Bool
+  | .cst q => decide (q ≠ 0)
+  | .mul a b => constNZ a && constNZ b
+  | .neg a => constNZ a
+  | .inv a => constNZ a
+  | .root n a => decide (0 < n) && constNZ a
+  | _ => false
+
+end UE
+
+lemma constNZ_ne {E : Type*} [Field E] [CharZero E] (x : E) (ρ : UE → E) :
+    ∀ a : UE, constNZ a = true →
+      (∀ n b, UE.root n b ∈ a.nodes → ρ (.root n b) ^ n = UE.val x ρ b) → UE.val x ρ a ≠ 0
+  | .cst q, h, _ => by
+    simp only [constNZ, decide_eq_true_eq] at h
+    exact Rat.cast_ne_zero.mpr h
+  | .mul a b, h, hr => by
+    simp only [constNZ, Bool.and_eq_true] at h
+    exact mul_ne_zero (constNZ_ne x ρ a h.1 (fun n c hc ↦ hr n c (List.mem_append_left _ hc)))
+      (constNZ_ne x ρ b h.2 (fun n c hc ↦ hr n c (List.mem_append_right _ hc)))
+  | .neg a, h, hr => neg_ne_zero.mpr (constNZ_ne x ρ a h hr)
+  | .inv a, h, hr => inv_ne_zero (constNZ_ne x ρ a h hr)
+  | .root n a, h, hr => by
+    simp only [constNZ, Bool.and_eq_true, decide_eq_true_eq] at h
+    have h1 := hr n a (List.mem_append_right _ (List.mem_singleton.mpr rfl))
+    have h2 := constNZ_ne x ρ a h.2 (fun m c hc ↦ hr m c (List.mem_append_left _ hc))
+    intro h0
+    change ρ (.root n a) = 0 at h0
+    rw [h0, zero_pow h.1.ne'] at h1
+    exact h2 h1.symm
+  | .x, h, _ => by cases h
+  | .add _ _, h, _ => by cases h
+  | .exp _, h, _ => by cases h
+  | .log _, h, _ => by cases h
+  | .atan _, h, _ => by cases h
+
+/-- The nodes of a constant expression have constant values. -/
+lemma constE_node_deriv {E : Type*} [Field E] [CharZero E] [Differential E] (x : E)
+    (ρ : UE → E) : ∀ a : UE, constE a = true →
+      (∀ n b, UE.root n b ∈ a.nodes → ρ (.root n b) ^ n = UE.val x ρ b) →
+      ∀ s ∈ a.nodes, (ρ s)′ = 0
+  | .x, h, _ => by cases h
+  | .cst _, _, _ => fun s hs ↦ by cases hs
+  | .add a b, h, hr => fun s hs ↦ by
+    simp only [constE, Bool.and_eq_true] at h
+    rcases List.mem_append.mp hs with h1 | h1
+    · exact constE_node_deriv x ρ a h.1 (fun n c hc ↦ hr n c (List.mem_append_left _ hc)) s h1
+    · exact constE_node_deriv x ρ b h.2 (fun n c hc ↦ hr n c (List.mem_append_right _ hc)) s h1
+  | .mul a b, h, hr => fun s hs ↦ by
+    simp only [constE, Bool.and_eq_true] at h
+    rcases List.mem_append.mp hs with h1 | h1
+    · exact constE_node_deriv x ρ a h.1 (fun n c hc ↦ hr n c (List.mem_append_left _ hc)) s h1
+    · exact constE_node_deriv x ρ b h.2 (fun n c hc ↦ hr n c (List.mem_append_right _ hc)) s h1
+  | .neg a, h, hr => constE_node_deriv x ρ a h hr
+  | .inv a, h, hr => constE_node_deriv x ρ a h hr
+  | .root n a, h, hr => fun s hs ↦ by
+    have h' := h
+    simp only [constE, Bool.and_eq_true] at h'
+    rcases List.mem_append.mp hs with h1 | h1
+    · exact constE_node_deriv x ρ a h'.2 (fun m c hc ↦ hr m c (List.mem_append_left _ hc)) s h1
+    · rw [List.mem_singleton.mp h1]
+      exact constE_deriv x ρ (.root n a) h hr
+  | .exp _, h, _ => by cases h
+  | .log _, h, _ => by cases h
+  | .atan _, h, _ => by cases h
+
+/-- **A constant factor**: `e = a b` with `a` a non-zero constant expression (or `b`); the
+certificate decides the other factor. -/
+def runConstMul (c : UCert) (e : UE) : Option Bool :=
+  match e with
+  | .mul a b =>
+    if constE a && constNZ a then uRun c b
+    else if constE b && constNZ b then uRun c a
+    else none
+  | _ => none
+
+/-- The integral of a non-zero constant multiple. -/
+lemma hei_const_mul_iff {E : Type*} [Field E] [Differential E] (k f : E) (hk : k′ = 0)
+    (hk0 : k ≠ 0) : HasElementaryIntegral (k * f) ↔ HasElementaryIntegral f := by
+  have hinv : (k⁻¹)′ = 0 := by
+    have h1 : (k * k⁻¹)′ = 0 := by rw [mul_inv_cancel₀ hk0]; simp
+    rw [Derivation.leibniz, hk, smul_zero, add_zero, smul_eq_mul] at h1
+    exact (mul_eq_zero.mp h1).resolve_left hk0
+  constructor
+  · intro h
+    have := h.const_mul k⁻¹ hinv
+    rwa [← mul_assoc, inv_mul_cancel₀ hk0, one_mul] at this
+  · intro h
+    exact h.const_mul k hk
+
+set_option maxHeartbeats 800000 in
+-- the nodes of the constant factor are constants of the field
+theorem runConstMul_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+    [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+    (c : UCert) (e : UE) (ans : Bool) (h : runConstMul c e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (UE.val x ρ e) := by
+  -- the statement for a product `k g` with `k` the constant factor
+  have key : ∀ k g : UE, (∀ s ∈ k.nodes, s ∈ e.nodes) → (∀ s ∈ g.nodes, s ∈ e.nodes) →
+      (∀ s ∈ e.nodes, s ∈ k.nodes ∨ s ∈ g.nodes) → constE k = true → constNZ k = true →
+      uRun c g = some ans →
+      (ans = true ↔ HasElementaryIntegral (UE.val x ρ k * UE.val x ρ g)) := by
+    intro k g hkn hgn hall hk hk0 hrun
+    have hrk : ∀ n b, UE.root n b ∈ k.nodes → ρ (.root n b) ^ n = UE.val x ρ b :=
+      fun n b hb ↦ hR.1 n b (hkn _ hb)
+    have hRg : Realizes x ρ g :=
+      ⟨fun n b hb ↦ hR.1 n b (hgn _ hb), fun a ha ↦ hR.2.1 a (hgn _ ha),
+        fun a ha ↦ hR.2.2.1 a (hgn _ ha), fun a ha ↦ hR.2.2.2.1 a (hgn _ ha),
+        fun q hq ↦ hR.2.2.2.2 q (hgn _ hq)⟩
+    have hGg : Gen Kc x ρ g := by
+      intro z
+      refine (IntermediateField.adjoin_le_iff.mpr ?_) (hG z)
+      rintro w (rfl | ⟨s, hs, rfl⟩)
+      · exact IntermediateField.subset_adjoin Kc _ (Set.mem_insert _ _)
+      · rcases hall s hs with h1 | h1
+        · obtain ⟨q, hq⟩ := hconst _ (constE_node_deriv x ρ k hk hrk s h1)
+          rw [← hq]
+          exact (IntermediateField.adjoin Kc _).algebraMap_mem q
+        · exact IntermediateField.subset_adjoin Kc _ (Set.mem_insert_of_mem _ ⟨s, h1, rfl⟩)
+    rw [hei_const_mul_iff _ _ (constE_deriv x ρ k hk hrk) (constNZ_ne x ρ k hk0 hrk)]
+    exact uRun_spec c g ans hrun hC hconst x ρ hx hRg hGg
+  unfold runConstMul at h
+  cases e with
+  | mul a b =>
+    simp only at h
+    split_ifs at h with h1 h2
+    · simp only [Bool.and_eq_true] at h1
+      exact key a b (fun s hs ↦ List.mem_append_left _ hs) (fun s hs ↦ List.mem_append_right _ hs)
+        (fun s hs ↦ List.mem_append.mp hs) h1.1 h1.2 h
+    · simp only [Bool.and_eq_true] at h2
+      have := key b a (fun s hs ↦ List.mem_append_right _ hs)
+        (fun s hs ↦ List.mem_append_left _ hs) (fun s hs ↦ (List.mem_append.mp hs).symm) h2.1
+        h2.2 h
+      rwa [mul_comm] at this
+  | x => cases h
+  | cst q => cases h
+  | add a b => cases h
+  | neg a => cases h
+  | inv a => cases h
+  | root n a => cases h
+  | exp a => cases h
+  | log a => cases h
+  | atan a => cases h
+
 /-- Certificates: those of `UCert`; `ratK`, a rational function of `x` with algebraic constants
 (no certificate); `expK`, the factorisation for an algebraic constant with one exponential. -/
 inductive UCert0
@@ -1685,6 +1836,7 @@ inductive UCert0
   | expPrim (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (a : UE)
   | expL (c : ℚ) (arg : UE)
   | logExpK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE)
+  | constMul (c : UCert)
   | expPrimK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (isA : Bool) (u : UE)
       (En Ed : CPoly ℚ) (arg : UE)
 
@@ -1699,6 +1851,7 @@ def uRun0 : UCert0 → UE → Option Bool
   | .expPrim isA u En Ed a, e => runExpPrim isA u En Ed a e
   | .expL c arg, e => runExpL c arg e
   | .logExpK fs s n c arg, e => runLogExpK fs s n c arg e
+  | .constMul c, e => runConstMul c e
   | .expPrimK fs s n c isA u En Ed arg, e => runExpPrimK fs s n c isA u En Ed arg e
 
 /-- **One statement**, with the classes over number fields: an answer of `uRun0 c e` is the
@@ -1722,6 +1875,7 @@ theorem uRun0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differenti
   | expPrim isA u En Ed a => exact runExpPrim_spec isA u En Ed a e ans h hC x ρ hx hR hG
   | expL c arg => exact runExpL_spec c arg e ans h hC x ρ hx hR hG
   | logExpK fs s n c arg => exact runLogExpK_spec fs s n c arg e ans h hC x ρ hx hR hG
+  | constMul c => exact runConstMul_spec c e ans h hC hconst x ρ hx hR hG
   | expPrimK fs s n c isA u En Ed arg =>
     exact runExpPrimK_spec fs s n c isA u En Ed arg e ans h hC x ρ hx hR hG
 
@@ -1744,6 +1898,15 @@ def primEtaR (isA : Bool) (u : UE) : Option (CPoly ℚ × CPoly ℚ) :=
       else CPoly.mul ND.1 ND.2)
     let g := gcdM num den
     (trim (divMod num g).1, trim (divMod den g).1)
+
+/-- The certificate for a product with a constant factor that has a root. -/
+def autoConstMul (e : UE) : Option UCert0 :=
+  match e with
+  | .mul a b =>
+    if constE a && constNZ a && !a.nodes.isEmpty then (uAuto b).map .constMul
+    else if constE b && constNZ b && !b.nodes.isEmpty then (uAuto a).map .constMul
+    else none
+  | _ => none
 
 /-- The certificate for a root of a rational number, a primitive node and an exponential. -/
 def autoExpPrimK (ns : List UE) : Option UCert0 :=
@@ -1797,8 +1960,10 @@ def uAuto0 (e : UE) : Option UCert0 :=
       some (.expExpK (autoK n c).1 (autoK n c).2 n c arg₁ arg₂)
     | ns => (autoExpPrimK ns).orElse fun _ ↦ (uAuto e).map .base
 
-/-- **The decision of an expression**, a function of the expression alone. -/
-def uDecide0 (e : UE) : Option Bool := (uAuto0 e).bind fun c ↦ uRun0 c e
+/-- **The decision of an expression**, a function of the expression alone: the certificate of
+`uAuto0`, then the reduction of a constant factor. -/
+def uDecide0 (e : UE) : Option Bool :=
+  ((uAuto0 e).bind fun c ↦ uRun0 c e).orElse fun _ ↦ (autoConstMul e).bind fun c ↦ uRun0 c e
 
 /-- **`uDecide0` is correct.** -/
 theorem uDecide0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
@@ -1808,7 +1973,13 @@ theorem uDecide0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differe
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
     ans = true ↔ HasElementaryIntegral (val x ρ e) := by
   unfold uDecide0 at h
-  obtain ⟨c, -, h⟩ := Option.bind_eq_some_iff.mp h
-  exact uRun0_spec c e ans h hC hconst x ρ hx hR hG
+  rcases h1 : (uAuto0 e).bind fun c ↦ uRun0 c e with _ | b
+  · rw [h1] at h
+    obtain ⟨c, -, h⟩ := Option.bind_eq_some_iff.mp h
+    exact uRun0_spec c e ans h hC hconst x ρ hx hR hG
+  · rw [h1] at h
+    obtain rfl := Option.some.inj h
+    obtain ⟨c, -, h⟩ := Option.bind_eq_some_iff.mp h1
+    exact uRun0_spec c e _ h hC hconst x ρ hx hR hG
 
 end Uni
