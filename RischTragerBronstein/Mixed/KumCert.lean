@@ -1,6 +1,7 @@
 import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Mixed.KumQuotTree
 import RischTragerBronstein.Mixed.KumRescale
+import RischTragerBronstein.Mixed.KumPolesO
 import RischTragerBronstein.Mixed.KumFast
 import RischTragerBronstein.Mixed.KumGenus0
 import RischTragerBronstein.Mixed.KumConic
@@ -18,7 +19,9 @@ generating its field, `ans = true` iff `⟦e⟧` has an elementary integral. The
 come from anywhere (it is found by tool code): the theorem is about `run`.
 
 **`kumDecide cs n p e`** tries a list of certificates; **`kumDecide_spec`** is the same
-statement. So for this class the program is: find certificates (unverified), run them
+statement. **`kumDecideTotal`** is a total Boolean decision for expressions in `x`, the
+radical, `exp` and `log` (certificates first, then the total integrator `integrateKum`), and
+**`kumDecideTotal_spec`** is the iff for it. So for this class the program is: find certificates (unverified), run them
 (verified); an answer is always right, and "no answer" means that no certificate of the list
 applied.
 
@@ -56,6 +59,9 @@ inductive FrontSel
   | supMob (M e₀ : CPoly ℚ) (B : ℕ)
   | hypPts (M : CPoly ℚ) (B : ℕ)
   | hypMob (M e₀ : CPoly ℚ) (B : ℕ)
+  /-- `supPts`, `supMob` with the torsion oracle before the search (only as `front`). -/
+  | supPtsO (M : CPoly ℚ) (B : ℕ)
+  | supMobO (M e₀ : CPoly ℚ) (B : ℕ)
 
 /-- A certificate for an expression on a radical curve. -/
 inductive KumCert
@@ -82,6 +88,8 @@ def KumCert.run : KumCert → ℕ → CPoly ℚ → EE → Option Bool
   | .front (.supMob M e₀ B), n, p, e => kumSupMob M e₀ p n e B
   | .front (.hypPts M B), n, p, e => if n = 2 then kumHypPts M p e B else none
   | .front (.hypMob M e₀ B), n, p, e => if n = 2 then kumHypMob M e₀ p e B else none
+  | .front (.supPtsO M B), n, p, e => kumSupPtsO M p n e B
+  | .front (.supMobO M e₀ B), n, p, e => kumSupMobO M e₀ p n e B
   | .sub U V C RX RY n' p' A D (.supPts M B), n, p, e =>
     kumSupPtsSub M n p e U V C RX RY n' p' A D B
   | .sub U V C RX RY n' p' A D (.supMob M e₀ B), n, p, e =>
@@ -90,6 +98,8 @@ def KumCert.run : KumCert → ℕ → CPoly ℚ → EE → Option Bool
     if n' = 2 then kumHypPtsSub M n p e U V C RX RY p' A D B else none
   | .sub U V C RX RY n' p' A D (.hypMob M e₀ B), n, p, e =>
     if n' = 2 then kumHypMobSub M e₀ n p e U V C RX RY p' A D B else none
+  | .sub _ _ _ _ _ _ _ _ _ (.supPtsO _ _), _, _, _ => none
+  | .sub _ _ _ _ _ _ _ _ _ (.supMobO _ _ _), _, _, _ => none
   | .quot U V C RV RX RY kx ky n' p' A D (.supPts M B), n, p, e =>
     kumSupPtsQuot M n p e U V C RV RX RY kx ky n' p' A D B
   | .quot U V C RV RX RY kx ky n' p' A D (.supMob M e₀ B), n, p, e =>
@@ -98,6 +108,8 @@ def KumCert.run : KumCert → ℕ → CPoly ℚ → EE → Option Bool
     if n' = 2 then kumHypPtsQuot M n p e U V C RV RX RY kx ky p' A D B else none
   | .quot U V C RV RX RY kx ky n' p' A D (.hypMob M e₀ B), n, p, e =>
     if n' = 2 then kumHypMobQuot M e₀ n p e U V C RV RX RY kx ky p' A D B else none
+  | .quot _ _ _ _ _ _ _ _ _ _ _ _ (.supPtsO _ _), _, _, _ => none
+  | .quot _ _ _ _ _ _ _ _ _ _ _ _ (.supMobO _ _ _), _, _, _ => none
   | .ratSub U C A D, n, p, e => kumRatSub n p e U C A D
   | .quotT U V C RX RY kx ky n' p' e' inner, n, p, e =>
     if quotCheckT n p (ksOf (kumC n p) e) e U V C RX RY kx ky n' p' e' then inner.run n' p' e'
@@ -145,6 +157,8 @@ theorem KumCert.soundAll (c : KumCert) : ∀ (n : ℕ) (p : CPoly ℚ) (e : EE) 
       split_ifs at h with hc
       subst hc
       exact kumHypMob_spec M e₀ p e B ans h T hn hgen
+    | supPtsO M B => exact kumSupPtsO_spec M p n e B ans h T hn hgen
+    | supMobO M e₀ B => exact kumSupMobO_spec M e₀ p n e B ans h T hn hgen
   | sub U V C RX RY n' p' A D f =>
     intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     cases f with
@@ -159,6 +173,8 @@ theorem KumCert.soundAll (c : KumCert) : ∀ (n : ℕ) (p : CPoly ℚ) (e : EE) 
       simp only [KumCert.run] at h
       split_ifs at h with hc
       exact kumHypMobSub_spec M e₀ n p e U V C RX RY p' A D B ans h T hn hgen
+    | supPtsO M B => simp [KumCert.run] at h
+    | supMobO M e₀ B => simp [KumCert.run] at h
   | quot U V C RV RX RY kx ky n' p' A D f =>
     intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     cases f with
@@ -174,6 +190,8 @@ theorem KumCert.soundAll (c : KumCert) : ∀ (n : ℕ) (p : CPoly ℚ) (e : EE) 
       simp only [KumCert.run] at h
       split_ifs at h with hc
       exact kumHypMobQuot_spec M e₀ n p e U V C RV RX RY kx ky p' A D B ans h T hn hgen
+    | supPtsO M B => simp [KumCert.run] at h
+    | supMobO M e₀ B => simp [KumCert.run] at h
   | ratSub U C A D =>
     intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     exact kumRatSub_spec n p e U C A D ans h T
@@ -232,6 +250,59 @@ theorem KumCert.agree (c₁ c₂ : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE) (
   have e₂ := c₂.sound n p e a₂ h₂ T hn hgen
   have : a₁ = true ↔ a₂ = true := e₁.trans e₂.symm
   cases a₁ <;> cases a₂ <;> simp_all
+
+/-- **The total decision over `yⁿ = p(x)`**, for expressions in `x`, `y = ⁿ√p`, `exp`, `log`:
+a Boolean, with no bound and no `none`. The certificates are tried first when the expression
+has no `exp`, `log`; otherwise, or when none applies, the total integrator `integrateKum`
+answers. The hypotheses are decidable checks: `kumOK` (`n ≥ 1`, `p` squarefree of positive
+degree) and `frontOKc` (the tower of `e` is certified independent). -/
+def kumDecideTotal (cs : List KumCert) (n : ℕ) (p : CPoly ℚ) (hk : kumOK n p = true) (e : EE)
+    (h : frontOKc (kumC n p) e = true) : Bool :=
+  match (if e.nodesOf.isEmpty then kumDecide cs n p e else none) with
+  | some b => b
+  | none => (integrateKum n p hk e h).isSome
+
+/-- **One function, one theorem, total**: for every list of certificates, in every realization
+of the tower of `e` over the curve generating its field, `kumDecideTotal … = true` iff the value
+of `e` has an elementary integral. The certificates change the running time, not the answer. -/
+theorem kumDecideTotal_spec (cs : List KumCert) (n : ℕ) (p : CPoly ℚ) (hk : kumOK n p = true)
+    (e : EE) (h : frontOKc (kumC n p) e = true)
+    (T : MTower (kumC n p) (ksOf (kumC n p) e) Cc L) (hn : T.n = e.nodesOf.length)
+    (hgen : ∀ z : L, z ∈ T.F e.nodesOf.length) :
+    kumDecideTotal cs n p hk e h = true ↔
+      HasElementaryIntegral (evE (kumC n p) T e.nodesOf e) := by
+  unfold kumDecideTotal
+  rcases hc : (if e.nodesOf.isEmpty then kumDecide cs n p e else none) with _ | b
+  · simp only
+    rcases hw : integrateKum n p hk e h with _ | w
+    · simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
+      exact integrateKum_none n p hk e h hw T hn hgen
+    · simp only [Option.isSome_some, true_iff]
+      exact (integrateKum_some n p hk e h w hw T hn hgen).1
+  · simp only
+    split_ifs at hc with he
+    have hl : e.nodesOf.length = 0 := by
+      rw [List.isEmpty_iff] at he
+      rw [he]; rfl
+    have hn0 : T.n = 0 := hn.trans hl
+    have hgen0 : ∀ z : L, z ∈ T.F 0 := fun z ↦ by
+      have hz := hgen z
+      rwa [hl] at hz
+    exact kumDecide_spec cs n p e b hc T hn0 hgen0
+
+/-- The answer of `kumDecideTotal` does not depend on the certificates, as soon as the tower has
+a realization generating its field. -/
+theorem kumDecideTotal_indep (cs cs' : List KumCert) (n : ℕ) (p : CPoly ℚ)
+    (hk : kumOK n p = true) (e : EE) (h : frontOKc (kumC n p) e = true)
+    (T : MTower (kumC n p) (ksOf (kumC n p) e) Cc L) (hn : T.n = e.nodesOf.length)
+    (hgen : ∀ z : L, z ∈ T.F e.nodesOf.length) :
+    kumDecideTotal cs n p hk e h = kumDecideTotal cs' n p hk e h := by
+  have h₁ := kumDecideTotal_spec cs n p hk e h T hn hgen
+  have h₂ := kumDecideTotal_spec cs' n p hk e h T hn hgen
+  have : kumDecideTotal cs n p hk e h = true ↔ kumDecideTotal cs' n p hk e h = true :=
+    h₁.trans h₂.symm
+  cases hb : kumDecideTotal cs n p hk e h <;> cases hb' : kumDecideTotal cs' n p hk e h <;>
+    simp_all
 
 /-- **A certificate for a rescaled derivation**: `T` is a realization of the curve for `c ∂`,
 `e' = ec · e` on the curve (zero test) and `⟦ec⟧ = c`; an answer of a certificate on `e'` is a

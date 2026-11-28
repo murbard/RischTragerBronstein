@@ -32,6 +32,7 @@ import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Mixed.KumCert
+import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
 
@@ -962,21 +963,51 @@ def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ ×
 
 /-- A root of `sp` in `ℚ[θ]/(M)` or in an extension of it of degree at most 8: the field and
 the root (untrusted: the front ends re-check the irreducibility and that it is a root). -/
-def rootField (M sp : CPoly ℚ) : Option (CPoly ℚ × CPoly ℚ) :=
+def rootField (M sp : CPoly ℚ) (cap : ℕ := 8) : Option (CPoly ℚ × CPoly ℚ) :=
   if hM : CPoly.Kron.irredQ M = true then
     haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
     let spK : CPoly (NFC.NF M) := sp.map fun (t : ℚ) ↦ ((t : ℚ) : NFC.NF M)
-    match (NFC.rootsInZ M spK).getD [] with
+    match (if CPoly.Kron.degC M ≤ 2 then (NFC.rootsInZ M spK).getD [] else []) with
     | α :: _ => some (M, α.1)
     | [] =>
-      match NFC.extStep M spK with
-      | some ⟨M', hM'⟩ =>
-        if 8 < CPoly.Kron.degC M' then none
+      match NFC.firstGood M spK, NFC.extStep M spK with
+      | some t, some ⟨M', hM'⟩ =>
+        if cap < CPoly.Kron.degC M' then none
         else
           haveI : Fact (Irreducible (CPoly.toPoly M')) := ⟨CPoly.Kron.irredQ_sound M' hM'⟩
-          let spK' : CPoly (NFC.NF M') := sp.map fun (t : ℚ) ↦ ((t : ℚ) : NFC.NF M')
-          ((NFC.rootsInZ M' spK').getD []).head?.map fun (α : NFC.NF M') ↦ (M', α.1)
-      | none => none
+          -- the new generator is `θ = β + t γ` (`β` the root of `sp`, `γ` the generator of the
+          -- old field): `β` is the common root of `sp(X)` and `M((θ − X)/t)`
+          let θ : NFC.NF M' := NFC.mk M' [0, 1]
+          let g1 : CPoly (NFC.NF M') := sp.map fun (c : ℚ) ↦ ((c : ℚ) : NFC.NF M')
+          let z : CPoly (NFC.NF M') := [θ / ((t : ℚ) : NFC.NF M'), -(1 / ((t : ℚ) : NFC.NF M'))]
+          let g2 : CPoly (NFC.NF M') := M.foldr (fun (c : ℚ) (acc : CPoly (NFC.NF M')) ↦
+            CPoly.add [((c : ℚ) : NFC.NF M')] (CPoly.mul z acc)) []
+          let G := CPoly.trim (CPoly.egcd g1 g2).1
+          if G.length = 2 then some (M', (-(G.getD 0 0) / G.getD 1 0).1)
+          else ((NFC.rootsInZ M' g1).getD []).head?.map fun (α : NFC.NF M') ↦ (M', α.1)
+      | _, _ => none
+  else none
+
+/-- **The field of a root of `sp` and of `√c`, built directly**: `θ = α + √c` has the minimal
+polynomial `N(x) = sp(x − √c) sp(x + √c) = A² − c B²` (where `sp(x − y) = A + y B` modulo
+`y² = c`), and `α` is the common root of `sp(X)` and `(θ − X)² − c`, found by a gcd over
+`ℚ[θ]/(N)`. The field and the coordinates of `α` (untrusted: the front ends re-check that `N`
+is irreducible and that `α` is a root). `none` when `N` is reducible (for instance when `√c`
+already lies in the field of `α`). -/
+def sqrtRootField (sp : CPoly ℚ) (c : ℚ) : Option (CPoly ℚ × CPoly ℚ) :=
+  -- `(P + y Q)(x − y) = (x P − c Q) + y (x Q − P)`
+  let AB : CPoly ℚ × CPoly ℚ := (trim sp).reverse.foldl
+    (fun (PQ : CPoly ℚ × CPoly ℚ) (a : ℚ) ↦
+      (trim (CPoly.add (CPoly.sub (0 :: PQ.1) (CPoly.smul c PQ.2)) [a]),
+        trim (CPoly.sub (0 :: PQ.2) PQ.1))) ([], [])
+  let N := trim (CPoly.sub (CPoly.mul AB.1 AB.1) (CPoly.smul c (CPoly.mul AB.2 AB.2)))
+  if hN : CPoly.Kron.irredQ N = true then
+    haveI : Fact (Irreducible (CPoly.toPoly N)) := ⟨CPoly.Kron.irredQ_sound N hN⟩
+    let θ : NFC.NF N := NFC.mk N [0, 1]
+    let g1 : CPoly (NFC.NF N) := sp.map fun (t : ℚ) ↦ ((t : ℚ) : NFC.NF N)
+    let g2 : CPoly (NFC.NF N) := [θ * θ - ((c : ℚ) : NFC.NF N), -(2 * θ), 1]
+    let G := CPoly.trim (CPoly.egcd g1 g2).1
+    if G.length = 2 then some (N, (-(G.getD 0 0) / G.getD 1 0).1) else none
   else none
 
 /-- The number field and the front end for `v^m = p'(u)` with the common denominator `D`, as in
@@ -1035,9 +1066,65 @@ def frontChoose (s : ℕ) (p' D : CPoly ℚ) (hypPts : CPoly ℚ → ℕ → Opt
 /-- **The front ends on `v^s = p'(u)` with the common denominator `D`, as data**: the same
 choices as `frontChoose`, in three stages computed on demand (the field constructions are not
 free). -/
-def frontStages (s : ℕ) (p' D : CPoly ℚ) : List (Unit → List Curves.MT.Front.FrontSel) :=
+def frontStages (s : ℕ) (p' D : CPoly ℚ) (heavy : ℕ := 0) :
+    List (Unit → List Curves.MT.Front.FrontSel) :=
   let len := (trim p').length
   let deg := len - 1
+  let lc := lead (trim p')
+  let M0? : Option (CPoly ℚ) :=
+    if s = 2 then some ([0, 1] : CPoly ℚ) else if s = 3 then some [1, 1, 1]
+    else if s = 4 then some [1, 0, 1] else if s = 6 then some [1, -1, 1]
+    else if s = 5 then some [1, 1, 1, 1, 1] else if s = 8 then some [1, 0, 0, 0, 1]
+    else if s = 12 then some [1, 0, -1, 0, 1] else if s = 10 then some [1, -1, 1, -1, 1]
+    else none
+  let vals0 := ((ptCands.filter fun c ↦ CPoly.Kron.evalC D c = 0 ∧
+    CPoly.Kron.evalC p' c ≠ 0).dedup.map (CPoly.Kron.evalC p')).dedup
+  let ratRoot := (ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).dedup.take 1
+  if heavy ≠ 0 then
+    -- **the fields that cost more**, by increasing cost (`heavy = 1, …, 5`; the irreducibility
+    -- of the defining polynomial is re-checked by the front ends, and that check can be long).
+    -- After the Möbius change the points at infinity are poles at a finite place, with
+    -- ordinates `ζ lc^(1/s)`.
+    [(fun _ ↦
+        if heavy = 1 then
+          -- `s = 2`, even degree, a rational branch point: `ℚ(√lc)`
+          if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 ∧ (qsqrt? lc).isNone then
+            ratRoot.map fun c ↦ Curves.MT.Front.FrontSel.hypMob [-lc, 0, 1] [c] 30
+          else []
+        else if heavy = 2 then
+          -- `s ∣ deg`, a rational branch point: the cyclotomic field with `lc^(1/s)`
+          if deg % s = 0 ∧ 3 ≤ s ∧ lc ≠ 1 then
+            match M0?, ratRoot with
+            | some M0, c :: _ =>
+              let vals := (vals0 ++ [lc]).dedup
+              let M := if vals.length ≤ 2 then Sup.extNth s vals M0 else M0
+              [Curves.MT.Front.FrontSel.supMob M [c] 80]
+            | _, _ => []
+          else []
+        else if heavy = 3 then
+          -- `s ∣ deg`, no rational branch point: the field of a root of `p'` itself
+          if deg % s = 0 ∧ 3 ≤ s ∧ ratRoot.isEmpty then
+            [Curves.MT.Front.FrontSel.supMob
+              (CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p') [0, 1] 80]
+          else []
+        else if heavy = 4 then
+          -- `s = 2`, even degree, no rational branch point: a root of `p'` and `√lc`
+          if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 ∧ ratRoot.isEmpty then
+            ((sqrtRootField p' lc).map fun (Me : CPoly ℚ × CPoly ℚ) ↦
+              [Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30]).getD []
+          else []
+        else
+          -- `s ∣ deg`, no rational branch point: a root of `p'` over the cyclotomic field
+          if deg % s = 0 ∧ 3 ≤ s ∧ ratRoot.isEmpty then
+            match M0? with
+            | some M0 =>
+              let M := if vals0.length ≤ 2 then Sup.extNth s vals0 M0 else M0
+              match rootField M p' 8 with
+              | some Me => [Curves.MT.Front.FrontSel.supMob Me.1 Me.2 80]
+              | none => []
+            | none => []
+          else [])]
+  else
   [(fun _ ↦
       if s = 2 ∧ 4 ≤ len ∧ len % 2 = 0 then
         let quad : List (CPoly ℚ) := (ptCands.filter fun c ↦
@@ -1049,33 +1136,19 @@ def frontStages (s : ℕ) (p' D : CPoly ℚ) : List (Unit → List Curves.MT.Fro
           Curves.MT.Front.FrontSel.hypPts M 30
       else []),
     (fun _ ↦
-      let M0? : Option (CPoly ℚ) :=
-        if s = 2 then some ([0, 1] : CPoly ℚ) else if s = 3 then some [1, 1, 1]
-        else if s = 4 then some [1, 0, 1] else if s = 6 then some [1, -1, 1]
-        else if s = 5 then some [1, 1, 1, 1, 1] else if s = 8 then some [1, 0, 0, 0, 1]
-        else if s = 12 then some [1, 0, -1, 0, 1] else if s = 10 then some [1, -1, 1, -1, 1]
-        else none
       match M0? with
       | none => []
       | some M0 =>
-        let vals := ((ptCands.filter fun c ↦ CPoly.Kron.evalC D c = 0 ∧
-          CPoly.Kron.evalC p' c ≠ 0).dedup.map (CPoly.Kron.evalC p')).dedup
-        let M := if vals.length ≤ 2 then Sup.extNth s vals M0 else M0
+        let M := if vals0.length ≤ 2 then Sup.extNth s vals0 M0 else M0
         let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField s p' D 3 M
         if Nat.Coprime s deg then
           [Curves.MT.Front.FrontSel.supPts M 80, Curves.MT.Front.FrontSel.supPts M 140]
         else if deg % s = 0 then
-          match (ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).dedup.take 1 with
-          | c :: _ => [Curves.MT.Front.FrontSel.supMob M [c] 80]
-          | [] => if s < 3 then [] else
-            match rootField M p' with
-            | some Me => [Curves.MT.Front.FrontSel.supMob Me.1 Me.2 80]
-            | none => []
+          ratRoot.map fun c ↦ Curves.MT.Front.FrontSel.supMob M [c] 80
         else []),
     (fun _ ↦
       if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 then
-        let rat : List (CPoly ℚ × CPoly ℚ) :=
-          ((ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).take 1).map fun c ↦ ([0, 1], [c])
+        let rat : List (CPoly ℚ × CPoly ℚ) := ratRoot.map fun c ↦ ([0, 1], [c])
         let cands := if rat.isEmpty
           then [(CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p', ([0, 1] : CPoly ℚ))] else rat
         cands.map fun (Me : CPoly ℚ × CPoly ℚ) ↦ Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30
@@ -1212,8 +1285,8 @@ the number-field front ends. Nothing here is verified, and nothing needs to be:
 `kumDecide_spec` is about `KumCert.run`. -/
 
 open Curves.MT.Front in
-partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool) :
-    List (Unit → List KumCert) :=
+partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
+    (heavy : ℕ := 0) : List (Unit → List KumCert) :=
   if fuel = 0 then [] else
   let sp := trim sp0
   let e := q.toEEy
@@ -1245,7 +1318,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       let R : PE := .mul (.num (1 / c ^ nb)) ((PE.root n (PE.ofPoly p')).npow k)
       let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
       let qNew := PE.substRootBy .x R n a0 q
-      pure (wrap (kumCertsAux (fuel - 1) n p' qNew true) fun (c' : KumCert) ↦
+      pure (wrap (kumCertsAux (fuel - 1) n p' qNew true heavy) fun (c' : KumCert) ↦
         KumCert.quotT EE.x V (EE.cst 1) EE.x RY 1 1 n p' qNew.toEEy c')).getD []
   -- a composite index `n = n₁ m` with `w^(n₁) = sp` parametrised by `u`: `w = y^m = W(u)`,
   -- `v = y · den W`, `v^m = num W · (den W)^(m-1)`
@@ -1271,9 +1344,18 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
           let R : PE := .mul (.root m (PE.ofPoly p')) (.inv (PE.ofPoly w.den))
           let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
           let qNew : PE := PE.mul (PE.substRootBy par.X R n a0 q) par.D
-          pure (wrap (kumCertsAux (fuel - 1) m p' qNew true) fun (c' : KumCert) ↦
+          pure (wrap (kumCertsAux (fuel - 1) m p' qNew true heavy) fun (c' : KumCert) ↦
             KumCert.quotT U V C RX RY 1 1 m p' qNew.toEEy c')).getD []
-  match PE.canon n sp q with
+  -- the canonical form `∑ⱼ Rⱼ(x) yʲ` (of the tree with its radical normalised, when that is
+  -- the same radical)
+  let canon : Option RVec := (PE.canon n sp q).orElse fun _ ↦
+    let qn := q.simpRad
+    match qn.radicands with
+    | [(n2, a2)] =>
+      if n2 = n ∧ (a2.rat?.map fun (nd : CPoly ℚ × CPoly ℚ) ↦ (trim nd.1, trim nd.2)) =
+          some (sp, [1]) then PE.canon n sp qn else none
+    | _ => none
+  match canon with
   | none => base :: (powRad ++ comp)
   | some v =>
     -- the binomial substitution `u = y/x` on `yⁿ = a + b xⁿ`
@@ -1296,7 +1378,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
           let V : EE := EE.mul (EE.cst a) (EE.inv (EE.pow EE.x (n / s)))
           let RX : EE := EE.mul (EE.cst a) (EE.inv (polyE Dp))
           let RY : EE := EE.mul (EE.pow EE.x n) RX
-          wrap (kumCertsAux (fuel - 1) s p' q' true) fun (c' : KumCert) ↦
+          wrap (kumCertsAux (fuel - 1) s p' q' true heavy) fun (c' : KumCert) ↦
             KumCert.quotT U V C RX RY n n s p' q'.toEEy c'
       | none => []
     -- only powers `y^{g j}`: the curve `v^{n/g} = sp`, `v = y^g`
@@ -1308,14 +1390,14 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let n' := n / g
         let v' : RVec := (List.range n').map fun (i : ℕ) ↦ rvGet v (g * i)
         let q' := rvToPE n' sp v'
-        wrap (kumCertsAux (fuel - 1) n' sp q' true) fun (c' : KumCert) ↦
+        wrap (kumCertsAux (fuel - 1) n' sp q' true heavy) fun (c' : KumCert) ↦
           KumCert.quotT EE.x (EE.pow EE.y g) (EE.cst 1) EE.x EE.y 1 g n' sp q'.toEEy c'
     -- `u = xᵏ`
     let pw : List (Unit → List KumCert) :=
       match powSubst sp v with
       | some (k, s', v') =>
         let q' := rvToPE n s' v'
-        wrap (kumCertsAux (fuel - 1) n s' q' true) fun (c' : KumCert) ↦
+        wrap (kumCertsAux (fuel - 1) n s' q' true heavy) fun (c' : KumCert) ↦
           KumCert.quotT (EE.pow EE.x k) EE.y
             (EE.mul (EE.cst (1 / (k : ℚ))) (EE.inv (EE.pow EE.x (k - 1)))) EE.x EE.y k 1 n s'
             q'.toEEy c'
@@ -1323,7 +1405,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
     let fronts : List (Unit → List KumCert) :=
       if !plain then [] else
       match Curves.MT.Front.kumData n sp e with
-      | some AD => (frontStages n sp AD.2).map fun (g : Unit → List FrontSel) ↦
+      | some AD => (frontStages n sp AD.2 heavy).map fun (g : Unit → List FrontSel) ↦
           fun (_ : Unit) ↦ (g ()).map KumCert.front
       | none => []
     base :: (idx ++ pw ++ powRad ++ comp ++ binom ++ fronts)
@@ -1331,9 +1413,14 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
 /-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
 integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given
 curve itself. -/
-def kumAuto (n : ℕ) (sp : CPoly ℚ) (q : PE) (plain : Bool) : Option Bool :=
-  (kumCertsAux 4 n sp q plain).findSome? fun (g : Unit → List Curves.MT.Front.KumCert) ↦
-    Curves.MT.Front.kumDecide (g ()) n sp q.toEEy
+def kumAuto (n : ℕ) (sp : CPoly ℚ) (q : PE) (plain : Bool) (heavy : ℕ := 0) :
+    Option Bool :=
+  let run (h : ℕ) : Option Bool :=
+    (kumCertsAux 4 n sp q plain h).findSome? fun (g : Unit → List Curves.MT.Front.KumCert) ↦
+      Curves.MT.Front.kumDecide (g ()) n sp q.toEEy
+  -- the fields that cost more come in later passes, by increasing cost, at every depth
+  -- (`heavy`: the last of these passes; `1`, `2` are quadratic and cyclotomic fields)
+  (run 0).orElse fun _ ↦ ((List.range heavy).map (· + 1)).findSome? fun (h : ℕ) ↦ run h
 
 /-- The tag of an answer of `kumAuto`. -/
 def kumAutoTag : String :=
@@ -4988,7 +5075,18 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
               let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField n sp D 3 M
               let A := v.map fun (r : RF) ↦ trim (CPoly.mul r.num (qdiv D r.den))
               let deg := sp.length - 1
-              let ans : Option Bool :=
+              -- over a field of degree 3 or more: the torsion oracle before the search
+              -- (`supPtsFrontO`, `supMobFrontO`)
+              let ansO : Option Bool :=
+                -- (not used: no case was found where it answers sooner than the search)
+                if true then none
+                else if Nat.Coprime n deg then
+                  Sup.supPtsFrontO M sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 80
+                else if deg % n = 0 then
+                  ((ptCands.filter fun c ↦ Kron.evalC sp c = 0).dedup.take 1).findSome? fun c ↦
+                    Sup.supMobFrontO M [c] sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 80
+                else none
+              let ans : Option Bool := ansO.orElse fun _ ↦
                 if Nat.Coprime n deg then
                   [80, 140].findSome? fun (B : ℕ) ↦
                     Sup.supPtsFrontC M sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 B
@@ -4996,21 +5094,20 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   match (ptCands.filter fun c ↦ Kron.evalC sp c = 0).dedup.take 1 with
                   | c :: _ =>
                     Sup.supMobFrontA M [c] sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 80
-                  -- no rational branch point: a root of `sp` in an extension of the field
-                  -- (index 2 has its own front end for this, route 3)
-                  | [] => if n < 3 then none else
-                    (rootField M sp).bind fun (Me : CPoly ℚ × CPoly ℚ) ↦
-                      Sup.supMobFrontA Me.1 Me.2 sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 80
+                  -- no rational branch point: route 6, after the cheaper routes
+                  | [] => none
                 else none
               let mobE : Option ℚ := (ptCands.filter fun c ↦ Kron.evalC sp c = 0).dedup.head?
               let echo := "integrand = " ++ " + ".intercalate
                 ((v.zipIdx.filter fun (ci : RF × ℕ) ↦ !ci.1.isZ).map fun (ci : RF × ℕ) ↦
                   if ci.2 = 0 then rfStr ci.1 else "(" ++ rfStr ci.1 ++ ")*" ++ yPow ci.2) ++
                 ", where " ++ eqn
+              -- (a marker for the name of the theorem, removed below)
+              let mark := if ansO.isSome then ["(torsion oracle first)"] else []
               match ans with
-              | some false => some [echo, "not elementary"]
+              | some false => some ([echo, "not elementary"] ++ mark)
               | some true =>
-                let sh := if Nat.Coprime n deg then
+                let sh := if ansO.isSome then [] else if Nat.Coprime n deg then
                     ([80, 140].map fun (B : ℕ) ↦ Sup.supPtsShow M sp n A D B).find?
                       (fun (l : List String) ↦ !l.isEmpty) |>.getD []
                   else match mobE with
@@ -5018,10 +5115,16 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                     | none => []
                 some ([echo, "elementary; antiderivative = sum of the pieces:"] ++
                   (if sh.isEmpty then ["radical part: (not displayed by this route)"] else sh) ++
-                  (ratLines ()).filter fun (l : String) ↦ !l.startsWith "elementary")
+                  ((ratLines ()).filter fun (l : String) ↦ !l.startsWith "elementary") ++ mark)
               | none => none
           match nth with
-          | some ls => ls ++ certD (if tree.isSome then "kumSupPts_spec / kumSupMob_spec"
+          | some ls0 =>
+            let orc := ls0.contains "(torsion oracle first)"
+            let ls := ls0.filter (· ≠ "(torsion oracle first)")
+            ls ++ certD (if tree.isSome then
+                (if orc then "kumSupPtsO_spec / kumSupMobO_spec"
+                  else "kumSupPts_spec / kumSupMob_spec")
+              else if orc then "supPtsFrontO_specI / supMobFrontO_specI"
               else "supPtsFrontC_spec / supMobFrontA_spec")
           | none =>
           -- 3. even degree: a branch point moved to infinity, over the field of that point
@@ -5134,7 +5237,20 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
           match (if skip then none else (binomSub n sp v).filter fun (qrs : PE × ℕ × ℕ × PE) ↦
               qrs.2.1 = 0 ∨ qrs.2.2.1 < n) with
           | some (_, r, s, q') => binomDisp q' r s
-          | none => general ()
+          | none =>
+            -- 6. the number-field front ends over the fields that cost more (a root of the
+            -- radicand, roots of its leading coefficient), on the input tree
+            match (if d = 0 ∧ treeOK then
+                tree.bind fun (AD : List (CPoly ℚ) × CPoly ℚ) ↦
+                  [1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦
+                    (frontStages n sp AD.2 h).findSome?
+                      fun (g : Unit → List Curves.MT.Front.FrontSel) ↦
+                        Curves.MT.Front.kumDecide ((g ()).map Curves.MT.Front.KumCert.front)
+                          n sp p0.toEEy
+              else none) with
+            | some b => [s!"integrand = {p0.toEEy.toStr}, where " ++ eqn,
+                if b then "elementary" else "not elementary", kumAutoTag]
+            | none => general ()
     | none =>
       -- a checked antiderivative in `ℚ(x)(T)(y)`, `T = exp(x)` or `log(x)`, first
       match (if d = 0 then radTAnti p0 else none) with
@@ -5358,7 +5474,8 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
         -- certificates found by the tool and run by `KumCert.run` (`kumDecide_spec`): a
         -- negative answer is final; a positive one is kept for the end, the routes below
         -- may add the antiderivative
-        let auto : Option Bool := if e.nodesOf.isEmpty then kumAuto n sp p0 quick else none
+        let auto : Option Bool :=
+          if e.nodesOf.isEmpty then kumAuto n sp p0 quick (if quick then 5 else 2) else none
         if auto = some false then [hd, "not elementary", kumAutoTag] else
         if quick ∧ auto = some true then [hd, "elementary", kumAutoTag] else
         -- conics: every integrand is elementary (`kum_genus0`)
@@ -5608,7 +5725,7 @@ def integrateCore (p0 : PE) : List String :=
           | some (sp, den) =>
             if CPoly.trim den = [1] ∧ p0.toEEy.nodesOf.isEmpty ∧ p0.trigArgs.isEmpty ∧
                 p0.atanArgs.isEmpty then
-              (kumAuto n sp p0 false).map fun (b : Bool) ↦
+              (kumAuto n sp p0 false 2).map fun (b : Bool) ↦
                 (b, s!"integrand = {p0.toEEy.toStr}, where y^{n} = " ++ polyStr (CPoly.trim sp))
             else none
           | none => none
@@ -5739,7 +5856,7 @@ def integrateTextQuick (s : String) : List String :=
         | some (sp, den) =>
           if CPoly.trim den = [1] ∧ p0.toEEy.nodesOf.isEmpty ∧ p0.trigArgs.isEmpty ∧
               p0.atanArgs.isEmpty then
-            (kumAuto n sp p0 true).map fun (b : Bool) ↦
+            (kumAuto n sp p0 true 5).map fun (b : Bool) ↦
               [s!"integrand = {p0.toEEy.toStr}, where y^{n} = " ++ polyStr (CPoly.trim sp),
                 if b then "elementary" else "not elementary", kumAutoTag]
           else none

@@ -2000,17 +2000,20 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 388 vectors, all answered correctly, none over 20 s; about
-79 s in total on an idle machine, the slowest 4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **382 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 397 vectors, all answered correctly, none over 20 s; about
+87 s in total on an idle machine, the slowest 4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **391 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 6
 "elementary" by a theorem whose antiderivative is displayed in a new variable only
 (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`, `∛(tan x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **388 of 388** correctly, none outside the class. `tests/slow.txt` (11 harder
-vectors, 60 s each): 7 answered, 4 without an answer within the limit
-(`1/((x−1) ∛(x²+1))`, `1/((x−1)(x−2) √(x³+x+1))`, `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`,
-`∛(x²+1) eˣ`).
+item 3) answers **397 of 397** correctly, none outside the class. `tests/slow.txt` (12 harder
+vectors, 90 s each): 7 answered, 5 without an answer within the 16 s limit of the tool
+(`1/((x−1) ∛(x²+1))`; `1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
+`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
+`scripts/cheb.py` (200 random binomials `xᵐ (a + b xᵏ)^{j/n}` against Chebyshev's criterion):
+173 answered, all correctly and all but one by a certificate, 27 without an answer in 25 s,
+in the default and in the strict mode.
 
 **Radicals of sines and cosines** (`√(sin x)`, `1/√(1 + cos² x)`, `√(1 + sin² x)`,
 `∛(tan x)`). With `u = tan(x/2)` (or `u = tan x`), `dx = c du`, the integrand is an expression
@@ -2029,6 +2032,26 @@ irreducible), so `kumSupPtsSub_spec` / `kumSupMobSub_spec` decide on the input t
 (`powRadDecide`), in the default and strict modes. In the strict mode a sum whose terms are all
 elementary by a theorem on their own trees is elementary (`HasElementaryIntegral.add`):
 `2ˣ + 3ˣ + 5ˣ`.
+
+**Fields found for the front ends** (tool code; the front ends re-check what they use).
+After the Möbius change that sends a branch point to infinity, the points at infinity of
+`yⁿ = p(x)`, `n ∣ deg p`, become poles at a finite place with ordinates `ζ lc(p)^{1/n}`: the
+field must contain them. `frontStages` therefore has, after the stages of the dispatcher, five
+more by increasing cost, tried at every depth of the certificate search before the next one:
+`ℚ(√lc)` with a rational branch point; the cyclotomic field with `lc^{1/n}`; the field of a
+root of `p` itself (`x⁸ + 1`: it contains `i`); for `n = 2` the field of a root `α` and `√lc`,
+built directly (`sqrtRootField`: `θ = α + √lc` has the minimal polynomial
+`p(x − √lc) p(x + √lc)`, and `α` is a gcd over `ℚ[θ]`); a root of `p` over the cyclotomic
+field (`rootField`: the root is recovered by a gcd, not by factoring a norm). The verified
+irreducibility test of the front ends (`Kron.irredQ`, Kronecker with degree certificates) is
+the limit: on norms of composita with small Galois groups it can take minutes, which is why
+these stages come last. `√(2x⁴+1)`, `x²/√(2x⁴+1)`, `√(2x⁶+1)`, `⁴√(x⁸+1)`, `∛(2x³−2)`,
+`⁴√(x⁴+2)³/x²` are "not elementary" by theorems on the input tree (0.1–4 s; no answer
+before). `Algebraic/SupFrontOracleFirst.lean`, `Mixed/KumPolesO.lean`: the cyclotomic front
+ends with the torsion oracle before the search for a principal divisor (same
+specifications, certificates `supPtsO`, `supMobO`). They were written for the cases where the
+search is long over a field of degree 6 (`1/((x−1) ∛(x²+1))`, `∛(x³+x+1)`); there the order
+search of the oracle is as long, so `rtb` does not use them.
 
 **Radicals of index 5, and radicands without a rational root.** The number-field front ends
 (`kumSupPts_spec`, `kumSupMob_spec`) take the field as a parameter; `rtb` now also offers
@@ -2111,6 +2134,19 @@ list applied. What is missing for the target of the section "The completeness th
 converse on this class: a proof that the list produced by the tool always contains a
 certificate that applies.
 
+*A total decision for this class* (`kumDecideTotal`, `kumDecideTotal_spec`). For `n ≥ 1`, `p`
+squarefree of positive degree (`kumOK`) and an expression `e` in `x`, `y = ⁿ√p`, `exp`, `log`
+whose tower is certified independent (`frontOKc`, a decidable check),
+`kumDecideTotal cs n p hk e h : Bool` tries the certificates `cs` when `e` has no `exp`, `log`,
+and otherwise — or when none applies — asks the total integrator `integrateKum`. The theorem:
+in every realization of the tower of `e` over the curve generating its field,
+`kumDecideTotal … = true ↔` the value of `e` has an elementary integral. No bound, no `none`,
+for any list of certificates (`kumDecideTotal_indep`: the list changes the running time, not
+the answer). This is the statement of the section "The completeness theorem" for this class;
+what it does not cover is listed there (dependent nodes, radicands that are not squarefree
+except through `quotT`, several radicals, radicals of non-polynomial functions) — and the time:
+`integrateKum` is the slow path, so a query that no certificate answers can take minutes.
+
 *Changes of variables compose* (`Mixed/KumQuotTree.lean`). The certificate
 `quotT U V C RX RY kx ky n' p' e' c'` is a change of variables onto the curve `v^{n'} = p'(u)`
 followed by **any certificate `c'`** for the expression `e'` on the new curve. `quotCheckT`
@@ -2133,10 +2169,7 @@ and a front end. `KumCert.sound_rescale`: the same for a rescaled derivation (th
 sines and cosines). A negative answer of
 `kumDecide` is printed at once; a positive one lets the other routes look for the
 antiderivative, and is the answer if they do not finish (`rtb` runs both side by side, in the
-default and in the strict mode). A test against Chebyshev's criterion
-(`scripts/cheb.py`: 200 random `xᵐ (a + b xᵏ)^{j/n}`): 157 answered, all correctly, 151 of them
-certified; 43 without an answer within 25 s (for instance `√(2x⁶+1)`, `x²/√(2x⁴+1)`: an even
-degree, no rational branch point, a root field of degree 4 or 6).
+default and in the strict mode).
 
 **One function, one theorem, for the towers of height two and three over `R(x)`**
 (`Computable/TowerProblem.lean`). `Tower.Problem R` is a shape of height two (`Tower2Spec`: a

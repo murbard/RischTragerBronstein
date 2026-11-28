@@ -1955,6 +1955,8 @@ import RischTragerBronstein.Elementary.ConstDescent
 import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Mixed.KumQuotTree
+import RischTragerBronstein.Mixed.KumPolesO
+import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.KumCert
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Computable.TowerProblem
