@@ -1,0 +1,508 @@
+import RischTragerBronstein.Mixed.Unified
+import RischTragerBronstein.Computable.ExpExpTree
+import RischTragerBronstein.Computable.KronCert
+import RischTragerBronstein.Computable.NFK
+import RischTragerBronstein.Rational.IntegrableIn
+
+/-!
+# An algebraic constant and one exponential, under the one statement
+
+An expression whose nodes are a root of a rational number, `κ = root n (cst c)`, and one
+exponential `τ = exp(arg)`, `arg` a polynomial in `x` over `ℚ(κ)`, is a rational expression in
+`x`, `κ`, `τ`: it is decided in `ℚ(κ)(x)(τ)` by `Tower.decideExp` over the number field
+`ℚ[k]/(f)`, `f` an irreducible factor of `kⁿ − c` (`decideExp_spec`). In a field in which the
+nodes are realized, `κ` is a root of one of the factors: `runExpK` decides for each factor of a
+given factorisation and answers when the answers agree.
+
+With `κ = √−1` and `τ = exp(κ a)` this is the class of the rational expressions in `x`,
+`sin a`, `cos a` read as `(τ − 1/τ)/(2κ)`, `(τ + 1/τ)/2`.
+
+**`uRun0_spec`**: the one statement with this class added. It is stated for fields in the
+universe of the number fields (`decideExp_spec` compares fields of one universe).
+-/
+
+open Polynomial Differential IntermediateField
+
+set_option linter.unusedSectionVars false
+
+namespace Uni
+
+open Curves Curves.LT Curves.MT CPoly Curves.MT.Front GenAnti Biquad UE
+
+/-- The embedding of `ℚ[k]/(f)` in a field, `k ↦ θ` a root of `f`. -/
+noncomputable def nfHom {L : Type*} [Field L] [CharZero L] (f : CPoly ℚ)
+    [Fact (Irreducible (toPoly f))] (θ : L) (hθ : aeval θ (toPoly f) = 0) : NFC.NF f →+* L :=
+  (AdjoinRoot.lift (algebraMap ℚ L) θ (by rwa [aeval_def] at hθ)).comp (NFC.toARHom f)
+
+lemma nfHom_apply {L : Type*} [Field L] [CharZero L] (f : CPoly ℚ)
+    [Fact (Irreducible (toPoly f))] (θ : L) (hθ : aeval θ (toPoly f) = 0) (r : NFC.NF f) :
+    nfHom f θ hθ r = aeval θ (toPoly r.1) := by
+  simp only [nfHom, RingHom.comp_apply, NFC.toARHom, RingHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, NFC.toAR, AdjoinRoot.lift_mk, aeval_def]
+
+lemma nfHom_gen {L : Type*} [Field L] [CharZero L] (f : CPoly ℚ)
+    [Fact (Irreducible (toPoly f))] (θ : L) (hθ : aeval θ (toPoly f) = 0) :
+    nfHom f θ hθ (NFC.mk f [0, 1]) = θ := by
+  simp only [nfHom, RingHom.comp_apply]
+  have h1 : (NFC.toARHom f) (NFC.mk f [0, 1]) = NFC.toAR f (NFC.mk f [0, 1]) := rfl
+  rw [h1, NFC.toAR_mk, AdjoinRoot.lift_mk]
+  simp [CPoly.toPoly]
+
+/-- The image of the number field consists of constants when `θ` is one. -/
+lemma nfHom_deriv {L : Type*} [Field L] [CharZero L] [Differential L] (f : CPoly ℚ)
+    [Fact (Irreducible (toPoly f))] (θ : L) (hθ : aeval θ (toPoly f) = 0) (hθ' : θ′ = 0)
+    (r : NFC.NF f) : (nfHom f θ hθ r)′ = 0 := by
+  rw [nfHom_apply]
+  exact mem_constants.mp (aeval_mem_constants (F := ℚ)
+    (fun a ↦ by rw [mem_constants, eq_ratCast]; exact deriv_ratCast_L a) _ hθ')
+
+/-- `(P(x))′ = P′(x)` for a polynomial with constant coefficients. -/
+lemma deriv_eval₂_const {R L : Type*} [Field R] [Field L] [Differential L] (ι : R →+* L)
+    (hι : ∀ r, (ι r)′ = 0) (x : L) (hx : x′ = 1) (P : R[X]) :
+    (eval₂ ι x P)′ = eval₂ ι x (derivative P) := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq => rw [eval₂_add, map_add, hp, hq, derivative_add, eval₂_add]
+  | monomial n a =>
+    rw [eval₂_monomial, Derivation.leibniz, hι, derivative_monomial, eval₂_monomial,
+      Derivation.leibniz_pow, hx]
+    simp only [smul_eq_mul, mul_zero, add_zero, nsmul_eq_mul, mul_one, map_mul, map_natCast]
+    ring
+
+namespace UE
+
+/-- A polynomial in `x` with coefficients in `ℚ(κ)`, `κ` the node `rκ`. -/
+def polyK (f : CPoly ℚ) [Fact (Irreducible (toPoly f))] (rκ : UE) :
+    UE → Option (CPoly (NFC.NF f))
+  | .x => some [0, 1]
+  | .cst q => some [((q : ℚ) : NFC.NF f)]
+  | .add a b => (polyK f rκ a).bind fun p ↦ (polyK f rκ b).bind fun q ↦ some (CPoly.add p q)
+  | .mul a b => (polyK f rκ a).bind fun p ↦ (polyK f rκ b).bind fun q ↦ some (CPoly.mul p q)
+  | .neg a => (polyK f rκ a).bind fun p ↦ some (CPoly.neg p)
+  | .inv a => (polyK f rκ a).bind fun p ↦
+      match trim p with
+      | [c] => some [c⁻¹]
+      | _ => none
+  | .root n a => if UE.root n a = rκ then some [NFC.mk f [0, 1]] else none
+  | .exp _ => none
+  | .log _ => none
+
+/-- The tree over the atoms `0 ↦ x`, `1 ↦ τ`, `2 ↦ κ`. -/
+def toMEk (rκ rτ : UE) : UE → Option ME
+  | .x => some (ME.atom 0)
+  | .cst q => some (ME.cst q)
+  | .add a b => (toMEk rκ rτ a).bind fun a' ↦ (toMEk rκ rτ b).bind fun b' ↦ some (ME.add a' b')
+  | .mul a b => (toMEk rκ rτ a).bind fun a' ↦ (toMEk rκ rτ b).bind fun b' ↦ some (ME.mul a' b')
+  | .neg a => (toMEk rκ rτ a).bind fun a' ↦ some (ME.neg a')
+  | .inv a => (toMEk rκ rτ a).bind fun a' ↦ some (ME.inv a')
+  | .root n a => if UE.root n a = rκ then some (ME.atom 2) else none
+  | .exp a => if UE.exp a = rτ then some (ME.atom 1) else none
+  | .log _ => none
+
+variable {E : Type*} [Field E] [CharZero E] (x : E) (ρ : UE → E)
+
+lemma polyK_val (f : CPoly ℚ) [Fact (Irreducible (toPoly f))] (rκ : UE) (ι : NFC.NF f →+* E)
+    (hι : ι (NFC.mk f [0, 1]) = ρ rκ) :
+    ∀ (a : UE) (p : CPoly (NFC.NF f)), polyK f rκ a = some p → val x ρ a = eval₂ ι x (toPoly p)
+  | .x, p, h => by
+    obtain rfl := Option.some.inj h
+    simp [val, CPoly.toPoly]
+  | .cst q, p, h => by
+    obtain rfl := Option.some.inj h
+    simp [val, CPoly.toPoly]
+  | .add a b, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p₂, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, polyK_val f rκ ι hι a p₁ h₁, polyK_val f rκ ι hι b p₂ h₂, toPoly_add, eval₂_add]
+  | .mul a b, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p₂, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, polyK_val f rκ ι hι a p₁ h₁, polyK_val f rκ ι hι b p₂ h₂, toPoly_mul, eval₂_mul]
+  | .neg a, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [val, polyK_val f rκ ι hι a p₁ h₁, toPoly_neg, eval₂_neg]
+  | .inv a, p, h => by
+    obtain ⟨p₁, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · rename_i c hc
+      obtain rfl := Option.some.inj h
+      rw [val, polyK_val f rκ ι hι a p₁ h₁, ← toPoly_trim p₁, hc]
+      simp [CPoly.toPoly]
+    · cases h
+  | .root n a, p, h => by
+    by_cases hr : UE.root n a = rκ
+    · rw [polyK, if_pos hr] at h
+      obtain rfl := Option.some.inj h
+      rw [val, hr, ← hι]
+      simp [CPoly.toPoly]
+    · rw [polyK, if_neg hr] at h
+      cases h
+  | .exp _, p, h => by cases h
+  | .log _, p, h => by cases h
+
+lemma toMEk_val (rκ rτ : UE) (g : ℕ → E) (h0 : g 0 = x) (h1 : g 1 = ρ rτ) (h2 : g 2 = ρ rκ) :
+    ∀ (e : UE) (t : ME), toMEk rκ rτ e = some t → t.ev g = val x ρ e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    exact h0
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEk_val rκ rτ g h0 h1 h2 a a' h₁, toMEk_val rκ rτ g h0 h1 h2 b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEk_val rκ rτ g h0 h1 h2 a a' h₁, toMEk_val rκ rτ g h0 h1 h2 b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEk_val rκ rτ g h0 h1 h2 a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEk_val rκ rτ g h0 h1 h2 a a' h₁]
+  | .root n a, t, h => by
+    by_cases hr : UE.root n a = rκ
+    · rw [toMEk, if_pos hr] at h
+      obtain rfl := Option.some.inj h
+      rw [ME.ev, val, hr, h2]
+    · rw [toMEk, if_neg hr] at h
+      cases h
+  | .exp a, t, h => by
+    by_cases hr : UE.exp a = rτ
+    · rw [toMEk, if_pos hr] at h
+      obtain rfl := Option.some.inj h
+      rw [ME.ev, val, hr, h1]
+    · rw [toMEk, if_neg hr] at h
+      cases h
+  | .log _, t, h => by cases h
+
+end UE
+
+/-- The polynomial `kⁿ − c`. -/
+def powSubC (n : ℕ) (c : ℚ) : CPoly ℚ := (-c) :: (List.replicate (n - 1) 0 ++ [1])
+
+/-- The decision in `ℚ(κ)(x)(τ)` for `κ` a root of the factor `f`. -/
+def expKFor (f : CPoly ℚ) (n : ℕ) (c : ℚ) (arg : UE) (e : UE) : Option Bool :=
+  if hf : Kron.irredQ f = true then
+    haveI : Fact (Irreducible (toPoly f)) := ⟨Kron.irredQ_sound f hf⟩
+    (polyK f (.root n (.cst c)) arg).bind fun a ↦
+      if trim (CPoly.deriv a) = [] then none
+      else
+        (toMEk (.root n (.cst c)) (.exp arg) e).bind fun t ↦
+          some (Tower.decideExp a (fun _ ↦ NFC.mk f [0, 1]) t)
+  else none
+
+/-- **An algebraic constant `κ = ⁿ√c` and one exponential `exp(arg)`**: the decision for each
+factor of the factorisation `kⁿ − c = s ∏ fs`, when the answers agree. -/
+def runExpK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE) (e : UE) : Option Bool :=
+  if nodesIn e [.root n (.cst c), .exp arg] && decide (0 < n) &&
+      isZero (CPoly.sub (CPoly.smul s (fs.foldl CPoly.mul [1])) (powSubC n c)) then
+    match fs with
+    | [] => none
+    | f₀ :: _ =>
+      (expKFor f₀ n c arg e).bind fun b ↦
+        if fs.all (fun f ↦ expKFor f n c arg e == some b) then some b else none
+  else none
+
+lemma toPoly_foldl_mulL (fs : List (CPoly ℚ)) : ∀ acc : CPoly ℚ,
+    toPoly (fs.foldl CPoly.mul acc) = toPoly acc * (fs.map toPoly).prod := by
+  induction fs with
+  | nil => intro acc; simp
+  | cons f fs ih =>
+    intro acc
+    rw [List.foldl_cons, ih, toPoly_mul, List.map_cons, List.prod_cons, mul_assoc]
+
+lemma toPoly_powSubC (n : ℕ) (hn : 0 < n) (c : ℚ) :
+    toPoly (powSubC n c) = X ^ n - C c := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  rw [powSubC, toPoly_cons, Nat.add_sub_cancel, toPoly_replicate_zero, pow_succ]
+  simp [CPoly.toPoly]
+  ring
+
+section Spec
+
+variable {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
+  [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+
+set_option maxHeartbeats 800000 in
+-- the number field as a field of constants
+/-- The decision for the factor of which `κ` is a root. -/
+theorem expKFor_spec (f : CPoly ℚ) (n : ℕ) (c : ℚ) (arg : UE) (e : UE) (ans : Bool)
+    (h : expKFor f n c arg e = some ans) (hsub : ∀ s ∈ e.nodes, s ∈ [.root n (.cst c), .exp arg])
+    (hmem : UE.exp arg ∈ e.nodes)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) (hκ' : (ρ (.root n (.cst c)))′ = 0)
+    (hroot : aeval (ρ (.root n (.cst c))) (toPoly f) = 0) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold expKFor at h
+  split_ifs at h with hf
+  haveI : Fact (Irreducible (toPoly f)) := ⟨Kron.irredQ_sound f hf⟩
+  obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hda
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain rfl := Option.some.inj h
+  obtain ⟨ι, hιdef⟩ : ∃ ι : NFC.NF f →+* E, ι = nfHom f (ρ (.root n (.cst c))) hroot := ⟨_, rfl⟩
+  have hιg : ι (NFC.mk f [0, 1]) = ρ (.root n (.cst c)) := by rw [hιdef]; exact nfHom_gen f _ hroot
+  have hιc : ∀ r, (ι r)′ = 0 := fun r ↦ by rw [hιdef]; exact nfHom_deriv f _ hroot hκ' r
+  have hτ := hR.2.1 arg hmem
+  have hav := polyK_val x ρ f (.root n (.cst c)) ι hιg arg a ha
+  have htd : (ρ (.exp arg))′ = eval₂ ι x (derivative (toPoly a)) * ρ (.exp arg) := by
+    rw [hτ.1, hav, deriv_eval₂_const ι hιc x hx]
+  have gen : ∀ z : E, z ∈ Subfield.closure
+      (({x, ρ (.exp arg)} : Set E) ∪ {c : E | c′ = 0}) := by
+    intro z
+    have hz : z ∈ Subfield.closure (Set.range (algebraMap Kc E) ∪
+        insert x (ρ '' {s | s ∈ e.nodes})) := hG z
+    refine Subfield.closure_le.mpr ?_ hz
+    rintro w (⟨k, rfl⟩ | rfl | ⟨s, hs, rfl⟩)
+    · refine Subfield.subset_closure (Or.inr ?_)
+      show (algebraMap Kc E k)′ = 0
+      rw [deriv_algebraMap, hC, map_zero]
+    · exact Subfield.subset_closure (Or.inl (Or.inl rfl))
+    · rcases List.mem_pair.mp (hsub s hs) with rfl | rfl
+      · exact Subfield.subset_closure (Or.inr hκ')
+      · exact Subfield.subset_closure (Or.inl (Or.inr rfl))
+  letI : Differential (NFC.NF f) := ⟨0⟩
+  have key := Tower.decideExp_spec (R := NFC.NF f) (L := E) (fun _ ↦ rfl) a hda ι x
+    (ρ (.exp arg)) hιc hx htd hτ.2 gen (fun _ ↦ NFC.mk f [0, 1]) t
+  have hv : t.ev (Tower.envE ι x (ρ (.exp arg)) fun _ ↦ NFC.mk f [0, 1]) = val x ρ e :=
+    toMEk_val x ρ (.root n (.cst c)) (.exp arg) _ rfl rfl hιg e t ht
+  rw [hv] at key
+  exact ⟨fun h1 ↦ key.mpr h1, fun h1 ↦ key.mp h1⟩
+
+/-- **`runExpK` is correct.** -/
+theorem runExpK_spec (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE) (e : UE)
+    (ans : Bool) (h : runExpK fs s n c arg e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runExpK at h
+  split_ifs at h with hchk
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hchk
+  obtain ⟨⟨hN, hn⟩, hprod⟩ := hchk
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  -- `κ` is a constant, and a root of one of the factors
+  have hκn : ρ (.root n (.cst c)) ^ n = (c : E) := hR.1 n (.cst c) (hmem _ (by simp))
+  have hκ' : (ρ (.root n (.cst c)))′ = 0 := by
+    have h1 : (ρ (.root n (.cst c)) ^ n)′ = ((c : E))′ := by rw [hκn]
+    rw [Derivation.leibniz_pow, deriv_ratCast_L] at h1
+    simp only [smul_eq_mul, nsmul_eq_mul] at h1
+    by_cases h0 : ρ (.root n (.cst c)) = 0
+    · rw [h0, map_zero]
+    · have hne : (n : E) * ρ (.root n (.cst c)) ^ (n - 1) ≠ 0 :=
+        mul_ne_zero (Nat.cast_ne_zero.mpr hn.ne') (pow_ne_zero _ h0)
+      have h2 : (n : E) * ρ (.root n (.cst c)) ^ (n - 1) * (ρ (.root n (.cst c)))′ = 0 := by
+        linear_combination h1
+      exact (mul_eq_zero.mp h2).resolve_left hne
+  have hp : C s * (fs.map toPoly).prod = X ^ n - C c := by
+    have h1 := (isZero_iff _).mp hprod
+    rw [toPoly_sub, sub_eq_zero, toPoly_smul, toPoly_foldl_mulL, toPoly_powSubC n hn] at h1
+    simpa [CPoly.toPoly] using h1
+  have hs0 : s ≠ 0 := by
+    intro h0
+    rw [h0, map_zero, zero_mul] at hp
+    have h2 := congrArg (fun q : ℚ[X] ↦ q.coeff n) hp
+    simp only [coeff_zero, coeff_sub, coeff_X_pow, if_true, coeff_C, hn.ne', if_false,
+      sub_zero] at h2
+    exact zero_ne_one h2
+  have hroot : ∃ f ∈ fs, aeval (ρ (.root n (.cst c))) (toPoly f) = 0 := by
+    have h1 : aeval (ρ (.root n (.cst c))) (fs.map toPoly).prod = 0 := by
+      have h2 := congrArg (aeval (ρ (.root n (.cst c)))) hp
+      rw [map_mul, aeval_C, map_sub, map_pow, aeval_X, aeval_C, hκn] at h2
+      simp only [eq_ratCast, sub_self] at h2
+      exact (mul_eq_zero.mp h2).resolve_left (Rat.cast_ne_zero.mpr hs0)
+    rw [map_list_prod, List.prod_eq_zero_iff, List.map_map] at h1
+    obtain ⟨f, hf, hf0⟩ := List.mem_map.mp h1
+    exact ⟨f, hf, hf0⟩
+  obtain ⟨f, hfs, hf0⟩ := hroot
+  cases fs with
+  | nil => cases h
+  | cons f₀ fs' =>
+    simp only at h
+    obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+    split_ifs at h with hall
+    obtain rfl := Option.some.inj h
+    have hfb : expKFor f n c arg e = some b := by
+      have := List.all_eq_true.mp hall f hfs
+      exact beq_iff_eq.mp this
+    exact expKFor_spec f n c arg e b hfb hsub (hmem _ (by simp)) hC x ρ hx hR hG hκ' hf0
+
+end Spec
+
+/-! ### Rational functions of `x` with algebraic constants -/
+
+namespace UE
+
+/-- A constant expression: no `x`, no exponential or logarithm; roots of constants. -/
+def constE : UE → Bool
+  | .x => false
+  | .cst _ => true
+  | .add a b => constE a && constE b
+  | .mul a b => constE a && constE b
+  | .neg a => constE a
+  | .inv a => constE a
+  | .root n a => decide (0 < n) && constE a
+  | .exp _ => false
+  | .log _ => false
+
+/-- A rational expression in `x` whose only nodes are roots of constant expressions. -/
+def ratKE : UE → Bool
+  | .x => true
+  | .cst _ => true
+  | .add a b => ratKE a && ratKE b
+  | .mul a b => ratKE a && ratKE b
+  | .neg a => ratKE a
+  | .inv a => ratKE a
+  | .root n a => decide (0 < n) && constE a
+  | .exp _ => false
+  | .log _ => false
+
+end UE
+
+section RatK
+
+universe u
+
+variable {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
+  [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+
+/-- The value of a constant expression is a constant. -/
+lemma constE_deriv (x : E) (ρ : UE → E) : ∀ a : UE, constE a = true →
+    (∀ n b, UE.root n b ∈ a.nodes → ρ (.root n b) ^ n = val x ρ b) → (val x ρ a)′ = 0
+  | .x, h, _ => by cases h
+  | .cst q, _, _ => deriv_ratCast_L q
+  | .add a b, h, hr => by
+    simp only [constE, Bool.and_eq_true] at h
+    rw [UE.val, map_add,
+      constE_deriv x ρ a h.1 (fun n c hc ↦ hr n c (List.mem_append_left _ hc)),
+      constE_deriv x ρ b h.2 (fun n c hc ↦ hr n c (List.mem_append_right _ hc)), add_zero]
+  | .mul a b, h, hr => by
+    simp only [constE, Bool.and_eq_true] at h
+    rw [UE.val, Derivation.leibniz,
+      constE_deriv x ρ a h.1 (fun n c hc ↦ hr n c (List.mem_append_left _ hc)),
+      constE_deriv x ρ b h.2 (fun n c hc ↦ hr n c (List.mem_append_right _ hc))]
+    simp
+  | .neg a, h, hr => by
+    simp only [constE] at h
+    rw [UE.val, map_neg, constE_deriv x ρ a h hr, neg_zero]
+  | .inv a, h, hr => by
+    simp only [constE] at h
+    rw [UE.val, Derivation.leibniz_inv, constE_deriv x ρ a h hr]
+    simp
+  | .root n a, h, hr => by
+    simp only [constE, Bool.and_eq_true, decide_eq_true_eq] at h
+    have hκn : ρ (.root n a) ^ n = val x ρ a :=
+      hr n a (List.mem_append_right _ (List.mem_singleton.mpr rfl))
+    have ha : (val x ρ a)′ = 0 :=
+      constE_deriv x ρ a h.2 (fun m c hc ↦ hr m c (List.mem_append_left _ hc))
+    have h1 : (ρ (.root n a) ^ n)′ = 0 := by rw [hκn, ha]
+    rw [Derivation.leibniz_pow] at h1
+    simp only [smul_eq_mul, nsmul_eq_mul] at h1
+    show (ρ (.root n a))′ = 0
+    by_cases h0 : ρ (.root n a) = 0
+    · rw [h0, map_zero]
+    · have hne : (n : E) * ρ (.root n a) ^ (n - 1) ≠ 0 :=
+        mul_ne_zero (Nat.cast_ne_zero.mpr h.1.ne') (pow_ne_zero _ h0)
+      have h2 : (n : E) * ρ (.root n a) ^ (n - 1) * (ρ (.root n a))′ = 0 := by
+        linear_combination h1
+      exact (mul_eq_zero.mp h2).resolve_left hne
+  | .exp _, h, _ => by cases h
+  | .log _, h, _ => by cases h
+
+/-- The value of a rational expression with algebraic constants lies in `C(x)`. -/
+lemma ratKE_mem (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E)) (x : E)
+    (ρ : UE → E) : ∀ e : UE, ratKE e = true →
+    (∀ n b, UE.root n b ∈ e.nodes → ρ (.root n b) ^ n = val x ρ b) →
+    val x ρ e ∈ adjoin Kc ({x} : Set E)
+  | .x, _, _ => subset_adjoin Kc _ rfl
+  | .cst q, _, _ => by
+    have : ((q : E)) = algebraMap Kc E (q : Kc) := by simp
+    rw [UE.val, this]
+    exact (adjoin Kc ({x} : Set E)).algebraMap_mem _
+  | .add a b, h, hr => by
+    simp only [ratKE, Bool.and_eq_true] at h
+    exact add_mem
+      (ratKE_mem hconst x ρ a h.1 (fun n c hc ↦ hr n c (List.mem_append_left _ hc)))
+      (ratKE_mem hconst x ρ b h.2 (fun n c hc ↦ hr n c (List.mem_append_right _ hc)))
+  | .mul a b, h, hr => by
+    simp only [ratKE, Bool.and_eq_true] at h
+    exact mul_mem
+      (ratKE_mem hconst x ρ a h.1 (fun n c hc ↦ hr n c (List.mem_append_left _ hc)))
+      (ratKE_mem hconst x ρ b h.2 (fun n c hc ↦ hr n c (List.mem_append_right _ hc)))
+  | .neg a, h, hr => by
+    simp only [ratKE] at h
+    exact neg_mem (ratKE_mem hconst x ρ a h hr)
+  | .inv a, h, hr => by
+    simp only [ratKE] at h
+    exact inv_mem (ratKE_mem hconst x ρ a h hr)
+  | .root n a, h, hr => by
+    have hc : constE (.root n a) = true := h
+    obtain ⟨k, hk⟩ := hconst _ (constE_deriv x ρ (.root n a) hc hr)
+    rw [← hk]
+    exact (adjoin Kc ({x} : Set E)).algebraMap_mem _
+  | .exp _, h, _ => by cases h
+  | .log _, h, _ => by cases h
+
+/-- Every element of `C(x)` has an elementary integral. -/
+lemma hei_of_mem_adjoin_x (hC : ∀ c : Kc, c′ = 0) (x : E) (hx : x′ = 1) (w : E)
+    (hw : w ∈ adjoin Kc ({x} : Set E)) : HasElementaryIntegral w := by
+  obtain ⟨r, s, rfl⟩ := (mem_adjoin_simple_iff Kc w).mp hw
+  by_cases hs : aeval x s = 0
+  · rw [hs, div_zero]
+    have h0 := hasElementaryIntegral_of_deriv (0 : E)
+    rwa [map_zero] at h0
+  · have hs0 : s ≠ 0 := fun h0 ↦ hs (by rw [h0, map_zero])
+    have key := hasElementaryIntegral_rational_in hC x hx r s hs0 (0 : E)
+    rwa [map_zero, zero_add] at key
+
+/-- **A rational function of `x` with algebraic constants: always elementary.** -/
+def runRatK (e : UE) : Option Bool := if ratKE e then some true else none
+
+theorem runRatK_spec (e : UE) (ans : Bool) (h : runRatK e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runRatK at h
+  split_ifs at h with hk
+  obtain rfl := Option.some.inj h
+  exact ⟨fun _ ↦ hei_of_mem_adjoin_x hC x hx _ (ratKE_mem hconst x ρ e hk hR.1), fun _ ↦ rfl⟩
+
+end RatK
+
+/-! ### The one statement, with the classes over number fields -/
+
+/-- Certificates: those of `UCert`; `ratK`, a rational function of `x` with algebraic constants
+(no certificate); `expK`, the factorisation for an algebraic constant with one exponential. -/
+inductive UCert0
+  | base (c : UCert)
+  | ratK
+  | expK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE)
+
+/-- The run of a certificate on an expression. -/
+def uRun0 : UCert0 → UE → Option Bool
+  | .base c, e => uRun c e
+  | .ratK, e => runRatK e
+  | .expK fs s n c arg, e => runExpK fs s n c arg e
+
+/-- **One statement**, with the classes over number fields: an answer of `uRun0 c e` is the
+decision for the value of `e` in every differential field (of the lowest universe) in which the
+nodes of `e` are realized and which is generated over its constants by `x` and their values. -/
+theorem uRun0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+    [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+    (c : UCert0) (e : UE) (ans : Bool) (h : uRun0 c e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  cases c with
+  | base c => exact uRun_spec c e ans h hC hconst x ρ hx hR hG
+  | ratK => exact runRatK_spec e ans h hC hconst x ρ hx hR
+  | expK fs s n c arg => exact runExpK_spec fs s n c arg e ans h hC x ρ hx hR hG
+
+end Uni

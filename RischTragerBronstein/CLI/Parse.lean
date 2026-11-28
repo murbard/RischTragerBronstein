@@ -36,6 +36,7 @@ import RischTragerBronstein.Mixed.KumRatRad
 import RischTragerBronstein.Mixed.KumLinRad
 import RischTragerBronstein.Mixed.KumBiquad
 import RischTragerBronstein.Mixed.Unified
+import RischTragerBronstein.Mixed.UnifiedConst
 import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
@@ -2744,6 +2745,23 @@ def algConstDecide (p : PE) : Option (String × Bool × String) :=
         -- the factors are those of `M`
         let prod := CPoly.trim (fs.foldl CPoly.mul [1])
         if CPoly.trim (CPoly.sub (CPoly.smul (1 / prod.getLast?.getD 1) prod) M) ≠ [] then none
+        -- one exponential: the run of `Uni.uRun0` on the expression itself (`uRun0_spec`)
+        let uni : Option Bool :=
+          match p.expArgs, p.toUE with
+          | [arg], some ue =>
+            match arg.toUE with
+            | some argU => Uni.uRun0 (.expK fs (1 / prod.getLast?.getD 1) n q argU) ue
+            | none => none
+          | _, _ => none
+        match uni with
+        | some b' =>
+          pure (s!"in Q(k)(x)(t) with the constant k = root({qStr q}, {n}), " ++
+              (if fs.length = 1 then "" else "a root of one of " ++
+                ", ".intercalate (fs.map fun (f : CPoly ℚ) ↦ (polyStr f).replace "x" "k") ++
+                " (the same answer for each), ") ++ "t = the exponential",
+            b', "uRun0_spec (an algebraic constant and one exponential: decideExp_spec over " ++
+              "Q(k)), on the input expression")
+        | none =>
         let bs ← fs.mapM fun (f : CPoly ℚ) ↦ algConstFor f (.root n c) p
         let b ← bs.head?
         if bs.any (· != b) then none
@@ -2756,6 +2774,22 @@ def algConstDecide (p : PE) : Option (String × Bool × String) :=
           b, "decideExp_spec over Q(k), on the tree in x, t, k")
     | none => none
   | _ => none
+
+/-- **A rational function of `x` with algebraic constants** (roots of constants, nested or
+several: `√2 √3 x`, `1/(x² + √2 + ∛5)`): always elementary — the value lies in `C(x)`, the
+constants being constants of the field (`Uni.runRatK`, `uRun0_spec`). The antiderivative is
+not displayed. -/
+def ratKDecide (p0 : PE) : Option (List String) :=
+  if p0.radicands.isEmpty then none
+  else match p0.toUE with
+    | some ue =>
+      if Uni.uRun0 .ratK ue = some true then
+        some [s!"integrand = {p0.str}: a rational function of x with algebraic constants",
+          "elementary",
+          "[certified decision: uRun0_spec (a rational function of x with algebraic " ++
+            "constants), on the input expression]"]
+      else none
+    | none => none
 
 /-- **The decision for rational expressions in `x`, the exponentials of integer multiples of a
 polynomial `b` and the sines and cosines of integer multiples of a polynomial `a`**: the
@@ -6118,6 +6152,10 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
       if (trigAnti p0).isSome then none else expTrigAnti p0) with
   | some r => ("integrand = " ++ p0.str) :: r
   | none =>
+  -- algebraic constants in a rational function of `x`
+  match ratKDecide p0 with
+  | some ls => ls
+  | none =>
   -- an algebraic constant in the integrand: the tower over the number field it generates
   match algConstDecide p0 with
   | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
@@ -6532,6 +6570,10 @@ def integrateCore (p0 : PE) : List String :=
     match (primRadAnti p0).orElse fun _ ↦
         if (trigAnti p0).isSome then none else expTrigAnti p0 with
     | some r => ("integrand = " ++ p0.str) :: r
+    | none =>
+    -- algebraic constants in a rational function of `x`
+    match ratKDecide p0 with
+    | some ls => ls
     | none =>
     -- an algebraic constant in the integrand: the tower over the number field it generates
     match algConstDecide p0 with

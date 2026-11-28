@@ -2015,18 +2015,18 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 471 vectors, all answered correctly, none over 20 s; about
+**Counts** (`tests/integrals.txt`, 474 vectors, all answered correctly, none over 20 s; about
 117 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
 antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
 `scripts/bench.sh` (or the portable `scripts/bench.py`): **440 complete certified answers** —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 31
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 34
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **471 of 471** correctly, none outside the class (102 s, the slowest 4 s). `tests/slow.txt` (11 harder
+item 3) answers **474 of 474** correctly, none outside the class (102 s, the slowest 4 s). `tests/slow.txt` (11 harder
 vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of the tool
 (`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
@@ -2098,7 +2098,7 @@ root of a squarefree polynomial, one root of a rational function, a root of a li
 with a root of a polynomial in `x` and that root, two square roots. `uRun_spec`: an answer of
 `uRun c e` is the decision for `⟦e⟧` in every such field. `rtb` gives its answer for these
 classes as the value of `uRun` on the parsed expression whenever `uRun` reads the same trees
-(160 of the 467 vectors in the strict mode; tag `uRun_spec`): between the parser and the
+(181 of the 474 vectors in the strict mode; tags `uRun_spec`, `uRun0_spec`): between the parser and the
 theorem there is then only the reading of the input as a `UE`.
 **Totality** (`uRun_total`). The radical classes other than two square roots are *reductions
 to one tree on one curve* (`Prep`: `rad`, `ratRad`, `linRad`, `ratSplit`; `Mixed/KumGen.lean`: `RawSoundN`,
@@ -2123,17 +2123,23 @@ antiderivative, dependent exponentials, algebraic constants). The other modes of
 found by a search, which are run by the same verified functions. Not yet under this statement:
 dependent exponentials (`integrateS`),
 trigonometric functions, and the checked antiderivatives (`Lev.spec`, `antiCheck`).
-*An algebraic constant in the integrand* (`algConstDecide`). A root of a rational number,
-`κ = ⁿ√c`, is read as the generator of the number field `ℚ[k]/(f)`, `f` an irreducible factor
-of `kⁿ − c` (`Kron.factorQ`, each factor certified by `Kron.irredQ`); a rational expression in
-`x`, `κ` and the exponentials of the integer multiples of one polynomial over `ℚ(κ)` is decided
-in `ℚ(κ)(x)(t)` by `Tower.decideExp` over that field (`decideExp_spec`, which holds over any
-computable constant field), on the tree in `x`, `t`, `k`. When `kⁿ − c` is reducible (`√4`,
-`∛8`), the decision is made for each factor and given when the answers agree: `κ` is a root of
-one of them. `√2 x`, `1/(x² + √2)`, `(x + √5)/(x² − √5 x + 1)`, `x exp(∛2 x²)` (elementary),
-`exp(√2 x)/x`, `exp(∛2 x²)`, `exp(x)/(x + √2)` (not elementary); they were "outside the class".
-The antiderivative is not displayed. Not covered: several constants, a constant with a
-radical of a function of `x` (`√2 √(x²+1)`), with a logarithm or a trigonometric function.
+*Algebraic constants in the integrand* (`Mixed/UnifiedConst.lean`, `uRun0_spec`;
+`ratKDecide`, `algConstDecide`). Two classes, decided on the input expression.
+(1) A rational expression in `x` whose nodes are roots of constant expressions, several or
+nested (`√2 √3 x`, `1/(x² + √2 + ∛5)`, `1/(x − √(√2+1))`): its value lies in `C(x)`, these
+roots being constants of the field (`constE_deriv`, `ratKE_mem`), so its integral is elementary
+(`runRatK`). (2) One root of a rational number, `κ = ⁿ√c`, and one exponential `exp(arg)`,
+`arg` a polynomial in `x` over `ℚ(κ)`: `κ` is a root of an irreducible factor `f` of `kⁿ − c`
+(`Kron.irredQ`), which gives an embedding of the number field `ℚ[k]/(f)` in the field
+(`nfHom`), and the expression is decided in `ℚ(κ)(x)(exp)` by `Tower.decideExp` over that
+number field (`decideExp_spec`); `runExpK` decides for each factor of a factorisation and
+answers when the answers agree (`√4`, `∛8`). `exp(√2 x)`, `x exp(∛2 x²)` (elementary),
+`exp(√2 x)/x`, `exp(∛2 x²)`, `exp(x)/(x + √2)` (not elementary). `uRun0_spec` is the one
+statement with these classes; it is stated for fields of the lowest universe, as
+`decideExp_spec` compares fields of one universe. The antiderivative is not displayed. Not
+covered: several exponentials with a constant (decided by the tool on the tree in `x`, `t`,
+`k`, not on the input), a constant with a radical of a function of `x` (`√2 √(x²+1)`), with
+a logarithm or a trigonometric function.
 *Sines and cosines of `log x`* (`logTrigDecide`). With `u = log x`, `x = exp u`,
 `dx = exp(u) du`, the integrand times `exp u` is a tree in `u`, `exp u`, `exp(i u)`, `i`,
 decided by `Tower.decideExpExp` over `ℚ(i)`; the change of variable is inside the theorem

@@ -548,3 +548,7 @@ E | e^x
 N | e^(x^2)
 E | x*e^(-x)
 N | e^x/x
+# --- several or nested algebraic constants in a rational function of x (uRun0_spec, runRatK)
+E | sqrt(2)*sqrt(3)*x
+E | 1/(x^2+sqrt(2)+cbrt(5))
+E | 1/(x-sqrt(sqrt(2)+1))
