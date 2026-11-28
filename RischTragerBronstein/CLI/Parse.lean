@@ -7128,7 +7128,7 @@ parsed expression, the certificate search of the tool being its search argument
 expression outside these is read first, and the reading is printed: exponentials of the integer
 multiples of one polynomial as powers of one exponential; sines and cosines of the integer
 multiples of one polynomial through `exp(i a)`, `i = root(−1, 2)`. -/
-def refText (s : String) : List String :=
+def refText (s : String) (search : Bool := true) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
   | .ok p =>
@@ -7144,7 +7144,7 @@ def refText (s : String) : List String :=
             "[certified decision: the value of conDecide on the parsed expression " ++
               "(conDecide_spec: u = y/(1 + x) as the variable)]"]
         | none =>
-        match Uni.uDecideS (uSearch p) ue with
+        match Uni.uDecideS (if search then uSearch p else fun _ _ ↦ none) ue with
         | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of uDecideS on the parsed expression, the tool's " ++
               "certificate search being its search argument (uDecideS_spec, uDecideS_total: " ++

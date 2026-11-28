@@ -2231,7 +2231,9 @@ its running time only. **`uDecide e`** is the decision as a function of the expr
 `uAuto` reads the total certificate from the nodes of `e` (no search; the fixed certificates
 `baseCerts`: the residue-free class, conics), `uDecide_spec`, `uDecide_total` on the decidable
 class `uClass`. Without a certificate the total integrator `integrateKum` is slow on curves of
-genus ≥ 1 (`1/√(x⁴+1)`: 15 s, and 0.1 s with a certificate). **`uDecideS search e`** is the
+genus ≥ 1: with `RTB_NOSEARCH=1 rtb --ref` (the function `uDecide` alone, no search),
+`x/√(x⁴+1)`, `√(x⁴+x+2)`, `⁴√(x⁴+1)` do not finish in 120 s and `√(x²+1) √(x²+2)` takes
+13 s, against 0.02 s to 0.3 s with the search. **`uDecideS search e`** is the
 same decision with a search: `search` is any function that proposes certificates to a
 continuation, of any result type; the first answer of a run of `uRun` is the answer, and
 without one the answer is that of `uDecide e`. The run is at the type

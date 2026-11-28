@@ -66,7 +66,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let t0 ← IO.monoMsNow
   let mut late := false
   let lines ←
-    if reference then pure (refText s)
+    -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
+    if reference then pure (refText s (← IO.getEnv "RTB_NOSEARCH").isNone)
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
     else if anti || (total && !limit) then pure (totalText s anti)
     else if total then
