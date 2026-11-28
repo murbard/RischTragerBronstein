@@ -6036,6 +6036,31 @@ def biquadDecide (p0 : PE) : Option (List String) :=
           "certificates found by the tool, run by KumCert.run), on the tree in x, y1, y2]"]
   | _ => none
 
+/-- **A root of a rational function `N/D` with `D` or `N` linear, any exponent**: the root is
+read as `ⁿ√N / ⁿ√D` — an `n`-th root of `N/D` in the field with the two radicals, which is a
+finite extension of the field of the integrand — and the expression with two radicals, one of
+a linear polynomial, is decided by `linRadDecide` (the root of the linear polynomial as the
+variable). The reading is printed with the answer. -/
+def ratSplitDecide (p0 : PE) : Option (List String) :=
+  match p0.radicands with
+  | [(n, a)] =>
+    match a.rat? with
+    | some (pn, pd) =>
+      let r := RF.mk' pn pd
+      let N := CPoly.trim r.num
+      let D := CPoly.trim r.den
+      if n < 2 ∨ D.length < 2 ∨ N.length < 2 ∨ (D.length ≠ 2 ∧ N.length ≠ 2) then none
+      else
+        let p' := PE.substRootBy .x
+          (.mul (.root n (PE.ofPoly N)) (.inv (.root n (PE.ofPoly D)))) n a p0
+        (linRadDecide p').map fun (ls : List String) ↦
+          (s!"the root read as a quotient of two roots: root(({polyStr N})/({polyStr D}), {n}) " ++
+            s!"= root({polyStr N}, {n})/root({polyStr D}, {n})") ::
+          ls.map fun (l : String) ↦
+            l.replace "on the input expression]" "on the expression with its root read as above]"
+    | none => none
+  | _ => none
+
 /-- Two radicals: `linRad_spec`, then `biquad_spec`. -/
 def twoRadDecide (p0 : PE) : Option (List String) :=
   (linRadDecide p0).orElse fun _ ↦ biquadDecide p0
@@ -6159,7 +6184,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
         | some b => [s!"integrand = {p0.toEEy.toStr}, where y^{n} = ({polyStr sp})/({polyStr den})",
             if b then "elementary" else "not elementary",
             ratRadTag n sp den a p0]
-        | none => outside "a radicand with a denominator"
+        | none => (ratSplitDecide p0).getD (outside "a radicand with a denominator")
       else
         let e := p0.toEEy
         let hd := s!"integrand = {e.toStr}, where y^{n} = " ++ polyStr sp
@@ -6494,6 +6519,24 @@ def integrateCore (p0 : PE) : List String :=
       match (lin.filter fun (ls : List String) ↦ ls.contains "not elementary") with
       | some ls => ls
       | none =>
+      -- a root of a rational function with a denominator, exponent at least 3: a checked
+      -- antiderivative in the tower of the radical, then the root read as a quotient of two
+      -- roots (`ratSplitDecide`), as in the strict mode
+      let ratRoot : Option (List String) :=
+        match p0.radicands with
+        | [(n, a)] =>
+          match a.rat? with
+          | some (_, den) =>
+            if n ≥ 3 ∧ CPoly.trim den ≠ [1] ∧ p0.expArgs.isEmpty ∧ p0.logArgs.isEmpty ∧
+                p0.trigArgs.isEmpty ∧ p0.atanArgs.isEmpty then
+              ((towerAnti p0).map fun (a : List String) ↦ ("integrand = " ++ p0.str) :: a).orElse
+                fun _ ↦ ratSplitDecide p0
+            else none
+          | none => none
+        | _ => none
+      match ratRoot with
+      | some ls => ls
+      | none =>
       -- a radicand `c qᵏ`: decided on the input tree after the reduction to `vⁿ = c^a q`
       -- (`powRadDecide`); the display and the antiderivative are those of the reduced integrand
       let powRad : Option (Bool × PE) :=
@@ -6594,7 +6637,7 @@ def integrateText (s : String) : List String :=
     let r0 := integrateCore p0
     -- no certificate: two radicals, one of a linear polynomial (`linRad_spec`)
     let r := if r0.any (fun (l : String) ↦ l.startsWith "[certified") then r0
-      else match twoRadDecide p0 with
+      else match (twoRadDecide p0).orElse fun _ ↦ ratSplitDecide p0 with
         | some ls =>
           if ls.contains "not elementary" == r0.contains "not elementary" &&
               r0.any (fun (l : String) ↦ (l.splitOn "elementary").length > 1) then
