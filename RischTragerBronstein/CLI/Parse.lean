@@ -965,7 +965,9 @@ Möbius front end at a rational root of `p'` when `m ∣ deg p'`. -/
 def supFrontChoose (m : ℕ) (p' D : CPoly ℚ) (pts : CPoly ℚ → ℕ → Option Bool)
     (mob : CPoly ℚ → CPoly ℚ → ℕ → Option Bool) : Option Bool := do
   let M0 ← if m = 2 then some ([0, 1] : CPoly ℚ) else if m = 3 then some [1, 1, 1]
-    else if m = 4 then some [1, 0, 1] else if m = 6 then some [1, -1, 1] else none
+    else if m = 4 then some [1, 0, 1] else if m = 6 then some [1, -1, 1]
+    else if m = 5 then some [1, 1, 1, 1, 1] else if m = 8 then some [1, 0, 0, 0, 1]
+    else if m = 12 then some [1, 0, -1, 0, 1] else if m = 10 then some [1, -1, 1, -1, 1] else none
   let vals := ((ptCands.filter fun c ↦
     CPoly.Kron.evalC D c = 0 ∧ CPoly.Kron.evalC p' c ≠ 0).dedup.map (CPoly.Kron.evalC p')).dedup
   let M := if vals.length ≤ 2 then Sup.extNth m vals M0 else M0
@@ -4672,7 +4674,10 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
           -- `p(a)` at the rational poles adjoined
           let cyc : Option (CPoly ℚ) :=
             if n = 2 then some [0, 1] else if n = 3 then some [1, 1, 1]
-            else if n = 4 then some [1, 0, 1] else if n = 6 then some [1, -1, 1] else none
+            else if n = 4 then some [1, 0, 1] else if n = 6 then some [1, -1, 1]
+            else if n = 5 then some [1, 1, 1, 1, 1] else if n = 8 then some [1, 0, 0, 0, 1]
+            else if n = 12 then some [1, 0, -1, 0, 1]
+            else if n = 10 then some [1, -1, 1, -1, 1] else none
           let nth : Option (List String) :=
             match cyc with
             | none => none
