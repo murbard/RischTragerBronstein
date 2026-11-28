@@ -511,3 +511,18 @@ N | (x+sqrt(x^2+1))/(x+sqrt(x^2+3))
 N | sqrt(x^4+1)/sqrt(x^4+x^2+1)
 E | 1/(x*sqrt(x^4+1)*sqrt(x^4+3))
 E | sqrt(x^2+1)+sqrt(x^2+2)+x*sqrt(x^2+1)*sqrt(x^2+2)
+# --- an algebraic constant in the integrand: the tower over the number field it generates (decideExp_spec over Q(k))
+E | sqrt(2)*x
+E | 1/(x-sqrt(2))
+E | 1/(x^2+sqrt(2))
+E | (x+sqrt(5))/(x^2-sqrt(5)*x+1)
+E | exp(sqrt(2)*x)
+E | x*exp(sqrt(2)*x)
+N | exp(sqrt(2)*x)/x
+E | 1/(exp(sqrt(3)*x)+1)
+N | exp(cbrt(2)*x^2)
+E | x*exp(cbrt(2)*x^2)
+N | exp(x)/(x+sqrt(2))
+E | sqrt(4)*x
+N | exp(sqrt(4)*x)/x
+E | 1/(x^2+cbrt(8))

@@ -2015,17 +2015,18 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 439 vectors, all answered correctly, none over 20 s; about
-111 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
+**Counts** (`tests/integrals.txt`, 453 vectors, all answered correctly, none over 20 s; about
+112 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
 antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **423 complete certified answers** —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 16
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **427 complete certified answers** —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 26
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
-`∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, and four
-expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`).
+`∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
+expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, and ten with an algebraic
+constant such as `1/(x² + √2)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **439 of 439** correctly, none outside the class (96 s, the slowest 4 s). `tests/slow.txt` (11 harder
+item 3) answers **453 of 453** correctly, none outside the class (100 s, the slowest 4 s). `tests/slow.txt` (11 harder
 vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of the tool
 (`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
@@ -2096,6 +2097,17 @@ classes as the value of `uRun` on the parsed expression whenever `uRun` reads th
 theorem there is then only the reading of the input as a `UE`. Not yet under this statement:
 exponentials and logarithms over a radical, dependent exponentials (`integrateS`),
 trigonometric functions, and the checked antiderivatives (`Lev.spec`, `antiCheck`).
+*An algebraic constant in the integrand* (`algConstDecide`). A root of a rational number,
+`κ = ⁿ√c`, is read as the generator of the number field `ℚ[k]/(f)`, `f` an irreducible factor
+of `kⁿ − c` (`Kron.factorQ`, each factor certified by `Kron.irredQ`); a rational expression in
+`x`, `κ` and the exponentials of the integer multiples of one polynomial over `ℚ(κ)` is decided
+in `ℚ(κ)(x)(t)` by `Tower.decideExp` over that field (`decideExp_spec`, which holds over any
+computable constant field), on the tree in `x`, `t`, `k`. When `kⁿ − c` is reducible (`√4`,
+`∛8`), the decision is made for each factor and given when the answers agree: `κ` is a root of
+one of them. `√2 x`, `1/(x² + √2)`, `(x + √5)/(x² − √5 x + 1)`, `x exp(∛2 x²)` (elementary),
+`exp(√2 x)/x`, `exp(∛2 x²)`, `exp(x)/(x + √2)` (not elementary); they were "outside the class".
+The antiderivative is not displayed. Not covered: several constants, a constant with a
+radical of a function of `x` (`√2 √(x²+1)`), with a logarithm or a trigonometric function.
 *Genus one over `ℚ`* (stages `cubic`, `quartic`). `y³ = λ³x³ + p₂x² + p₁x + p₀` has a rational
 point at infinity: with `s = y − λx` the equation is quadratic in `x`, and
 `v = 2A(s) x + B(s)` satisfies `v² = B² − 4AC`, a quartic in `s`. A quartic `y² = Q(x)` with a

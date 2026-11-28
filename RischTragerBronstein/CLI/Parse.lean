@@ -2641,6 +2641,107 @@ def PE.toMEe1 (kT : PE → Option ℚ) : PE → Option ME
       pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
   | _ => none
 
+/-- A polynomial in `x` with coefficients in `ℚ(κ)`, `κ` the constant `r`. -/
+partial def PE.polyNF? (M : CPoly ℚ) [Fact (Irreducible (CPoly.toPoly M))] (r : PE) :
+    PE → Option (CPoly (NFC.NF M))
+  | e =>
+    if e = r then some [NFC.mk M [0, 1]] else
+    match e with
+    | .x => some [0, 1]
+    | .num q => some [NFC.mk M [q]]
+    | .add a b => do pure (CPoly.add (← PE.polyNF? M r a) (← PE.polyNF? M r b))
+    | .mul a b => do pure (CPoly.mul (← PE.polyNF? M r a) (← PE.polyNF? M r b))
+    | .neg a => do pure (CPoly.neg (← PE.polyNF? M r a))
+    | .inv a => do
+      match CPoly.trim (← PE.polyNF? M r a) with
+      | [c] => pure [c⁻¹]
+      | _ => none
+    | _ => none
+
+open GenAnti in
+/-- The tree over the atoms `0 ↦ x`, `1 ↦ t`, `2 ↦ κ` (the constant `r`); `kE` gives the integer
+`k` with `exp(arg) = tᵏ`. -/
+partial def PE.toMEk (r : PE) (kE : PE → Option ℤ) : PE → Option ME
+  | e =>
+    if e = r then some (.atom 2) else
+    match e with
+    | .x => some (.atom 0)
+    | .num q => some (.cst q)
+    | .add a b => do pure (.add (← PE.toMEk r kE a) (← PE.toMEk r kE b))
+    | .mul a b => do pure (.mul (← PE.toMEk r kE a) (← PE.toMEk r kE b))
+    | .neg a => do pure (.neg (← PE.toMEk r kE a))
+    | .inv a => do pure (.inv (← PE.toMEk r kE a))
+    | .exp a => do pure (mePZ (.atom 1) (← kE a))
+    | _ => none
+
+/-- The decision in `ℚ(κ)(x)(t)` for `κ` a root of the irreducible polynomial `M` (the constant
+`r` of the integrand `p`). -/
+def algConstFor (M : CPoly ℚ) (r p : PE) : Option Bool :=
+  if hM : CPoly.Kron.irredQ M = true then
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    do
+      let Ps ← p.expArgs.mapM fun (arg : PE) ↦ PE.polyNF? M r arg
+      let Ps := Ps.map CPoly.trim
+      -- the ratio of an argument to the first one, a rational number
+      let ratio (P0 P : CPoly (NFC.NF M)) : Option ℚ :=
+        match P0.getLast?, P.getLast? with
+        | some l0, some l =>
+          let ρ := l * l0⁻¹
+          if ρ.1.length ≤ 1 then
+            let ρq := ρ.1.getD 0 0
+            if CPoly.trim (CPoly.sub P (CPoly.smul (NFC.mk M [ρq]) P0)) = [] then some ρq
+            else none
+          else none
+        | _, _ => none
+      let (a, kE) ← (match Ps with
+        | [] => some (([0, 1] : CPoly (NFC.NF M)), fun (_ : PE) ↦ (none : Option ℤ))
+        | P0 :: _ => do
+          let rs ← Ps.mapM (ratio P0)
+          let D : ℕ := rs.foldl (fun (acc : ℕ) (ρ : ℚ) ↦ Nat.lcm acc ρ.den) 1
+          let a := CPoly.smul (NFC.mk M [1 / (D : ℚ)]) P0
+          pure (a, fun (arg : PE) ↦ do
+            let P ← PE.polyNF? M r arg
+            let ρ ← ratio P0 (CPoly.trim P)
+            let k := ρ * D
+            if k.den = 1 then some k.num else none))
+      if (CPoly.trim (CPoly.deriv a)).isEmpty then none
+      let e ← PE.toMEk r kE p
+      pure (Tower.decideExp a (fun _ ↦ NFC.mk M [0, 1]) e)
+  else none
+
+/-- **An algebraic constant `κ = ⁿ√c` in the integrand** (`√2 x`, `1/(x² + √2)`, `exp(√2 x)`):
+rational expressions in `x`, `κ` and the exponentials of the integer multiples of one polynomial
+over `ℚ(κ)`, decided in `ℚ(κ)(x)(t)` by `Tower.decideExp` over the number field `ℚ[k]/(f)`
+(`decideExp_spec`), for each irreducible factor `f` of `kⁿ − c` (`Kron.irredQ`): `κ` is a root
+of one of them, and the answer is given when it is the same for all. Without an exponential,
+`t = exp x` (which does not occur). -/
+def algConstDecide (p : PE) : Option (String × Bool × String) :=
+  match p.radicands with
+  | [(n, c)] =>
+    match c.rat? with
+    | some (pn, pd) =>
+      let rr := RF.mk' pn pd
+      if rr.den ≠ [1] ∨ rr.num.length ≠ 1 ∨ n < 2 then none
+      else do
+        let q := rr.num.getD 0 0
+        let M : CPoly ℚ := (-q) :: (List.replicate (n - 1) 0 ++ [1])
+        let fs := (CPoly.Kron.factorQ (n + 1) M).map CPoly.trim
+        -- the factors are those of `M`
+        let prod := CPoly.trim (fs.foldl CPoly.mul [1])
+        if CPoly.trim (CPoly.sub (CPoly.smul (1 / prod.getLast?.getD 1) prod) M) ≠ [] then none
+        let bs ← fs.mapM fun (f : CPoly ℚ) ↦ algConstFor f (.root n c) p
+        let b ← bs.head?
+        if bs.any (· != b) then none
+        let tStr := if p.expArgs.isEmpty then "t = exp(x), which does not occur"
+          else "t = exp of the first exponent divided by an integer"
+        pure (s!"in Q(k)(x)(t) with the constant k = root({qStr q}, {n}), " ++
+            (if fs.length = 1 then "" else "a root of one of " ++
+              ", ".intercalate (fs.map fun (f : CPoly ℚ) ↦ (polyStr f).replace "x" "k") ++
+              " (the same answer for each), ") ++ tStr,
+          b, "decideExp_spec over Q(k), on the tree in x, t, k")
+    | none => none
+  | _ => none
+
 /-- **The decision for rational expressions in `x`, the exponentials of integer multiples of a
 polynomial `b` and the sines and cosines of integer multiples of a polynomial `a`**: the
 description of the tower, the answer, and the theorem that covers it.
@@ -5917,6 +6018,11 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
       if (trigAnti p0).isSome then none else expTrigAnti p0) with
   | some r => ("integrand = " ++ p0.str) :: r
   | none =>
+  -- an algebraic constant in the integrand: the tower over the number field it generates
+  match algConstDecide p0 with
+  | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+      if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
+  | none =>
   if !p0.trigArgs.isEmpty || !p0.atanArgs.isEmpty then
     -- a checked antiderivative of the input tree in `ℚ(x)(tan(x/2))` (`trig_spec`)
     -- the decision on the tree in `x`, `exp b`, `exp(i a)`, `i` (`decideExpExp_spec`)
@@ -6275,6 +6381,11 @@ def integrateCore (p0 : PE) : List String :=
     match (primRadAnti p0).orElse fun _ ↦
         if (trigAnti p0).isSome then none else expTrigAnti p0 with
     | some r => ("integrand = " ++ p0.str) :: r
+    | none =>
+    -- an algebraic constant in the integrand: the tower over the number field it generates
+    match algConstDecide p0 with
+    | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+        if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
     | none =>
       -- one radical of a polynomial: certificates found by the tool, run by `KumCert.run`
       -- (`kumDecide_spec`); a negative answer is final
