@@ -1278,7 +1278,7 @@ def powSubst (s : CPoly ℚ) (v : RVec) : Option (ℕ × CPoly ℚ × RVec) :=
 
 /-! ### Certificates for an expression in `x` and one radical, found by the tool
 
-`kumCertsAux` lists certificates (`Curves.MT.Front.KumCert`) for the integrand `q` on
+`kumCertsAux` searches certificates (`Curves.MT.Front.KumCert`) for the integrand `q` on
 `yⁿ = sp`, by stages computed on demand: the direct ones (`fast`, `genus0`, `conic`), the
 binomial substitution, and the changes of variables `quotT` followed, recursively, by the
 certificates of the new integrand on the new curve — the reduction of the index when only
@@ -1307,20 +1307,26 @@ structure TriOpt where
 
 open Curves.MT.Front in
 partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
-    (heavy : ℕ := 0) : List (Unit → List KumCert) :=
-  if fuel = 0 then [] else
+    (heavy : ℕ) (run : KumCert → Option Bool) : Option Bool :=
+  if fuel = 0 then none else
   let sp := trim sp0
   let e := q.toEEy
-  let wrap (inner : List (Unit → List KumCert)) (mk : KumCert → KumCert) :
-      List (Unit → List KumCert) :=
-    inner.map fun (st : Unit → List KumCert) ↦ fun (_ : Unit) ↦ (st ()).map mk
-  let base : Unit → List KumCert := fun _ ↦
-    [KumCert.fast] ++
+  let tryList (cs : List KumCert) : Option Bool := cs.findSome? run
+  -- a change of variables onto `(n', p')` with the integrand `q'`: the search goes on there,
+  -- each certificate found being wrapped by `mk` (depth first, on demand)
+  let wrapS (n' : ℕ) (p' : CPoly ℚ) (q' : PE) (mk : KumCert → KumCert) :
+      List (Unit → Option Bool) :=
+    [fun (_ : Unit) ↦ kumCertsAux (fuel - 1) n' p' q' true heavy fun (c' : KumCert) ↦ run (mk c')]
+  -- (the passes `heavy ≥ 1` differ from the first one only in the front ends: the certificates
+  -- without a front end are not run again)
+  let base : Unit → Option Bool := fun _ ↦
+    if heavy ≠ 0 then none else
+    tryList ([KumCert.fast] ++
       (if n = 2 ∧ sp.length = 3 then
         [KumCert.genus0 (sp.getD 2 0) (sp.getD 1 0) (sp.getD 0 0)] else []) ++
-      (if n = 2 then [KumCert.conic] else [])
+      (if n = 2 then [KumCert.conic] else []))
   -- a radicand `c qᵏ`, `gcd(k, n) = 1`: `v = y^a q^b`, `vⁿ = c^a q`, `y = c^b v^k`
-  let powRad : List (Unit → List KumCert) :=
+  let powRad : List (Unit → Option Bool) :=
     (do
       if sp.length < 2 ∨ n < 2 then none
       let g := qgcd sp (CPoly.deriv sp)
@@ -1339,11 +1345,11 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       let R : PE := .mul (.num (1 / c ^ nb)) ((PE.root n (PE.ofPoly p')).npow k)
       let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
       let qNew := PE.substRootBy .x R n a0 q
-      pure (wrap (kumCertsAux (fuel - 1) n p' qNew true heavy) fun (c' : KumCert) ↦
+      pure (wrapS n p' qNew fun (c' : KumCert) ↦
         KumCert.quotT EE.x V (EE.cst 1) EE.x RY 1 1 n p' qNew.toEEy c')).getD []
   -- a composite index `n = n₁ m` with `w^(n₁) = sp` parametrised by `u`: `w = y^m = W(u)`,
   -- `v = y · den W`, `v^m = num W · (den W)^(m-1)`
-  let comp : List (Unit → List KumCert) :=
+  let comp : List (Unit → Option Bool) :=
     ((List.range n).filter fun (n1 : ℕ) ↦ 2 ≤ n1 ∧ n % n1 = 0 ∧ 2 ≤ n / n1).flatMap
       fun (n1 : ℕ) ↦
         (do
@@ -1365,7 +1371,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
           let R : PE := .mul (.root m (PE.ofPoly p')) (.inv (PE.ofPoly w.den))
           let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
           let qNew : PE := PE.mul (PE.substRootBy par.X R n a0 q) par.D
-          pure (wrap (kumCertsAux (fuel - 1) m p' qNew true heavy) fun (c' : KumCert) ↦
+          pure (wrapS m p' qNew fun (c' : KumCert) ↦
             KumCert.quotT U V C RX RY 1 1 m p' qNew.toEEy c')).getD []
   -- the canonical form `∑ⱼ Rⱼ(x) yʲ` (of the tree with its radical normalised, when that is
   -- the same radical)
@@ -1379,7 +1385,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
   -- **A quadratic radicand**, `yⁿ = c x² + b₁ x + c₀`, `n ≥ 3`: with `u = y` and
   -- `v = 2c x + b₁` the curve is `v² = 4c uⁿ + (b₁² − 4c c₀)`, a square root of a binomial
   -- (`x = (v − b₁)/(2c)`, `dx/du = n u^{n-1}/v`)
-  let swap : List (Unit → List KumCert) :=
+  let swap : List (Unit → Option Bool) :=
     if sp.length ≠ 3 ∨ n < 3 then []
     else
       let c := sp.getD 2 0
@@ -1397,14 +1403,14 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let V : EE := polyE [b1, 2 * c]
         let C : EE := EE.mul (EE.mul (EE.cst n) (EE.pow EE.y (n - 1))) (EE.inv V)
         let RX : EE := EE.mul (EE.add EE.y (EE.cst (-b1))) (EE.cst (1 / (2 * c)))
-        wrap (kumCertsAux (fuel - 1) 2 p' qNew true heavy) fun (c' : KumCert) ↦
+        wrapS 2 p' qNew fun (c' : KumCert) ↦
           KumCert.quotT EE.y V C RX EE.x 1 1 2 p' qNew.toEEy c'
   -- **A cubic under a cube root with a rational point at infinity**, `y³ = λ³x³ + p₂x² +
   -- p₁x + p₀`: with `s = y − λx` the equation is the quadratic `A(s) x² + B(s) x + C(s) = 0`
   -- (`A = 3λ²s − p₂`, `B = 3λs² − p₁`, `C = s³ − p₀`), so `v = 2A x + B` has
   -- `v² = B² − 4AC`, a quartic in `s`: a square-root curve over `ℚ`
   -- (`x = (v − B)/(2A)`, `y = λx + s`, `dx/ds = −3y²/v`)
-  let cubic : List (Unit → List KumCert) :=
+  let cubic : List (Unit → Option Bool) :=
     (do
       if n ≠ 3 ∨ sp.length ≠ 4 then none
       let lam ← qroot? 3 (sp.getD 3 0)
@@ -1426,7 +1432,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       let RX : EE := EE.mul (EE.add EE.y (EE.neg (polyE Bp)))
         (EE.inv (EE.mul (EE.cst 2) (polyE Ap)))
       let RY : EE := EE.add (EE.mul (EE.cst lam) RX) EE.x
-      pure (wrap (kumCertsAux (fuel - 1) 2 Δ qNew true heavy) fun (c' : KumCert) ↦
+      pure (wrapS 2 Δ qNew fun (c' : KumCert) ↦
         KumCert.quotT U V C RX RY 1 1 2 Δ qNew.toEEy c')).getD []
   -- **A quartic under a square root with a rational point**: the cubic model, over `ℚ`.
   -- (a) leading coefficient `μ²`: `Q = G² + (γx + δ)` with `G = μx² + αx + β`; `T = y − G`
@@ -1434,7 +1440,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
   -- `W² = (2αT − γ)² − 8μT(T² + 2βT − δ)`, a cubic in `T` (`dx/dT = −2y/W`).
   -- (b) a rational point `(x₀, y₀)`, `y₀ ≠ 0`: `σ = 1/(x − x₀)`, `Y = y σ²`,
   -- `Y² = σ⁴ Q(x₀ + 1/σ)`, of leading coefficient `y₀²`; then (a).
-  let quartic : List (Unit → List KumCert) :=
+  let quartic : List (Unit → Option Bool) :=
     (do
       if n ≠ 2 ∨ sp.length ≠ 5 then none
       let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
@@ -1463,7 +1469,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let RX : EE := EE.mul (EE.add EE.y (EE.neg (polyE [-ga, 2 * al])))
           (EE.inv (EE.mul (EE.cst (4 * mu)) EE.x))
         let RY : EE := EE.add EE.x (polyAt RX G)
-        pure (wrap (kumCertsAux (fuel - 1) 2 K qNew true heavy) fun (c' : KumCert) ↦
+        pure (wrapS 2 K qNew fun (c' : KumCert) ↦
           KumCert.quotT U V C RX RY 1 1 2 K qNew.toEEy c')
       | none =>
         let x0 ← ptCands.find? fun (c : ℚ) ↦
@@ -1483,13 +1489,14 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let C : EE := EE.neg (EE.mul (EE.add EE.x (EE.cst (-x0))) (EE.add EE.x (EE.cst (-x0))))
         let RX : EE := EE.add (EE.cst x0) (EE.inv EE.x)
         let RY : EE := EE.mul EE.y (EE.inv (EE.mul EE.x EE.x))
-        pure (wrap (kumCertsAux (fuel - 1) 2 Qt qNew true heavy) fun (c' : KumCert) ↦
+        pure (wrapS 2 Qt qNew fun (c' : KumCert) ↦
           KumCert.quotT U V C RX RY 1 1 2 Qt qNew.toEEy c')).getD []
   match canon with
-  | none => base :: (powRad ++ comp ++ swap ++ cubic ++ quartic)
+  | none => (base :: (powRad ++ comp ++ swap ++ cubic ++ quartic)).findSome?
+      fun (g : Unit → Option Bool) ↦ g ()
   | some v =>
     -- the binomial substitution `u = y/x` on `yⁿ = a + b xⁿ`
-    let binom : List (Unit → List KumCert) :=
+    let binom : List (Unit → Option Bool) :=
       match (binomSub n sp v).filter fun (qrs : PE × ℕ × ℕ × PE) ↦
           qrs.2.1 = 0 ∨ qrs.2.2.1 < n with
       | some (_, r, s, q') =>
@@ -1499,8 +1506,8 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let U : EE := EE.mul EE.y (EE.inv EE.x)
         let C : EE := EE.mul (EE.cst (-1 / a)) (EE.mul (EE.pow U (n - 1)) (EE.pow EE.x (n + 1)))
         if r = 0 then
-          match q'.rat? with
-          | some AD => [fun _ ↦ [KumCert.ratSub U C (trim AD.1) (trim AD.2)]]
+          match (if heavy ≠ 0 then none else q'.rat?) with
+          | some AD => [fun _ ↦ tryList [KumCert.ratSub U C (trim AD.1) (trim AD.2)]]
           | none => []
         else if s = 0 ∨ a = 0 then []
         else
@@ -1508,12 +1515,12 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
           let V : EE := EE.mul (EE.cst a) (EE.inv (EE.pow EE.x (n / s)))
           let RX : EE := EE.mul (EE.cst a) (EE.inv (polyE Dp))
           let RY : EE := EE.mul (EE.pow EE.x n) RX
-          wrap (kumCertsAux (fuel - 1) s p' q' true heavy) fun (c' : KumCert) ↦
+          wrapS s p' q' fun (c' : KumCert) ↦
             KumCert.quotT U V C RX RY n n s p' q'.toEEy c'
       | none => []
     -- `yⁿ = a + b xᵏ` and one monomial `c x^m y^J` with `k ∣ m + 1`: `u = y` rationalises
     -- (`dx/dy = n y^{n-1}/(b k x^{k-1})`, `xᵏ = (yⁿ − a)/b`)
-    let ysub : List (Unit → List KumCert) :=
+    let ysub : List (Unit → Option Bool) :=
       (do
         let kk := sp.length - 1
         let a := sp.headD 0
@@ -1539,7 +1546,8 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let AD ← qy.rat?
         let C : EE := EE.mul (EE.cst ((n : ℚ) / (b * kk)))
           (EE.mul (EE.pow EE.y (n - 1)) (EE.inv (EE.pow EE.x (kk - 1))))
-        pure [fun (_ : Unit) ↦ [KumCert.ratSub EE.y C (trim AD.1) (trim AD.2)]]).getD []
+        if heavy ≠ 0 then none
+        pure [fun (_ : Unit) ↦ tryList [KumCert.ratSub EE.y C (trim AD.1) (trim AD.2)]]).getD []
     -- **The three-point quotient of a binomial differential.** On `yⁿ = a + b xᵏ` put
     -- `t = xᵏ`, `g = a + b t = yⁿ`, `w = x^{m+1-k} y^J`: `c x^m y^J dx = (c/k) w dt` and
     -- `w^N = t^A g^B`. The curve of `(t, w)` is branched at `t = 0`, `t = -a/b`, `∞` with
@@ -1548,7 +1556,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
     -- `v^N = κ L₁(s) L₂(s)`, a squarefree quadratic with rational roots: a quotient curve of
     -- small genus, whatever `a`, `b`. Everything is a monomial in `x`, `y`; `quotCheckT`
     -- verifies it.
-    let fermat : List (Unit → List KumCert) :=
+    let fermat : List (Unit → Option Bool) :=
       (do
         let kk := sp.length - 1
         let a := sp.headD 0
@@ -1616,11 +1624,85 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
               (peZ (PE.ofPoly o.L2p) ((d : ℤ) * e2 + o.E2 * z))) o.dtds
             pure (p', U, V, o, q')
         pure (certs.flatMap fun (dat : CPoly ℚ × EE × EE × TriOpt × PE) ↦
-          wrap (kumCertsAux (fuel - 1) N dat.1 dat.2.2.2.2 true heavy)
+          wrapS N dat.1 dat.2.2.2.2
             fun (c' : KumCert) ↦ KumCert.quotT dat.2.1 dat.2.2.1 dat.2.2.2.1.C dat.2.2.2.1.RX
               dat.2.2.2.1.RY kk n N dat.1 dat.2.2.2.2.toEEy c')).getD []
+    -- **The same with `t = x^{k'}` for a proper divisor `k'` of `k`** (`e = k/k' ≥ 2`):
+    -- `w = x^{m+1-k'} y^J`, `w^N = t^A g^B` with `g = a + b t^e`. When `c B ≡ 1` and
+    -- `c A ≡ ε ∈ {0, 1}` modulo `N`, `v = w^c t^{-e₁} g^{-e₂}` has `v^N = t^ε (a + b t^e)`,
+    -- a squarefree radicand. Also with `s = 1/t` (`h = b + a s^e = g s^e`,
+    -- `w^N = s^{-A-eB} h^B`).
+    let fermat2 : List (Unit → Option Bool) :=
+      (do
+        let kk := sp.length - 1
+        let a := sp.headD 0
+        let b := lead sp
+        if kk < 2 ∨ a = 0 ∨ !(sp.drop 1).dropLast.all (· = 0) then none
+        let nz := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ !ci.1.isZ)
+        let (rj, j) ← match nz with
+          | [ci] => some ci
+          | _ => none
+        if j = 0 then none
+        let (cm, k0) ← (List.range 3).findSome? fun (k0 : ℕ) ↦
+          (RF.mul rj (RF.ofPoly ((List.range k0).foldl
+            (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc sp) [1]))).mono?.map
+              fun (cm : ℚ × ℤ) ↦ (cm, k0)
+        let m := cm.2
+        let J : ℤ := (j : ℤ) - (k0 * n : ℕ)
+        let Jn : ℚ := (J : ℚ) / (n : ℚ)
+        let eeZ (e : EE) (z : ℤ) : EE :=
+          if z ≥ 0 then EE.pow e z.toNat else EE.inv (EE.pow e (-z).toNat)
+        let peZ (e : PE) (z : ℤ) : PE :=
+          if z ≥ 0 then e.npow z.toNat else (PE.inv e).npow (-z).toNat
+        let mon (cst : ℚ) (i jj : ℤ) : EE :=
+          EE.mul (EE.cst cst) (EE.mul (eeZ EE.x i) (eeZ EE.y jj))
+        let divs := ((List.range kk).filter fun (k' : ℕ) ↦ 1 ≤ k' ∧ kk % k' = 0).reverse
+        let all : List (ℕ × ℕ × CPoly ℚ × EE × EE × EE × EE × EE × PE) :=
+          divs.flatMap fun (k' : ℕ) ↦
+            let e := kk / k'
+            let wx : ℤ := m + 1 - (k' : ℤ)
+            let qq : ℚ := (wx : ℚ) / (k' : ℚ)
+            let N := Nat.lcm qq.den Jn.den
+            if N < 2 then [] else
+            let A : ℤ := (qq * N).num
+            let B : ℤ := (Jn * N).num
+            -- (`E₀`, `h`, the exponent of `x` in `s`, the exponents of `x`, `y` in `h`,
+            -- `dx/ds`, `x^{k'}`, `yⁿ`, `dt/ds`)
+            let ors : List (ℤ × CPoly ℚ × ℤ × ℤ × EE × EE × EE × PE) :=
+              [(A, a :: (List.replicate (e - 1) 0 ++ [b]), (k' : ℤ), 0,
+                  mon (1 / (k' : ℚ)) (-((k' : ℤ) - 1)) 0, EE.x,
+                  polyE (a :: (List.replicate (e - 1) 0 ++ [b])), PE.num 1),
+                (-A - (e : ℤ) * B, b :: (List.replicate (e - 1) 0 ++ [a]), -(k' : ℤ),
+                  -(kk : ℤ), mon (-1 / (k' : ℚ)) ((k' : ℤ) + 1) 0, EE.inv EE.x,
+                  EE.mul (polyE (b :: (List.replicate (e - 1) 0 ++ [a])))
+                    (EE.inv (EE.pow EE.x e)),
+                  PE.neg (PE.inv (PE.mul .x .x)))]
+            ors.filterMap fun (o : ℤ × CPoly ℚ × ℤ × ℤ × EE × EE × EE × PE) ↦ do
+              let E0 := o.1
+              let h := o.2.1
+              let sx := o.2.2.1
+              let hx := o.2.2.2.1
+              let c ← (List.range N).find? fun (c : ℕ) ↦
+                ((c : ℤ) * B) % (N : ℤ) = 1 ∧ ((c : ℤ) * E0) % (N : ℤ) ≤ 1
+              let ε : ℤ := ((c : ℤ) * E0) % (N : ℤ)
+              let d ← (List.range N).find? fun (d : ℕ) ↦ (c * d) % N = 1
+              let e1 : ℤ := ((c : ℤ) * E0 - ε) / (N : ℤ)
+              let e2 : ℤ := ((c : ℤ) * B - 1) / (N : ℤ)
+              let z : ℤ := (1 - ((c * d : ℕ) : ℤ)) / (N : ℤ)
+              let p' : CPoly ℚ := trim (if ε = 1 then 0 :: h else h)
+              let U : EE := mon 1 sx 0
+              let V : EE := mon 1 ((c : ℤ) * wx - e1 * sx - e2 * hx) ((c : ℤ) * J - e2 * (n : ℤ))
+              let q' : PE := .mul (.mul (.mul (.mul (.num (cm.1 / k'))
+                ((PE.root N (PE.ofPoly p')).npow d)) (peZ .x ((d : ℤ) * e1 + E0 * z)))
+                (peZ (PE.ofPoly h) ((d : ℤ) * e2 + B * z))) o.2.2.2.2.2.2.2
+              pure (k', N, p', U, V, o.2.2.2.2.1, o.2.2.2.2.2.1, o.2.2.2.2.2.2.1, q')
+        pure (all.flatMap fun (dat : ℕ × ℕ × CPoly ℚ × EE × EE × EE × EE × EE × PE) ↦
+          wrapS dat.2.1 dat.2.2.1 dat.2.2.2.2.2.2.2.2
+            fun (c' : KumCert) ↦ KumCert.quotT dat.2.2.2.1 dat.2.2.2.2.1 dat.2.2.2.2.2.1
+              dat.2.2.2.2.2.2.1 dat.2.2.2.2.2.2.2.1 dat.1 n dat.2.1 dat.2.2.1
+              dat.2.2.2.2.2.2.2.2.toEEy c')).getD []
     -- only powers `y^{g j}`: the curve `v^{n/g} = sp`, `v = y^g`
-    let idx : List (Unit → List KumCert) :=
+    let idx : List (Unit → Option Bool) :=
       let g := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ 1 ≤ ci.2 ∧ !ci.1.isZ).foldl
         (fun (g : ℕ) (ci : RF × ℕ) ↦ Nat.gcd g ci.2) n
       if g < 2 ∨ n ≤ g then []
@@ -1628,28 +1710,28 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let n' := n / g
         let v' : RVec := (List.range n').map fun (i : ℕ) ↦ rvGet v (g * i)
         let q' := rvToPE n' sp v'
-        wrap (kumCertsAux (fuel - 1) n' sp q' true heavy) fun (c' : KumCert) ↦
+        wrapS n' sp q' fun (c' : KumCert) ↦
           KumCert.quotT EE.x (EE.pow EE.y g) (EE.cst 1) EE.x EE.y 1 g n' sp q'.toEEy c'
     -- `u = xᵏ`
-    let pw : List (Unit → List KumCert) :=
+    let pw : List (Unit → Option Bool) :=
       match powSubst sp v with
       | some (k, s', v') =>
         let q' := rvToPE n s' v'
-        wrap (kumCertsAux (fuel - 1) n s' q' true heavy) fun (c' : KumCert) ↦
+        wrapS n s' q' fun (c' : KumCert) ↦
           KumCert.quotT (EE.pow EE.x k) EE.y
             (EE.mul (EE.cst (1 / (k : ℚ))) (EE.inv (EE.pow EE.x (k - 1)))) EE.x EE.y k 1 n s'
             q'.toEEy c'
       | none => []
-    let fronts : List (Unit → List KumCert) :=
+    let fronts : List (Unit → Option Bool) :=
       if !plain then [] else
       match Curves.MT.Front.kumData n sp e with
       | some AD => (frontStages n sp AD.2 heavy).map fun (g : Unit → List FrontSel) ↦
-          fun (_ : Unit) ↦ (g ()).map KumCert.front
+          fun (_ : Unit) ↦ tryList ((g ()).map KumCert.front)
       | none => []
     -- (the cubic model of a quartic after the front ends of the quartic itself: neither order
     -- is always the faster one)
-    base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fermat ++ swap ++ cubic ++ fronts ++
-      quartic)
+    (base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fermat ++ swap ++ cubic ++ fronts ++
+      quartic ++ fermat2)).findSome? fun (g : Unit → Option Bool) ↦ g ()
 
 /-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
 integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given
@@ -1657,8 +1739,7 @@ curve itself. -/
 def kumAuto (n : ℕ) (sp : CPoly ℚ) (q : PE) (plain : Bool) (heavy : ℕ := 0) :
     Option Bool :=
   let run (h : ℕ) : Option Bool :=
-    (kumCertsAux 4 n sp q plain h).findSome? fun (g : Unit → List Curves.MT.Front.KumCert) ↦
-      Curves.MT.Front.kumDecide (g ()) n sp q.toEEy
+    kumCertsAux 4 n sp q plain h fun (c : Curves.MT.Front.KumCert) ↦ c.run n sp q.toEEy
   -- the fields that cost more come in later passes, by increasing cost, at every depth
   -- (`heavy`: the last of these passes; `1`, `2` are quadratic and cyclotomic fields)
   (run 0).orElse fun _ ↦ ((List.range heavy).map (· + 1)).findSome? fun (h : ℕ) ↦ run h
@@ -1676,9 +1757,8 @@ def ratRadDecide (n : ℕ) (N0 D0 : CPoly ℚ) (a p : PE) : Option Bool := do
   let q' := PE.substRootBy .x (.mul (.root n (PE.ofPoly p')) (.inv (PE.ofPoly D))) n a p
   let e := p.toEEy
   [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦
-    (kumCertsAux 4 n p' q' true h).findSome? fun (g : Unit → List Curves.MT.Front.KumCert) ↦
-      (g ()).findSome? fun (c : Curves.MT.Front.KumCert) ↦
-        Curves.MT.Front.ratRadRun c n N D p' e
+    kumCertsAux 4 n p' q' true h fun (c : Curves.MT.Front.KumCert) ↦
+      Curves.MT.Front.ratRadRun c n N D p' e
 
 /-- The tag of an answer of `kumAuto`. -/
 def kumAutoTag : String :=
@@ -5642,9 +5722,8 @@ def linRadDecide (p0 : PE) : Option (List String) :=
     let q' : PE := .mul (.mul (.num ((k : ℚ) / α)) (PE.npow .x (k - 1)))
       (PE.substRootBy .x (.root n (PE.ofPoly P)) n (PE.substRootBy (PE.ofPoly ξ) .x k a1 a2) q1)
     let b ← [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦
-      (kumCertsAux 4 n P q' true h).findSome? fun (g : Unit → List Curves.MT.Front.KumCert) ↦
-        (g ()).findSome? fun (c : Curves.MT.Front.KumCert) ↦
-          Curves.MT.Front.linRadRun c k n α β p e
+      kumCertsAux 4 n P q' true h fun (c : Curves.MT.Front.KumCert) ↦
+        Curves.MT.Front.linRadRun c k n α β p e
     pure [s!"integrand = {p0.str}, with u = root({polyStr [β, α]}, {k}), " ++
         s!"x = {(polyStr ξ).replace "x" "u"}, y^{n} = " ++ (polyStr P).replace "x" "u",
       if b then "elementary" else "not elementary",

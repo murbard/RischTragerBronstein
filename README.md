@@ -2016,7 +2016,7 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
 **Counts** (`tests/integrals.txt`, 419 vectors, all answered correctly, none over 20 s; about
-100 s in total on an idle machine, the slowest 4 s).
+92 s in total on an idle machine, the slowest 4 s).
 `scripts/bench.sh` (or the portable `scripts/bench.py`): **411 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 8
 "elementary" by a theorem whose antiderivative is displayed in a new variable only
@@ -2028,9 +2028,9 @@ vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of th
 (`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
 `scripts/cheb.py` (200 random binomials `xᵐ (a + b xᵏ)^{j/n}` against Chebyshev's criterion,
-two seeds): **196 and 194 answered**, all correctly and all but one by a certificate; 4 and 6
-without an answer in 25 s (index 3, 4 or 6, where the quotient below leads to a sextic or to a
-pole whose ordinate needs a field of degree 6 or more).
+three seeds): **198, 196 and 199 answered**, all correctly and all but one by a certificate;
+2, 4 and 1 without an answer in 25 s (index 4 or 6, where the quotient below leads to a sextic
+or to a pole whose ordinate needs a field of degree 6 or more).
 
 **Binomial differentials: the three-point quotient** (tool code producing `quotT`
 certificates; `kumCertsAux`, stage `fermat`). On `yⁿ = a + b xᵏ` put `t = xᵏ`, `g = a + b t`,
@@ -2066,6 +2066,11 @@ certificates with `kx = ky = 1`. They decide `x/∛(x³+3x+1)²` (3 s) and short
 `√(x⁴+x+2)` (0.3 s); `∛(x³+x+1)` itself still gets no answer in two minutes — its three poles
 at infinity have residues, and the torsion test of the front end over the field of the poles
 is the long part.
+The same with `t = x^{k'}` for a proper divisor `k'` of `k` (stage `fermat2`): `w^N = t^A g^B`
+with `g = a + b t^{k/k'}`, and `v = w^c t^{−e₁} g^{−e₂}` has `v^N = t^ε (a + b t^{k/k'})`
+when `cB ≡ 1`, `cA ≡ ε ∈ {0, 1}`; also with `1/t`. `1/∛(2x⁶+1)²` (0.2 s).
+The search (`kumCertsAux`) is depth first and on demand: a change of variables is followed
+only when the stages before it have failed.
 *A quadratic radicand* (stage `swap`): on `yⁿ = c x² + b₁ x + c₀`, `u = y` and
 `v = 2c x + b₁` give `v² = 4c uⁿ + (b₁² − 4c c₀)`, the square root of a binomial; this
 decides the even `N` above (`x³ ⁶√(x⁶+2)`, `⁶√(x²+1)`) and `1/((x−1) ∛(x²+1))` (2 s; it was in
