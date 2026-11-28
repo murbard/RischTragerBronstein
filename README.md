@@ -2107,10 +2107,33 @@ generating its field, `ans = true ↔` the value of `e` has an elementary integr
 statement, for any list; `KumCert.agree`: two certificates that apply give the same answer.
 So for this class the program has the shape "find certificates (tool code, unverified), run
 them (verified)": an answer is always right, and no answer means that no certificate of the
-list applied. `rtb` runs its changes of variables this way (`runFronts`: the binomial
-substitution, the composite index, the radicands `c qᵏ`). What is missing for the target of
-the section "The completeness theorem" is the converse on this class: a proof that the list
-produced by the tool always contains a certificate that applies.
+list applied. What is missing for the target of the section "The completeness theorem" is the
+converse on this class: a proof that the list produced by the tool always contains a
+certificate that applies.
+
+*Changes of variables compose* (`Mixed/KumQuotTree.lean`). The certificate
+`quotT U V C RX RY kx ky n' p' e' c'` is a change of variables onto the curve `v^{n'} = p'(u)`
+followed by **any certificate `c'`** for the expression `e'` on the new curve. `quotCheckT`
+verifies on the given curve that `c u′ = 1`, `v^{n'} = p'(u)`, `c · e = e'(u, v)`,
+`c v′ = p'′(u) v/(n' p'(u))`, that `x^{kx}`, `y^{ky}` are rational in `u`, `v`, and that `p'` is
+squarefree of positive degree. **`kum_quotT`**: a decision correct for `e'` on every
+realization of the new curve is then correct for `e` on every realization of the given one.
+The proof builds a realization of the new curve inside the given field:
+`exists_mtower_of_raw` (a differential field generated over its constants by `x`, `y` with
+`yⁿ = p(x)`, `p` squarefree, is a realization: `yⁿ − p` is irreducible) applied to the
+subfield `C(u, v)` with the derivation `c ∂`, over which the field is finite.
+`KumCert.sound` is proved by induction on the certificate, for all fields at once.
+
+`rtb` (`kumCertsAux`, `kumAuto`) lists certificates by stages, recursively: the direct ones;
+the reduction of the index when only powers `y^{g j}` occur (`v = y^g`); `u = xᵏ`; a radicand
+`c qᵏ`; the binomial substitution `u = y/x`; each followed by the certificates of the new
+integrand on the new curve; then the number-field front ends. A negative answer of
+`kumDecide` is printed at once; a positive one lets the other routes look for the
+antiderivative, and is the answer if they do not finish (`rtb` runs both side by side, in the
+default and in the strict mode). A test against Chebyshev's criterion
+(`scripts/cheb.py`: 200 random `xᵐ (a + b xᵏ)^{j/n}`): 157 answered, all correctly, 151 of them
+certified; 43 without an answer within 25 s (for instance `√(2x⁶+1)`, `x²/√(2x⁴+1)`: an even
+degree, no rational branch point, a root field of degree 4 or 6).
 
 **One function, one theorem, for the towers of height two and three over `R(x)`**
 (`Computable/TowerProblem.lean`). `Tower.Problem R` is a shape of height two (`Tower2Spec`: a

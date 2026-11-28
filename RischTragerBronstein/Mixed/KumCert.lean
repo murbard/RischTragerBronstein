@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.KumSubst
+import RischTragerBronstein.Mixed.KumQuotTree
 import RischTragerBronstein.Mixed.KumFast
 import RischTragerBronstein.Mixed.KumGenus0
 import RischTragerBronstein.Mixed.KumConic
@@ -29,6 +30,10 @@ The routes:
 * `sub …`: a birational change of the curve, then a front end (`kum_subst`);
 * `quot …`: a change of variables onto a quotient curve, then a front end (`kum_quot`);
 * `ratSub …`: a change of variables to a rational integrand (`kum_ratSub`);
+* `quotT … e' c'`: a change of variables onto a curve `v^{n'} = p'(u)` (birational, or onto a
+  quotient: `x^{kx}`, `y^{ky}` rational in `u`, `v`), then **any certificate `c'`** for the
+  expression `e'` on the new curve (`kum_quotT`). So changes of variables compose: a power
+  substitution, then the parametrisation of a conic, then a front end;
 * `anti A`, `antiR A`: a checked antiderivative (`antiCheck_elementary`,
   `antiCheckR_elementary`).
 -/
@@ -62,62 +67,70 @@ inductive KumCert
   | quot (U V C RV RX RY : EE) (kx ky n' : ℕ) (p' : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ)
       (f : FrontSel)
   | ratSub (U C : EE) (A D : CPoly ℚ)
+  | quotT (U V C RX RY : EE) (kx ky n' : ℕ) (p' : CPoly ℚ) (e' : EE) (inner : KumCert)
   | anti (A : KAnti)
   | antiR (A : KAntiR)
 
 /-- **Run a certificate** on the expression `e` of the curve `yⁿ = p(x)`. -/
-def KumCert.run (n : ℕ) (p : CPoly ℚ) (e : EE) : KumCert → Option Bool
-  | .fast => kumFast n p e
-  | .genus0 a b c =>
+def KumCert.run : KumCert → ℕ → CPoly ℚ → EE → Option Bool
+  | .fast, n, p, e => kumFast n p e
+  | .genus0 a b c, n, p, _ =>
     if n = 2 ∧ p = [c, b, a] ∧ a ≠ 0 ∧ b ^ 2 - 4 * a * c ≠ 0 then some true else none
-  | .conic => if n = 2 then kumConic p e else none
-  | .front (.supPts M B) => kumSupPts M p n e B
-  | .front (.supMob M e₀ B) => kumSupMob M e₀ p n e B
-  | .front (.hypPts M B) => if n = 2 then kumHypPts M p e B else none
-  | .front (.hypMob M e₀ B) => if n = 2 then kumHypMob M e₀ p e B else none
-  | .sub U V C RX RY n' p' A D (.supPts M B) => kumSupPtsSub M n p e U V C RX RY n' p' A D B
-  | .sub U V C RX RY n' p' A D (.supMob M e₀ B) =>
+  | .conic, n, p, e => if n = 2 then kumConic p e else none
+  | .front (.supPts M B), n, p, e => kumSupPts M p n e B
+  | .front (.supMob M e₀ B), n, p, e => kumSupMob M e₀ p n e B
+  | .front (.hypPts M B), n, p, e => if n = 2 then kumHypPts M p e B else none
+  | .front (.hypMob M e₀ B), n, p, e => if n = 2 then kumHypMob M e₀ p e B else none
+  | .sub U V C RX RY n' p' A D (.supPts M B), n, p, e =>
+    kumSupPtsSub M n p e U V C RX RY n' p' A D B
+  | .sub U V C RX RY n' p' A D (.supMob M e₀ B), n, p, e =>
     kumSupMobSub M e₀ n p e U V C RX RY n' p' A D B
-  | .sub U V C RX RY n' p' A D (.hypPts M B) =>
+  | .sub U V C RX RY n' p' A D (.hypPts M B), n, p, e =>
     if n' = 2 then kumHypPtsSub M n p e U V C RX RY p' A D B else none
-  | .sub U V C RX RY n' p' A D (.hypMob M e₀ B) =>
+  | .sub U V C RX RY n' p' A D (.hypMob M e₀ B), n, p, e =>
     if n' = 2 then kumHypMobSub M e₀ n p e U V C RX RY p' A D B else none
-  | .quot U V C RV RX RY kx ky n' p' A D (.supPts M B) =>
+  | .quot U V C RV RX RY kx ky n' p' A D (.supPts M B), n, p, e =>
     kumSupPtsQuot M n p e U V C RV RX RY kx ky n' p' A D B
-  | .quot U V C RV RX RY kx ky n' p' A D (.supMob M e₀ B) =>
+  | .quot U V C RV RX RY kx ky n' p' A D (.supMob M e₀ B), n, p, e =>
     kumSupMobQuot M e₀ n p e U V C RV RX RY kx ky n' p' A D B
-  | .quot U V C RV RX RY kx ky n' p' A D (.hypPts M B) =>
+  | .quot U V C RV RX RY kx ky n' p' A D (.hypPts M B), n, p, e =>
     if n' = 2 then kumHypPtsQuot M n p e U V C RV RX RY kx ky p' A D B else none
-  | .quot U V C RV RX RY kx ky n' p' A D (.hypMob M e₀ B) =>
+  | .quot U V C RV RX RY kx ky n' p' A D (.hypMob M e₀ B), n, p, e =>
     if n' = 2 then kumHypMobQuot M e₀ n p e U V C RV RX RY kx ky p' A D B else none
-  | .ratSub U C A D => kumRatSub n p e U C A D
-  | .anti A => if antiCheck n p (ksOf (kumC n p) e) A e then some true else none
-  | .antiR A => if antiCheckR n p (ksOf (kumC n p) e) A e then some true else none
+  | .ratSub U C A D, n, p, e => kumRatSub n p e U C A D
+  | .quotT U V C RX RY kx ky n' p' e' inner, n, p, e =>
+    if quotCheckT n p (ksOf (kumC n p) e) e U V C RX RY kx ky n' p' e' then inner.run n' p' e'
+    else none
+  | .anti A, n, p, e => if antiCheck n p (ksOf (kumC n p) e) A e then some true else none
+  | .antiR A, n, p, e => if antiCheckR n p (ksOf (kumC n p) e) A e then some true else none
 
-variable {Cc L : Type u} [Field Cc] [Field L] [Algebra Cc L] [Differential Cc]
-  [Differential L] [DifferentialAlgebra Cc L] [CharZero Cc] [CharZero L]
-
-/-- **Every answer of a certificate is correct**, in every realization of the curve generating
-its field. -/
-theorem KumCert.sound (c : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE) (ans : Bool)
-    (h : c.run n p e = some ans)
-    (T : MTower (kumC n p) (ksOf (kumC n p) e) Cc L) (hn : T.n = 0)
-    (hgen : ∀ z : L, z ∈ T.F 0) :
-    ans = true ↔ HasElementaryIntegral (evE (kumC n p) T e.nodesOf e) := by
-  cases c with
-  | fast => exact (kumFast_spec n p e ans h T hgen).symm
+/-- Every answer of a certificate is correct: the statement for all fields at once, by
+induction on the certificate (the inner certificate of `quotT` is used in a subfield). -/
+theorem KumCert.soundAll (c : KumCert) : ∀ (n : ℕ) (p : CPoly ℚ) (e : EE) (ans : Bool),
+    c.run n p e = some ans →
+    ∀ (Cc L : Type u) [Field Cc] [Field L] [Algebra Cc L] [Differential Cc] [Differential L]
+      [DifferentialAlgebra Cc L] [CharZero Cc] [CharZero L]
+      (T : MTower (kumC n p) (ksOf (kumC n p) e) Cc L), T.n = 0 → (∀ z : L, z ∈ T.F 0) →
+      (ans = true ↔ HasElementaryIntegral (evE (kumC n p) T e.nodesOf e)) := by
+  induction c with
+  | fast =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
+    exact (kumFast_spec n p e ans h T hgen).symm
   | genus0 a b c =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     simp only [KumCert.run] at h
     split_ifs at h with hc
     obtain ⟨rfl, rfl, ha, hd⟩ := hc
     obtain rfl := Option.some.inj h
     exact ⟨fun _ ↦ kum_genus0 a b c ha hd T hgen _, fun _ ↦ rfl⟩
   | conic =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     simp only [KumCert.run] at h
     split_ifs at h with hc
     subst hc
     exact (kumConic_spec p e ans h T hgen).symm
   | front f =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     cases f with
     | supPts M B => exact kumSupPts_spec M p n e B ans h T hn hgen
     | supMob M e₀ B => exact kumSupMob_spec M e₀ p n e B ans h T hn hgen
@@ -132,6 +145,7 @@ theorem KumCert.sound (c : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE) (ans : Bo
       subst hc
       exact kumHypMob_spec M e₀ p e B ans h T hn hgen
   | sub U V C RX RY n' p' A D f =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     cases f with
     | supPts M B => exact kumSupPtsSub_spec M n p e U V C RX RY n' p' A D B ans h T hn hgen
     | supMob M e₀ B =>
@@ -145,6 +159,7 @@ theorem KumCert.sound (c : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE) (ans : Bo
       split_ifs at h with hc
       exact kumHypMobSub_spec M e₀ n p e U V C RX RY p' A D B ans h T hn hgen
   | quot U V C RV RX RY kx ky n' p' A D f =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     cases f with
     | supPts M B =>
       exact kumSupPtsQuot_spec M n p e U V C RV RX RY kx ky n' p' A D B ans h T hn hgen
@@ -158,17 +173,39 @@ theorem KumCert.sound (c : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE) (ans : Bo
       simp only [KumCert.run] at h
       split_ifs at h with hc
       exact kumHypMobQuot_spec M e₀ n p e U V C RV RX RY kx ky p' A D B ans h T hn hgen
-  | ratSub U C A D => exact kumRatSub_spec n p e U C A D ans h T
+  | ratSub U C A D =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
+    exact kumRatSub_spec n p e U C A D ans h T
+  | quotT U V C RX RY kx ky n' p' e' inner ih =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
+    simp only [KumCert.run] at h
+    split_ifs at h with hc
+    exact kum_quotT n p e U V C RX RY kx ky n' p' e' hc ans
+      (fun {Cc' L'} _ _ _ _ _ _ _ _ T' hn' hg' ↦ ih n' p' e' ans h Cc' L' T' hn' hg') T hgen
   | anti A =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     simp only [KumCert.run] at h
     split_ifs at h with hc
     obtain rfl := Option.some.inj h
     exact ⟨fun _ ↦ antiCheck_elementary n p A e hc T e.nodesOf, fun _ ↦ rfl⟩
   | antiR A =>
+    intro n p e ans h Cc L _ _ _ _ _ _ _ _ T hn hgen
     simp only [KumCert.run] at h
     split_ifs at h with hc
     obtain rfl := Option.some.inj h
     exact ⟨fun _ ↦ antiCheckR_elementary n p A e hc T e.nodesOf, fun _ ↦ rfl⟩
+
+variable {Cc L : Type u} [Field Cc] [Field L] [Algebra Cc L] [Differential Cc]
+  [Differential L] [DifferentialAlgebra Cc L] [CharZero Cc] [CharZero L]
+
+/-- **Every answer of a certificate is correct**, in every realization of the curve generating
+its field. -/
+theorem KumCert.sound (c : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE) (ans : Bool)
+    (h : c.run n p e = some ans)
+    (T : MTower (kumC n p) (ksOf (kumC n p) e) Cc L) (hn : T.n = 0)
+    (hgen : ∀ z : L, z ∈ T.F 0) :
+    ans = true ↔ HasElementaryIntegral (evE (kumC n p) T e.nodesOf e) :=
+  c.soundAll n p e ans h Cc L T hn hgen
 
 /-- **The decision by a list of certificates**: the first that applies. -/
 def kumDecide (cs : List KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE) : Option Bool :=

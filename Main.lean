@@ -5,7 +5,7 @@ import RischTragerBronstein.CLI.Parse
 
 `rtb 'x*exp(x^2)' '1/(x^2+1)'` answers each argument; without arguments it reads one formula per
 line from standard input. `--time` prints the time taken by each formula; `--total` uses only
-the total integrators with a theorem (`totalPE`): no substitution, no search bound; `--witness`
+the routes whose theorem speaks of the input tree (`totalPE`); `--witness`
 runs the total integrator with its antiderivative witness on one radical, whatever the time.
 
 **Time limit** (default mode): the full answer and the decision routes alone
@@ -65,7 +65,16 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let t0 ← IO.monoMsNow
   let mut late := false
   let lines ←
-    if total || anti then pure (totalText s anti)
+    if anti || (total && !limit) then pure (totalText s anti)
+    else if total then
+      -- strict mode: the full answer and the decision by certificates, side by side
+      let (r, left) ← withTwo 8000 16000 (fun _ ↦ totalText s) (fun _ ↦ totalText s false true)
+      late := left
+      match r with
+      | some (ls, false) => pure ls
+      | some (ls, true) =>
+        pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
+      | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
     else if !limit then pure (integrateText s)
     else
       let (r, left) ← withTwo 8000 16000 (fun _ ↦ integrateText s)

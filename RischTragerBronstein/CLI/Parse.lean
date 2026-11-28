@@ -1201,6 +1201,119 @@ def powSubst (s : CPoly ℚ) (v : RVec) : Option (ℕ × CPoly ℚ × RVec) :=
   else some (k, compress k s, hs.map fun h ↦
     RF.mk' (compress k h.num) (CPoly.mul [0, (k : ℚ)] (compress k h.den)))
 
+/-! ### Certificates for an expression in `x` and one radical, found by the tool
+
+`kumCertsAux` lists certificates (`Curves.MT.Front.KumCert`) for the integrand `q` on
+`yⁿ = sp`, by stages computed on demand: the direct ones (`fast`, `genus0`, `conic`), the
+binomial substitution, and the changes of variables `quotT` followed, recursively, by the
+certificates of the new integrand on the new curve — the reduction of the index when only
+powers `y^{g j}` occur, the substitution `u = xᵏ`, the reduction of a radicand `c qᵏ` — then
+the number-field front ends. Nothing here is verified, and nothing needs to be:
+`kumDecide_spec` is about `KumCert.run`. -/
+
+open Curves.MT.Front in
+partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool) :
+    List (Unit → List KumCert) :=
+  if fuel = 0 then [] else
+  let sp := trim sp0
+  let e := q.toEEy
+  let wrap (inner : List (Unit → List KumCert)) (mk : KumCert → KumCert) :
+      List (Unit → List KumCert) :=
+    inner.map fun (st : Unit → List KumCert) ↦ fun (_ : Unit) ↦ (st ()).map mk
+  let base : Unit → List KumCert := fun _ ↦
+    [KumCert.fast] ++
+      (if n = 2 ∧ sp.length = 3 then
+        [KumCert.genus0 (sp.getD 2 0) (sp.getD 1 0) (sp.getD 0 0)] else []) ++
+      (if n = 2 then [KumCert.conic] else [])
+  -- a radicand `c qᵏ`, `gcd(k, n) = 1`: `v = y^a q^b`, `vⁿ = c^a q`, `y = c^b v^k`
+  let powRad : List (Unit → List KumCert) :=
+    (do
+      if sp.length < 2 ∨ n < 2 then none
+      let g := qgcd sp (CPoly.deriv sp)
+      let q0 := qdiv sp g
+      let qq := CPoly.smul (lead q0)⁻¹ q0
+      let dq := qq.length - 1
+      if dq = 0 then none
+      let k := (sp.length - 1) / dq
+      let c := lead sp
+      if k < 2 ∨ !Nat.Coprime k n ∨ trim (CPoly.sub sp (CPoly.smul c (ppow qq k))) ≠ [] then none
+      let a ← (List.range n).find? fun (a : ℕ) ↦ a * k % n = 1
+      let nb := (a * k - 1) / n
+      let p' := CPoly.smul (c ^ a) qq
+      let V : EE := EE.mul (EE.pow EE.y a) (EE.inv (EE.pow (polyE qq) nb))
+      let RY : EE := EE.mul (EE.cst (1 / c ^ nb)) (EE.pow EE.y k)
+      let R : PE := .mul (.num (1 / c ^ nb)) ((PE.root n (PE.ofPoly p')).npow k)
+      let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
+      let qNew := PE.substRootBy .x R n a0 q
+      pure (wrap (kumCertsAux (fuel - 1) n p' qNew true) fun (c' : KumCert) ↦
+        KumCert.quotT EE.x V (EE.cst 1) EE.x RY 1 1 n p' qNew.toEEy c')).getD []
+  match PE.canon n sp q with
+  | none => base :: powRad
+  | some v =>
+    -- the binomial substitution `u = y/x` on `yⁿ = a + b xⁿ`
+    let binom : List (Unit → List KumCert) :=
+      match (binomSub n sp v).filter fun (qrs : PE × ℕ × ℕ × PE) ↦
+          qrs.2.1 = 0 ∨ qrs.2.2.1 < n with
+      | some (_, r, s, q') =>
+        let a := sp.headD 0
+        let b := lead sp
+        let Dp : CPoly ℚ := (-b) :: (List.replicate (n - 1) 0 ++ [1])
+        let U : EE := EE.mul EE.y (EE.inv EE.x)
+        let C : EE := EE.mul (EE.cst (-1 / a)) (EE.mul (EE.pow U (n - 1)) (EE.pow EE.x (n + 1)))
+        if r = 0 then
+          match q'.rat? with
+          | some AD => [fun _ ↦ [KumCert.ratSub U C (trim AD.1) (trim AD.2)]]
+          | none => []
+        else if s = 0 ∨ a = 0 then []
+        else
+          let p' : CPoly ℚ := CPoly.smul (a ^ (s - 1)) Dp
+          let V : EE := EE.mul (EE.cst a) (EE.inv (EE.pow EE.x (n / s)))
+          let RX : EE := EE.mul (EE.cst a) (EE.inv (polyE Dp))
+          let RY : EE := EE.mul (EE.pow EE.x n) RX
+          wrap (kumCertsAux (fuel - 1) s p' q' true) fun (c' : KumCert) ↦
+            KumCert.quotT U V C RX RY n n s p' q'.toEEy c'
+      | none => []
+    -- only powers `y^{g j}`: the curve `v^{n/g} = sp`, `v = y^g`
+    let idx : List (Unit → List KumCert) :=
+      let g := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ 1 ≤ ci.2 ∧ !ci.1.isZ).foldl
+        (fun (g : ℕ) (ci : RF × ℕ) ↦ Nat.gcd g ci.2) n
+      if g < 2 ∨ n ≤ g then []
+      else
+        let n' := n / g
+        let v' : RVec := (List.range n').map fun (i : ℕ) ↦ rvGet v (g * i)
+        let q' := rvToPE n' sp v'
+        wrap (kumCertsAux (fuel - 1) n' sp q' true) fun (c' : KumCert) ↦
+          KumCert.quotT EE.x (EE.pow EE.y g) (EE.cst 1) EE.x EE.y 1 g n' sp q'.toEEy c'
+    -- `u = xᵏ`
+    let pw : List (Unit → List KumCert) :=
+      match powSubst sp v with
+      | some (k, s', v') =>
+        let q' := rvToPE n s' v'
+        wrap (kumCertsAux (fuel - 1) n s' q' true) fun (c' : KumCert) ↦
+          KumCert.quotT (EE.pow EE.x k) EE.y
+            (EE.mul (EE.cst (1 / (k : ℚ))) (EE.inv (EE.pow EE.x (k - 1)))) EE.x EE.y k 1 n s'
+            q'.toEEy c'
+      | none => []
+    let fronts : List (Unit → List KumCert) :=
+      if !plain then [] else
+      match Curves.MT.Front.kumData n sp e with
+      | some AD => (frontStages n sp AD.2).map fun (g : Unit → List FrontSel) ↦
+          fun (_ : Unit) ↦ (g ()).map KumCert.front
+      | none => []
+    base :: (idx ++ pw ++ powRad ++ binom ++ fronts)
+
+/-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
+integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given
+curve itself. -/
+def kumAuto (n : ℕ) (sp : CPoly ℚ) (q : PE) (plain : Bool) : Option Bool :=
+  (kumCertsAux 4 n sp q plain).findSome? fun (g : Unit → List Curves.MT.Front.KumCert) ↦
+    Curves.MT.Front.kumDecide (g ()) n sp q.toEEy
+
+/-- The tag of an answer of `kumAuto`. -/
+def kumAutoTag : String :=
+  "[certified decision: kumDecide_spec (certificates found by the tool, run by KumCert.run), " ++
+    "on the input tree]"
+
 /-! ### The residue-free class on `yⁿ = p(x)` (`CPoly.superFront`) -/
 
 /-- The smallest `k ≥ 1` with `den ∣ pᵏ`, and `B` with `R = B / pᵏ`. -/
@@ -4765,7 +4878,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             -- first the certified routes on the integrand itself, then the display
             let alt := if d = 0 then integratePE 0 p0 true else []
             if alt.any (fun (l : String) ↦ l.startsWith "[certified") &&
-                alt.contains "not elementary" then alt else
+                (alt.contains "not elementary" || alt.any fun (l : String) ↦
+                  (l.splitOn "antiderivative").length > 1) then alt else
             let disp := sub (s!"substitution: {nm} = x^{k}") (rvToPE n s' v')
             if alt.any (fun (l : String) ↦ l.startsWith "[certified") then
               if alt.contains "not elementary" then alt
@@ -5100,7 +5214,7 @@ line (`integrateTF_none_sem`, `integrateTF_some_sem`), the same after the verifi
 dependent exponentials (`integrateS_none`, `integrateS_some`), and `integrateKum` over one radical
 `ⁿ√p`, `p` squarefree (`integrateKum_none`, `integrateKum_some`). No substitution, no search
 bound, no rewriting other than `normalizeS`. -/
-def totalPE (p0 : PE) (anti : Bool := false) : List String :=
+def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List String :=
   let outside (why : String) : List String :=
     ["outside the class of the total integrators: " ++ why]
   match (if anti then none else (primRadAnti p0).orElse fun _ ↦
@@ -5212,6 +5326,12 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
           | some r => hd :: r
           | none => outside "the radicand is not squarefree of positive degree"
         else
+        -- certificates found by the tool and run by `KumCert.run` (`kumDecide_spec`): a
+        -- negative answer is final; a positive one is kept for the end, the routes below
+        -- may add the antiderivative
+        let auto : Option Bool := if e.nodesOf.isEmpty then kumAuto n sp p0 quick else none
+        if auto = some false then [hd, "not elementary", kumAutoTag] else
+        if quick ∧ auto = some true then [hd, "elementary", kumAutoTag] else
         -- conics: every integrand is elementary (`kum_genus0`)
         if n = 2 ∧ genus0OK sp ∧ CPoly.trim sp = sp ∧ e.nodesOf.isEmpty then
           [hd, "elementary", "[certified decision: kum_genus0]"]
@@ -5245,6 +5365,7 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
           else [hd, if viaD.contains "not elementary" then "not elementary"
             else "elementary", tag]
         | none =>
+        if auto = some true then [hd, "elementary", kumAutoTag] else
         match kumTotal n sp e true with
         | some r => hd :: r
         | none => outside ("the radicand is not squarefree of positive degree, or the tower " ++
@@ -5390,14 +5511,14 @@ def rootTrigDecide (p0 : PE) : Option (List String) :=
       | none => none
   | _ => none
 
-def totalText (s : String) (anti : Bool := false) : List String :=
+def totalText (s : String) (anti : Bool := false) (quick : Bool := false) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
   | .ok p00 =>
     let mb := p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
     List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
-    let r := totalPE p0 anti
+    let r := totalPE p0 anti quick
     -- outside the classes above, or elementary without its antiderivative: a checked
     -- antiderivative (torsion logarithms, parametrised radical curves, the generic search)
     let r := if !anti ∧ r.any (fun (l : String) ↦ l.startsWith "outside the class") then
@@ -5449,6 +5570,23 @@ def integrateCore (p0 : PE) : List String :=
         if (trigAnti p0).isSome then none else expTrigAnti p0 with
     | some r => ("integrand = " ++ p0.str) :: r
     | none =>
+      -- one radical of a polynomial: certificates found by the tool, run by `KumCert.run`
+      -- (`kumDecide_spec`); a negative answer is final
+      let auto : Option (Bool × String) :=
+        match p0.radicands with
+        | [(n, a)] =>
+          match a.rat? with
+          | some (sp, den) =>
+            if CPoly.trim den = [1] ∧ p0.toEEy.nodesOf.isEmpty ∧ p0.trigArgs.isEmpty ∧
+                p0.atanArgs.isEmpty then
+              (kumAuto n sp p0 false).map fun (b : Bool) ↦
+                (b, s!"integrand = {p0.toEEy.toStr}, where y^{n} = " ++ polyStr (CPoly.trim sp))
+            else none
+          | none => none
+        | _ => none
+      match auto with
+      | some (false, hd) => [hd, "not elementary", kumAutoTag]
+      | _ =>
       -- a radicand `c qᵏ`: decided on the input tree after the reduction to `vⁿ = c^a q`
       -- (`powRadDecide`); the display and the antiderivative are those of the reduced integrand
       let powRad : Option (Bool × PE) :=
@@ -5564,6 +5702,23 @@ def integrateTextQuick (s : String) : List String :=
     let mb := p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
     List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
+    -- one radical of a polynomial: the certificates first (`kumDecide_spec`)
+    let auto : Option (List String) :=
+      match p0.radicands with
+      | [(n, a)] =>
+        match a.rat? with
+        | some (sp, den) =>
+          if CPoly.trim den = [1] ∧ p0.toEEy.nodesOf.isEmpty ∧ p0.trigArgs.isEmpty ∧
+              p0.atanArgs.isEmpty then
+            (kumAuto n sp p0 true).map fun (b : Bool) ↦
+              [s!"integrand = {p0.toEEy.toStr}, where y^{n} = " ++ polyStr (CPoly.trim sp),
+                if b then "elementary" else "not elementary", kumAutoTag]
+          else none
+        | none => none
+      | _ => none
+    match auto with
+    | some ls => ls
+    | none =>
     let r := integratePE 0 p0
     if r.any (fun (l : String) ↦ l.startsWith "unsupported") then
       match hexpDecide p0 with
