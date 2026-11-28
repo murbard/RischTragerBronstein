@@ -1962,6 +1962,8 @@ import RischTragerBronstein.Mixed.KumCert
 import RischTragerBronstein.Mixed.FrontDecideTotal
 import RischTragerBronstein.Mixed.KumRatRad
 import RischTragerBronstein.Mixed.KumLinRad
+import RischTragerBronstein.Mixed.Biquad4
+import RischTragerBronstein.Mixed.KumBiquad
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Computable.TowerProblem
 import RischTragerBronstein.Computable.SubstTree

@@ -47,6 +47,63 @@ lemma quad_unique (hny : y ∉ Set.range (algebraMap F K)) {u v u' v' : F}
   apply (algebraMap F K).injective
   linear_combination h
 
+omit [Differential F] [Differential K] [DifferentialAlgebra F K] [CharZero F] [CharZero K] in
+/-- **Every element of `F(y)`, `y² ∈ F`, is `u + v y`.** -/
+theorem quad_decomp_mem {a : F} (hy : y ^ 2 = algebraMap F K a)
+    (hny : y ∉ Set.range (algebraMap F K)) {z : K}
+    (hz : z ∈ Subfield.closure (Set.range (algebraMap F K) ∪ {y})) :
+    ∃ u v : F, z = algebraMap F K u + algebraMap F K v * y := by
+  refine Subfield.closure_induction
+    (p := fun z _ ↦ ∃ u v : F, z = algebraMap F K u + algebraMap F K v * y)
+    ?_ ?_ ?_ ?_ ?_ ?_ hz
+  · rintro w (⟨u, rfl⟩ | hw)
+    · exact ⟨u, 0, by simp⟩
+    · rw [Set.mem_singleton_iff.mp hw]
+      exact ⟨0, 1, by simp⟩
+  · exact ⟨1, 0, by simp⟩
+  · rintro _ _ _ _ ⟨u₁, v₁, rfl⟩ ⟨u₂, v₂, rfl⟩
+    exact ⟨u₁ + u₂, v₁ + v₂, by simp only [map_add]; ring⟩
+  · rintro _ _ ⟨u, v, rfl⟩
+    exact ⟨-u, -v, by simp only [map_neg]; ring⟩
+  · rintro _ _ ⟨u, v, rfl⟩
+    by_cases hd : u ^ 2 - v ^ 2 * a = 0
+    · by_cases hv : v = 0
+      · subst hv
+        have hu : u = 0 := by simpa using hd
+        subst hu
+        exact ⟨0, 0, by simp⟩
+      · exfalso
+        have hvK : algebraMap F K v ≠ 0 := (_root_.map_ne_zero _).mpr hv
+        have h1 := congrArg (algebraMap F K) hd
+        simp only [map_sub, map_pow, map_mul, map_zero] at h1
+        have h2 : (algebraMap F K v * y - algebraMap F K u) *
+            (algebraMap F K v * y + algebraMap F K u) = 0 := by
+          linear_combination algebraMap F K v ^ 2 * hy - h1
+        rcases mul_eq_zero.mp h2 with h3 | h3
+        · exact hny ⟨u / v, by
+            rw [map_div₀, div_eq_iff hvK]; linear_combination -h3⟩
+        · exact hny ⟨-u / v, by
+            rw [map_div₀, map_neg, div_eq_iff hvK]; linear_combination -h3⟩
+    · refine ⟨u / (u ^ 2 - v ^ 2 * a), -v / (u ^ 2 - v ^ 2 * a), ?_⟩
+      have hdK : algebraMap F K (u ^ 2 - v ^ 2 * a) ≠ 0 := (_root_.map_ne_zero _).mpr hd
+      refine inv_eq_of_mul_eq_one_right ?_
+      rw [map_div₀, map_div₀, map_neg]
+      field_simp
+      simp only [map_sub, map_pow, map_mul]
+      linear_combination -(algebraMap F K v ^ 2) * hy
+  · rintro _ _ _ _ ⟨u₁, v₁, rfl⟩ ⟨u₂, v₂, rfl⟩
+    refine ⟨u₁ * u₂ + v₁ * v₂ * a, u₁ * v₂ + u₂ * v₁, ?_⟩
+    simp only [map_add, map_mul]
+    linear_combination algebraMap F K v₁ * algebraMap F K v₂ * hy
+
+omit [Differential F] [Differential K] [DifferentialAlgebra F K] [CharZero F] [CharZero K] in
+/-- The same, when `y` generates `K` over `F`. -/
+theorem quad_decomp {a : F} (hy : y ^ 2 = algebraMap F K a)
+    (hny : y ∉ Set.range (algebraMap F K))
+    (hcl : ∀ z : K, z ∈ Subfield.closure (Set.range (algebraMap F K) ∪ {y})) (z : K) :
+    ∃ u v : F, z = algebraMap F K u + algebraMap F K v * y :=
+  quad_decomp_mem y hy hny (hcl z)
+
 variable (hgen : ∀ z : K, ∃ u v : F, z = algebraMap F K u + algebraMap F K v * y)
 
 /-- The conjugate `u − v y` of `u + v y`. -/
