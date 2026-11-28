@@ -5704,26 +5704,21 @@ def linRadDecide (p0 : PE) : Option (List String) :=
       | [β, α], [1] => if α = 0 then none else some (α, β)
       | _, _ => none
     | none => none
-  let poly? (a : PE) : Option (CPoly ℚ) :=
-    match a.rat? with
-    | some (pn, pd) =>
-      let r := RF.mk' pn pd
-      if r.den = [1] then some (CPoly.trim r.num) else none
-    | none => none
   let go (k : ℕ) (a1 : PE) (n : ℕ) (a2 : PE) : Option (List String) := do
     let (α, β) ← lin? a1
-    let p ← poly? a2
     if k = 0 then none
     let e ← toME3 (.root k a1) (.root n a2) 1 2 p0
+    -- the radicand of `y`, a polynomial in `x` and `u`
+    let rad ← toME3 (.root k a1) (.root n a2) 1 2 a2
     let ξ := Curves.MT.Front.linXi k α β
-    let P := Curves.MT.Front.linRadP k α β p
+    let P ← Curves.MT.Front.linRadP k α β rad
     -- the integrand in `u`, times `dx/du`
     let q1 := PE.substRootBy (PE.ofPoly ξ) .x k a1 p0
     let q' : PE := .mul (.mul (.num ((k : ℚ) / α)) (PE.npow .x (k - 1)))
       (PE.substRootBy .x (.root n (PE.ofPoly P)) n (PE.substRootBy (PE.ofPoly ξ) .x k a1 a2) q1)
     let b ← [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦
       kumCertsAux 4 n P q' true h fun (c : Curves.MT.Front.KumCert) ↦
-        Curves.MT.Front.linRadRun c k n α β p e
+        Curves.MT.Front.linRadRun c k n α β rad e
     pure [s!"integrand = {p0.str}, with u = root({polyStr [β, α]}, {k}), " ++
         s!"x = {(polyStr ξ).replace "x" "u"}, y^{n} = " ++ (polyStr P).replace "x" "u",
       if b then "elementary" else "not elementary",

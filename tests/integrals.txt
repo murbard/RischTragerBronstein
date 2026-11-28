@@ -489,3 +489,10 @@ N | sqrt(x+1)/sqrt(x^3+2)
 N | sqrt(x)/sqrt(x^2+1)
 N | cbrt(x) sqrt(x^2+1)
 N | sqrt(x-1) sqrt(x^2+x+1)
+# --- nested radicals: a radical of a polynomial in x and u = root(a x + b, k) (linRad_spec), strict mode too
+E | sqrt(x+sqrt(x))
+E | sqrt(1+sqrt(x))/x
+E | cbrt(1+sqrt(x)^3)
+N | sqrt(sqrt(x)^3+1)
+N | 1/sqrt(x sqrt(x)+1)
+E | sqrt(1+cbrt(x+1))/x
