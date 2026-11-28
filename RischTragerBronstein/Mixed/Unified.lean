@@ -19,7 +19,9 @@ expression (`UE.Gen`).
 
 `uRun c e` runs the certificate `c` on the expression `e` itself: the translation to the trees
 of the decision procedures is a part of the function, and is proved. **`uRun_spec`**: an answer
-of `uRun c e` is the decision for `⟦e⟧`, in every such field.
+of `uRun c e` is the decision for `⟦e⟧`, in every such field. **`uRun_total`**: for the
+certificates `line`, `rat`, `radT`, `biquadT` (which need no search: their lists of certificates
+only change the running time), `uRun c e` answers on the decidable class `c.cls e`.
 
 The classes of this file: towers of exponentials and logarithms over `ℚ(x)` (`UCert.line`, the
 total integrator `integrateTF`: `line_none`, `line_some`), rational functions (`UCert.rat`), one
@@ -769,25 +771,119 @@ theorem runLine_spec (e : UE) (ans : Bool) (h : runLine e = some ans) (hC : ∀ 
     simp only [Option.isSome_some, true_iff]
     exact line_some e t ht hF hok w hw hC x ρ hx hR hG
 
+/-! ### Total decisions: one root of a squarefree polynomial, two square roots -/
+
+/-- **The total decision on `yⁿ = p(x)`** (`kumDecideTotal`: the certificates `cs`, then the
+total integrator `integrateKum`), `y` the node `root n a`. -/
+def runRadT (n : ℕ) (a : UE) (cs : List KumCert) (e : UE) : Option Bool :=
+  if nodesIn e [.root n a] then
+    (polyOf a).bind fun p ↦ (toEE (.root n a) e).bind fun t ↦
+      if hk : kumOK n (trim p) = true then
+        if h : frontOKc (kumC n (trim p)) t = true then
+          if t.nf && t.nodesOf.isEmpty then some (kumDecideTotal cs n (trim p) hk t h) else none
+        else none
+      else none
+  else none
+
+theorem runRadT_spec (n : ℕ) (a : UE) (cs : List KumCert) (e : UE) (ans : Bool)
+    (h : runRadT n a cs e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runRadT at h
+  split_ifs at h with hN
+  obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hk hF hok
+  obtain rfl := Option.some.inj h
+  simp only [Bool.and_eq_true, List.isEmpty_iff] at hok
+  obtain ⟨hnf, hnil⟩ := hok
+  have hk' := hk
+  simp only [kumOK, Bool.and_eq_true, decide_eq_true_eq] at hk'
+  obtain ⟨⟨hn, hsqc⟩, hlen⟩ := hk'
+  have hsq : Squarefree (toPoly (trim p)) := squarefreeCheck_sound hsqc
+  have htr' : trim (trim p) ≠ [] := fun h0 ↦ by rw [h0] at hlen; simp at hlen
+  have hdeg : 0 < (toPoly (trim p)).natDegree := by
+    have hL := length_trim htr'
+    omega
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  have hy : ρ (.root n a) ^ n = aeval x ((toPoly (trim p)).map (algebraMap ℚ Kc)) := by
+    rw [aeval_map_algebraMap, toPoly_trim]
+    exact (hR.1 n a (hmem _ (List.mem_singleton.mpr rfl))).trans (polyOf_val x ρ a p hp)
+  have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
+    have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
+      gen_mono hG [.root n a] hsub _ (Or.inl rfl)
+        (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
+    rw [← adjoin_adjoin_left] at hz
+    exact hz
+  rw [← toEE_val x ρ (.root n a) e t ht]
+  refine raw_of_tree n hn (trim p) hsq hdeg t hnf _ (fun T hn' hg ↦ ?_) hC hconst x _ hx hy hgen
+  exact kumDecideTotal_spec cs n (trim p) hk t hF T (by rw [hnil]; exact hn')
+    (by rw [hnil]; exact hg)
+
+/-- **The total decision for two square roots** (`biquadTotal`). -/
+def runBiquadT (a₁ a₂ : UE) (cc g : CPoly ℚ) (cs₁ cs₂ cs₃ : List KumCert) (e : UE) :
+    Option Bool :=
+  if nodesIn e [.root 2 a₁, .root 2 a₂] then
+    (polyOf a₁).bind fun a ↦ (polyOf a₂).bind fun b ↦
+      (toME (.root 2 a₁) (.root 2 a₂) e).bind fun t ↦
+        biquadTotal cs₁ cs₂ cs₃ (trim a) (trim b) cc g t
+  else none
+
+theorem runBiquadT_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (cs₁ cs₂ cs₃ : List KumCert) (e : UE)
+    (ans : Bool) (h : runBiquadT a₁ a₂ cc g cs₁ cs₂ cs₃ e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runBiquadT at h
+  split_ifs at h with hN
+  obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  have hy₁ : ρ (.root 2 a₁) ^ 2 = aeval x (toPoly (trim a)) := by
+    rw [toPoly_trim]
+    exact (hR.1 2 a₁ (hmem _ (by simp))).trans (polyOf_val x ρ a₁ a ha)
+  have hy₂ : ρ (.root 2 a₂) ^ 2 = aeval x (toPoly (trim b)) := by
+    rw [toPoly_trim]
+    exact (hR.1 2 a₂ (hmem _ (by simp))).trans (polyOf_val x ρ a₂ b hb)
+  have hgen : ∀ z : E, z ∈ adjoin Kc ({x, ρ (.root 2 a₁), ρ (.root 2 a₂)} : Set E) :=
+    gen_mono hG [.root 2 a₁, .root 2 a₂] hsub _ (Or.inl rfl) (fun s hs ↦ by
+      rcases List.mem_pair.mp hs with rfl | rfl
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl))
+  have hv := toME_val x ρ (.root 2 a₁) (.root 2 a₂)
+    (fun i ↦ if i = 0 then x else if i = 1 then ρ (.root 2 a₁) else ρ (.root 2 a₂))
+    rfl rfl rfl e t ht
+  rw [← hv]
+  exact biquadTotal_spec cs₁ cs₂ cs₃ (trim a) (trim b) cc g t ans h hC hconst x _ _ hx hy₁ hy₂
+    hgen _ rfl rfl rfl
+
 /-! ### The certificates and the one statement -/
 
-/-- **Certificates** for an expression with radicals. -/
+/-- **Certificates** for an expression. `line`, `rat`, `radT`, `biquadT` are total on their
+classes (`UCert.cls`, `uRun_total`): the lists of certificates of `radT`, `biquadT` change the
+running time only. -/
 inductive UCert
   | line
   | rat
   | rad (n : ℕ) (a : UE) (c : KumCert)
+  | radT (n : ℕ) (a : UE) (cs : List KumCert)
   | ratRad (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert)
   | linRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert)
   | biquad (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCert)
+  | biquadT (a₁ a₂ : UE) (cc g : CPoly ℚ) (cs₁ cs₂ cs₃ : List KumCert)
 
 /-- **The run of a certificate on an expression.** -/
 def uRun : UCert → UE → Option Bool
   | .line, e => runLine e
   | .rat, e => runRat e
   | .rad n a c, e => runRad n a c e
+  | .radT n a cs, e => runRadT n a cs e
   | .ratRad n a p' c, e => runRatRad n a p' c e
   | .linRad k a₁ n rad c, e => runLinRad k a₁ n rad c e
   | .biquad a₁ a₂ cc g c₁ c₂ c₃, e => runBiquad a₁ a₂ cc g c₁ c₂ c₃ e
+  | .biquadT a₁ a₂ cc g cs₁ cs₂ cs₃, e => runBiquadT a₁ a₂ cc g cs₁ cs₂ cs₃ e
 
 /-- **One statement.** An answer of `uRun c e` is the decision for the value of `e`: in every
 differential field `E` with constants `Kc`, `x′ = 1`, in which `ρ` realizes the nodes of `e` and
@@ -801,9 +897,80 @@ theorem uRun_spec (c : UCert) (e : UE) (ans : Bool) (h : uRun c e = some ans)
   | line => exact runLine_spec e ans h hC x ρ hx hR hG
   | rat => exact runRat_spec e ans h hC x ρ hx
   | rad n a c => exact runRad_spec n a c e ans h hC hconst x ρ hx hR hG
+  | radT n a cs => exact runRadT_spec n a cs e ans h hC hconst x ρ hx hR hG
   | ratRad n a p' c => exact runRatRad_spec n a p' c e ans h hC hconst x ρ hx hR hG
   | linRad k a₁ n rad c => exact runLinRad_spec k a₁ n rad c e ans h hC hconst x ρ hx hR hG
   | biquad a₁ a₂ cc g c₁ c₂ c₃ =>
     exact runBiquad_spec a₁ a₂ cc g c₁ c₂ c₃ e ans h hC hconst x ρ hx hR hG
+  | biquadT a₁ a₂ cc g cs₁ cs₂ cs₃ =>
+    exact runBiquadT_spec a₁ a₂ cc g cs₁ cs₂ cs₃ e ans h hC hconst x ρ hx hR hG
+
+/-! ### The classes on which the decision is total -/
+
+/-- **The class of a total certificate**: a decidable check on the expression (`false` for the
+certificates that may give no answer). -/
+def UCert.cls : UCert → UE → Bool
+  | .line, e =>
+    match toEEt e with
+    | some t => frontOK [0, -1] t && lineOK e t
+    | none => false
+  | .rat, e => (ratOf e).isSome
+  | .radT n a _, e =>
+    nodesIn e [.root n a] &&
+      match polyOf a, toEE (.root n a) e with
+      | some p, some t =>
+        kumOK n (trim p) && frontOKc (kumC n (trim p)) t && t.nf && t.nodesOf.isEmpty
+      | _, _ => false
+  | .biquadT a₁ a₂ cc g _ _ _, e =>
+    nodesIn e [.root 2 a₁, .root 2 a₂] &&
+      match polyOf a₁, polyOf a₂, toME (.root 2 a₁) (.root 2 a₂) e with
+      | some a, some b, some t => biquadClass (trim a) (trim b) cc g t
+      | _, _, _ => false
+  | _, _ => false
+
+/-- **Totality**: on its class, a total certificate gives an answer — a terminating program
+whose answer is the decision (`uRun_spec`). -/
+theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome = true := by
+  cases c with
+  | line =>
+    simp only [UCert.cls] at h
+    rcases ht : toEEt e with _ | t
+    · rw [ht] at h; cases h
+    · rw [ht] at h
+      simp only [Bool.and_eq_true] at h
+      simp only [uRun, runLine, ht, Option.bind_some, dif_pos h.1, if_pos h.2, Option.isSome_some]
+  | rat =>
+    simp only [UCert.cls] at h
+    obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp h
+    simp only [uRun, runRat, hp, Option.map_some, Option.isSome_some]
+  | radT n a cs =>
+    simp only [UCert.cls, Bool.and_eq_true] at h
+    obtain ⟨hN, h⟩ := h
+    rcases hp : polyOf a with _ | p
+    · rw [hp] at h; cases h
+    rcases ht : toEE (.root n a) e with _ | t
+    · rw [hp, ht] at h; cases h
+    rw [hp, ht] at h
+    simp only [Bool.and_eq_true] at h
+    obtain ⟨⟨⟨hk, hF⟩, hnf⟩, hno⟩ := h
+    simp only [uRun, runRadT, if_pos hN, hp, ht, Option.bind_some, dif_pos hk, dif_pos hF]
+    rw [if_pos (by rw [hnf, hno]; rfl)]
+    rfl
+  | biquadT a₁ a₂ cc g cs₁ cs₂ cs₃ =>
+    simp only [UCert.cls, Bool.and_eq_true] at h
+    obtain ⟨hN, h⟩ := h
+    rcases ha : polyOf a₁ with _ | a
+    · rw [ha] at h; cases h
+    rcases hb : polyOf a₂ with _ | b
+    · rw [ha, hb] at h; cases h
+    rcases ht : toME (.root 2 a₁) (.root 2 a₂) e with _ | t
+    · rw [ha, hb, ht] at h; cases h
+    rw [ha, hb, ht] at h
+    simp only [uRun, runBiquadT, if_pos hN, ha, hb, ht, Option.bind_some]
+    exact biquadTotal_isSome cs₁ cs₂ cs₃ (trim a) (trim b) cc g t h
+  | rad n a c => cases h
+  | ratRad n a p' c => cases h
+  | linRad k a₁ n rad c => cases h
+  | biquad a₁ a₂ cc g c₁ c₂ c₃ => cases h
 
 end Uni

@@ -267,12 +267,79 @@ lemma derivClosed_rad (x v : E) (hx : x′ = 1) (p : CPoly ℚ) (hv2 : v ^ 2 = P
         ⊥ ⊔ adjoin Kc ({x} ∪ {v} : Set E)) hv')
   rwa [bot_sup_eq] at h
 
+/-- **A partial decision for the trees on `y² = p(x)`**, sound in every differential field
+generated over its constants by `x` and `y`. -/
+def RawSound (R : CPoly ℚ → EE → Option Bool) : Prop :=
+  ∀ (p : CPoly ℚ) (t : EE) (d : Bool), R p t = some d →
+    ∀ {K F : Type u} [Field K] [Field F] [Algebra K F] [Differential K] [Differential F]
+      [DifferentialAlgebra K F] [CharZero K] [CharZero F],
+      (∀ c : K, c′ = 0) → (∀ z : F, z′ = 0 → z ∈ Set.range (algebraMap K F)) →
+      ∀ (x y : F), x′ = 1 → y ^ 2 = aeval x ((toPoly p).map (algebraMap ℚ K)) →
+        (∀ z : F, z ∈ K⟮x⟯⟮y⟯) → (d = true ↔ HasElementaryIntegral (evRaw x y t))
+
+/-- The run of a certificate, if there is one. -/
+def runO (c : Option KumCert) (p : CPoly ℚ) (t : EE) : Option Bool :=
+  c.bind fun c ↦ c.run 2 p t
+
+/-- **The decision by a certificate** (`KumCert.sound_raw`). -/
+def certR (c : Option KumCert) (p : CPoly ℚ) (t : EE) : Option Bool :=
+  if squarefreeCheck p && decide (1 < (trim p).length) && t.nf then runO c p t else none
+
+theorem rawSound_cert (c : Option KumCert) : RawSound.{u} (certR c) := by
+  intro p t d h K F _ _ _ _ _ _ _ _ hC hconst x y hx hy hgen
+  unfold certR at h
+  split_ifs at h with hok
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+  obtain ⟨⟨hsq, hlen⟩, hnf⟩ := hok
+  unfold runO at h
+  obtain ⟨c', -, h'⟩ := Option.bind_eq_some_iff.mp h
+  exact KumCert.sound_raw c' 2 p t d (by norm_num) hsq hlen hnf h' hC hconst x y hx hy hgen
+
+/-- The check of a tree on `y² = p` for the total decision. -/
+def partOK (p : CPoly ℚ) (t : EE) : Bool :=
+  kumOK 2 p && frontOKc (kumC 2 p) t && t.nf && t.nodesOf.isEmpty
+
+/-- **The total decision** (`kumDecideTotal`: the certificates, then the total integrator
+`integrateKum`): an answer for every tree that passes `partOK`. -/
+def totalR (cs : List KumCert) (p : CPoly ℚ) (t : EE) : Option Bool :=
+  if hk : kumOK 2 p = true then
+    if h : frontOKc (kumC 2 p) t = true then
+      if t.nf && t.nodesOf.isEmpty then some (kumDecideTotal cs 2 p hk t h) else none
+    else none
+  else none
+
+lemma totalR_isSome (cs : List KumCert) (p : CPoly ℚ) (t : EE) (h : partOK p t = true) :
+    (totalR cs p t).isSome = true := by
+  simp only [partOK, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨hk, hF⟩, hnf⟩, hno⟩ := h
+  unfold totalR
+  rw [dif_pos hk, dif_pos hF, if_pos (by rw [hnf, hno]; rfl)]
+  rfl
+
+theorem rawSound_total (cs : List KumCert) : RawSound.{u} (totalR cs) := by
+  intro p t d h K F _ _ _ _ _ _ _ _ hC hconst x y hx hy hgen
+  unfold totalR at h
+  split_ifs at h with hk hF hok
+  obtain rfl := Option.some.inj h
+  simp only [Bool.and_eq_true, List.isEmpty_iff] at hok
+  obtain ⟨hnf, hnil⟩ := hok
+  have hk' := hk
+  simp only [kumOK, Bool.and_eq_true, decide_eq_true_eq] at hk'
+  obtain ⟨⟨-, hsqc⟩, hlen⟩ := hk'
+  have hsq : Squarefree (toPoly p) := squarefreeCheck_sound hsqc
+  have htr' : trim p ≠ [] := fun h0 ↦ by rw [h0] at hlen; simp at hlen
+  have hdeg : 0 < (toPoly p).natDegree := by
+    have hL := length_trim htr'
+    omega
+  refine raw_of_tree 2 (by norm_num) p hsq hdeg t hnf _ (fun T hn hg ↦ ?_) hC hconst x y hx hy
+    hgen
+  exact kumDecideTotal_spec cs 2 p hk t hF T (by rw [hnil]; exact hn) (by rw [hnil]; exact hg)
+
 set_option maxHeartbeats 800000 in
 -- instances on a subfield
-/-- **A certificate in the subfield `C(x, v)`**, `v² = p(x)`. -/
-theorem kum_sub (c : KumCert) (p : CPoly ℚ) (t : EE) (ans : Bool)
-    (hsqc : squarefreeCheck p = true) (hlen : 1 < (trim p).length) (ht : t.nf = true)
-    (h : c.run 2 p t = some ans)
+/-- **A sound decision, in the subfield `C(x, v)`**, `v² = p(x)`. -/
+theorem kum_subG (R : CPoly ℚ → EE → Option Bool) (hR : RawSound.{u} R) (p : CPoly ℚ) (t : EE)
+    (ans : Bool) (h : R p t = some ans)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
     (x v : E) (hx : x′ = 1) (hv2 : v ^ 2 = P x p) (hNc : DerivClosed (Rad2 Kc x v))
     (f : Rad2 Kc x v) (hf : (f : E) = evRaw x v t) :
@@ -305,30 +372,13 @@ theorem kum_sub (c : KumCert) (p : CPoly ℚ) (t : EE) (ans : Bool)
   have hfe : f = evRaw (⟨x, hxN⟩ : Rad2 Kc x v) ⟨v, hvN⟩ t :=
     Subtype.ext (hf.trans (evRaw_map (algebraMap (Rad2 Kc x v) E) ⟨x, hxN⟩ ⟨v, hvN⟩ t).symm)
   rw [hfe]
-  exact KumCert.sound_raw c 2 p t ans (by norm_num) hsqc hlen ht h hC hconstN _ _ hu' hy' hgenN
+  exact hR p t ans h hC hconstN _ _ hu' hy' hgenN
 
 /-- The value of a tree, as an element of `C(x, v)`. -/
 lemma sub_elt (x v : E) (t : EE) : ∃ f : Rad2 Kc x v, (f : E) = evRaw x v t :=
   ⟨evRaw (⟨x, subset_adjoin Kc _ (Or.inl rfl)⟩ : Rad2 Kc x v)
       ⟨v, subset_adjoin Kc _ (Or.inr rfl)⟩ t,
     evRaw_map (algebraMap (Rad2 Kc x v) E) _ _ t⟩
-
-/-- The run of a certificate, if there is one. -/
-def runO (c : Option KumCert) (p : CPoly ℚ) (t : EE) : Option Bool :=
-  c.bind fun c ↦ c.run 2 p t
-
-/-- The same with an optional certificate. -/
-theorem kum_subO (c : Option KumCert) (p : CPoly ℚ) (t : EE) (ans : Bool)
-    (hsqc : squarefreeCheck p = true) (hlen : 1 < (trim p).length) (ht : t.nf = true)
-    (h : runO c p t = some ans)
-    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
-    (x v : E) (hx : x′ = 1) (hv2 : v ^ 2 = P x p) (hNc : DerivClosed (Rad2 Kc x v))
-    (f : Rad2 Kc x v) (hf : (f : E) = evRaw x v t) :
-    ans = true ↔
-      @HasElementaryIntegral (Rad2 Kc x v) _ (differentialOfDerivClosed hNc) f := by
-  unfold runO at h
-  obtain ⟨c', -, h'⟩ := Option.bind_eq_some_iff.mp h
-  exact kum_sub c' p t ans hsqc hlen ht h' hC hconst x v hx hv2 hNc f hf
 
 /-- The conjunction of three partial answers: one `false` is enough. -/
 def and3 (r₁ r₂ r₃ : Option Bool) : Option Bool :=
@@ -352,6 +402,25 @@ lemma and3_spec (r₁ r₂ r₃ : Option Bool) (H₁ H₂ H₃ : Prop)
   · obtain rfl := Option.some.inj h
     exact ⟨fun _ ↦ ⟨(h₁ true ht.1).mp rfl, (h₂ true ht.2.1).mp rfl, (h₃ true ht.2.2).mp rfl⟩,
       fun _ ↦ rfl⟩
+
+lemma and3_isSome (d₁ d₂ d₃ : Bool) : (and3 (some d₁) (some d₂) (some d₃)).isSome = true := by
+  cases d₁ <;> cases d₂ <;> cases d₃ <;> rfl
+
+/-- The same conjunction, the second and third answers being computed only when needed. -/
+def and3L (r₁ : Option Bool) (r₂ r₃ : Unit → Option Bool) : Option Bool :=
+  if r₁ = some false then some false
+  else
+    let v₂ := r₂ ()
+    if v₂ = some false then some false else and3 r₁ v₂ (r₃ ())
+
+lemma and3L_eq (r₁ : Option Bool) (r₂ r₃ : Unit → Option Bool) :
+    and3L r₁ r₂ r₃ = and3 r₁ (r₂ ()) (r₃ ()) := by
+  unfold and3L and3
+  by_cases h1 : r₁ = some false
+  · simp [h1]
+  · by_cases h2 : r₂ () = some false
+    · simp [h1, h2]
+    · simp [h1, h2]
 
 /-- **Independence of `√a`, `√b`**: `a`, `b` and the squarefree part `c` of `a b` are
 squarefree and not constant. -/
@@ -449,52 +518,54 @@ def biquadT2 (z : B4) : EE :=
 def biquadT3 (g : CPoly ℚ) (z : B4) : EE :=
   EE.mul (EE.mul (EE.mul (polyE z.n3) (polyE g)) EE.y) (EE.inv (polyE z.d))
 
-/-- **The run of certificates for an expression in `x`, `√a`, `√b`**: `c` is the squarefree
-part of `a b`, `a b = g² c`. A certificate that answers `false` for one of the three parts is
-enough for the answer `false`; the answer `true` needs the three of them. -/
-def biquadRun (c₁ c₂ c₃ : Option KumCert) (a b cc g : CPoly ℚ) (e : ME) : Option Bool :=
+/-- **The run of three decisions for an expression in `x`, `√a`, `√b`**: `c` is the
+squarefree part of `a b`, `a b = g² c`; `R₁`, `R₂`, `R₃` decide the parts in `(x, √a)`,
+`(x, √b)`, `(x, √c)`. A part that is not elementary is enough for the answer `false`; the answer
+`true` needs the three of them. -/
+def biquadRunG (R₁ R₂ R₃ : CPoly ℚ → EE → Option Bool) (a b cc g : CPoly ℚ) (e : ME) :
+    Option Bool :=
   (norm4 a b e).bind fun z ↦
     if squarefreeCheck a && decide (1 < (trim a).length) && squarefreeCheck b &&
         decide (1 < (trim b).length) && squarefreeCheck cc &&
         decide (1 < (trim cc).length) && !isZero g &&
-        isZero (CPoly.sub (CPoly.mul (CPoly.mul g g) cc) (CPoly.mul a b)) &&
-        (biquadT1 z).nf && (biquadT2 z).nf && (biquadT3 g z).nf then
-      and3 (runO c₁ a (biquadT1 z)) (runO c₂ b (biquadT2 z)) (runO c₃ cc (biquadT3 g z))
+        isZero (CPoly.sub (CPoly.mul (CPoly.mul g g) cc) (CPoly.mul a b)) then
+      and3L (R₁ a (biquadT1 z)) (fun _ ↦ R₂ b (biquadT2 z)) (fun _ ↦ R₃ cc (biquadT3 g z))
     else none
 
-/-- The checks of `biquadRun`, unfolded. -/
-lemma biquadRun_some (c₁ c₂ c₃ : Option KumCert) (a b cc g : CPoly ℚ) (e : ME) (ans : Bool)
-    (h : biquadRun c₁ c₂ c₃ a b cc g e = some ans) :
+/-- The checks of `biquadRunG`, unfolded. -/
+lemma biquadRunG_some (R₁ R₂ R₃ : CPoly ℚ → EE → Option Bool) (a b cc g : CPoly ℚ) (e : ME)
+    (ans : Bool) (h : biquadRunG R₁ R₂ R₃ a b cc g e = some ans) :
     ∃ z : B4, norm4 a b e = some z ∧
       (squarefreeCheck a = true ∧ 1 < (trim a).length) ∧
       (squarefreeCheck b = true ∧ 1 < (trim b).length) ∧
       (squarefreeCheck cc = true ∧ 1 < (trim cc).length) ∧ isZero g = false ∧
       isZero (CPoly.sub (CPoly.mul (CPoly.mul g g) cc) (CPoly.mul a b)) = true ∧
-      ((biquadT1 z).nf = true ∧ (biquadT2 z).nf = true ∧ (biquadT3 g z).nf = true) ∧
-      and3 (runO c₁ a (biquadT1 z)) (runO c₂ b (biquadT2 z)) (runO c₃ cc (biquadT3 g z)) =
-        some ans := by
-  unfold biquadRun at h
+      and3 (R₁ a (biquadT1 z)) (R₂ b (biquadT2 z)) (R₃ cc (biquadT3 g z)) = some ans := by
+  unfold biquadRunG at h
   obtain ⟨z, hz, h⟩ := Option.bind_eq_some_iff.mp h
   split_ifs at h with hchk
   simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hchk
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hsa, hla⟩, hsb⟩, hlb⟩, hsc⟩, hlc⟩, hg⟩, hgc⟩, ht1⟩, ht2⟩, ht3⟩ := hchk
-  exact ⟨z, hz, ⟨hsa, hla⟩, ⟨hsb, hlb⟩, ⟨hsc, hlc⟩, hg, hgc, ⟨ht1, ht2, ht3⟩, h⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨hsa, hla⟩, hsb⟩, hlb⟩, hsc⟩, hlc⟩, hg⟩, hgc⟩ := hchk
+  rw [and3L_eq] at h
+  exact ⟨z, hz, ⟨hsa, hla⟩, ⟨hsb, hlb⟩, ⟨hsc, hlc⟩, hg, hgc, h⟩
 
 set_option maxHeartbeats 800000 in
 -- three subfields
-/-- **Two square roots.** An answer of `biquadRun` is the decision for the value of the tree
-`e` over the atoms `0 ↦ x`, `1 ↦ y₁`, `2 ↦ y₂`, in every differential field generated over its
-constants by `x`, `y₁`, `y₂` with `y₁² = a(x)`, `y₂² = b(x)`. -/
-theorem biquad_spec (c₁ c₂ c₃ : Option KumCert) (a b cc g : CPoly ℚ) (e : ME) (ans : Bool)
-    (h : biquadRun c₁ c₂ c₃ a b cc g e = some ans)
+/-- **Two square roots.** An answer of `biquadRunG` with sound decisions of the parts is the
+decision for the value of the tree `e` over the atoms `0 ↦ x`, `1 ↦ y₁`, `2 ↦ y₂`, in every
+differential field generated over its constants by `x`, `y₁`, `y₂` with `y₁² = a(x)`,
+`y₂² = b(x)`. -/
+theorem biquad_specG (R₁ R₂ R₃ : CPoly ℚ → EE → Option Bool) (hR₁ : RawSound.{u} R₁)
+    (hR₂ : RawSound.{u} R₂) (hR₃ : RawSound.{u} R₃) (a b cc g : CPoly ℚ) (e : ME) (ans : Bool)
+    (h : biquadRunG R₁ R₂ R₃ a b cc g e = some ans)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
     (x y₁ y₂ : E) (hx : x′ = 1) (hy₁ : y₁ ^ 2 = aeval x (toPoly a))
     (hy₂ : y₂ ^ 2 = aeval x (toPoly b))
     (hgen : ∀ z : E, z ∈ adjoin Kc ({x, y₁, y₂} : Set E))
     (gE : ℕ → E) (h0 : gE 0 = x) (h1 : gE 1 = y₁) (h2 : gE 2 = y₂) :
     ans = true ↔ HasElementaryIntegral (e.ev gE) := by
-  obtain ⟨z, hz, ⟨hsa, hla⟩, ⟨hsb, hlb⟩, ⟨hsc, hlc⟩, hg, hgc, ⟨ht1, ht2, ht3⟩, hand⟩ :=
-    biquadRun_some c₁ c₂ c₃ a b cc g e ans h
+  obtain ⟨z, hz, ⟨hsa, hla⟩, ⟨hsb, hlb⟩, ⟨hsc, hlc⟩, hg, hgc, hand⟩ :=
+    biquadRunG_some R₁ R₂ R₃ a b cc g e ans h
   have hy₁' : y₁ ^ 2 = P x a := hy₁
   have hy₂' : y₂ ^ 2 = P x b := hy₂
   have hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0 := fun q hq ↦ P_ne_zero hC x hx q hq
@@ -529,12 +600,12 @@ theorem biquad_spec (c₁ c₂ c₃ : Option KumCert) (a b cc g : CPoly ℚ) (e 
   obtain ⟨f1, hf1⟩ := sub_elt (Kc := Kc) x y₁ (biquadT1 z)
   obtain ⟨f2, hf2⟩ := sub_elt (Kc := Kc) x y₂ (biquadT2 z)
   obtain ⟨f3, hf3⟩ := sub_elt (Kc := Kc) x w (biquadT3 g z)
-  have k1 := fun (d : Bool) (hd : runO c₁ a (biquadT1 z) = some d) ↦
-    kum_subO c₁ a (biquadT1 z) d hsa hla ht1 hd hC hconst x y₁ hx hy₁' hN₁c f1 hf1
-  have k2 := fun (d : Bool) (hd : runO c₂ b (biquadT2 z) = some d) ↦
-    kum_subO c₂ b (biquadT2 z) d hsb hlb ht2 hd hC hconst x y₂ hx hy₂' hN₂c f2 hf2
-  have k3 := fun (d : Bool) (hd : runO c₃ cc (biquadT3 g z) = some d) ↦
-    kum_subO c₃ cc (biquadT3 g z) d hsc hlc ht3 hd hC hconst x w hx hw2 hN₃c f3 hf3
+  have k1 := fun (d : Bool) (hd : R₁ a (biquadT1 z) = some d) ↦
+    kum_subG R₁ hR₁ a (biquadT1 z) d hd hC hconst x y₁ hx hy₁' hN₁c f1 hf1
+  have k2 := fun (d : Bool) (hd : R₂ b (biquadT2 z) = some d) ↦
+    kum_subG R₂ hR₂ b (biquadT2 z) d hd hC hconst x y₂ hx hy₂' hN₂c f2 hf2
+  have k3 := fun (d : Bool) (hd : R₃ cc (biquadT3 g z) = some d) ↦
+    kum_subG R₃ hR₃ cc (biquadT3 g z) d hd hC hconst x w hx hw2 hN₃c f3 hf3
   have hx0 : x ∈ adjoin Kc ({x} : Set E) := subset_adjoin Kc _ rfl
   have key := biquad_split x y₁ y₂ w hN₁c hN₂c hN₃c hy1N2 hy2N1
     (by rw [hy₁']; exact P_mem _ x hx0 a) (by rw [hy₂']; exact P_mem _ x hx0 b) hgen
@@ -545,5 +616,67 @@ theorem biquad_spec (c₁ c₂ c₃ : Option KumCert) (a b cc g : CPoly ℚ) (e 
     (by rw [hf3]; simp only [biquadT3, evRaw, evRaw_polyE, P, div_eq_mul_inv])
   rw [← hval, B4.val, key, and3_spec _ _ _ _ _ _ k1 k2 k3 ans hand]
   tauto
+
+/-- **The run of certificates**: a certificate that answers `false` for one of the three parts
+is enough for the answer `false`; the answer `true` needs the three of them. -/
+def biquadRun (c₁ c₂ c₃ : Option KumCert) (a b cc g : CPoly ℚ) (e : ME) : Option Bool :=
+  biquadRunG (certR c₁) (certR c₂) (certR c₃) a b cc g e
+
+/-- **Two square roots, by certificates.** -/
+theorem biquad_spec (c₁ c₂ c₃ : Option KumCert) (a b cc g : CPoly ℚ) (e : ME) (ans : Bool)
+    (h : biquadRun c₁ c₂ c₃ a b cc g e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x y₁ y₂ : E) (hx : x′ = 1) (hy₁ : y₁ ^ 2 = aeval x (toPoly a))
+    (hy₂ : y₂ ^ 2 = aeval x (toPoly b))
+    (hgen : ∀ z : E, z ∈ adjoin Kc ({x, y₁, y₂} : Set E))
+    (gE : ℕ → E) (h0 : gE 0 = x) (h1 : gE 1 = y₁) (h2 : gE 2 = y₂) :
+    ans = true ↔ HasElementaryIntegral (e.ev gE) :=
+  biquad_specG _ _ _ (rawSound_cert c₁) (rawSound_cert c₂) (rawSound_cert c₃) a b cc g e ans h
+    hC hconst x y₁ y₂ hx hy₁ hy₂ hgen gE h0 h1 h2
+
+/-- **The total decision for two square roots**: each part by `kumDecideTotal` (its
+certificates, then the total integrator `integrateKum`). -/
+def biquadTotal (cs₁ cs₂ cs₃ : List KumCert) (a b cc g : CPoly ℚ) (e : ME) : Option Bool :=
+  biquadRunG (totalR cs₁) (totalR cs₂) (totalR cs₃) a b cc g e
+
+theorem biquadTotal_spec (cs₁ cs₂ cs₃ : List KumCert) (a b cc g : CPoly ℚ) (e : ME)
+    (ans : Bool) (h : biquadTotal cs₁ cs₂ cs₃ a b cc g e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x y₁ y₂ : E) (hx : x′ = 1) (hy₁ : y₁ ^ 2 = aeval x (toPoly a))
+    (hy₂ : y₂ ^ 2 = aeval x (toPoly b))
+    (hgen : ∀ z : E, z ∈ adjoin Kc ({x, y₁, y₂} : Set E))
+    (gE : ℕ → E) (h0 : gE 0 = x) (h1 : gE 1 = y₁) (h2 : gE 2 = y₂) :
+    ans = true ↔ HasElementaryIntegral (e.ev gE) :=
+  biquad_specG _ _ _ (rawSound_total cs₁) (rawSound_total cs₂) (rawSound_total cs₃) a b cc g e
+    ans h hC hconst x y₁ y₂ hx hy₁ hy₂ hgen gE h0 h1 h2
+
+/-- **The class of the total decision**: a decidable check on `a`, `b`, `c`, `g` and the tree. -/
+def biquadClass (a b cc g : CPoly ℚ) (e : ME) : Bool :=
+  match norm4 a b e with
+  | some z =>
+    squarefreeCheck a && decide (1 < (trim a).length) && squarefreeCheck b &&
+      decide (1 < (trim b).length) && squarefreeCheck cc &&
+      decide (1 < (trim cc).length) && !isZero g &&
+      isZero (CPoly.sub (CPoly.mul (CPoly.mul g g) cc) (CPoly.mul a b)) &&
+      partOK a (biquadT1 z) && partOK b (biquadT2 z) && partOK cc (biquadT3 g z)
+  | none => false
+
+/-- **On its class the total decision answers**, whatever the certificates. -/
+theorem biquadTotal_isSome (cs₁ cs₂ cs₃ : List KumCert) (a b cc g : CPoly ℚ) (e : ME)
+    (h : biquadClass a b cc g e = true) :
+    (biquadTotal cs₁ cs₂ cs₃ a b cc g e).isSome = true := by
+  unfold biquadClass at h
+  rcases hz : norm4 a b e with _ | z
+  · rw [hz] at h; cases h
+  · rw [hz] at h
+    simp only [Bool.and_eq_true] at h
+    obtain ⟨⟨⟨hchk, hp1⟩, hp2⟩, hp3⟩ := h
+    unfold biquadTotal biquadRunG
+    rw [hz, Option.bind_some, if_pos (by simpa only [Bool.and_eq_true] using hchk), and3L_eq]
+    obtain ⟨d₁, hd₁⟩ := Option.isSome_iff_exists.mp (totalR_isSome cs₁ a _ hp1)
+    obtain ⟨d₂, hd₂⟩ := Option.isSome_iff_exists.mp (totalR_isSome cs₂ b _ hp2)
+    obtain ⟨d₃, hd₃⟩ := Option.isSome_iff_exists.mp (totalR_isSome cs₃ cc _ hp3)
+    rw [hd₁, hd₂, hd₃]
+    exact and3_isSome d₁ d₂ d₃
 
 end Curves.MT.Front
