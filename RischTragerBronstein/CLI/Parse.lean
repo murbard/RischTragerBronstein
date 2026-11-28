@@ -2803,6 +2803,8 @@ def PE.toUEtrig (τ κ : Uni.UE) (kT : PE → Option ℚ) : PE → Option Uni.UE
     else
       let t := uePZ τ k.num
       pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+  | .log a => do pure (.log (← a.toUE))
+  | .atan a => do pure (.atan (← a.toUE))
   | _ => none
 
 /-- The same with exponentials: `exp(k b) = τEᵏ` (`τE` the node `exp b`), the sines and

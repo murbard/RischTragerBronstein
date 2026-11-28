@@ -2117,7 +2117,11 @@ or one of them and the exponential of a polynomial, decided by `Tower.decide3` o
 `x`, `t₁`, `t₂` (`decide3_prim2_spec`, `decide3_expPrim_spec`; `prim_deriv`: the derivative
 of the node is the quotient of polynomials that the decision uses). `log x · atan x`,
 `atan x · atan 2x`, `eˣ atan x` (not elementary), `atan(x)/(x²+1) + log(x)/x`,
-`eˣ atan x + eˣ/(1+x²)` (elementary).
+`eˣ atan x + eˣ/(1+x²)` (elementary). With an algebraic constant (`runExpPrimK_spec`, the
+certificate `expPrimK`): a primitive node and `exp(κ a)`, `κ = ⁿ√c`, over the number field of
+each factor of `kⁿ − c` — the sines and cosines read through `exp(i a)` with a logarithm or an
+arctangent: `log x · sin x`, `sin(x)/log(x)`, `atan x · sin x` (not elementary),
+`log x · cos x + sin(x)/x` (elementary).
 *A root of `c qᵏ`* (`Mixed/KumPowRad.lean`, `powRad_specG`; the reduction `powRad` of `uRun`).
 `wⁿ = c q(x)ᵏ` with `q` squarefree and `k` prime to `n`: with `a k = b n + 1`, `v = wᵃ/qᵇ` has
 `vⁿ = cᵃ q` and `w = vᵏ/cᵇ`, so the field of `x`, `w` is the field of `x`, `v`, and a sound
@@ -2180,8 +2184,8 @@ two radicals, several square roots) being the search argument; an expression out
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
 (`uDecide0`, `uRun0`). On the 488 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **371 answered, all correctly, none over 20 s** (60 s in total, the
-slowest 3.3 s), 117 outside (arctangents with a sine, exponentials of arctangents, arcsines,
+`tests/baseline-ref.txt`): **381 answered, all correctly, none over 20 s** (60 s in total, the
+slowest 3.3 s), 107 outside (exponentials of arctangents, arcsines, logarithms of sines,
 `aˣ`, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on
