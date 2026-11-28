@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Mixed.KumQuotTree
+import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Mixed.KumFast
 import RischTragerBronstein.Mixed.KumGenus0
 import RischTragerBronstein.Mixed.KumConic
@@ -231,5 +232,23 @@ theorem KumCert.agree (c₁ c₂ : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE) (
   have e₂ := c₂.sound n p e a₂ h₂ T hn hgen
   have : a₁ = true ↔ a₂ = true := e₁.trans e₂.symm
   cases a₁ <;> cases a₂ <;> simp_all
+
+/-- **A certificate for a rescaled derivation**: `T` is a realization of the curve for `c ∂`,
+`e' = ec · e` on the curve (zero test) and `⟦ec⟧ = c`; an answer of a certificate on `e'` is a
+decision of `e` for `∂` (`kum_rescale`). With `u = tan(x/2)`, `c = 2/(1 + u²)`: the radicals
+of rational functions of `sin x`, `cos x`. -/
+theorem KumCert.sound_rescale {Cc L : Type u} [Field Cc] [Field L] [Algebra Cc L]
+    [Differential Cc] [CharZero Cc] [CharZero L] (dL : Differential L)
+    (c : KumCert) (n : ℕ) (p : CPoly ℚ) (e' e ec : EE) (ans : Bool)
+    (h : c.run n p e' = some ans)
+    (hchk : zeroE n p (ksOf (kumC n p) e') (EE.sub e' (EE.mul ec e)) = true)
+    (cc : L) (hc : cc ≠ 0) :
+    letI : Differential L := rescale dL cc
+    ∀ [DifferentialAlgebra Cc L] (T : MTower (kumC n p) (ksOf (kumC n p) e') Cc L),
+      T.n = 0 → (∀ z : L, z ∈ T.F 0) → evE (kumC n p) T e'.nodesOf ec = cc →
+      (ans = true ↔ @HasElementaryIntegral L _ dL (evE (kumC n p) T e'.nodesOf e)) := by
+  intro _ T hn hgen hec
+  letI : Differential L := rescale dL cc
+  exact kum_rescale dL n p e' e ec hchk cc hc T hec ans (c.sound n p e' ans h T hn hgen)
 
 end Curves.MT.Front

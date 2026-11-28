@@ -2000,16 +2000,16 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 384 vectors, all answered correctly, none over 20 s; about
-77 s in total on an idle machine, the slowest 4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **378 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 388 vectors, all answered correctly, none over 20 s; about
+79 s in total on an idle machine, the slowest 4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **382 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 6
 "elementary" by a theorem whose antiderivative is displayed in a new variable only
 (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`, `∛(tan x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **384 of 384** correctly, none over 10 s, none outside the class.
-`tests/slow.txt` (11 harder vectors, 60 s each): 7 answered, 4 without an answer within the
-limit (`1/((x−1) ∛(x²+1))`, `1/((x−1)(x−2) √(x³+x+1))`, `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`,
+item 3) answers **388 of 388** correctly, none outside the class. `tests/slow.txt` (11 harder
+vectors, 60 s each): 7 answered, 4 without an answer within the limit
+(`1/((x−1) ∛(x²+1))`, `1/((x−1)(x−2) √(x³+x+1))`, `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`,
 `∛(x²+1) eˣ`).
 
 **Radicals of sines and cosines** (`√(sin x)`, `1/√(1 + cos² x)`, `√(1 + sin² x)`,
@@ -2126,8 +2126,11 @@ subfield `C(u, v)` with the derivation `c ∂`, over which the field is finite.
 
 `rtb` (`kumCertsAux`, `kumAuto`) lists certificates by stages, recursively: the direct ones;
 the reduction of the index when only powers `y^{g j}` occur (`v = y^g`); `u = xᵏ`; a radicand
-`c qᵏ`; the binomial substitution `u = y/x`; each followed by the certificates of the new
-integrand on the new curve; then the number-field front ends. A negative answer of
+`c qᵏ`; a composite index over a parametrised conic; the binomial substitution `u = y/x`; each
+followed by the certificates of the new integrand on the new curve; then the number-field
+front ends. `⁴√((x²+1)³)` is "not elementary" by the composition of two changes of variables
+and a front end. `KumCert.sound_rescale`: the same for a rescaled derivation (the radicals of
+sines and cosines). A negative answer of
 `kumDecide` is printed at once; a positive one lets the other routes look for the
 antiderivative, and is the answer if they do not finish (`rtb` runs both side by side, in the
 default and in the strict mode). A test against Chebyshev's criterion

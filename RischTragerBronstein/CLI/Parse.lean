@@ -1247,8 +1247,34 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       let qNew := PE.substRootBy .x R n a0 q
       pure (wrap (kumCertsAux (fuel - 1) n p' qNew true) fun (c' : KumCert) ↦
         KumCert.quotT EE.x V (EE.cst 1) EE.x RY 1 1 n p' qNew.toEEy c')).getD []
+  -- a composite index `n = n₁ m` with `w^(n₁) = sp` parametrised by `u`: `w = y^m = W(u)`,
+  -- `v = y · den W`, `v^m = num W · (den W)^(m-1)`
+  let comp : List (Unit → List KumCert) :=
+    ((List.range n).filter fun (n1 : ℕ) ↦ 2 ≤ n1 ∧ n % n1 = 0 ∧ 2 ≤ n / n1).flatMap
+      fun (n1 : ℕ) ↦
+        (do
+          let par ← curveParam n1 sp
+          let m := n / n1
+          let wr ← par.Y.rat?
+          let w := RF.mk' wr.1 wr.2
+          let p' := CPoly.trim (CPoly.mul w.num
+            ((List.range (m - 1)).foldl (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc w.den) [1]))
+          let U : EE := subst2 EE.x (EE.pow EE.y m) par.U
+          let V : EE := EE.mul EE.y (polyAt U w.den)
+          let dr ← par.D.rat?
+          let dR := RF.mk' dr.1 dr.2
+          let C : EE := EE.mul (polyAt U dR.num) (EE.inv (polyAt U dR.den))
+          let xr ← par.X.rat?
+          let xR := RF.mk' xr.1 xr.2
+          let RX : EE := EE.mul (polyE xR.num) (EE.inv (polyE xR.den))
+          let RY : EE := EE.mul EE.y (EE.inv (polyE w.den))
+          let R : PE := .mul (.root m (PE.ofPoly p')) (.inv (PE.ofPoly w.den))
+          let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
+          let qNew : PE := PE.mul (PE.substRootBy par.X R n a0 q) par.D
+          pure (wrap (kumCertsAux (fuel - 1) m p' qNew true) fun (c' : KumCert) ↦
+            KumCert.quotT U V C RX RY 1 1 m p' qNew.toEEy c')).getD []
   match PE.canon n sp q with
-  | none => base :: powRad
+  | none => base :: (powRad ++ comp)
   | some v =>
     -- the binomial substitution `u = y/x` on `yⁿ = a + b xⁿ`
     let binom : List (Unit → List KumCert) :=
@@ -1300,7 +1326,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       | some AD => (frontStages n sp AD.2).map fun (g : Unit → List FrontSel) ↦
           fun (_ : Unit) ↦ (g ()).map KumCert.front
       | none => []
-    base :: (idx ++ pw ++ powRad ++ binom ++ fronts)
+    base :: (idx ++ pw ++ powRad ++ comp ++ binom ++ fronts)
 
 /-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
 integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given
@@ -2966,7 +2992,10 @@ def radTrigDecide (p0 : PE) : Option (List String × Bool) := do
           (fun M e₀ B ↦ kumSupMob M e₀ sp n e' B) (fun M e₀ B ↦ kumHypMob M e₀ sp e' B)).map
           fun (bk : Bool × ℕ) ↦ (bk.1, if bk.2 = 0 then "kumHypPts_rescale_spec"
             else if bk.2 = 1 then "kumSupPts_rescale_spec / kumSupMob_rescale_spec"
-            else "kumHypMob_rescale_spec"))
+            else "kumHypMob_rescale_spec")) <|>
+      -- any certificate on the tree of `c · e` (`KumCert.sound_rescale`)
+      ((kumAuto n sp q true).map fun (b : Bool) ↦
+        (b, "KumCert.sound_rescale (certificates found by the tool)"))
     let bn ← res
     some ([s!"integrand = {p0.str}, with " ++ uStr ++ ":",
       "  " ++ renameVar "u" e.toStr ++ s!", where y^{n} = " ++ renameVar "u" (polyStr sp),

@@ -448,3 +448,8 @@ N | 1/sqrt(1+cos(x)^2)
 N | sqrt(1+sin(x)^2)
 E | sin(x)/sqrt(1+cos(x)^2)
 E | cbrt(tan(x))
+# --- changes of variables composed by certificates (KumCert.quotT): strict mode too
+N | root((x^2+1)^3, 4)
+E | x root(x^6+2, 6)^4
+E | 1/x^3 1/root(2x^4+3, 4)^2
+N | x^2 root(x^6-1, 6)
