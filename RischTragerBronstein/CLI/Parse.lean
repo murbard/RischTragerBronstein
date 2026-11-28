@@ -6257,9 +6257,80 @@ def ratSplitDecide (p0 : PE) : Option (List String) :=
     | none => none
   | _ => none
 
-/-- Two radicals: `linRad_spec`, then `biquad_spec`. -/
+/-- **Three or more square roots of polynomials** (`multi_spec`, through `Uni.uRun`): the
+integrand is `∑_S n_S y_S/d` over the sets `S` of roots (`MultiQuad.normK`), and its integral is
+elementary iff that of each component is; the component of `S ≠ ∅` is an expression in `x` and
+one square root, of the squarefree part of `∏_{i∈S} a_i`. The certificates are searched
+component by component, by increasing cost; one component that is not elementary settles the
+answer. -/
+def multiQuadDecide (p0 : PE) : Option (List String) :=
+  let poly? (a : PE) : Option (CPoly ℚ) :=
+    match a.rat? with
+    | some (pn, pd) =>
+      let r := RF.mk' pn pd
+      if r.den = [1] ∧ 1 < (CPoly.trim r.num).length then some (CPoly.trim r.num) else none
+    | none => none
+  let rads := p0.radicands
+  if rads.length < 3 ∨ !(rads.all fun (na : ℕ × PE) ↦ na.1 = 2) ∨ !p0.expArgs.isEmpty ∨
+      !p0.logArgs.isEmpty ∨ !p0.trigArgs.isEmpty ∨ !p0.atanArgs.isEmpty then none
+  else do
+    let k := rads.length
+    let as ← rads.mapM fun (na : ℕ × PE) ↦ poly? na.2
+    let rsU ← rads.mapM fun (na : ℕ × PE) ↦ (PE.root 2 na.2).toUE
+    let ue ← p0.toUE
+    -- `g² c = ∏_{i∈S} a_i`, `c` squarefree: for the sets in the orders in which they are read
+    let keys : List (List ℕ) :=
+      (((List.range k).sublists.filter fun (S : List ℕ) ↦ !S.isEmpty) ++
+        (List.range k).flatMap fun (i : ℕ) ↦
+          ((List.range k).erase i).sublists.map fun (S : List ℕ) ↦ i :: S).dedup
+    let tbl : List (List ℕ × CPoly ℚ × CPoly ℚ) := keys.map fun (S : List ℕ) ↦
+      let cg := rootSplit 2 (Curves.MT.Front.prodP as S)
+      (S, cg.2, CPoly.trim cg.1)
+    let t ← Uni.UE.toMEn rsU ue
+    let z ← MultiQuad.normK as k t
+    -- the components that need a certificate
+    let leaves : List (List ℕ × CPoly ℚ × EE × PE) :=
+      (Curves.MT.Front.leavesMV z.1 []).filterMap fun (Sp : List ℕ × CPoly ℚ) ↦
+        if Sp.1.isEmpty ∨ CPoly.isZero Sp.2 then none
+        else (tbl.lookup Sp.1).map fun (gc : CPoly ℚ × CPoly ℚ) ↦
+          (Sp.1, gc.2, Curves.MT.Front.leafTree Sp.2 gc.1 z.2,
+            PE.mul (RF.mk' (CPoly.mul Sp.2 gc.1) z.2).toPE (.root 2 (PE.ofPoly gc.2)))
+    let neg (st : List (Option (Curves.MT.Front.KumCert × Bool))) : Bool :=
+      st.any fun (r : Option (Curves.MT.Front.KumCert × Bool)) ↦
+        match r with
+        | some (_, false) => true
+        | _ => false
+    let search (h : ℕ) (lf : List ℕ × CPoly ℚ × EE × PE) :
+        Option (Curves.MT.Front.KumCert × Bool) :=
+      kumCertsAux 4 2 lf.2.1 lf.2.2.2 true h fun (c : Curves.MT.Front.KumCert) ↦
+        (c.run 2 lf.2.1 lf.2.2.1).map fun (d : Bool) ↦ (c, d)
+    let step (st : List (Option (Curves.MT.Front.KumCert × Bool))) (h : ℕ) :
+        List (Option (Curves.MT.Front.KumCert × Bool)) :=
+      if neg st || st.all Option.isSome then st
+      else (st.zip leaves).foldl
+        (fun (acc : List (Option (Curves.MT.Front.KumCert × Bool)))
+            (rp : Option (Curves.MT.Front.KumCert × Bool) × (List ℕ × CPoly ℚ × EE × PE)) ↦
+          if neg acc then acc ++ [rp.1]
+          else acc ++ [rp.1.orElse fun _ ↦ search h rp.2]) []
+    let fin := [0, 1, 2, 3, 4, 5].foldl step (leaves.map fun _ ↦ none)
+    -- a component that is not elementary alone gives the answer
+    let certs : List (List ℕ × Curves.MT.Front.KumCert) :=
+      (fin.zip leaves).filterMap
+        fun (rl : Option (Curves.MT.Front.KumCert × Bool) × (List ℕ × CPoly ℚ × EE × PE)) ↦
+          match rl.1 with
+          | some (c, d) => if neg fin ∧ d then none else some (rl.2.1, c)
+          | none => none
+    let ans ← Uni.uRun (.multi rsU tbl certs) ue
+    pure [s!"integrand = {p0.str}, with the square roots " ++
+        ", ".intercalate (as.zipIdx.map fun (ai : CPoly ℚ × ℕ) ↦
+          s!"y{ai.2} = sqrt({polyStr ai.1})") ++
+        s!": {leaves.length} components n_S*y_S/d, each in x and one square root",
+      if ans then "elementary" else "not elementary",
+      uTag "several square roots, the split into the components over the sets of roots"]
+
+/-- Several radicals: `linRad_spec`, `biquad_spec`, `multi_spec`. -/
 def twoRadDecide (p0 : PE) : Option (List String) :=
-  (linRadDecide p0).orElse fun _ ↦ biquadDecide p0
+  ((linRadDecide p0).orElse fun _ ↦ biquadDecide p0).orElse fun _ ↦ multiQuadDecide p0
 
 /-- **Strict mode**: only the total integrators with a theorem are used — `integrateTF` over the
 line (`integrateTF_none_sem`, `integrateTF_some_sem`), the same after the verified rewriting of

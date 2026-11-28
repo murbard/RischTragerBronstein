@@ -552,3 +552,11 @@ N | e^x/x
 E | sqrt(2)*sqrt(3)*x
 E | 1/(x^2+sqrt(2)+cbrt(5))
 E | 1/(x-sqrt(sqrt(2)+1))
+# --- three or more square roots: the split into the components over the sets of roots (multi_spec, through uRun)
+N | sqrt(x^2+1)*sqrt(x^2+2)*sqrt(x^2+3)
+N | sqrt(x)*sqrt(x+1)*sqrt(x+2)
+N | sqrt(x^2+1)*sqrt(x^2+2)+sqrt(x^2+3)
+E | (sqrt(x^2+1)+sqrt(x^2+2))/(x*sqrt(x^2+3))
+N | 1/(sqrt(x)+sqrt(x+1)+sqrt(x+2))
+N | sqrt(x^3+1)+sqrt(x^2+1)*sqrt(x^2+2)
+E | sqrt(x^2+1)*sqrt(x^2+2)*sqrt(x^2+3)*(x/(x^2+1)+x/(x^2+2)+x/(x^2+3))

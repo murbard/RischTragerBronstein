@@ -503,6 +503,11 @@ theorem runMV_spec (Rs : List ℕ → CPoly ℚ → EE → Option Bool)
           (j :: S) hS' d' hd'
         rwa [e1] at this) ans h
 
+/-- The components of a normal form: `(S, n_S)` in the order of `runMV`. -/
+def leavesMV : {j : ℕ} → MV j → List ℕ → List (List ℕ × CPoly ℚ)
+  | 0, .base p, S => [(S, p)]
+  | j + 1, .node A B, S => leavesMV A S ++ leavesMV B (j :: S)
+
 /-! ### The run and the theorem -/
 
 /-- **The run for an expression in `x` and `k` square roots**: the normal form, the

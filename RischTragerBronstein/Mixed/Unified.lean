@@ -5,6 +5,7 @@ import RischTragerBronstein.Mixed.FrontNatural
 import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen
 import RischTragerBronstein.Mixed.KumRatSplit
+import RischTragerBronstein.Mixed.MultiQuad
 
 /-!
 # One statement for the decisions on expressions
@@ -1275,6 +1276,151 @@ theorem runRadTower_spec (n : ℕ) (a : UE) (e : UE) (ans : Bool)
     exact integrateKum_some_nat n (trim p) t x (ρ (.root n a)) ts hk hF hno hC hconst hx hy hexp
       hlog hgen w hw
 
+/-! ### Any number of square roots -/
+
+namespace UE
+
+/-- The radicand of a square root, as a polynomial. -/
+def radPoly : UE → Option (CPoly ℚ)
+  | .root 2 a => (polyOf a).map trim
+  | _ => none
+
+/-- The radicands of a list of square roots. -/
+def radPolys : List UE → Option (List (CPoly ℚ))
+  | [] => some []
+  | r :: rs => (radPoly r).bind fun p ↦ (radPolys rs).bind fun ps ↦ some (p :: ps)
+
+/-- The expression over the atoms `0 ↦ x`, `i + 1 ↦` the `i`-th node of `rs`. -/
+def toMEn (rs : List UE) : UE → Option ME
+  | .x => some (ME.atom 0)
+  | .cst q => some (ME.cst q)
+  | .add a b => (toMEn rs a).bind fun a' ↦ (toMEn rs b).bind fun b' ↦ some (ME.add a' b')
+  | .mul a b => (toMEn rs a).bind fun a' ↦ (toMEn rs b).bind fun b' ↦ some (ME.mul a' b')
+  | .neg a => (toMEn rs a).bind fun a' ↦ some (ME.neg a')
+  | .inv a => (toMEn rs a).bind fun a' ↦ some (ME.inv a')
+  | .root n a => (rs.idxOf? (.root n a)).map fun i ↦ ME.atom (i + 1)
+  | .exp _ => none
+  | .log _ => none
+
+lemma radPolys_spec {E : Type*} [Field E] [CharZero E] (x : E) (ρ : UE → E) :
+    ∀ (rs : List UE) (as : List (CPoly ℚ)), radPolys rs = some as →
+      (∀ n a, UE.root n a ∈ rs → ρ (.root n a) ^ n = val x ρ a) →
+      ∀ i < rs.length, ρ (rs.getD i (.cst 0)) ^ 2 = P x (as.getD i [1])
+  | [], as, _, _, i, hi => absurd hi (Nat.not_lt_zero i)
+  | r :: rs, as, h, hr, i, hi => by
+    obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨ps, hps, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    cases i with
+    | zero =>
+      simp only [List.getD_cons_zero]
+      -- `r` is a square root of a polynomial
+      cases r with
+      | root n a =>
+        by_cases hn : n = 2
+        · subst hn
+          simp only [radPoly] at hp
+          obtain ⟨p0, hp0, rfl⟩ := Option.map_eq_some_iff.mp hp
+          have h1 := hr 2 a (List.mem_cons_self ..)
+          rw [h1, polyOf_val x ρ a p0 hp0]
+          unfold P
+          rw [toPoly_trim]
+        · exfalso
+          unfold radPoly at hp
+          split at hp
+          · rename_i a' heq
+            exact hn (UE.root.inj heq).1
+          · cases hp
+      | x => cases hp
+      | cst q => cases hp
+      | add a b => cases hp
+      | mul a b => cases hp
+      | neg a => cases hp
+      | inv a => cases hp
+      | exp a => cases hp
+      | log a => cases hp
+    | succ i =>
+      simp only [List.getD_cons_succ]
+      exact radPolys_spec x ρ rs ps hps (fun n a ha ↦ hr n a (List.mem_cons_of_mem _ ha)) i
+        (by simpa using hi)
+
+lemma toMEn_val {E : Type*} [Field E] (x : E) (ρ : UE → E) (rs : List UE) (g : ℕ → E)
+    (h0 : g 0 = x) (hg : ∀ i < rs.length, g (i + 1) = ρ (rs.getD i (.cst 0))) :
+    ∀ (e : UE) (t : ME), toMEn rs e = some t → t.ev g = val x ρ e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    exact h0
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEn_val x ρ rs g h0 hg a a' h₁, toMEn_val x ρ rs g h0 hg b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEn_val x ρ rs g h0 hg a a' h₁, toMEn_val x ρ rs g h0 hg b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEn_val x ρ rs g h0 hg a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEn_val x ρ rs g h0 hg a a' h₁]
+  | .root n a, t, h => by
+    obtain ⟨i, hi, rfl⟩ := Option.map_eq_some_iff.mp h
+    obtain ⟨hlt, hget, -⟩ := List.idxOf?_eq_some_iff.mp hi
+    rw [ME.ev, val, hg i hlt]
+    congr 1
+    rw [List.getD_eq_getElem _ _ hlt, hget]
+  | .exp _, t, h => by cases h
+  | .log _, t, h => by cases h
+
+end UE
+
+/-- **Any number of square roots**: the nodes are the square roots `rs` of polynomials; `tbl`
+gives, for a list `S` of indices, `(g, c)` with `g² c = ∏_{i∈S} a_i`, `c` squarefree; `Rs S`
+decides the component of `S` on `y² = c`. -/
+def runMulti (Rs : List ℕ → CPoly ℚ → EE → Option Bool) (rs : List UE)
+    (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ)) (e : UE) : Option Bool :=
+  if nodesIn e rs then
+    (radPolys rs).bind fun as ↦ (toMEn rs e).bind fun t ↦ multiRun Rs as rs.length tbl t
+  else none
+
+theorem runMulti_spec (Rs : List ℕ → CPoly ℚ → EE → Option Bool)
+    (hRs : ∀ S, RawSound.{u} (Rs S)) (rs : List UE)
+    (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ)) (e : UE) (ans : Bool)
+    (h : runMulti Rs rs tbl e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runMulti at h
+  split_ifs at h with hN
+  obtain ⟨as, has, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  obtain ⟨ys, hys⟩ : ∃ ys : ℕ → E, ys = fun i ↦ ρ (rs.getD i (.cst 0)) := ⟨_, rfl⟩
+  obtain ⟨g, hgdef⟩ : ∃ g : ℕ → E, g = fun i ↦ if i = 0 then x else ys (i - 1) := ⟨_, rfl⟩
+  have g0 : g 0 = x := by rw [hgdef]; rfl
+  have gi : ∀ i, g (i + 1) = ys i := fun i ↦ by rw [hgdef]; simp
+  have hy : ∀ i < rs.length, ys i ^ 2 = aeval x (toPoly (as.getD i [1])) := fun i hi ↦ by
+    rw [hys]
+    exact radPolys_spec x ρ rs as has (fun n a ha ↦ hR.1 n a (hmem _ ha)) i hi
+  have hgen : ∀ z : E, z ∈ adjoin Kc ({x} ∪ ys '' {i | i < rs.length}) :=
+    gen_mono hG rs hsub _ (Or.inl rfl) (fun s hs ↦ by
+      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hs
+      refine Or.inr ⟨i, hi, ?_⟩
+      rw [hys]
+      simp only
+      rw [List.getD_eq_getElem _ _ hi])
+  rw [← toMEn_val x ρ rs g g0 (fun i _ ↦ by rw [gi, hys]) e t ht]
+  exact multi_spec Rs hRs as rs.length tbl t ans h hC hconst x ys hx hy hgen g g0
+    (fun i _ ↦ gi i)
+
 /-! ### The certificates and the one statement -/
 
 /-- **Certificates** for an expression: `line`, `rat`, `radTower` need none; `single` is a
@@ -1288,6 +1434,10 @@ inductive UCert
   | single (pk : Prep) (d : Dec)
   | biquad (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCert)
   | biquadT (a₁ a₂ : UE) (cc g : CPoly ℚ) (cs₁ cs₂ cs₃ : List KumCert)
+  | multi (rs : List UE) (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ))
+      (cs : List (List ℕ × KumCert))
+  | multiT (rs : List UE) (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ))
+      (css : List (List ℕ × List KumCert))
 
 /-- **The run of a certificate on an expression.** -/
 def uRun : UCert → UE → Option Bool
@@ -1297,6 +1447,8 @@ def uRun : UCert → UE → Option Bool
   | .single pk d, e => pk.run d.R e
   | .biquad a₁ a₂ cc g c₁ c₂ c₃, e => runBiquad a₁ a₂ cc g c₁ c₂ c₃ e
   | .biquadT a₁ a₂ cc g cs₁ cs₂ cs₃, e => runBiquadT a₁ a₂ cc g cs₁ cs₂ cs₃ e
+  | .multi rs tbl cs, e => runMulti (fun S ↦ certR (cs.lookup S)) rs tbl e
+  | .multiT rs tbl css, e => runMulti (fun S ↦ totalR ((css.lookup S).getD [])) rs tbl e
 
 /-- **One statement.** An answer of `uRun c e` is the decision for the value of `e`: in every
 differential field `E` with constants `Kc`, `x′ = 1`, in which `ρ` realizes the nodes of `e` and
@@ -1315,6 +1467,12 @@ theorem uRun_spec (c : UCert) (e : UE) (ans : Bool) (h : uRun c e = some ans)
     exact runBiquad_spec a₁ a₂ cc g c₁ c₂ c₃ e ans h hC hconst x ρ hx hR hG
   | biquadT a₁ a₂ cc g cs₁ cs₂ cs₃ =>
     exact runBiquadT_spec a₁ a₂ cc g cs₁ cs₂ cs₃ e ans h hC hconst x ρ hx hR hG
+  | multi rs tbl cs =>
+    exact runMulti_spec _ (fun S ↦ rawSound_cert (cs.lookup S)) rs tbl e ans h hC hconst x ρ hx
+      hR hG
+  | multiT rs tbl css =>
+    exact runMulti_spec _ (fun S ↦ rawSound_total ((css.lookup S).getD [])) rs tbl e ans h hC
+      hconst x ρ hx hR hG
 
 /-! ### The classes on which the decision is total -/
 
@@ -1339,6 +1497,8 @@ def UCert.cls : UCert → UE → Bool
       | some a, some b, some t => biquadClass (trim a) (trim b) cc g t
       | _, _, _ => false
   | .biquad _ _ _ _ _ _ _, _ => false
+  | .multi _ _ _, _ => false
+  | .multiT _ _ _, _ => false
 
 /-- **Totality**: on its class, a total certificate gives an answer — a terminating program
 whose answer is the decision (`uRun_spec`). -/
@@ -1384,6 +1544,8 @@ theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome
     simp only [uRun, runBiquadT, if_pos hN, ha, hb, ht, Option.bind_some]
     exact biquadTotal_isSome cs₁ cs₂ cs₃ (trim a) (trim b) cc g t h
   | biquad a₁ a₂ cc g c₁ c₂ c₃ => cases h
+  | multi rs tbl cs => cases h
+  | multiT rs tbl css => cases h
 
 /-! ### One function on expressions -/
 
