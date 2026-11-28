@@ -2094,6 +2094,24 @@ derivation is rescaled by `c` (`hasElementaryIntegral_rescale_iff`).
   `kumHypMobSub_spec`, and `kumSupPtsQuot_spec`, `kumSupMobQuot_spec`, `kumHypPtsQuot_spec`,
   `kumHypMobQuot_spec`, `kumRatSub_spec`.
 
+**One function, one theorem, for the expressions in `x` and one radical `ⁿ√p(x)`**
+(`Mixed/KumCert.lean`). A `KumCert` names a verified route on the curve `yⁿ = p(x)` with the data
+the route does not compute itself: `fast` (residue-free class), `genus0`, `conic`, `front f`
+(a number-field front end `f`: the field, the branch point, the bound), `sub …` (a birational
+change of the curve, then a front end), `quot …` (a change of variables onto a quotient curve,
+then a front end), `ratSub …` (a change of variables to a rational integrand), `anti A`,
+`antiR A` (a checked antiderivative). `KumCert.run c n p e` runs it on the expression tree.
+**`KumCert.sound`**: if `c.run n p e = some ans`, then in every realization of the curve
+generating its field, `ans = true ↔` the value of `e` has an elementary integral.
+`kumDecide cs n p e` tries a list of certificates and **`kumDecide_spec`** is the same
+statement, for any list; `KumCert.agree`: two certificates that apply give the same answer.
+So for this class the program has the shape "find certificates (tool code, unverified), run
+them (verified)": an answer is always right, and no answer means that no certificate of the
+list applied. `rtb` runs its changes of variables this way (`runFronts`: the binomial
+substitution, the composite index, the radicands `c qᵏ`). What is missing for the target of
+the section "The completeness theorem" is the converse on this class: a proof that the list
+produced by the tool always contains a certificate that applies.
+
 **One function, one theorem, for the towers of height two and three over `R(x)`**
 (`Computable/TowerProblem.lean`). `Tower.Problem R` is a shape of height two (`Tower2Spec`: a
 primitive, `exp a(x)`, a hyperexponential) or three (the 15 shapes of `Tower3Spec`);

@@ -31,6 +31,7 @@ import RischTragerBronstein.Computable.SubstTreeHexp
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Mixed.KumRescale
+import RischTragerBronstein.Mixed.KumCert
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
 
@@ -1031,6 +1032,62 @@ def frontChoose (s : ℕ) (p' D : CPoly ℚ) (hypPts : CPoly ℚ → ℕ → Opt
         (hypMob Me.1 Me.2 30).map fun (b : Bool) ↦ (b, 2)
     else none)
 
+/-- **The front ends on `v^s = p'(u)` with the common denominator `D`, as data**: the same
+choices as `frontChoose`, in three stages computed on demand (the field constructions are not
+free). -/
+def frontStages (s : ℕ) (p' D : CPoly ℚ) : List (Unit → List Curves.MT.Front.FrontSel) :=
+  let len := (trim p').length
+  let deg := len - 1
+  [(fun _ ↦
+      if s = 2 ∧ 4 ≤ len ∧ len % 2 = 0 then
+        let quad : List (CPoly ℚ) := (ptCands.filter fun c ↦
+            CPoly.Kron.evalC D c = 0 ∧ CPoly.Kron.evalC p' c ≠ 0 ∧
+              (qsqrt? (CPoly.Kron.evalC p' c)).isNone).dedup.map fun c ↦
+          let dd := CPoly.Kron.evalC p' c
+          [-((dd.num * dd.den : ℤ) : ℚ), 0, 1]
+        (([0, 1] : CPoly ℚ) :: quad.take 2).map fun (M : CPoly ℚ) ↦
+          Curves.MT.Front.FrontSel.hypPts M 30
+      else []),
+    (fun _ ↦
+      let M0? : Option (CPoly ℚ) :=
+        if s = 2 then some ([0, 1] : CPoly ℚ) else if s = 3 then some [1, 1, 1]
+        else if s = 4 then some [1, 0, 1] else if s = 6 then some [1, -1, 1]
+        else if s = 5 then some [1, 1, 1, 1, 1] else if s = 8 then some [1, 0, 0, 0, 1]
+        else if s = 12 then some [1, 0, -1, 0, 1] else if s = 10 then some [1, -1, 1, -1, 1]
+        else none
+      match M0? with
+      | none => []
+      | some M0 =>
+        let vals := ((ptCands.filter fun c ↦ CPoly.Kron.evalC D c = 0 ∧
+          CPoly.Kron.evalC p' c ≠ 0).dedup.map (CPoly.Kron.evalC p')).dedup
+        let M := if vals.length ≤ 2 then Sup.extNth s vals M0 else M0
+        let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField s p' D 3 M
+        if Nat.Coprime s deg then
+          [Curves.MT.Front.FrontSel.supPts M 80, Curves.MT.Front.FrontSel.supPts M 140]
+        else if deg % s = 0 then
+          match (ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).dedup.take 1 with
+          | c :: _ => [Curves.MT.Front.FrontSel.supMob M [c] 80]
+          | [] => if s < 3 then [] else
+            match rootField M p' with
+            | some Me => [Curves.MT.Front.FrontSel.supMob Me.1 Me.2 80]
+            | none => []
+        else []),
+    (fun _ ↦
+      if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 then
+        let rat : List (CPoly ℚ × CPoly ℚ) :=
+          ((ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).take 1).map fun c ↦ ([0, 1], [c])
+        let cands := if rat.isEmpty
+          then [(CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p', ([0, 1] : CPoly ℚ))] else rat
+        cands.map fun (Me : CPoly ℚ × CPoly ℚ) ↦ Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30
+      else [])]
+
+/-- **Certificates found by the tool, run by the verified function**: `kumDecide` on the
+certificates `mk f` for the front ends `f` of `frontStages` (`kumDecide_spec`). -/
+def runFronts (n : ℕ) (sp : CPoly ℚ) (e : EE) (s : ℕ) (p' D : CPoly ℚ)
+    (mk : Curves.MT.Front.FrontSel → Curves.MT.Front.KumCert) : Option Bool :=
+  (frontStages s p' D).findSome? fun (g : Unit → List Curves.MT.Front.FrontSel) ↦
+    Curves.MT.Front.kumDecide ((g ()).map mk) n sp e
+
 /-- **The binomial substitution, checked inside the theorem**: on `yⁿ = a + b xⁿ`, `u = y/x`,
 `dx = −u^{n−1} x^{n+1}/a du`. `q'` is the substituted integrand of `binomSub`, `e` the input tree.
 
@@ -1051,9 +1108,10 @@ def binomQuotDecide (n : ℕ) (sp : CPoly ℚ) (q' : PE) (r s : ℕ) (e : EE) :
   let C : EE := EE.mul (EE.cst (-1 / a)) (EE.mul (EE.pow U (n - 1)) (EE.pow EE.x (n + 1)))
   if r = 0 then
     let AD ← q'.rat?
-    (Curves.MT.Front.kumRatSub n sp e U C (trim AD.1) (trim AD.2)).map fun (bb : Bool) ↦
-      (bb, "[certified decision: kumRatSub_spec, on the input tree (change of variables " ++
-        "checked by ratSubCheck)]")
+    (Curves.MT.Front.kumDecide [.ratSub U C (trim AD.1) (trim AD.2)] n sp e).map
+      fun (bb : Bool) ↦ (bb, "[certified decision: kumDecide_spec with the certificate ratSub " ++
+        "(a change of variables to a rational integrand, checked by ratSubCheck), on the " ++
+        "input tree]")
   else
   let g := n / s
   let p' : CPoly ℚ := CPoly.smul (a ^ (s - 1)) Dp
@@ -1063,17 +1121,9 @@ def binomQuotDecide (n : ℕ) (sp : CPoly ℚ) (q' : PE) (r s : ℕ) (e : EE) :
   let RX : EE := EE.mul (EE.cst a) (EE.inv (polyE Dp))
   let RY : EE := EE.mul (EE.pow EE.x n) RX
   let AD ← Curves.MT.Front.kumData s p' q'.toEEy
-  (frontChoose s p' AD.2
-    (fun M B ↦ Curves.MT.Front.kumHypPtsQuot M n sp e U V C RV RX RY n n p' AD.1 AD.2 B)
-    (fun M B ↦ Curves.MT.Front.kumSupPtsQuot M n sp e U V C RV RX RY n n s p' AD.1 AD.2 B)
-    (fun M e₀ B ↦
-      Curves.MT.Front.kumSupMobQuot M e₀ n sp e U V C RV RX RY n n s p' AD.1 AD.2 B)
-    (fun M e₀ B ↦
-      Curves.MT.Front.kumHypMobQuot M e₀ n sp e U V C RV RX RY n n p' AD.1 AD.2 B)).map
-    fun (bk : Bool × ℕ) ↦ (bk.1, "[certified decision: " ++
-      (if bk.2 = 0 then "kumHypPtsQuot_spec" else if bk.2 = 1
-        then "kumSupPtsQuot_spec / kumSupMobQuot_spec" else "kumHypMobQuot_spec") ++
-      ", on the input tree (change of variables checked by quotCheck)]")
+  (runFronts n sp e s p' AD.2 fun f ↦ .quot U V C RV RX RY n n s p' AD.1 AD.2 f).map
+    fun (bb : Bool) ↦ (bb, "[certified decision: kumDecide_spec with a certificate quot " ++
+      "(a change of variables onto a quotient curve, checked by quotCheck), on the input tree]")
 
 /-- **A composite index, with the change of variables checked inside the theorem**
 (`kumSupPtsSub_spec`, `kumSupMobSub_spec`): on `yⁿ = sp`, `n = n₁ m`, with `w = yᵐ` and the conic
@@ -1102,9 +1152,7 @@ def compSubDecide (n n1 : ℕ) (sp : CPoly ℚ) (par : Param) (a p : PE) (e : EE
   let AD ← Curves.MT.Front.kumData m p' qNew.toEEy
   let A := AD.1
   let D := AD.2
-  supFrontChoose m p' D
-    (fun M B ↦ Curves.MT.Front.kumSupPtsSub M n sp e U V C RX RY m p' A D B)
-    (fun M e₀ B ↦ Curves.MT.Front.kumSupMobSub M e₀ n sp e U V C RX RY m p' A D B)
+  runFronts n sp e m p' D fun f ↦ .sub U V C RX RY m p' A D f
 
 /-- **A radicand `c qᵏ` with `q` squarefree and `gcd(k, n) = 1`** (`∛((x²+1)²)`): with
 `a k + b n = 1`, `v = y^a q^b` has `vⁿ = c^a q` and `y = c^b v^k`, a birational change of the
@@ -1129,11 +1177,8 @@ def powRadDecide (n : ℕ) (sp : CPoly ℚ) (a0 p : PE) (e : EE) : Option (Bool 
   let R : PE := .mul (.num (1 / c ^ nb)) ((PE.root n (PE.ofPoly p')).npow k)
   let qNew := PE.substRootBy .x R n a0 p
   let AD ← Curves.MT.Front.kumData n p' qNew.toEEy
-  (supFrontChoose n p' AD.2
-    (fun M B ↦ Curves.MT.Front.kumSupPtsSub M n sp e EE.x V (EE.cst 1) EE.x RY n p' AD.1 AD.2 B)
-    (fun M e₀ B ↦
-      Curves.MT.Front.kumSupMobSub M e₀ n sp e EE.x V (EE.cst 1) EE.x RY n p' AD.1 AD.2 B)).map
-    fun (b : Bool) ↦ (b, qNew)
+  (runFronts n sp e n p' AD.2 fun f ↦
+    .sub EE.x V (EE.cst 1) EE.x RY n p' AD.1 AD.2 f).map fun (b : Bool) ↦ (b, qNew)
 
 /-- Rename the variable `x` in a line of output. -/
 def renameVar (v : String) (l : String) : String :=
@@ -4910,8 +4955,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                 match (if d = 0 ∧ treeOK then compSubDecide n n1 sp par a p p0.toEEy else none) with
                 | some b =>
                   if b == !disp.contains "not elementary" then
-                    disp ++ ["[certified decision: kumSupPtsSub_spec / kumSupMobSub_spec, " ++
-                      "on the input tree (change of variables checked by substCheck)]"]
+                    disp ++ ["[certified decision: kumDecide_spec with a certificate sub (a " ++
+                      "birational change of the curve, checked by substCheck), on the input tree]"]
                   else disp
                 | none => disp
           match comp with
@@ -5174,8 +5219,8 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
         -- a radicand `c qᵏ`: the reduction to `vⁿ = c^a q` inside the theorem
         match (if e.nodesOf.isEmpty then powRadDecide n sp a p0 e else none) with
         | some (b, _) => [hd, if b then "elementary" else "not elementary",
-            "[certified decision: kumSupPtsSub_spec / kumSupMobSub_spec, on the input tree " ++
-              "(change of variables checked by substCheck)]"]
+            "[certified decision: kumDecide_spec with a certificate sub (a birational change " ++
+              "of the curve, checked by substCheck), on the input tree]"]
         | none =>
         -- the residue-free class (`kumFast_spec`)
         match (if e.nodesOf.isEmpty then kumFast n sp e else none) with
@@ -5420,8 +5465,9 @@ def integrateCore (p0 : PE) : List String :=
           let disp := integratePE 0 bq.2
           if bq.1 == !disp.contains "not elementary" then
             some (("integrand = " ++ p0.str ++ "; the radical is written with a squarefree " ++
-              "radicand:") :: disp ++ ["[certified decision: kumSupPtsSub_spec / " ++
-              "kumSupMobSub_spec, on the input tree (change of variables checked by substCheck)]"])
+              "radicand:") :: disp ++ ["[certified decision: kumDecide_spec with a " ++
+              "certificate sub (a birational change of the curve, checked by substCheck), on " ++
+              "the input tree]"])
           else none) with
       | some ls => ls
       | none =>
