@@ -418,3 +418,11 @@ N | exp(cos(2x))
 N | sin(x) exp(cos(x))/(1+cos(x))
 N | exp(tan(x))
 E | exp(sin(x)) cos(x)
+# --- a radical of a polynomial in log x: the model for x d/dx (rad1_elementary_rescale); exp(k x) read exp(x)^k
+E | 1/(x sqrt(log(x)^2+1))
+E | 1/(x sqrt(log(x)^2-1))
+E | sqrt(log(x)^2+1)/x
+E | 1/(x log(x) sqrt(log(x)^2-1))
+E | exp(x)/sqrt(exp(2x)+1)
+E | exp(x) sqrt(exp(2x)+1)
+E | 1/sqrt(exp(2x)-1)

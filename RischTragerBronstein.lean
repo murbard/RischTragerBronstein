@@ -1971,6 +1971,7 @@ import RischTragerBronstein.Elementary.RatFuncTower
 import RischTragerBronstein.Mixed.KumRootSum
 import RischTragerBronstein.Mixed.GenAnti
 import RischTragerBronstein.Mixed.MonoModels
+import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Mixed.TowerAnti
 import RischTragerBronstein.Algebraic.Genus0Front
 import RischTragerBronstein.CLI.Parse

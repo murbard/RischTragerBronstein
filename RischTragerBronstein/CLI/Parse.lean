@@ -30,6 +30,7 @@ import RischTragerBronstein.Computable.SubstTree
 import RischTragerBronstein.Computable.SubstTreeHexp
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Mixed.KumSubst
+import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
 
 /-!
@@ -3216,10 +3217,50 @@ def eeToMEuy : EE → ME
   | .log _ => .cst 0
 
 open GenAnti in
+/-- The atoms `0` and `1` exchanged. -/
+def meSwap01 : ME → ME
+  | .atom i => if i = 0 then .atom 1 else if i = 1 then .atom 0 else .atom i
+  | .cst c => .cst c
+  | .add a b => .add (meSwap01 a) (meSwap01 b)
+  | .mul a b => .mul (meSwap01 a) (meSwap01 b)
+  | .neg a => .neg (meSwap01 a)
+  | .inv a => .inv (meSwap01 a)
+
+/-- `exp(k x)` written `exp(x)^k` for integers `k`. -/
+def PE.expX : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add a.expX b.expX
+  | .mul a b => .mul a.expX b.expX
+  | .neg a => .neg a.expX
+  | .inv a => .inv a.expX
+  | .exp a =>
+    match a.linCoeff? with
+    | some k =>
+      if k.den = 1 ∧ k ≠ 1 then
+        (if 0 ≤ k.num then (PE.exp .x).npow k.num.toNat
+          else .inv ((PE.exp .x).npow (-k.num).toNat))
+      else .exp a
+    | none => .exp a.expX
+  | .log a => .log a.expX
+  | .root n a => .root n a.expX
+  | .sin a => .sin a.expX
+  | .cos a => .cos a.expX
+  | .atan a => .atan a.expX
+
+open GenAnti in
 /-- **A checked antiderivative of an integrand in `T = exp(x)` or `log(x)` and one radical
-`ⁿ√p(T)`**: the candidate of the conic (or linear radicand) in `u = T`, checked in the model
-`ℚ(x)(T)(y)` (`rad1_elementary`). -/
-def radTAnti (p0 : PE) : Option (List String) :=
+`ⁿ√p(T)`**: the candidate of the conic (or linear radicand) in `u = T`, checked in a model
+`ℚ(x)(t)(y)`.
+
+* `T = exp(x)`: the model `ℚ(x)(T)(y)`, `T′ = T`, `yⁿ = p(T)` (`rad1_elementary`).
+* `T = log(x)`: for the derivation `x d/dx` the variable is `u = log x` and `x` is the
+  exponential `t′ = t`; the model is `ℚ(u)(t)(y)`, `yⁿ = p(u)`, and the candidate is checked
+  against `x · e` (`rad1_elementary_rescale`). The derivation polynomial has no denominator.
+
+`exp(k x)` is read `exp(x)^k`. -/
+def radTAnti (p00 : PE) : Option (List String) :=
+  let p0 := p00.expX
   match p0.radicands with
   | [(n, a)] =>
     [(PE.exp .x, true), (PE.log .x, false)].findSome? fun (Tb : PE × Bool) ↦ do
@@ -3241,16 +3282,34 @@ def radTAnti (p0 : PE) : Option (List String) :=
       let cand : GAnti := ⟨eeToMEuy A.v,
         A.logs.map fun (cu : ℚ × EE) ↦ (ME.cst cu.1, eeToMEuy cu.2),
         A.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦ (ME.cst 1, t.1, t.2.1, eeToMEuy t.2.2)⟩
-      let w : GPoly (GFrac ℚ) := if Tb.2 then [([], [1]), ([1], [1])] else [([1], [0, 1])]
-      let c : GFrac (GFrac ℚ) := (sp.map fun (r : ℚ) ↦ (([r] : CPoly ℚ), ([1] : CPoly ℚ)),
-        [(([1] : CPoly ℚ), ([1] : CPoly ℚ))])
-      if gCheck ((O1.monomial w).algExt (radP (O1.monomial w) n c)) atomR cand e then
-        pure ["elementary; antiderivative, with u = " ++ T.str ++ s!", y^{n} = " ++
-            (polyStr sp).replace "x" "u" ++ ":",
-          "  " ++ (antiStr n sp A).replace "x" "u",
-          "[certified antiderivative: rad1_elementary (gCheck_spec)]",
-          "[certified decision: rad1_elementary]"]
-      else none
+      let w : GPoly (GFrac ℚ) := [([], [1]), ([1], [1])]
+      let note := if p0 == p00 then [] else ["exponentials read: exp(k x) = exp(x)^k"]
+      if Tb.2 then
+        let c : GFrac (GFrac ℚ) := (sp.map fun (r : ℚ) ↦ (([r] : CPoly ℚ), ([1] : CPoly ℚ)),
+          [(([1] : CPoly ℚ), ([1] : CPoly ℚ))])
+        if gCheck ((O1.monomial w).algExt (radP (O1.monomial w) n c)) atomR cand e then
+          pure (note ++ ["elementary; antiderivative, with u = " ++ T.str ++ s!", y^{n} = " ++
+              (polyStr sp).replace "x" "u" ++ ":",
+            "  " ++ (antiStr n sp A).replace "x" "u",
+            "[certified antiderivative: rad1_elementary (gCheck_spec)]",
+            "[certified decision: rad1_elementary]"])
+        else none
+      else
+        -- atoms: `0 ↦ u = log x`, `1 ↦ x`, `2 ↦ y`; the radicand is a polynomial in the atom `0`
+        let c : GFrac (GFrac ℚ) := ([(sp, ([1] : CPoly ℚ))], [(([1] : CPoly ℚ), ([1] : CPoly ℚ))])
+        let cand' : GAnti := ⟨meSwap01 cand.v,
+          cand.logs.map fun (cu : ME × ME) ↦ (meSwap01 cu.1, meSwap01 cu.2),
+          cand.rs.map fun (t : ME × CPoly ℚ × CPoly ℚ × ME) ↦
+            (meSwap01 t.1, t.2.1, t.2.2.1, meSwap01 t.2.2.2)⟩
+        if gCheck ((O1.monomial w).algExt (radP (O1.monomial w) n c)) atomR cand'
+            (.mul (.atom 1) (meSwap01 e)) then
+          pure (note ++ ["elementary; antiderivative, with u = " ++ T.str ++ s!", y^{n} = " ++
+              (polyStr sp).replace "x" "u" ++ ":",
+            "  " ++ (antiStr n sp A).replace "x" "u",
+            "[certified antiderivative: rad1_elementary_rescale (gCheck_spec), for the " ++
+              "derivation x d/dx: u = log(x), x = exp(u)]",
+            "[certified decision: rad1_elementary_rescale]"])
+        else none
   | _ => none
 
 /-! ### `arctan`/`log` of an algebraic function on a conic (`asin`, `asinh`, …): candidates
@@ -5023,7 +5082,8 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
       -- stated on the expression tree (`…_sound`: every answer is correct); they search up to
       -- a bound, so they may give no answer
       let viaD := integratePE 0 p0
-      if viaD.contains "[certified decision: rad1_elementary]" then viaD else
+      if viaD.contains "[certified decision: rad1_elementary]" ||
+          viaD.contains "[certified decision: rad1_elementary_rescale]" then viaD else
       match viaD.find? (fun (l : String) ↦ l.endsWith "on the input tree]") with
       | some tag => ["integrand = " ++ p0.str,
           if viaD.any (fun (l : String) ↦ l.startsWith "not elementary") then "not elementary"

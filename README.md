@@ -2000,16 +2000,23 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 359 vectors, all answered correctly, none over 20 s; about
-66 s in total on an idle machine (86 s on the loaded workstation), the slowest 4–5 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **357 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 366 vectors, all answered correctly, none over 20 s; about
+67 s in total on an idle machine (86 s on the loaded workstation), the slowest 4–5 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **364 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
 `u`). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **357 of 359** correctly, none wrongly, none over 10 s; 2 are outside the class
+item 3) answers **364 of 366** correctly, none wrongly, none over 10 s; 2 are outside the class
 (`∛((x²+1)²)`: a radicand that is not squarefree; `2ˣ + 3ˣ + 5ˣ`: three constant bases, answered
 term by term in the default mode).
+
+**A radical of a polynomial in `log x`** (`1/(x √(log² x + 1))`). The generic check in the
+model `ℚ(x)(log x)(y)` did not finish: the derivation polynomial of `log x` is `1/x`, and the
+fractions of that model are not reduced. `GenAnti.rad1_elementary_rescale`
+(`Mixed/MonoRescale.lean`) is `rad1_elementary` for the derivation `x d/dx`: the variable is
+`u = log x`, `x = exp u` is the generator with `t′ = t`, and the candidate is checked against
+`x · e`. 5–250 ms. `exp(k x)` is read `exp(x)^k` on this route (`eˣ/√(e^{2x} + 1)`).
 
 **A hyperexponential of sines and cosines** (`exp(sin x)`, `cos x · exp(1/sin x)`,
 `exp(tan x)`): `u = tan(x/2)`, `dx = 2/(1 + u²) du`, `t = exp(g(u))` hyperexponential over
