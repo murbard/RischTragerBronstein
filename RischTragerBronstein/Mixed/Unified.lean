@@ -7,6 +7,7 @@ import RischTragerBronstein.Mixed.KumGen
 import RischTragerBronstein.Mixed.KumRatSplit
 import RischTragerBronstein.Mixed.MultiQuad
 import RischTragerBronstein.Mixed.FrontRootAuto
+import RischTragerBronstein.Mixed.KumPowRad
 
 /-!
 # One statement for the decisions on expressions
@@ -490,7 +491,8 @@ theorem runBiquad_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Opt
 /-! ### Reductions to one tree on one radical curve -/
 
 /-- **The reductions** of an expression with radicals to one tree on one curve `yⁿ = p`:
-`rad`, one root of a polynomial; `ratRad`, one root of a rational function `N/D`
+`rad`, one root of a polynomial; `powRad`, one root of `c qᵏ` with `k` prime to the exponent
+(`v = wᵃ/qᵇ`, `vⁿ = cᵃ q`); `ratRad`, one root of a rational function `N/D`
 (`vⁿ = N D^{n-1}`, `p' = N D^{n-1}`); `linRad`, a root `u` of a linear polynomial and a root of a
 polynomial in `x` and `u` (the curve in `u`); `ratSplit`, one root of `N/D` with `D` linear
 (`N` linear when `flip`): the curve in `u = ⁿ√D` of `Y = y u`, in a finite extension of the
@@ -500,6 +502,7 @@ inductive Prep
   | ratRad (n : ℕ) (a : UE) (p' : CPoly ℚ)
   | linRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE)
   | ratSplit (n : ℕ) (a : UE) (flip : Bool)
+  | powRad (n : ℕ) (a : UE) (k a' b : ℕ) (c : ℚ) (q : CPoly ℚ)
 
 /-- The run for a root `r` of a quotient with the linear polynomial `lin = αx + β` (the
 denominator, or the numerator when `flip`) and the other polynomial `other`. -/
@@ -611,6 +614,11 @@ def Prep.run (R : ℕ → CPoly ℚ → EE → Option Bool) : Prep → UE → Op
         if flip then splitRun R n (.root n a) true (trim ND.1) (trim ND.2) e
         else splitRun R n (.root n a) false (trim ND.2) (trim ND.1) e
     else none
+  | .powRad n a k a' b c q, e =>
+    if nodesIn e [.root n a] then
+      (polyOf a).bind fun p ↦ (toEE (.root n a) e).bind fun t ↦
+        powRadRunG R n k a' b c q (trim p) t
+    else none
 
 /-- **Every reduction is correct, for every sound decision on the curve.** -/
 theorem Prep.run_spec (R : ℕ → CPoly ℚ → EE → Option Bool) (hRS : RawSoundN.{u} R) (pk : Prep)
@@ -657,6 +665,23 @@ theorem Prep.run_spec (R : ℕ → CPoly ℚ → EE → Option Bool) (hRS : RawS
       exact hz
     rw [← toEE_val x ρ (.root n a) e t ht]
     exact ratRad_specG R hRS n (trim ND.1) (trim ND.2) p' t ans h hC hconst x _ hx hy hgen
+  | powRad n a k a' b c q =>
+    simp only [Prep.run] at h
+    split_ifs at h with hN
+    obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+    have hy : ρ (.root n a) ^ n = aeval x ((toPoly (trim p)).map (algebraMap ℚ Kc)) := by
+      rw [aeval_map_algebraMap, toPoly_trim]
+      exact (hR.1 n a (hmem _ (List.mem_singleton.mpr rfl))).trans (polyOf_val x ρ a p hp)
+    have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
+      have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
+        gen_mono hG [.root n a] hsub _ (Or.inl rfl)
+          (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
+      rw [← adjoin_adjoin_left] at hz
+      exact hz
+    rw [← toEE_val x ρ (.root n a) e t ht]
+    exact powRad_specG R hRS n k a' b c q (trim p) t ans h hC hconst x _ hx hy hgen
   | linRad k a₁ n rd =>
     simp only [Prep.run] at h
     split_ifs at h with hN
@@ -760,6 +785,13 @@ lemma Prep.run_isSome_mono (R₁ R₂ : ℕ → CPoly ℚ → EE → Option Bool
     obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
     rw [if_pos hN, hND, Option.bind_some, ht, Option.bind_some]
     exact ratRadRunG_mono R₁ R₂ hmono _ _ _ _ _ (by rw [h]; rfl)
+  | powRad n a k a' b c q =>
+    simp only [Prep.run] at h ⊢
+    split_ifs at h with hN
+    obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [if_pos hN, hp, Option.bind_some, ht, Option.bind_some]
+    exact powRadRunG_mono R₁ R₂ hmono _ _ _ _ _ _ _ _ (by rw [h]; rfl)
   | linRad k a₁ n rd =>
     simp only [Prep.run] at h ⊢
     split_ifs at h with hN

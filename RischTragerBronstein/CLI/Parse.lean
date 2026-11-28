@@ -2842,6 +2842,7 @@ def PE.toUEpow (τ : Uni.UE) (kE : PE → Option ℚ) : PE → Option Uni.UE
     let k ← kE a
     if k.den ≠ 1 then none else pure (uePZ τ k.num)
   | .log a => do pure (.log (← a.toUEpow τ kE))
+  | .root n a => do pure (.root n (← a.toUEpow τ kE))
   | _ => none
 
 /-- **Exponentials of the multiples of one polynomial** (`exp(2x)/(exp(x) + 1)`, `cosh x`): the
@@ -6385,7 +6386,28 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
             | some (aU, ue) =>
               passes fun (h : ℕ) ↦ kumCertsAux 4 n N p true h
                 fun (c : Curves.MT.Front.KumCert) ↦ uR (.single (.rad n aU) (.cert c)) ue
-            | none => none
+            | none =>
+              -- a radicand `c qᵏ`, `gcd(k, n) = 1`: the reduction `powRad` (`v = wᵃ/qᵇ`)
+              (do
+                if N.length < 2 ∨ n < 2 then none
+                let g := qgcd N (CPoly.deriv N)
+                let q0 := qdiv N g
+                let qq := CPoly.smul (CPoly.lead q0)⁻¹ q0
+                let dq := qq.length - 1
+                if dq = 0 then none
+                let k := (N.length - 1) / dq
+                let c := CPoly.lead N
+                if k < 2 ∨ !Nat.Coprime k n ∨
+                    CPoly.trim (CPoly.sub N (CPoly.smul c (ppow qq k))) ≠ [] then none
+                let a' ← (List.range n).find? fun (a' : ℕ) ↦ a' * k % n = 1
+                let b := (a' * k - 1) / n
+                let p' := CPoly.trim (CPoly.smul (c ^ a') qq)
+                let R : PE := .mul (.num (1 / c ^ b)) ((PE.root n (PE.ofPoly p')).npow k)
+                let qNew := PE.substRootBy .x R n a p
+                let aU ← a.toUE
+                passes fun (h : ℕ) ↦ kumCertsAux 4 n p' qNew true h
+                  fun (cert : Curves.MT.Front.KumCert) ↦
+                    uR (.single (.powRad n aU k a' b c qq) (.cert cert)) ue0)
           else
             let p' := CPoly.trim (CPoly.mul N ((List.range (n - 1)).foldl
               (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc D) [1]))
@@ -7069,10 +7091,28 @@ def refText (s : String) : List String :=
       let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
       let bU ← (PE.ofPoly bE).toUE
       let ue ← p.toUEpow (.exp bU) kE
-      let b ← Uni.uDecide ue
-      pure [s!"integrand = {p.str}, read with exp(k*({polyStr bE})) = exp({polyStr bE})^k", ans b,
-        "[certified decision: the value of uDecide on that expression (uDecide_spec, " ++
-          "uDecide_total)]"]
+      -- with a root over the exponential: the certificates `sqrtTower`, `rootTower`
+      let viaRoot : Unit → Option Bool := fun _ ↦
+        ue.nodes.findSome? fun (nd : Uni.UE) ↦
+          match nd with
+          | .root n aU =>
+            (if n = 2 then
+              [3, 6].findSome? fun (N : ℕ) ↦ Uni.uRun (.sqrtTower aU primes 30 2 N) ue
+            else none).orElse fun _ ↦
+              [3, 6].findSome? fun (N : ℕ) ↦ Uni.uRun (.rootTower n aU N) ue
+          | _ => none
+      if p.radicands.isEmpty then
+        let b ← Uni.uDecide ue
+        pure [s!"integrand = {p.str}, read with exp(k*({polyStr bE})) = exp({polyStr bE})^k",
+          ans b,
+          "[certified decision: the value of uDecide on that expression (uDecide_spec, " ++
+            "uDecide_total)]"]
+      else
+        let b ← viaRoot ()
+        pure [s!"integrand = {p.str}, read with exp(k*({polyStr bE})) = exp({polyStr bE})^k",
+          ans b,
+          "[certified decision: the value of uRun on that expression, a root over a tower " ++
+            "(uRun_spec)]"]
     -- sines and cosines through `exp(i a)`, with or without exponentials
     let trig : Unit → Option (List String) := fun _ ↦ do
       let polyArgC : PE → Option (CPoly ℚ) := fun (e : PE) ↦
