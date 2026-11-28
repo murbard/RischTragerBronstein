@@ -1,3 +1,4 @@
+import RischTragerBronstein.Computable.Tree3Kinds
 import RischTragerBronstein.Computable.PrimTree
 import RischTragerBronstein.Mixed.Unified
 import RischTragerBronstein.Computable.ExpExpTree
@@ -794,6 +795,256 @@ theorem runAtan_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differen
   rw [toMEat_val x ρ u _ rfl rfl e t ht] at key
   exact key.symm
 
+/-! ### Two generators over `ℚ(x)`: two primitives, or a primitive and an exponential -/
+
+namespace UE
+
+/-- The atom of a node: `1` for `n₁`, `2` for `n₂`. -/
+def nodeAtom (n₁ n₂ e : UE) : Option ME :=
+  if e = n₁ then some (ME.atom 1) else if e = n₂ then some (ME.atom 2) else none
+
+/-- The expression over the atoms `0 ↦ x`, `1 ↦ n₁`, `2 ↦ n₂`, two nodes. -/
+def toMEnn (n₁ n₂ : UE) : UE → Option ME
+  | .x => some (ME.atom 0)
+  | .cst q => some (ME.cst q)
+  | .add a b => (toMEnn n₁ n₂ a).bind fun a' ↦ (toMEnn n₁ n₂ b).bind fun b' ↦ some (ME.add a' b')
+  | .mul a b => (toMEnn n₁ n₂ a).bind fun a' ↦ (toMEnn n₁ n₂ b).bind fun b' ↦ some (ME.mul a' b')
+  | .neg a => (toMEnn n₁ n₂ a).bind fun a' ↦ some (ME.neg a')
+  | .inv a => (toMEnn n₁ n₂ a).bind fun a' ↦ some (ME.inv a')
+  | .root n a => nodeAtom n₁ n₂ (.root n a)
+  | .exp a => nodeAtom n₁ n₂ (.exp a)
+  | .log a => nodeAtom n₁ n₂ (.log a)
+  | .atan a => nodeAtom n₁ n₂ (.atan a)
+
+lemma nodeAtom_val {E : Type*} [Field E] (x : E) (ρ : UE → E) (n₁ n₂ : UE) (g : ℕ → E)
+    (h1 : g 1 = ρ n₁) (h2 : g 2 = ρ n₂) (e : UE) (hv : UE.val x ρ e = ρ e) (t : ME)
+    (h : nodeAtom n₁ n₂ e = some t) : t.ev g = UE.val x ρ e := by
+  unfold nodeAtom at h
+  split_ifs at h with e1 e2
+  · obtain rfl := Option.some.inj h
+    rw [ME.ev, hv, e1, h1]
+  · obtain rfl := Option.some.inj h
+    rw [ME.ev, hv, e2, h2]
+
+lemma toMEnn_val {E : Type*} [Field E] (x : E) (ρ : UE → E) (n₁ n₂ : UE) (g : ℕ → E)
+    (h0 : g 0 = x) (h1 : g 1 = ρ n₁) (h2 : g 2 = ρ n₂) :
+    ∀ (e : UE) (t : ME), toMEnn n₁ n₂ e = some t → t.ev g = UE.val x ρ e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    exact h0
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, toMEnn_val x ρ n₁ n₂ g h0 h1 h2 a a' h₁,
+      toMEnn_val x ρ n₁ n₂ g h0 h1 h2 b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, toMEnn_val x ρ n₁ n₂ g h0 h1 h2 a a' h₁,
+      toMEnn_val x ρ n₁ n₂ g h0 h1 h2 b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, toMEnn_val x ρ n₁ n₂ g h0 h1 h2 a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, UE.val, toMEnn_val x ρ n₁ n₂ g h0 h1 h2 a a' h₁]
+  | .root n a, t, h => nodeAtom_val x ρ n₁ n₂ g h1 h2 _ rfl t h
+  | .exp a, t, h => nodeAtom_val x ρ n₁ n₂ g h1 h2 _ rfl t h
+  | .log a, t, h => nodeAtom_val x ρ n₁ n₂ g h1 h2 _ rfl t h
+  | .atan a, t, h => nodeAtom_val x ρ n₁ n₂ g h1 h2 _ rfl t h
+
+/-- A primitive node: `atan u` or `log u`. -/
+def primNode (isA : Bool) (u : UE) : UE :=
+  match isA with
+  | true => .atan u
+  | false => .log u
+
+end UE
+
+/-- `En/Ed` is the derivative of the primitive node: `u′/(1 + u²)` or `u′/u`, `u = N/D`. -/
+def primChk (isA : Bool) (u : UE) (En Ed : CPoly ℚ) : Bool :=
+  match ratOf u with
+  | some ND =>
+    !isZero Ed && isZero (CPoly.sub
+      (CPoly.mul En (if isA then CPoly.add (CPoly.mul ND.1 ND.1) (CPoly.mul ND.2 ND.2)
+        else CPoly.mul ND.1 ND.2))
+      (CPoly.mul Ed (CPoly.sub (CPoly.mul (CPoly.deriv ND.1) ND.2)
+        (CPoly.mul ND.1 (CPoly.deriv ND.2)))))
+  | none => false
+
+set_option maxHeartbeats 800000 in
+-- the derivative of a primitive node as a quotient of polynomials
+theorem prim_deriv {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+    [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+    (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (h : primChk isA u En Ed = true)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (e : UE) (hR : Realizes x ρ e)
+    (hmem : primNode isA u ∈ e.nodes) : (ρ (primNode isA u))′ = P x En / P x Ed := by
+  unfold primChk at h
+  rcases hND : ratOf u with _ | ND
+  · rw [hND] at h; cases h
+  rw [hND] at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨hEd, hcross⟩ := h
+  have hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0 := fun q hq ↦ P_ne_zero hC x hx q hq
+  have hu := ratOf_val x ρ hP u ND hND
+  have hD0 : P x ND.2 ≠ 0 := hP _ (ratOf_den u ND hND)
+  have hEd0 : P x Ed ≠ 0 := hP _ hEd
+  have hdN : (P x ND.1)′ = P x (CPoly.deriv ND.1) := by
+    unfold P; rw [Differential.deriv_aeval_rat x hx, toPoly_deriv]
+  have hdD : (P x ND.2)′ = P x (CPoly.deriv ND.2) := by
+    unfold P; rw [Differential.deriv_aeval_rat x hx, toPoly_deriv]
+  have hq : (P x ND.1 / P x ND.2)′ =
+      (P x (CPoly.deriv ND.1) * P x ND.2 - P x ND.1 * P x (CPoly.deriv ND.2)) /
+        P x ND.2 ^ 2 := by
+    rw [Derivation.leibniz_div, hdN, hdD]
+    simp only [smul_eq_mul]
+    rw [eq_div_iff (pow_ne_zero 2 hD0)]
+    field_simp
+    try ring
+  have h3 := (isZero_iff _).mp hcross
+  rw [toPoly_sub, sub_eq_zero] at h3
+  cases isA with
+  | true =>
+    have hat := hR.2.2.2 u hmem
+    have hcrossE : P x En * (P x ND.1 * P x ND.1 + P x ND.2 * P x ND.2) =
+        P x Ed * (P x (CPoly.deriv ND.1) * P x ND.2 - P x ND.1 * P x (CPoly.deriv ND.2)) := by
+      have h4 : P x (CPoly.mul En (CPoly.add (CPoly.mul ND.1 ND.1) (CPoly.mul ND.2 ND.2))) =
+          P x (CPoly.mul Ed (CPoly.sub (CPoly.mul (CPoly.deriv ND.1) ND.2)
+            (CPoly.mul ND.1 (CPoly.deriv ND.2)))) := by unfold P; rw [← h3]; rfl
+      simpa only [P_mul, P_add, P_sub] using h4
+    have hone : 1 + (P x ND.1 / P x ND.2) ^ 2 =
+        (P x ND.1 ^ 2 + P x ND.2 ^ 2) / P x ND.2 ^ 2 := by
+      field_simp
+      ring
+    have hsum : P x ND.1 ^ 2 + P x ND.2 ^ 2 ≠ 0 :=
+      fun h0 ↦ hat.2 (by rw [hu, hone, h0, zero_div])
+    change (ρ (.atan u))′ = P x En / P x Ed
+    rw [hat.1, hu, hq, hone, div_div_div_cancel_right₀ (pow_ne_zero 2 hD0),
+      div_eq_div_iff hsum hEd0]
+    linear_combination -hcrossE
+  | false =>
+    have hl := hR.2.2.1 u hmem
+    have hcrossE : P x En * (P x ND.1 * P x ND.2) =
+        P x Ed * (P x (CPoly.deriv ND.1) * P x ND.2 - P x ND.1 * P x (CPoly.deriv ND.2)) := by
+      have h4 : P x (CPoly.mul En (CPoly.mul ND.1 ND.2)) =
+          P x (CPoly.mul Ed (CPoly.sub (CPoly.mul (CPoly.deriv ND.1) ND.2)
+            (CPoly.mul ND.1 (CPoly.deriv ND.2)))) := by unfold P; rw [← h3]; rfl
+      simpa only [P_mul, P_sub] using h4
+    have hN0 : P x ND.1 ≠ 0 := fun h0 ↦ hl.2 (by rw [hu, h0, zero_div])
+    have hdd : (P x (CPoly.deriv ND.1) * P x ND.2 - P x ND.1 * P x (CPoly.deriv ND.2)) /
+        P x ND.2 ^ 2 / (P x ND.1 / P x ND.2) =
+        (P x (CPoly.deriv ND.1) * P x ND.2 - P x ND.1 * P x (CPoly.deriv ND.2)) /
+          (P x ND.1 * P x ND.2) := by
+      field_simp
+    change (ρ (.log u))′ = P x En / P x Ed
+    rw [hl.1, hu, hq, hdd, div_eq_div_iff (mul_ne_zero hN0 hD0) hEd0]
+    linear_combination -hcrossE
+
+/-- The field is generated by `x`, two values and constants. -/
+lemma gen_two {Kc E : Type*} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+    [Differential E] [DifferentialAlgebra Kc E] (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E)
+    (e n₁ n₂ : UE) (hsub : ∀ s ∈ e.nodes, s ∈ [n₁, n₂]) (hG : Gen Kc x ρ e) :
+    ∀ z : E, z ∈ Subfield.closure (({x, ρ n₁, ρ n₂} : Set E) ∪ {c : E | c′ = 0}) := by
+  intro z
+  have hz : z ∈ Subfield.closure (Set.range (algebraMap Kc E) ∪
+      insert x (ρ '' {s | s ∈ e.nodes})) := hG z
+  refine Subfield.closure_le.mpr ?_ hz
+  rintro w (⟨k, rfl⟩ | hwx | ⟨s, hs, rfl⟩)
+  · refine Subfield.subset_closure (Or.inr ?_)
+    change (algebraMap Kc E k)′ = 0
+    rw [deriv_algebraMap, hC, map_zero]
+  · rw [hwx]
+    exact Subfield.subset_closure (Or.inl (Set.mem_insert _ _))
+  · rcases List.mem_cons.mp (hsub s hs) with rfl | h2
+    · exact Subfield.subset_closure (Or.inl (Set.mem_insert_of_mem _ (Set.mem_insert _ _)))
+    · rw [List.mem_singleton.mp h2]
+      exact Subfield.subset_closure
+        (Or.inl (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ rfl)))
+
+/-- **Two primitives over `ℚ(x)`** (`log x · atan x`, `atan x · atan 2x`): the decision
+`Tower.decide3` of the kind `prim2` on the tree in `x`, `t₁`, `t₂`. -/
+def runPrim2 (isA₁ : Bool) (u₁ : UE) (isA₂ : Bool) (u₂ : UE) (En₁ Ed₁ En₂ Ed₂ : CPoly ℚ)
+    (e : UE) : Option Bool :=
+  if nodesIn e [primNode isA₁ u₁, primNode isA₂ u₂] && primChk isA₁ u₁ En₁ Ed₁ &&
+      primChk isA₂ u₂ En₂ Ed₂ &&
+      (Tower.Tower3Spec.prim2 En₁ Ed₁ En₂ Ed₂ (CPoly.integrateRational En₁ Ed₁)
+        (CPoly.integrateRational En₂ Ed₂)).certs then
+    (toMEnn (primNode isA₁ u₁) (primNode isA₂ u₂) e).map fun t ↦
+      Tower.decide3 (.prim2 En₁ Ed₁ En₂ Ed₂ (CPoly.integrateRational En₁ Ed₁)
+        (CPoly.integrateRational En₂ Ed₂)) (fun _ ↦ 0) t
+  else none
+
+theorem runPrim2_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+    [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+    (isA₁ : Bool) (u₁ : UE) (isA₂ : Bool) (u₂ : UE) (En₁ Ed₁ En₂ Ed₂ : CPoly ℚ) (e : UE)
+    (ans : Bool) (h : runPrim2 isA₁ u₁ isA₂ u₂ En₁ Ed₁ En₂ Ed₂ e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) : ans = true ↔ HasElementaryIntegral (UE.val x ρ e) := by
+  unfold runPrim2 at h
+  split_ifs at h with hchk
+  obtain ⟨t, ht, rfl⟩ := Option.map_eq_some_iff.mp h
+  simp only [Bool.and_eq_true] at hchk
+  obtain ⟨⟨⟨hN, hc₁⟩, hc₂⟩, hcert⟩ := hchk
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  have ht₁ := prim_deriv isA₁ u₁ En₁ Ed₁ hc₁ hC x ρ hx e hR (hmem _ (List.mem_cons_self ..))
+  have ht₂ := prim_deriv isA₂ u₂ En₂ Ed₂ hc₂ hC x ρ hx e hR
+    (hmem _ (List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl)))
+  let dQ : Differential ℚ := ⟨0⟩
+  have key := Tower.decide3_prim2_spec (R := ℚ) (L := E) (fun _ ↦ rfl) En₁ Ed₁ En₂ Ed₂ _ _ hcert
+    (algebraMap ℚ E) x (ρ (primNode isA₁ u₁)) (ρ (primNode isA₂ u₂))
+    (fun r ↦ by rw [eq_ratCast]; exact Differential.deriv_ratCast_L r) hx
+    (by rw [← aeval_def, ← aeval_def]; exact ht₁) (by rw [← aeval_def, ← aeval_def]; exact ht₂)
+    (gen_two hC x ρ e _ _ hsub hG) (fun _ ↦ 0) t
+  rw [toMEnn_val x ρ _ _ _ rfl rfl rfl e t ht] at key
+  exact key.symm
+
+/-- **A primitive and an exponential over `ℚ(x)`** (`eˣ atan x`): the decision
+`Tower.decide3` of the kind `expPrim` on the tree in `x`, `t₁`, `t₂ = exp a`. -/
+def runExpPrim (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (a : UE) (e : UE) : Option Bool :=
+  if nodesIn e [primNode isA u, .exp a] && primChk isA u En Ed then
+    (polyOf a).bind fun ap ↦
+      if (Tower.Tower3Spec.expPrim En Ed (CPoly.integrateRational En Ed) ap).certs then
+        (toMEnn (primNode isA u) (.exp a) e).map fun t ↦
+          Tower.decide3 (.expPrim En Ed (CPoly.integrateRational En Ed) ap) (fun _ ↦ 0) t
+      else none
+  else none
+
+theorem runExpPrim_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+    [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+    (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (a : UE) (e : UE)
+    (ans : Bool) (h : runExpPrim isA u En Ed a e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) : ans = true ↔ HasElementaryIntegral (UE.val x ρ e) := by
+  unfold runExpPrim at h
+  split_ifs at h with hchk
+  obtain ⟨ap, hap, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hcert
+  obtain ⟨t, ht, rfl⟩ := Option.map_eq_some_iff.mp h
+  simp only [Bool.and_eq_true] at hchk
+  obtain ⟨hN, hc₁⟩ := hchk
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  have ht₁ := prim_deriv isA u En Ed hc₁ hC x ρ hx e hR (hmem _ (List.mem_cons_self ..))
+  have hex := hR.2.1 a (hmem _ (List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl)))
+  have ht₂ : (ρ (.exp a))′ = aeval x (derivative (toPoly ap)) * ρ (.exp a) := by
+    rw [hex.1, polyOf_val x ρ a ap hap]
+    unfold P
+    rw [Differential.deriv_aeval_rat x hx]
+  let dQ : Differential ℚ := ⟨0⟩
+  have key := Tower.decide3_expPrim_spec (R := ℚ) (L := E) (fun _ ↦ rfl) En Ed _ ap hcert
+    (algebraMap ℚ E) x (ρ (primNode isA u)) (ρ (.exp a))
+    (fun r ↦ by rw [eq_ratCast]; exact Differential.deriv_ratCast_L r) hx
+    (by rw [← aeval_def, ← aeval_def]; exact ht₁) (by rw [← aeval_def]; exact ht₂) hex.2
+    (gen_two hC x ρ e _ _ hsub hG) (fun _ ↦ 0) t
+  rw [toMEnn_val x ρ _ _ _ rfl rfl rfl e t ht] at key
+  exact key.symm
+
 /-- Certificates: those of `UCert`; `ratK`, a rational function of `x` with algebraic constants
 (no certificate); `expK`, the factorisation for an algebraic constant with one exponential. -/
 inductive UCert0
@@ -802,6 +1053,8 @@ inductive UCert0
   | expK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE)
   | expExpK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg₁ arg₂ : UE)
   | atanPrim (u : UE) (En Ed : CPoly ℚ)
+  | prim2 (isA₁ : Bool) (u₁ : UE) (isA₂ : Bool) (u₂ : UE) (En₁ Ed₁ En₂ Ed₂ : CPoly ℚ)
+  | expPrim (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (a : UE)
 
 /-- The run of a certificate on an expression. -/
 def uRun0 : UCert0 → UE → Option Bool
@@ -810,6 +1063,8 @@ def uRun0 : UCert0 → UE → Option Bool
   | .expK fs s n c arg, e => runExpK fs s n c arg e
   | .expExpK fs s n c arg₁ arg₂, e => runExpExpK fs s n c arg₁ arg₂ e
   | .atanPrim u En Ed, e => runAtan u En Ed e
+  | .prim2 isA₁ u₁ isA₂ u₂ En₁ Ed₁ En₂ Ed₂, e => runPrim2 isA₁ u₁ isA₂ u₂ En₁ Ed₁ En₂ Ed₂ e
+  | .expPrim isA u En Ed a, e => runExpPrim isA u En Ed a e
 
 /-- **One statement**, with the classes over number fields: an answer of `uRun0 c e` is the
 decision for the value of `e` in every differential field (of the lowest universe) in which the
@@ -827,6 +1082,9 @@ theorem uRun0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differenti
   | expExpK fs s n c arg₁ arg₂ =>
     exact runExpExpK_spec fs s n c arg₁ arg₂ e ans h hC x ρ hx hR hG
   | atanPrim u En Ed => exact runAtan_spec u En Ed e ans h hC x ρ hx hR hG
+  | prim2 isA₁ u₁ isA₂ u₂ En₁ Ed₁ En₂ Ed₂ =>
+    exact runPrim2_spec isA₁ u₁ isA₂ u₂ En₁ Ed₁ En₂ Ed₂ e ans h hC x ρ hx hR hG
+  | expPrim isA u En Ed a => exact runExpPrim_spec isA u En Ed a e ans h hC x ρ hx hR hG
 
 /-! ### One function on expressions, with the classes over number fields -/
 
@@ -837,21 +1095,37 @@ def autoK (n : ℕ) (c : ℚ) : List (CPoly ℚ) × ℚ :=
   let prod := trim (fs.foldl CPoly.mul [1])
   (fs, 1 / prod.getLastD 1)
 
+/-- The derivative of a primitive node in lowest terms: `u′/(1 + u²)` or `u′/u`, `u = N/D`
+(checked by the runs). -/
+def primEtaR (isA : Bool) (u : UE) : Option (CPoly ℚ × CPoly ℚ) :=
+  (ratOf u).map fun ND ↦
+    let num := trim (CPoly.sub (CPoly.mul (CPoly.deriv ND.1) ND.2)
+      (CPoly.mul ND.1 (CPoly.deriv ND.2)))
+    let den := trim (if isA then CPoly.add (CPoly.mul ND.1 ND.1) (CPoly.mul ND.2 ND.2)
+      else CPoly.mul ND.1 ND.2)
+    let g := gcdM num den
+    (trim (divMod num g).1, trim (divMod den g).1)
+
 /-- **The certificate of an expression**, read from its nodes: a rational function with
-algebraic constants; one arctangent of a rational function; one root of a rational number with
+algebraic constants; one arctangent of a rational function, with another arctangent, a logarithm
+or an exponential of a polynomial; one root of a rational number with
 one or two exponentials; otherwise the certificate of `uAuto`. No search. -/
 def uAuto0 (e : UE) : Option UCert0 :=
   if ratKE e && !e.nodes.isEmpty then some .ratK
   else
     match e.nodes.eraseDups with
-    | [.atan u] =>
-      -- `En/Ed = (N′D − N D′)/(N² + D²)` in lowest terms (checked by the run)
-      (ratOf u).map fun ND ↦
-        let num := trim (CPoly.sub (CPoly.mul (CPoly.deriv ND.1) ND.2)
-          (CPoly.mul ND.1 (CPoly.deriv ND.2)))
-        let den := trim (CPoly.add (CPoly.mul ND.1 ND.1) (CPoly.mul ND.2 ND.2))
-        let g := gcdM num den
-        .atanPrim u (trim (divMod num g).1) (trim (divMod den g).1)
+    | [.atan u] => (primEtaR true u).map fun η ↦ .atanPrim u η.1 η.2
+    | [.atan u, .atan v] =>
+      (primEtaR true u).bind fun η₁ ↦ (primEtaR true v).map fun η₂ ↦
+        .prim2 true u true v η₁.1 η₁.2 η₂.1 η₂.2
+    | [.atan u, .log v] =>
+      (primEtaR true u).bind fun η₁ ↦ (primEtaR false v).map fun η₂ ↦
+        .prim2 true u false v η₁.1 η₁.2 η₂.1 η₂.2
+    | [.log u, .atan v] =>
+      (primEtaR false u).bind fun η₁ ↦ (primEtaR true v).map fun η₂ ↦
+        .prim2 false u true v η₁.1 η₁.2 η₂.1 η₂.2
+    | [.atan u, .exp a] => (primEtaR true u).map fun η ↦ .expPrim true u η.1 η.2 a
+    | [.exp a, .atan u] => (primEtaR true u).map fun η ↦ .expPrim true u η.1 η.2 a
     | [.root n (.cst c), .exp arg] => some (.expK (autoK n c).1 (autoK n c).2 n c arg)
     | [.exp arg, .root n (.cst c)] => some (.expK (autoK n c).1 (autoK n c).2 n c arg)
     | [.root n (.cst c), .exp arg₁, .exp arg₂] =>
