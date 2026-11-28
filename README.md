@@ -2020,7 +2020,7 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
 **Counts** (`tests/integrals.txt`, 510 vectors, all answered correctly, none over 20 s; about
-128 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
+121 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
 antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
 `scripts/bench.sh` (or the portable `scripts/bench.py`): **472 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 38
@@ -2030,10 +2030,16 @@ displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **510 of 510** correctly, none outside the class (114 s, the slowest 4 s). `tests/slow.txt` (11 harder
-vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of the tool
-(`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
-`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
+item 3) answers **510 of 510** correctly, none outside the class (109 s, the slowest 4 s). `tests/slow.txt` (11 harder
+vectors): with `--no-limit`, 10 are answered in 0.01 s to 17 s (`1/((x−1)(x−2) √(x³+x+1))` in
+1.4 s, it took 34 s; `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` in 6 s, it took 44 s; `∛(x²+1) eˣ` in
+17 s), and `∛(x³+x+1)`, which did not finish in 100 s, takes 25 s; `⁶√(2x⁶+1)` still does not
+finish in 120 s. The gain comes from the test of a divisor that is not principal:
+`Sup.nullSearch` looked for a relation among the columns by solving one linear system per
+column; `rankFull` shows by one elimination that the columns are independent, then there is no
+relation (`nullSearch_eq_none_of_rankFull`), and `nullSearch_eq_nullSearchF` (`@[csimp]`)
+makes this test the first step of the compiled `nullSearch` — the function and its theorems
+are unchanged.
 `scripts/cheb.py` (200 random binomials `xᵐ (a + b xᵏ)^{j/n}` against Chebyshev's criterion,
 three seeds): **198, 196 and 199 answered**, all correctly and all but one by a certificate;
 2, 4 and 1 without an answer in 25 s (index 4 or 6, where the quotient below leads to a sextic
@@ -2149,10 +2155,11 @@ expressions built from expressions of `UE` and from the sine and the cosine of o
 an algebraic closure, with `τ = C + i S`), where the field is generated over its constants by
 `x`, `i`, `τ` and the other nodes, and integrability is the same over a finite extension. So
 the reading through `exp(i b)` is inside the theorem. `tDecide b e` reads the certificate from
-the expression. Of the 510 vectors, 61 are answered by `tDecide` (`x sin x`, `1/(1 + cos x)`,
-`sin(x²)`, `log x · sin x`, `eˣ sin x`, `sin(log x)`); the sines of several multiples of one
-argument (`cos 2x · sin x`) are tied to one another only up to constants, like dependent
-exponentials, and are still read by the tool (11 vectors; 13 with dependent exponentials).
+the expression. The sines and cosines of the multiples `k b` are nodes too (`sinK k`,
+`cosK k`), with the values that the addition formulas give from `S`, `C` (`UT.csK`), read as
+`τᵏ`. Of the 510 vectors, 64 are answered by `tDecide` (`x sin x`, `1/(1 + cos x)`, `sin(x²)`,
+`cos 2x · sin x`, `log x · sin x`, `eˣ sin x`, `sin(log x)`); 21 are still read by the tool
+(13 with dependent exponentials, 8 with an exponential in a denominator next to a sine).
 *A constant factor* (`runConstMul_spec`, the certificate `constMul` of `uRun0`). `e = k g`
 with `k` a non-zero constant expression with roots of rationals (`√2 · √(x²+1)`,
 `√(x³+1)/√3`): the values of the nodes of `k` are constants, so they lie in the field of
@@ -2221,8 +2228,8 @@ two radicals, several square roots) being the search argument; an expression out
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
 (`uDecide0`, `uRun0`). On the 510 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **428 answered, all correctly, none over 20 s** (64 s in total, the
-slowest 3.3 s), 82 outside (exponentials of arctangents, arcsines, logarithms of sines,
+`tests/baseline-ref.txt`): **428 answered, all correctly, none over 20 s** (56 s in total, the
+slowest 2.4 s), 82 outside (exponentials of arctangents, arcsines, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on

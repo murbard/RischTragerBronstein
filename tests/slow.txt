@@ -1,5 +1,6 @@
-# Integrals that are decided but need more than the 20 s of the standard run
-# (non-torsion poles in number fields of degree 4 to 6): scripts/bench.sh 300 tests/slow.txt
+# Integrals that were slow before the rank test of Sup.nullSearch (rankFull); times with
+# --no-limit on the Mac mini after it: 1.4 s, 2.5 s, 0.01 s, 0.01 s, 6 s, 7 s, 17 s, 7 s, 4 s,
+# 5 s; the last one still does not finish in 120 s. scripts/bench.sh 300 tests/slow.txt
 N | 1/((x-1)(x-2) sqrt(x^3+x+1))
 N | 1/((x^2-2) sqrt(x^3+1))
 # radicals over exp/log with poles: kvDecide (cube root over a logarithm), the Mordell-Weil case

@@ -4,8 +4,8 @@ import RischTragerBronstein.Elementary.AlgDeriv
 /-!
 # Sines and cosines under the one statement
 
-`UT`: expressions built from expressions of `UE` and from the sine and the cosine of one
-argument `b : UE`. In a differential field `E` they are realized by two elements `S`, `C` with
+`UT`: expressions built from expressions of `UE` and from the sines and the cosines of the
+multiples `k b` of one argument `b : UE` (their values by the addition formulas). In a differential field `E` they are realized by two elements `S`, `C` with
 `S′ = b′ C`, `C′ = −b′ S`, `S² + C² = 1`.
 
 `UT.read b e : UE` is the expression in which `sin b = (τ − 1/τ)/(2κ)`, `cos b = (τ + 1/τ)/2`,
@@ -30,21 +30,44 @@ inductive UT : Type
   | mul (a b : UT) : UT
   | neg (a : UT) : UT
   | inv (a : UT) : UT
-  | sin : UT
-  | cos : UT
+  | sinK (k : ℕ) : UT
+  | cosK (k : ℕ) : UT
   deriving DecidableEq, Repr, Inhabited
 
 namespace UT
 
-/-- The value, `S` and `C` being the values of the sine and of the cosine. -/
+/-- `(cos(k b), sin(k b))` from `C = cos b`, `S = sin b`, by the addition formulas. -/
+def csK {E : Type*} [Field E] (S C : E) : ℕ → E × E
+  | 0 => (1, 0)
+  | k + 1 => ((csK S C k).1 * C - (csK S C k).2 * S, (csK S C k).2 * C + (csK S C k).1 * S)
+
+/-- `tᵏ`. -/
+def upow (t : UE) : ℕ → UE
+  | 0 => .cst 1
+  | k + 1 => .mul (upow t k) t
+
+lemma upow_nodes (t : UE) : ∀ (k : ℕ), ∀ s ∈ (upow t k).nodes, s ∈ t.nodes
+  | 0, s, hs => by cases hs
+  | k + 1, s, hs => by
+    rcases List.mem_append.mp hs with h | h
+    · exact upow_nodes t k s h
+    · exact h
+
+lemma upow_val {E : Type*} [Field E] (x : E) (ρ : UE → E) (t : UE) :
+    ∀ k : ℕ, UE.val x ρ (upow t k) = UE.val x ρ t ^ k
+  | 0 => by simp [upow, UE.val]
+  | k + 1 => by rw [upow, UE.val, upow_val x ρ t k, pow_succ]
+
+/-- The value, `S` and `C` being the values of the sine and of the cosine of the argument;
+those of its multiples by the addition formulas. -/
 noncomputable def val {E : Type*} [Field E] (x : E) (ρ : UE → E) (S C : E) : UT → E
   | .u e => UE.val x ρ e
   | .add a b => val x ρ S C a + val x ρ S C b
   | .mul a b => val x ρ S C a * val x ρ S C b
   | .neg a => -val x ρ S C a
   | .inv a => (val x ρ S C a)⁻¹
-  | .sin => S
-  | .cos => C
+  | .sinK k => (csK S C k).2
+  | .cosK k => (csK S C k).1
 
 /-- `i`, the node `root(−1, 2)`. -/
 def kap : UE := .root 2 (.cst (-1))
@@ -59,8 +82,9 @@ def read (b : UE) : UT → UE
   | .mul a c => .mul (read b a) (read b c)
   | .neg a => .neg (read b a)
   | .inv a => .inv (read b a)
-  | .sin => .mul (.add (tau b) (.neg (.inv (tau b)))) (.inv (.mul (.cst 2) kap))
-  | .cos => .mul (.add (tau b) (.inv (tau b))) (.cst (1 / 2))
+  | .sinK k =>
+    .mul (.add (upow (tau b) k) (.neg (.inv (upow (tau b) k)))) (.inv (.mul (.cst 2) kap))
+  | .cosK k => .mul (.add (upow (tau b) k) (.inv (upow (tau b) k))) (.cst (1 / 2))
 
 /-- The parts without sine and cosine. -/
 def core : UT → UE
@@ -69,8 +93,8 @@ def core : UT → UE
   | .mul a c => .mul (core a) (core c)
   | .neg a => core a
   | .inv a => core a
-  | .sin => .cst 0
-  | .cos => .cst 0
+  | .sinK _ => .cst 0
+  | .cosK _ => .cst 0
 
 /-- An expression of `UE` whose nodes are those of the argument and of the parts. -/
 def shadow (b : UE) (e : UT) : UE := .add b (core e)
@@ -124,8 +148,19 @@ lemma core_nodes_read (b : UE) : ∀ (e : UT), ∀ s ∈ (e.core).nodes, s ∈ (
     · exact List.mem_append_right _ (core_nodes_read b c s h)
   | .neg a, s, hs => core_nodes_read b a s hs
   | .inv a, s, hs => core_nodes_read b a s hs
-  | .sin, s, hs => by cases hs
-  | .cos, s, hs => by cases hs
+  | .sinK _, s, hs => by cases hs
+  | .cosK _, s, hs => by cases hs
+
+lemma kap_nodes (s : UE) (hs : s ∈ UT.kap.nodes) : s = UT.kap := by
+  simpa [UT.kap, UE.nodes] using hs
+
+lemma tau_nodes (b s : UE) (hs : s ∈ (UT.tau b).nodes) :
+    s = UT.kap ∨ s = UT.tau b ∨ s ∈ b.nodes := by
+  simp only [UT.tau, UE.nodes, List.mem_append, List.mem_singleton] at hs
+  rcases hs with (h | h) | h
+  · exact Or.inl (kap_nodes s h)
+  · exact Or.inr (Or.inr h)
+  · exact Or.inr (Or.inl h)
 
 lemma read_nodes (b : UE) : ∀ (e : UT), ∀ s ∈ (e.read b).nodes,
     s = UT.kap ∨ s = UT.tau b ∨ s ∈ b.nodes ∨ s ∈ (e.core).nodes
@@ -156,16 +191,33 @@ lemma read_nodes (b : UE) : ∀ (e : UT), ∀ s ∈ (e.read b).nodes,
       · exact Or.inr (Or.inr (Or.inr (List.mem_append_right _ h1)))
   | .neg a, s, hs => read_nodes b a s hs
   | .inv a, s, hs => read_nodes b a s hs
-  | .sin, s, hs => by
-    simp only [UT.read, UT.tau, UT.kap, UE.nodes, List.mem_append, List.mem_singleton,
-      List.nil_append, List.not_mem_nil, false_or, or_false] at hs
-    simp only [UT.tau, UT.kap, UT.core, UE.nodes, List.not_mem_nil, or_false]
-    tauto
-  | .cos, s, hs => by
-    simp only [UT.read, UT.tau, UT.kap, UE.nodes, List.mem_append, List.mem_singleton,
-      List.nil_append, List.not_mem_nil, false_or, or_false, List.append_nil] at hs
-    simp only [UT.tau, UT.kap, UT.core, UE.nodes, List.not_mem_nil, or_false]
-    tauto
+  | .sinK k, s, hs => by
+    have hP : ∀ r ∈ (UT.upow (UT.tau b) k).nodes, r = UT.kap ∨ r = UT.tau b ∨ r ∈ b.nodes :=
+      fun r hr ↦ tau_nodes b r (UT.upow_nodes _ k r hr)
+    simp only [UT.read, UE.nodes, List.mem_append, List.not_mem_nil, false_or] at hs
+    rcases hs with (h | h) | h
+    · rcases hP s h with h1 | h1 | h1
+      · exact Or.inl h1
+      · exact Or.inr (Or.inl h1)
+      · exact Or.inr (Or.inr (Or.inl h1))
+    · rcases hP s h with h1 | h1 | h1
+      · exact Or.inl h1
+      · exact Or.inr (Or.inl h1)
+      · exact Or.inr (Or.inr (Or.inl h1))
+    · exact Or.inl (kap_nodes s h)
+  | .cosK k, s, hs => by
+    have hP : ∀ r ∈ (UT.upow (UT.tau b) k).nodes, r = UT.kap ∨ r = UT.tau b ∨ r ∈ b.nodes :=
+      fun r hr ↦ tau_nodes b r (UT.upow_nodes _ k r hr)
+    simp only [UT.read, UE.nodes, List.mem_append, List.not_mem_nil, or_false] at hs
+    rcases hs with h | h
+    · rcases hP s h with h1 | h1 | h1
+      · exact Or.inl h1
+      · exact Or.inr (Or.inl h1)
+      · exact Or.inr (Or.inr (Or.inl h1))
+    · rcases hP s h with h1 | h1 | h1
+      · exact Or.inl h1
+      · exact Or.inr (Or.inl h1)
+      · exact Or.inr (Or.inr (Or.inl h1))
 
 /-- The value in an extension, when the nodes have the image values. -/
 lemma val_map {E M : Type*} [Field E] [Field M] (φ : E →+* M) (x : E) (ρ : UE → E)
@@ -440,6 +492,29 @@ theorem runTrig_spec (c : UCert0) (b : UE) (e : UT) (ans : Bool)
     rw [hzz, hTs] at hz'T
     exact hz'T
   have key := uRun0_spec c (e.read b) ans h hC' hconst' (φ x) ρ' hx' hR' hG'
+  -- the multiples of the argument
+  have hcs1 : ∀ k : ℕ, (UT.csK S C k).2 ^ 2 + (UT.csK S C k).1 ^ 2 = 1 := by
+    intro k
+    induction k with
+    | zero => simp [UT.csK]
+    | succ k ih =>
+      simp only [UT.csK]
+      linear_combination (S ^ 2 + C ^ 2) * ih + hSC
+  have hpow : ∀ k : ℕ, tM ^ k = φ (UT.csK S C k).1 + iM * φ (UT.csK S C k).2 := by
+    intro k
+    induction k with
+    | zero => simp [UT.csK]
+    | succ k ih =>
+      rw [pow_succ, ih, htMdef]
+      simp only [UT.csK, map_sub, map_add, map_mul]
+      linear_combination (φ (UT.csK S C k).2 * φ S) * hiM2
+  have hpowinv : ∀ k : ℕ, (tM ^ k)⁻¹ = φ (UT.csK S C k).1 - iM * φ (UT.csK S C k).2 := by
+    intro k
+    refine (eq_inv_of_mul_eq_one_right ?_).symm
+    have h1 : φ (UT.csK S C k).2 ^ 2 + φ (UT.csK S C k).1 ^ 2 = 1 := by
+      rw [← map_pow, ← map_pow, ← map_add, hcs1 k, map_one]
+    rw [hpow k]
+    linear_combination h1 - φ (UT.csK S C k).2 ^ 2 * hiM2
   -- the value of the reading
   have hv : ∀ e' : UT, (∀ s ∈ (e'.core).nodes, s ∈ (e.shadow b).nodes) →
       UE.val (φ x) ρ' (e'.read b) = φ (e'.val x ρ S C) := by
@@ -464,17 +539,17 @@ theorem runTrig_spec (c : UCert0) (b : UE) (e : UT) (ans : Bool)
       intro hw
       simp only [UT.read, UT.val, UE.val, map_inv₀]
       rw [iha hw]
-    | sin =>
+    | sinK k =>
       intro _
-      simp only [UT.read, UT.tau, UT.kap, UE.val, UT.val, hρ'κ, hρ'τ]
+      simp only [UT.read, UE.val, UT.val, UT.upow_val, UT.tau, UT.kap, hρ'κ, hρ'τ]
       have h2 : ((2 : ℚ) : M) * iM ≠ 0 := mul_ne_zero (by norm_num) hiM0
-      rw [htinv, htMdef, mul_inv_eq_iff_eq_mul₀ h2]
+      rw [hpowinv, hpow, mul_inv_eq_iff_eq_mul₀ h2]
       push_cast
       ring
-    | cos =>
+    | cosK k =>
       intro _
-      simp only [UT.read, UT.tau, UT.kap, UE.val, UT.val, hρ'κ, hρ'τ]
-      rw [htinv, htMdef]
+      simp only [UT.read, UE.val, UT.val, UT.upow_val, UT.tau, UT.kap, hρ'κ, hρ'τ]
+      rw [hpowinv, hpow]
       push_cast
       ring
   rw [hv e hcsub] at key

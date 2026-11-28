@@ -7056,23 +7056,31 @@ def integrateText (s : String) : List String :=
       | some t => t ++ r.filter fun (l : String) ↦ l.startsWith "[certified decision"
       | none => r
 
-/-- The expression with the sine and the cosine of the one argument `b`, as an expression of
-`Uni.UT`: the parts without sine and cosine are expressions of `Uni.UE`. -/
-def PE.toUTrig (b : PE) : PE → Option Uni.UT
+/-- The expression with the sines and the cosines of the multiples `k b` of one argument
+(`kT` gives `k`), as an expression of `Uni.UT`: the parts without sine and cosine are
+expressions of `Uni.UE`; `sin(−k b) = −sin(k b)`, `cos(−k b) = cos(k b)`. -/
+def PE.toUTrig (kT : PE → Option ℚ) : PE → Option Uni.UT
   | .add a c =>
     if (PE.add a c).trigArgs.isEmpty then (PE.add a c).toUE.map Uni.UT.u
-    else do pure (.add (← PE.toUTrig b a) (← PE.toUTrig b c))
+    else do pure (.add (← PE.toUTrig kT a) (← PE.toUTrig kT c))
   | .mul a c =>
     if (PE.mul a c).trigArgs.isEmpty then (PE.mul a c).toUE.map Uni.UT.u
-    else do pure (.mul (← PE.toUTrig b a) (← PE.toUTrig b c))
+    else do pure (.mul (← PE.toUTrig kT a) (← PE.toUTrig kT c))
   | .neg a =>
     if a.trigArgs.isEmpty then (PE.neg a).toUE.map Uni.UT.u
-    else do pure (.neg (← PE.toUTrig b a))
+    else do pure (.neg (← PE.toUTrig kT a))
   | .inv a =>
     if a.trigArgs.isEmpty then (PE.inv a).toUE.map Uni.UT.u
-    else do pure (.inv (← PE.toUTrig b a))
-  | .sin a => if a = b then some .sin else none
-  | .cos a => if a = b then some .cos else none
+    else do pure (.inv (← PE.toUTrig kT a))
+  | .sin a => do
+    let k ← kT a
+    if k.den ≠ 1 ∨ k = 0 then none
+    else if 0 < k then pure (.sinK k.num.toNat)
+    else pure (.neg (.sinK (-k.num).toNat))
+  | .cos a => do
+    let k ← kT a
+    if k.den ≠ 1 ∨ k = 0 then none
+    else pure (.cosK k.num.natAbs)
   | q => q.toUE.map Uni.UT.u
 
 /-- `k` with `a = k log x`. -/
@@ -7198,12 +7206,29 @@ def refText (s : String) : List String :=
     -- (`runTrig_spec`, `tDecide_spec`)
     let trigV : Unit → Option (List String) := fun _ ↦ do
       if p.trigArgs.isEmpty ∨ p.mixedDen then none
-      let bP ← p.trigArgs.head?
-      if !(p.trigArgs.all fun (a : PE) ↦ decide (a = bP)) then none
-      let bU ← bP.toUE
-      let ut ← PE.toUTrig bP p
+      let polyArgC : PE → Option (CPoly ℚ) := fun (e : PE) ↦
+        match e.rat? with
+        | some (pn, pd) =>
+          let r := RF.mk' pn pd
+          if r.den = [1] ∧ 2 ≤ r.num.length then some r.num else none
+        | none => none
+      -- the argument `b` and the multiples: polynomial arguments with a common base, or one
+      -- argument
+      let bk : PE × (PE → Option ℚ) ←
+        (match p.trigArgs.mapM polyArgC with
+          | some ts =>
+            (polyBase ts).map fun (bT : CPoly ℚ) ↦
+              (PE.ofPoly bT, fun (e : PE) ↦ (polyArgC e).bind (polyRatio bT))
+          | none =>
+            p.trigArgs.head?.bind fun (b0 : PE) ↦
+              if p.trigArgs.all fun (a : PE) ↦ decide (a = b0) then
+                some (b0, fun (e : PE) ↦ if e = b0 then some 1 else none)
+              else none)
+      let bU ← bk.1.toUE
+      let ut ← PE.toUTrig bk.2 p
       let b ← Uni.tDecide bU ut
-      pure [s!"integrand = {p.str}, an expression in the sine and the cosine of {bP.str}", ans b,
+      pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          s!"multiples of {bk.1.str}", ans b,
         "[certified decision: the value of tDecide on the parsed expression (tDecide_spec: " ++
           "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading " ++
           "through exp(i b) is inside the theorem)]"]
