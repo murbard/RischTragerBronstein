@@ -2019,10 +2019,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 488 vectors, all answered correctly, none over 20 s; about
-122 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
+**Counts** (`tests/integrals.txt`, 503 vectors, all answered correctly, none over 20 s; about
+123 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
 antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **453 complete certified answers** —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **468 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 35
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2030,7 +2030,7 @@ displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **488 of 488** correctly, none outside the class (109 s, the slowest 4 s). `tests/slow.txt` (11 harder
+item 3) answers **503 of 503** correctly, none outside the class (111 s, the slowest 4 s). `tests/slow.txt` (11 harder
 vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of the tool
 (`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
@@ -2192,8 +2192,8 @@ prints its value, the certificate search of the tool (`uSearch`: the routes for 
 two radicals, several square roots) being the search argument; an expression outside the class
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
-(`uDecide0`, `uRun0`). On the 488 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **400 answered, all correctly, none over 20 s** (61 s in total, the
+(`uDecide0`, `uRun0`). On the 503 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
+`tests/baseline-ref.txt`): **415 answered, all correctly, none over 20 s** (61 s in total, the
 slowest 3.3 s), 88 outside (exponentials of arctangents, arcsines, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered

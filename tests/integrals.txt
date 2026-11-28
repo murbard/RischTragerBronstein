@@ -568,3 +568,19 @@ E | cbrt(log(x))^2/x
 E | sqrt(exp(x)+2)/(exp(x)+2)
 N | x/sqrt(log(x))
 E | exp(2x) sqrt(exp(x)+1)
+# --- arctangents, two primitives, a primitive with an exponential or a sine, powers of a constant: under the one statement (uRun0: atanPrim, prim2, expPrim, expPrimK, expL)
+E | atan(3x)/x^2
+N | atan(x) atan(x+1)
+N | log(x+1) atan(x)/x
+N | exp(-x) atan(x)
+N | exp(x) atan(x)/(x^2+1)
+N | atan(x)/(x+2)
+N | log(x) cos(2x)
+N | atan(x) cos(x)/x
+N | 7^x/x^2
+E | x^2 3^x
+N | 2^(x^2+x)
+E | 1/(5^x+2)
+N | (x+1) 2^x/x
+N | atan(x)^2/x
+N | (atan(x)+x/(1+x^2)) exp(x)
