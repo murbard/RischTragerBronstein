@@ -23,6 +23,10 @@ of `uRun c e` is the decision for `⟦e⟧`, in every such field. **`uRun_total`
 certificates `line`, `rat`, `radT`, `biquadT` (which need no search: their lists of certificates
 only change the running time), `uRun c e` answers on the decidable class `c.cls e`.
 
+**`uDecide e`** is a function of the expression alone: `uAuto` reads the total certificate from
+the nodes of `e` (no search). `uDecide_spec`: its answer is the decision; `uDecide_total`: it
+answers on the decidable class `uClass e`.
+
 The classes of this file: towers of exponentials and logarithms over `ℚ(x)` (`UCert.line`, the
 total integrator `integrateTF`: `line_none`, `line_some`), rational functions (`UCert.rat`), one
 root of a squarefree polynomial
@@ -773,14 +777,18 @@ theorem runLine_spec (e : UE) (ans : Bool) (h : runLine e = some ans) (hC : ∀ 
 
 /-! ### Total decisions: one root of a squarefree polynomial, two square roots -/
 
-/-- **The total decision on `yⁿ = p(x)`** (`kumDecideTotal`: the certificates `cs`, then the
-total integrator `integrateKum`), `y` the node `root n a`. -/
+/-- **The total decision on `yⁿ = p(x)`** (a tree that is zero on the curve, by `zeroE`; then
+`kumDecideTotal`: the certificates `cs`, then the total integrator `integrateKum`), `y` the node
+`root n a`. -/
 def runRadT (n : ℕ) (a : UE) (cs : List KumCert) (e : UE) : Option Bool :=
   if nodesIn e [.root n a] then
     (polyOf a).bind fun p ↦ (toEE (.root n a) e).bind fun t ↦
       if hk : kumOK n (trim p) = true then
         if h : frontOKc (kumC n (trim p)) t = true then
-          if t.nf && t.nodesOf.isEmpty then some (kumDecideTotal cs n (trim p) hk t h) else none
+          if t.nf && t.nodesOf.isEmpty then
+            some (zeroE n (trim p) (ksOf (kumC n (trim p)) t) t ||
+              kumDecideTotal cs n (trim p) hk t h)
+          else none
         else none
       else none
   else none
@@ -818,8 +826,16 @@ theorem runRadT_spec (n : ℕ) (a : UE) (cs : List KumCert) (e : UE) (ans : Bool
     exact hz
   rw [← toEE_val x ρ (.root n a) e t ht]
   refine raw_of_tree n hn (trim p) hsq hdeg t hnf _ (fun T hn' hg ↦ ?_) hC hconst x _ hx hy hgen
-  exact kumDecideTotal_spec cs n (trim p) hk t hF T (by rw [hnil]; exact hn')
-    (by rw [hnil]; exact hg)
+  by_cases hz : zeroE n (trim p) (ksOf (kumC n (trim p)) t) t = true
+  · have hz0 := zeroE_spec n (trim p) t hz T t.nodesOf
+    have h0 := hasElementaryIntegral_of_deriv (evE (kumC n (trim p)) T t.nodesOf t)
+    rw [hz0, map_zero] at h0
+    rw [hz, Bool.true_or, hz0]
+    exact ⟨fun _ ↦ h0, fun _ ↦ rfl⟩
+  · rw [Bool.not_eq_true] at hz
+    rw [hz, Bool.false_or]
+    exact kumDecideTotal_spec cs n (trim p) hk t hF T (by rw [hnil]; exact hn')
+      (by rw [hnil]; exact hg)
 
 /-- **The total decision for two square roots** (`biquadTotal`). -/
 def runBiquadT (a₁ a₂ : UE) (cc g : CPoly ℚ) (cs₁ cs₂ cs₃ : List KumCert) (e : UE) :
@@ -972,5 +988,70 @@ theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome
   | ratRad n a p' c => cases h
   | linRad k a₁ n rad c => cases h
   | biquad a₁ a₂ cc g c₁ c₂ c₃ => cases h
+
+/-! ### One function on expressions -/
+
+/-- A node `exp a` or `log a`. -/
+def UE.isExpLog : UE → Bool
+  | .exp _ => true
+  | .log _ => true
+  | _ => false
+
+/-- The certificates that need no search: the residue-free class and, for a square root of a
+quadratic polynomial, the conics. -/
+def baseCerts (n : ℕ) (p : CPoly ℚ) : List KumCert :=
+  [KumCert.fast] ++
+    (if n = 2 ∧ p.length = 3 then [KumCert.genus0 (p.getD 2 0) (p.getD 1 0) (p.getD 0 0)]
+      else []) ++
+    (if n = 2 then [KumCert.conic] else [])
+
+/-- **The total certificate of an expression**, read from its nodes: no node, a rational
+function; exponentials and logarithms only, the tower over `ℚ(x)`; one root, `radT`; two square
+roots, `biquadT` with `g = gcd(a, b)` and `c = (a/g)(b/g)`. No search: the lists of
+certificates are the fixed ones of `baseCerts`. -/
+def uAuto (e : UE) : Option UCert :=
+  match e.nodes.eraseDups with
+  | [] => some .rat
+  | [.root n a] =>
+    some (.radT n a (match polyOf a with
+      | some p => baseCerts n (trim p)
+      | none => []))
+  | [.root 2 a₁, .root 2 a₂] =>
+    (polyOf a₁).bind fun a ↦ (polyOf a₂).bind fun b ↦
+      let g := trim (egcd (trim a) (trim b)).1
+      let cc := trim (CPoly.mul (trim (divMod (trim a) g).1) (trim (divMod (trim b) g).1))
+      some (.biquadT a₁ a₂ cc g (baseCerts 2 (trim a)) (baseCerts 2 (trim b)) (baseCerts 2 cc))
+  | ns => if ns.all UE.isExpLog then some .line else none
+
+/-- **The decision of an expression**: a function of the expression alone. -/
+def uDecide (e : UE) : Option Bool := (uAuto e).bind fun c ↦ uRun c e
+
+/-- **`uDecide` is correct**: its answer is the decision for the value of `e`, in every
+differential field generated over its constants by `x` and the values of the nodes of `e`. -/
+theorem uDecide_spec (e : UE) (ans : Bool) (h : uDecide e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold uDecide at h
+  obtain ⟨c, -, h⟩ := Option.bind_eq_some_iff.mp h
+  exact uRun_spec c e ans h hC hconst x ρ hx hR hG
+
+/-- **The class of `uDecide`**: the class of the total certificate that `uAuto` reads from the
+expression. -/
+def uClass (e : UE) : Bool :=
+  match uAuto e with
+  | some c => c.cls e
+  | none => false
+
+/-- **`uDecide` is total on its class**: a decidable class of expressions on which the function
+terminates with "elementary" or "not elementary", correctly (`uDecide_spec`). -/
+theorem uDecide_total (e : UE) (h : uClass e = true) : (uDecide e).isSome = true := by
+  unfold uClass at h
+  unfold uDecide
+  rcases hc : uAuto e with _ | c
+  · rw [hc] at h; cases h
+  · rw [hc] at h
+    rw [Option.bind_some]
+    exact uRun_total c e h
 
 end Uni

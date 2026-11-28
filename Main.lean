@@ -60,12 +60,14 @@ def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
 
 /-- Print the answer; `true` if a computation is left running in its thread. -/
 def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
-    (limit : Bool := true) (quickOnly : Bool := false) : IO Bool := do
+    (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false) :
+    IO Bool := do
   IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
   let mut late := false
   let lines ←
-    if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
+    if reference then pure (refText s)
+    else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
     else if anti || (total && !limit) then pure (totalText s anti)
     else if total then
       -- strict mode: the full answer and the decision by certificates, side by side
@@ -92,14 +94,15 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   (← IO.getStdout).flush
   return late
 
-partial def repl (timing total anti limit quickOnly : Bool) (h : IO.FS.Stream) : IO Unit := do
+partial def repl (timing total anti limit quickOnly reference : Bool) (h : IO.FS.Stream) :
+    IO Unit := do
   let l ← h.getLine
   if l.isEmpty then return
   let t := l.trimAscii.toString
   if t = "quit" || t = "exit" then return
   if !t.isEmpty && !t.startsWith "#" then
-    let _ ← answer timing t total anti limit quickOnly
-  repl timing total anti limit quickOnly h
+    let _ ← answer timing t total anti limit quickOnly reference
+  repl timing total anti limit quickOnly reference h
 
 def main (args : List String) : IO UInt32 := do
   let timing := args.contains "--time"
@@ -108,14 +111,17 @@ def main (args : List String) : IO UInt32 := do
   let limit := !args.contains "--no-limit"
   -- `--quick`: the decision pass alone (certificates first), without a time limit
   let quickOnly := args.contains "--quick"
+  -- `--ref`: the value of the verified function `Uni.uDecide`, without certificates
+  let reference := args.contains "--ref"
   let args := args.filter fun a ↦
-    a != "--time" && a != "--total" && a != "--witness" && a != "--no-limit" && a != "--quick"
+    a != "--time" && a != "--total" && a != "--witness" && a != "--no-limit" &&
+      a != "--quick" && a != "--ref"
   if args.isEmpty then
-    repl timing total anti limit quickOnly (← IO.getStdin)
+    repl timing total anti limit quickOnly reference (← IO.getStdin)
   else
     let mut late := false
     for a in args do
-      if ← answer timing a total anti limit quickOnly then late := true
+      if ← answer timing a total anti limit quickOnly reference then late := true
     -- abandoned computations still run in their threads: leave without waiting for them
     if late then
       (← IO.getStdout).flush

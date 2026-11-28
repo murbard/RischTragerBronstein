@@ -299,12 +299,15 @@ theorem rawSound_cert (c : Option KumCert) : RawSound.{u} (certR c) := by
 def partOK (p : CPoly ℚ) (t : EE) : Bool :=
   kumOK 2 p && frontOKc (kumC 2 p) t && t.nf && t.nodesOf.isEmpty
 
-/-- **The total decision** (`kumDecideTotal`: the certificates, then the total integrator
-`integrateKum`): an answer for every tree that passes `partOK`. -/
+/-- **The total decision** (a tree that is zero on the curve, by the zero test `zeroE`; then
+`kumDecideTotal`: the certificates, then the total integrator `integrateKum`): an answer for
+every tree that passes `partOK`. -/
 def totalR (cs : List KumCert) (p : CPoly ℚ) (t : EE) : Option Bool :=
   if hk : kumOK 2 p = true then
     if h : frontOKc (kumC 2 p) t = true then
-      if t.nf && t.nodesOf.isEmpty then some (kumDecideTotal cs 2 p hk t h) else none
+      if t.nf && t.nodesOf.isEmpty then
+        some (zeroE 2 p (ksOf (kumC 2 p) t) t || kumDecideTotal cs 2 p hk t h)
+      else none
     else none
   else none
 
@@ -333,7 +336,15 @@ theorem rawSound_total (cs : List KumCert) : RawSound.{u} (totalR cs) := by
     omega
   refine raw_of_tree 2 (by norm_num) p hsq hdeg t hnf _ (fun T hn hg ↦ ?_) hC hconst x y hx hy
     hgen
-  exact kumDecideTotal_spec cs 2 p hk t hF T (by rw [hnil]; exact hn) (by rw [hnil]; exact hg)
+  by_cases hz : zeroE 2 p (ksOf (kumC 2 p) t) t = true
+  · have hz0 := zeroE_spec 2 p t hz T t.nodesOf
+    have h0 := hasElementaryIntegral_of_deriv (evE (kumC 2 p) T t.nodesOf t)
+    rw [hz0, map_zero] at h0
+    rw [hz, Bool.true_or, hz0]
+    exact ⟨fun _ ↦ h0, fun _ ↦ rfl⟩
+  · rw [Bool.not_eq_true] at hz
+    rw [hz, Bool.false_or]
+    exact kumDecideTotal_spec cs 2 p hk t hF T (by rw [hnil]; exact hn) (by rw [hnil]; exact hg)
 
 set_option maxHeartbeats 800000 in
 -- instances on a subfield

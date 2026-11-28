@@ -6609,6 +6609,23 @@ def integrateText (s : String) : List String :=
       | some t => t ++ r.filter fun (l : String) ↦ l.startsWith "[certified decision"
       | none => r
 
+/-- **The reference decision**: the value of `Uni.uDecide` on the parsed expression — a
+function of the expression alone, without any certificate found by the tool (`uDecide_spec`,
+`uDecide_total`). It can be much slower than the answers above, which run certificates. -/
+def refText (s : String) : List String :=
+  match parse s with
+  | .error m => ["parse error: " ++ m]
+  | .ok p =>
+    match p.toUE with
+    | none => ["outside the class of uDecide: a trigonometric function"]
+    | some ue =>
+      if !Uni.uClass ue then ["outside the class of uDecide (uClass is false)"]
+      else match Uni.uDecide ue with
+        | some b => ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+            "[certified decision: the value of uDecide on the parsed expression, without " ++
+              "certificates (uDecide_spec, uDecide_total)]"]
+        | none => ["no answer"]
+
 /-- **The answer without the antiderivative searches** (`primRadAnti`, `expTrigAnti`,
 `torsAnti`, `paramAnti`, `towerAnti`): the decision routes only. Used by `rtb` when the full
 answer is not ready within its time limit — the verified check of a candidate found by a search

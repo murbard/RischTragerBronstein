@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Portable version of scripts/bench.sh (no GNU timeout / date needed):
-   usage: scripts/bench.py [time limit per formula in seconds, default 20] [test file] [--total]
+   usage: scripts/bench.py [time limit per formula in seconds, default 20] [test file]
+          [--total | --ref]
 Runs every vector of the test file through the `rtb` executable and reports the answer, whether
-it is the expected one, the wall time, and the counts of certified answers."""
+it is the expected one, the wall time, and the counts of certified answers. `--total`: the
+strict mode; `--ref`: the value of the verified function `Uni.uDecide`, without certificates
+(the vectors outside its class are counted apart)."""
 import subprocess, sys, time, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-args = [a for a in sys.argv[1:] if a != "--total"]
-total = "--total" in sys.argv
+flags = [a for a in sys.argv[1:] if a.startswith("--")]
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+total = bool(flags)
 lim = float(args[0]) if args else 20.0
 path = args[1] if len(args) > 1 else "tests/integrals.txt"
 R = ".lake/build/bin/rtb"
@@ -21,7 +25,7 @@ for line in open(path, encoding="utf-8"):
     want, f = want.strip(), f.strip()
     t0 = time.time()
     try:
-        out = subprocess.run([R] + (["--total"] if total else []) + [f], capture_output=True,
+        out = subprocess.run([R] + flags + [f], capture_output=True,
                              text=True, timeout=lim).stdout
         got = None
     except subprocess.TimeoutExpired:
