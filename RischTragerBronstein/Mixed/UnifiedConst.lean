@@ -2,6 +2,7 @@ import RischTragerBronstein.Mixed.Unified
 import RischTragerBronstein.Computable.ExpExpTree
 import RischTragerBronstein.Computable.KronCert
 import RischTragerBronstein.Computable.NFK
+import RischTragerBronstein.Algebraic.NFRatTest
 import RischTragerBronstein.Rational.IntegrableIn
 
 /-!
@@ -184,6 +185,72 @@ lemma toMEk_val (rκ rτ : UE) (g : ℕ → E) (h0 : g 0 = x) (h1 : g 1 = ρ rτ
       cases h
   | .log _, t, h => by cases h
 
+/-- The tree over the atoms `0 ↦ x`, `1 ↦ τ₁`, `2 ↦ τ₂`, `3 ↦ κ`. -/
+def toMEk2 (rκ rτ₁ rτ₂ : UE) : UE → Option ME
+  | .x => some (ME.atom 0)
+  | .cst q => some (ME.cst q)
+  | .add a b =>
+    (toMEk2 rκ rτ₁ rτ₂ a).bind fun a' ↦ (toMEk2 rκ rτ₁ rτ₂ b).bind fun b' ↦ some (ME.add a' b')
+  | .mul a b =>
+    (toMEk2 rκ rτ₁ rτ₂ a).bind fun a' ↦ (toMEk2 rκ rτ₁ rτ₂ b).bind fun b' ↦ some (ME.mul a' b')
+  | .neg a => (toMEk2 rκ rτ₁ rτ₂ a).bind fun a' ↦ some (ME.neg a')
+  | .inv a => (toMEk2 rκ rτ₁ rτ₂ a).bind fun a' ↦ some (ME.inv a')
+  | .root n a => if UE.root n a = rκ then some (ME.atom 3) else none
+  | .exp a =>
+    if UE.exp a = rτ₁ then some (ME.atom 1)
+    else if UE.exp a = rτ₂ then some (ME.atom 2) else none
+  | .log _ => none
+
+lemma toMEk2_val (rκ rτ₁ rτ₂ : UE) (g : ℕ → E) (h0 : g 0 = x) (h1 : g 1 = ρ rτ₁)
+    (h2 : g 2 = ρ rτ₂) (h3 : g 3 = ρ rκ) :
+    ∀ (e : UE) (t : ME), toMEk2 rκ rτ₁ rτ₂ e = some t → t.ev g = val x ρ e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    exact h0
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEk2_val rκ rτ₁ rτ₂ g h0 h1 h2 h3 a a' h₁,
+      toMEk2_val rκ rτ₁ rτ₂ g h0 h1 h2 h3 b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEk2_val rκ rτ₁ rτ₂ g h0 h1 h2 h3 a a' h₁,
+      toMEk2_val rκ rτ₁ rτ₂ g h0 h1 h2 h3 b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEk2_val rκ rτ₁ rτ₂ g h0 h1 h2 h3 a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, toMEk2_val rκ rτ₁ rτ₂ g h0 h1 h2 h3 a a' h₁]
+  | .root n a, t, h => by
+    by_cases hr : UE.root n a = rκ
+    · rw [toMEk2, if_pos hr] at h
+      obtain rfl := Option.some.inj h
+      rw [ME.ev, val, hr, h3]
+    · rw [toMEk2, if_neg hr] at h
+      cases h
+  | .exp a, t, h => by
+    by_cases hr : UE.exp a = rτ₁
+    · rw [toMEk2, if_pos hr] at h
+      obtain rfl := Option.some.inj h
+      rw [ME.ev, val, hr, h1]
+    · rw [toMEk2, if_neg hr] at h
+      by_cases hr' : UE.exp a = rτ₂
+      · rw [if_pos hr'] at h
+        obtain rfl := Option.some.inj h
+        rw [ME.ev, val, hr', h2]
+      · rw [if_neg hr'] at h
+        cases h
+  | .log _, t, h => by cases h
+
 end UE
 
 /-- The polynomial `kⁿ − c`. -/
@@ -207,9 +274,38 @@ def runExpK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE) (e 
       isZero (CPoly.sub (CPoly.smul s (fs.foldl CPoly.mul [1])) (powSubC n c)) then
     match fs with
     | [] => none
-    | f₀ :: _ =>
+    | f₀ :: fs' =>
       (expKFor f₀ n c arg e).bind fun b ↦
-        if fs.all (fun f ↦ expKFor f n c arg e == some b) then some b else none
+        if fs'.all (fun f ↦ expKFor f n c arg e == some b) then some b else none
+  else none
+
+/-- The decision in `ℚ(κ)(x)(τ₁)(τ₂)` for `κ` a root of the factor `f`: two exponentials whose
+exponents are independent (`Tower.expIndZNF`). -/
+def expExpKFor (f : CPoly ℚ) (n : ℕ) (c : ℚ) (arg₁ arg₂ : UE) (e : UE) : Option Bool :=
+  if hf : Kron.irredQ f = true then
+    haveI : Fact (Irreducible (toPoly f)) := ⟨Kron.irredQ_sound f hf⟩
+    (polyK f (.root n (.cst c)) arg₁).bind fun a₁ ↦
+      (polyK f (.root n (.cst c)) arg₂).bind fun a ↦
+        if trim (CPoly.deriv a₁) = [] then none
+        else if trim (CPoly.deriv a) = [] then none
+        else if Tower.expIndZNF f a₁ a then
+          (toMEk2 (.root n (.cst c)) (.exp arg₁) (.exp arg₂) e).bind fun t ↦
+            some (Tower.decideExpExp a₁ a (fun _ ↦ NFC.mk f [0, 1]) t)
+        else none
+  else none
+
+/-- **An algebraic constant `κ = ⁿ√c` and two exponentials `exp(arg₁)`, `exp(arg₂)`** with
+independent exponents: the decision for each factor of `kⁿ − c = s ∏ fs`, when the answers
+agree. -/
+def runExpExpK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg₁ arg₂ : UE) (e : UE) :
+    Option Bool :=
+  if nodesIn e [.root n (.cst c), .exp arg₁, .exp arg₂] && decide (0 < n) &&
+      isZero (CPoly.sub (CPoly.smul s (fs.foldl CPoly.mul [1])) (powSubC n c)) then
+    match fs with
+    | [] => none
+    | f₀ :: fs' =>
+      (expExpKFor f₀ n c arg₁ arg₂ e).bind fun b ↦
+        if fs'.all (fun f ↦ expExpKFor f n c arg₁ arg₂ e == some b) then some b else none
   else none
 
 lemma toPoly_foldl_mulL (fs : List (CPoly ℚ)) : ∀ acc : CPoly ℚ,
@@ -231,6 +327,42 @@ section Spec
 
 variable {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
   [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+
+/-- A root of a rational number is a constant. -/
+lemma kappa_deriv (n : ℕ) (hn : 0 < n) (c : ℚ) (κ : E) (hκn : κ ^ n = (c : E)) : κ′ = 0 := by
+  have h1 : (κ ^ n)′ = ((c : E))′ := by rw [hκn]
+  rw [Derivation.leibniz_pow, deriv_ratCast_L] at h1
+  simp only [smul_eq_mul, nsmul_eq_mul] at h1
+  by_cases h0 : κ = 0
+  · rw [h0, map_zero]
+  · have hne : (n : E) * κ ^ (n - 1) ≠ 0 :=
+      mul_ne_zero (Nat.cast_ne_zero.mpr hn.ne') (pow_ne_zero _ h0)
+    have h2 : (n : E) * κ ^ (n - 1) * κ′ = 0 := by linear_combination h1
+    exact (mul_eq_zero.mp h2).resolve_left hne
+
+/-- A root of `kⁿ − c = s ∏ fs` is a root of one of the factors. -/
+lemma kappa_root (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (hn : 0 < n) (c : ℚ)
+    (hprod : isZero (CPoly.sub (CPoly.smul s (fs.foldl CPoly.mul [1])) (powSubC n c)) = true)
+    (κ : E) (hκn : κ ^ n = (c : E)) : ∃ f ∈ fs, aeval κ (toPoly f) = 0 := by
+  have hp : C s * (fs.map toPoly).prod = X ^ n - C c := by
+    have h1 := (isZero_iff _).mp hprod
+    rw [toPoly_sub, sub_eq_zero, toPoly_smul, toPoly_foldl_mulL, toPoly_powSubC n hn] at h1
+    simpa [CPoly.toPoly] using h1
+  have hs0 : s ≠ 0 := by
+    intro h0
+    rw [h0, map_zero, zero_mul] at hp
+    have h2 := congrArg (fun q : ℚ[X] ↦ q.coeff n) hp
+    simp only [coeff_zero, coeff_sub, coeff_X_pow, if_true, coeff_C, hn.ne', if_false,
+      sub_zero] at h2
+    exact zero_ne_one h2
+  have h1 : aeval κ (fs.map toPoly).prod = 0 := by
+    have h2 := congrArg (aeval κ) hp
+    rw [map_mul, aeval_C, map_sub, map_pow, aeval_X, aeval_C, hκn] at h2
+    simp only [eq_ratCast, sub_self] at h2
+    exact (mul_eq_zero.mp h2).resolve_left (Rat.cast_ne_zero.mpr hs0)
+  rw [map_list_prod, List.prod_eq_zero_iff, List.map_map] at h1
+  obtain ⟨f, hf, hf0⟩ := List.mem_map.mp h1
+  exact ⟨f, hf, hf0⟩
 
 set_option maxHeartbeats 800000 in
 -- the number field as a field of constants
@@ -330,9 +462,92 @@ theorem runExpK_spec (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg 
     split_ifs at h with hall
     obtain rfl := Option.some.inj h
     have hfb : expKFor f n c arg e = some b := by
-      have := List.all_eq_true.mp hall f hfs
-      exact beq_iff_eq.mp this
+      rcases List.mem_cons.mp hfs with rfl | hf'
+      · exact hb
+      · exact beq_iff_eq.mp (List.all_eq_true.mp hall f hf')
     exact expKFor_spec f n c arg e b hfb hsub (hmem _ (by simp)) hC x ρ hx hR hG hκ' hf0
+
+set_option maxHeartbeats 800000 in
+-- the number field as a field of constants
+/-- The decision with two exponentials, for the factor of which `κ` is a root. -/
+theorem expExpKFor_spec (f : CPoly ℚ) (n : ℕ) (c : ℚ) (arg₁ arg₂ : UE) (e : UE) (ans : Bool)
+    (h : expExpKFor f n c arg₁ arg₂ e = some ans)
+    (hsub : ∀ s ∈ e.nodes, s ∈ [.root n (.cst c), .exp arg₁, .exp arg₂])
+    (hmem₁ : UE.exp arg₁ ∈ e.nodes) (hmem₂ : UE.exp arg₂ ∈ e.nodes)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) (hκ' : (ρ (.root n (.cst c)))′ = 0)
+    (hroot : aeval (ρ (.root n (.cst c))) (toPoly f) = 0) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold expExpKFor at h
+  split_ifs at h with hf
+  haveI : Fact (Irreducible (toPoly f)) := ⟨Kron.irredQ_sound f hf⟩
+  obtain ⟨a₁, ha₁, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hd1 hd2 hind
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain rfl := Option.some.inj h
+  obtain ⟨ι, hιdef⟩ : ∃ ι : NFC.NF f →+* E, ι = nfHom f (ρ (.root n (.cst c))) hroot := ⟨_, rfl⟩
+  have hιg : ι (NFC.mk f [0, 1]) = ρ (.root n (.cst c)) := by rw [hιdef]; exact nfHom_gen f _ hroot
+  have hιc : ∀ r, (ι r)′ = 0 := fun r ↦ by rw [hιdef]; exact nfHom_deriv f _ hroot hκ' r
+  have hτ₁ := hR.2.1 arg₁ hmem₁
+  have hτ₂ := hR.2.1 arg₂ hmem₂
+  have htd₁ : (ρ (.exp arg₁))′ = eval₂ ι x (derivative (toPoly a₁)) * ρ (.exp arg₁) := by
+    rw [hτ₁.1, polyK_val x ρ f (.root n (.cst c)) ι hιg arg₁ a₁ ha₁, deriv_eval₂_const ι hιc x hx]
+  have htd₂ : (ρ (.exp arg₂))′ = eval₂ ι x (derivative (toPoly a)) * ρ (.exp arg₂) := by
+    rw [hτ₂.1, polyK_val x ρ f (.root n (.cst c)) ι hιg arg₂ a ha, deriv_eval₂_const ι hιc x hx]
+  have gen : ∀ z : E, z ∈ Subfield.closure
+      (({x, ρ (.exp arg₁), ρ (.exp arg₂)} : Set E) ∪ {c : E | c′ = 0}) := by
+    intro z
+    have hz : z ∈ Subfield.closure (Set.range (algebraMap Kc E) ∪
+        insert x (ρ '' {s | s ∈ e.nodes})) := hG z
+    refine Subfield.closure_le.mpr ?_ hz
+    rintro w (⟨k, rfl⟩ | rfl | ⟨s, hs, rfl⟩)
+    · refine Subfield.subset_closure (Or.inr ?_)
+      show (algebraMap Kc E k)′ = 0
+      rw [deriv_algebraMap, hC, map_zero]
+    · exact Subfield.subset_closure (Or.inl (Or.inl rfl))
+    · have hs' := hsub s hs
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hs'
+      rcases hs' with rfl | rfl | rfl
+      · exact Subfield.subset_closure (Or.inr hκ')
+      · exact Subfield.subset_closure (Or.inl (Or.inr (Or.inl rfl)))
+      · exact Subfield.subset_closure (Or.inl (Or.inr (Or.inr rfl)))
+  letI : Differential (NFC.NF f) := ⟨0⟩
+  have key := Tower.decideExpExp_spec (R := NFC.NF f) (L := E) (fun _ ↦ rfl) a₁ a hd1 hd2
+    (Tower.expIndZNF_sound f hind) ι x (ρ (.exp arg₁)) (ρ (.exp arg₂)) hιc hx htd₁ hτ₁.2 htd₂
+    hτ₂.2 gen (fun _ ↦ NFC.mk f [0, 1]) t
+  have hv : t.ev (Tower.envEE ι x (ρ (.exp arg₁)) (ρ (.exp arg₂)) fun _ ↦ NFC.mk f [0, 1]) =
+      val x ρ e :=
+    toMEk2_val x ρ (.root n (.cst c)) (.exp arg₁) (.exp arg₂) _ rfl rfl rfl hιg e t ht
+  rw [hv] at key
+  exact ⟨fun h1 ↦ key.mpr h1, fun h1 ↦ key.mp h1⟩
+
+/-- **`runExpExpK` is correct.** -/
+theorem runExpExpK_spec (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg₁ arg₂ : UE)
+    (e : UE) (ans : Bool) (h : runExpExpK fs s n c arg₁ arg₂ e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) : ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runExpExpK at h
+  split_ifs at h with hchk
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hchk
+  obtain ⟨⟨hN, hn⟩, hprod⟩ := hchk
+  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+  have hκn : ρ (.root n (.cst c)) ^ n = (c : E) := hR.1 n (.cst c) (hmem _ (by simp))
+  have hκ' := kappa_deriv n hn c _ hκn
+  obtain ⟨f, hfs, hf0⟩ := kappa_root fs s n hn c hprod _ hκn
+  cases fs with
+  | nil => cases h
+  | cons f₀ fs' =>
+    simp only at h
+    obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+    split_ifs at h with hall
+    obtain rfl := Option.some.inj h
+    have hfb : expExpKFor f n c arg₁ arg₂ e = some b := by
+      rcases List.mem_cons.mp hfs with rfl | hf'
+      · exact hb
+      · exact beq_iff_eq.mp (List.all_eq_true.mp hall f hf')
+    exact expExpKFor_spec f n c arg₁ arg₂ e b hfb hsub (hmem _ (by simp)) (hmem _ (by simp))
+      hC x ρ hx hR hG hκ' hf0
 
 end Spec
 
@@ -484,12 +699,14 @@ inductive UCert0
   | base (c : UCert)
   | ratK
   | expK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE)
+  | expExpK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg₁ arg₂ : UE)
 
 /-- The run of a certificate on an expression. -/
 def uRun0 : UCert0 → UE → Option Bool
   | .base c, e => uRun c e
   | .ratK, e => runRatK e
   | .expK fs s n c arg, e => runExpK fs s n c arg e
+  | .expExpK fs s n c arg₁ arg₂, e => runExpExpK fs s n c arg₁ arg₂ e
 
 /-- **One statement**, with the classes over number fields: an answer of `uRun0 c e` is the
 decision for the value of `e` in every differential field (of the lowest universe) in which the
@@ -504,5 +721,7 @@ theorem uRun0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differenti
   | base c => exact uRun_spec c e ans h hC hconst x ρ hx hR hG
   | ratK => exact runRatK_spec e ans h hC hconst x ρ hx hR
   | expK fs s n c arg => exact runExpK_spec fs s n c arg e ans h hC x ρ hx hR hG
+  | expExpK fs s n c arg₁ arg₂ =>
+    exact runExpExpK_spec fs s n c arg₁ arg₂ e ans h hC x ρ hx hR hG
 
 end Uni

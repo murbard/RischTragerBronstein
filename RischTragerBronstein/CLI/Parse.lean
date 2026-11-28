@@ -2804,6 +2804,51 @@ def PE.toUEtrig (τ κ : Uni.UE) (kT : PE → Option ℚ) : PE → Option Uni.UE
       pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
   | _ => none
 
+/-- The same with exponentials: `exp(k b) = τEᵏ` (`τE` the node `exp b`), the sines and
+cosines through `τT` (the node `exp(i a)`). The same shape as `PE.toMEee`. -/
+def PE.toUEee (τE τT κ : Uni.UE) (kE kT : PE → Option ℚ) : PE → Option Uni.UE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toUEee τE τT κ kE kT) (← b.toUEee τE τT κ kE kT))
+  | .mul a b => do pure (.mul (← a.toUEee τE τT κ kE kT) (← b.toUEee τE τT κ kE kT))
+  | .neg a => do pure (.neg (← a.toUEee τE τT κ kE kT))
+  | .inv a => do pure (.inv (← a.toUEee τE τT κ kE kT))
+  | .exp a => do
+    let k ← kE a
+    if k.den ≠ 1 then none else pure (uePZ τE k.num)
+  | .sin a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := uePZ τT k.num
+      pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) κ)))
+  | .cos a => do
+    let k ← kT a
+    if k.den ≠ 1 then none
+    else
+      let t := uePZ τT k.num
+      pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+  | _ => none
+
+/-- The value of `Uni.uRun0` (two exponentials over `ℚ(i)`) on the expression in which the
+exponentials are powers of `exp b` and the sines and cosines are read through `exp(i a)`;
+`swap`: `exp(i a)` is the first generator. -/
+def uniExpExp (bE bT : CPoly ℚ) (kE kT : PE → Option ℚ) (swap : Bool) (p : PE) : Option Bool :=
+  let κU : Uni.UE := .root 2 (.cst (-1))
+  match (PE.ofPoly bE).toUE, (PE.ofPoly bT).toUE with
+  | some bEU, some bTU =>
+    let argT : Uni.UE := .mul κU bTU
+    (PE.toUEee (.exp bEU) (.exp argT) κU kE kT p).bind fun (ue : Uni.UE) ↦
+      if swap then Uni.uRun0 (.expExpK [[1, 0, 1]] 1 2 (-1) argT bEU) ue
+      else Uni.uRun0 (.expExpK [[1, 0, 1]] 1 2 (-1) bEU argT) ue
+  | _, _ => none
+
+/-- The tag of an answer of `uniExpExp`. -/
+def uniExpExpTag : String :=
+  "decideExpExp_spec, as the value of uRun0 on the expression with exp(k*b) = t1^k, " ++
+    "sin a = (t2 - 1/t2)/(2i), cos a = (t2 + 1/t2)/2, t1 = exp(b), t2 = exp(i*a), " ++
+    "i = root(-1, 2) (uRun0_spec)"
+
 /-- **A rational function of `x` with algebraic constants** (roots of constants, nested or
 several: `√2 √3 x`, `1/(x² + √2 + ∛5)`): always elementary — the value lies in `C(x)`, the
 constants being constants of the field (`Uni.runRatK`, `uRun0_spec`). The antiderivative is
@@ -2882,9 +2927,11 @@ def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × St
             none
           if !Tower.expIndZNF M a aE then none
           let e ← PE.toMEeeS kE kT p
-          pure (s!"in Q(i)(x)(t1)(t2) with t1 = exp(i*({polyStr bT})), t2 = exp({polyStr bE})",
-            Tower.decideExpExp a aE (fun _ ↦ im) e,
-            "decideExpExp_spec, on the tree in x, t1, t2, i"))
+          let hd := s!"in Q(i)(x)(t1)(t2) with t1 = exp(i*({polyStr bT})), t2 = exp({polyStr bE})"
+          match uniExpExp bE bT kE kT true p with
+          | some b => pure (hd, b, uniExpExpTag)
+          | none => pure (hd, Tower.decideExpExp a aE (fun _ ↦ im) e,
+              "decideExpExp_spec, on the tree in x, t1, t2, i"))
       else
       -- without exponentials: `exp(x)` as a first generator that does not occur
       let bE := (polyBase es).getD [0, 1]
@@ -2896,8 +2943,11 @@ def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × St
       let hd := s!"in Q(i)(x)(t1)(t2) with t1 = exp({polyStr bE}), t2 = exp(i*({polyStr bT}))"
       if Tower.expIndZNF M a₁ a && !GPoly.isZero O2 nd.2 then
         match PE.toMEee kE kT p with
-        | some e => some (hd, Tower.decideExpExp a₁ a (fun _ ↦ im) e,
-            "decideExpExp_spec, on the tree in x, t1, t2, i")
+        | some e =>
+          match (if es.isEmpty then none else uniExpExp bE bT kE kT false p) with
+          | some b => some (hd, b, uniExpExpTag)
+          | none => some (hd, Tower.decideExpExp a₁ a (fun _ ↦ im) e,
+              "decideExpExp_spec, on the tree in x, t1, t2, i")
         | none => some (hd, Tower.integrateExpExp a₁ a nd.1 nd.2,
             "integrateExpExp_decidesZ_field")
       else none
