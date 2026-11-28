@@ -2161,11 +2161,11 @@ the expression. The sines and cosines of the multiples `k b` are nodes too (`sin
 `τᵏ`. Dependent exponentials have the same treatment without an extension (`UP`,
 `UP.read_val`, `pRun_spec`): `exp(k a)` is a node whose value is the `k`-th power of the value
 of `exp a`, and the reading by the product has the value of the expression. Of the 514
-vectors, 64 are answered by `tDecide` (`x sin x`, `1/(1 + cos x)`, `sin(x²)`,
-`cos 2x · sin x`, `log x · sin x`, `eˣ sin x`, `sin(log x)`) and 13 through `pRun_spec`
-(`e^{2x}/(eˣ + 1)`, `cosh x`, `e^{2x}/√(eˣ + 1)`); 8 are still read by the tool (an
-exponential in a denominator next to a sine, where the order of the two exponentials is
-chosen by the tool).
+vectors, 69 are answered by `tDecide` or `runTrig` (`x sin x`, `1/(1 + cos x)`, `sin(x²)`,
+`cos 2x · sin x`, `log x · sin x`, `eˣ sin x`, `sin(log x)`; `1/(eˣ + sin x)` with the
+certificate in which `exp(i x)` comes first) and 13 through `pRun_spec`
+(`e^{2x}/(eˣ + 1)`, `cosh x`, `e^{2x}/√(eˣ + 1)`); 3 are still read by the tool (several
+multiples of an exponential together with a sine).
 *A constant factor* (`runConstMul_spec`, the certificate `constMul` of `uRun0`). `e = k g`
 with `k` a non-zero constant expression with roots of rationals (`√2 · √(x²+1)`,
 `√(x³+1)/√3`): the values of the nodes of `k` are constants, so they lie in the field of

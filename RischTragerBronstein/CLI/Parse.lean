@@ -7230,7 +7230,7 @@ def refText (s : String) : List String :=
     -- the sine and the cosine of one argument: the reading is part of the theorem
     -- (`runTrig_spec`, `tDecide_spec`)
     let trigV : Unit → Option (List String) := fun _ ↦ do
-      if p.trigArgs.isEmpty ∨ p.mixedDen then none
+      if p.trigArgs.isEmpty then none
       let polyArgC : PE → Option (CPoly ℚ) := fun (e : PE) ↦
         match e.rat? with
         | some (pn, pd) =>
@@ -7251,12 +7251,24 @@ def refText (s : String) : List String :=
               else none)
       let bU ← bk.1.toUE
       let ut ← PE.toUTrig bk.2 p
-      let b ← Uni.tDecide bU ut
+      -- with a denominator that mixes an exponential and a sine, `exp(i b)` is taken first
+      -- (the certificate `expExpK` with this order; `runTrig_spec` holds for every
+      -- certificate)
+      let b ← (if p.mixedDen then
+          match p.expArgs.dedup with
+          | [eP] => do
+            let eU ← eP.toUE
+            Uni.runTrig (.expExpK [[1, 0, 1]] 1 2 (-1) (.mul Uni.UT.kap bU) eU) bU ut
+          | _ => none
+        else Uni.tDecide bU ut)
       pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
           s!"multiples of {bk.1.str}", ans b,
-        "[certified decision: the value of tDecide on the parsed expression (tDecide_spec: " ++
-          "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading " ++
-          "through exp(i b) is inside the theorem)]"]
+        (if p.mixedDen then
+          "[certified decision: the value of runTrig on the parsed expression, with the " ++
+            "certificate expExpK (exp(i b) first) (runTrig_spec: "
+        else "[certified decision: the value of tDecide on the parsed expression (tDecide_spec: ")
+          ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++
+          "reading through exp(i b) is inside the theorem)]"]
     match (((direct.orElse pow).orElse trigV).orElse trig).orElse trigLog with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
