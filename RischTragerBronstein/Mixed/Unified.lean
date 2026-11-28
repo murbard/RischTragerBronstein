@@ -2,6 +2,7 @@ import RischTragerBronstein.Mixed.KumBiquad
 import RischTragerBronstein.Mixed.KumRatRad
 import RischTragerBronstein.Rational.IntegrableIn
 import RischTragerBronstein.Mixed.FrontNatural
+import RischTragerBronstein.Mixed.NatCurve
 
 /-!
 # One statement for the decisions on expressions
@@ -28,8 +29,9 @@ the nodes of `e` (no search). `uDecide_spec`: its answer is the decision; `uDeci
 answers on the decidable class `uClass e`.
 
 The classes of this file: towers of exponentials and logarithms over `ℚ(x)` (`UCert.line`, the
-total integrator `integrateTF`: `line_none`, `line_some`), rational functions (`UCert.rat`), one
-root of a squarefree polynomial
+total integrator `integrateTF`: `line_none`, `line_some`) and over one root of a squarefree
+polynomial (`UCert.radTower`, the total integrator `integrateKum`), rational functions
+(`UCert.rat`), one root of a squarefree polynomial
 (`UCert.rad`, `KumCert.sound_raw`), one root of a rational function (`UCert.ratRad`,
 `ratRad_spec`), a root of a linear polynomial and a root of a polynomial in `x` and that root
 (`UCert.linRad`, `linRad_spec`), two square roots (`UCert.biquad`, `biquad_spec`).
@@ -875,9 +877,219 @@ theorem runBiquadT_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (cs₁ cs₂ cs₃ :
   exact biquadTotal_spec cs₁ cs₂ cs₃ (trim a) (trim b) cc g t ans h hC hconst x _ _ hx hy₁ hy₂
     hgen _ rfl rfl rfl
 
+/-! ### Exponentials and logarithms over one root of a squarefree polynomial -/
+
+namespace UE
+
+/-- The tree in `x`, `y` (the node `r`), `exp`, `log`. -/
+def toEEr (r : UE) : UE → Option EE
+  | .x => some EE.x
+  | .cst q => some (EE.cst q)
+  | .add a b => (toEEr r a).bind fun a' ↦ (toEEr r b).bind fun b' ↦ some (EE.add a' b')
+  | .mul a b => (toEEr r a).bind fun a' ↦ (toEEr r b).bind fun b' ↦ some (EE.mul a' b')
+  | .neg a => (toEEr r a).bind fun a' ↦ some (EE.neg a')
+  | .inv a => (toEEr r a).bind fun a' ↦ some (EE.inv a')
+  | .root n a => if UE.root n a = r then some EE.y else none
+  | .exp a => (toEEr r a).bind fun a' ↦ some (EE.exp a')
+  | .log a => (toEEr r a).bind fun a' ↦ some (EE.log a')
+
+/-- The expression of a tree in `x`, `y`, `exp`, `log`, `y` being the node `r`. -/
+def ofEEr (r : UE) : EE → UE
+  | EE.x => .x
+  | EE.y => r
+  | EE.cst c => .cst c
+  | EE.add a b => .add (ofEEr r a) (ofEEr r b)
+  | EE.mul a b => .mul (ofEEr r a) (ofEEr r b)
+  | EE.neg a => .neg (ofEEr r a)
+  | EE.inv a => .inv (ofEEr r a)
+  | EE.exp a => .exp (ofEEr r a)
+  | EE.log a => .log (ofEEr r a)
+
+lemma ofEEr_toEEr (r : UE) : ∀ (e : UE) (t : EE), toEEr r e = some t → ofEEr r t = e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEEr, ofEEr_toEEr r a a' h₁, ofEEr_toEEr r b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEEr, ofEEr_toEEr r a a' h₁, ofEEr_toEEr r b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEEr, ofEEr_toEEr r a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEEr, ofEEr_toEEr r a a' h₁]
+  | .root n a, t, h => by
+    by_cases hr : UE.root n a = r
+    · rw [toEEr, if_pos hr] at h
+      obtain rfl := Option.some.inj h
+      rw [ofEEr, hr]
+    · rw [toEEr, if_neg hr] at h
+      cases h
+  | .exp a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEEr, ofEEr_toEEr r a a' h₁]
+  | .log a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEEr, ofEEr_toEEr r a a' h₁]
+
+/-- The value of a tree in `x`, `y`, `exp`, `log` whose nodes have the values given by `ρ` is
+the value of its expression. -/
+lemma evNy_eq_val {E : Type*} [Field E] [Differential E] [CharZero E] (x : E) (ρ : UE → E)
+    (n : ℕ) (a₀ : UE) (nodes : List EE) (ts : ℕ → E)
+    (hts : ∀ i nd, nodes[i]? = some nd → ts i = ρ (ofEEr (.root n a₀) nd)) (k : ℕ) :
+    ∀ a : EE, belowE nodes k a = true →
+      evNy x (ρ (.root n a₀)) ts nodes a = val x ρ (ofEEr (.root n a₀) a)
+  | EE.x, _ => rfl
+  | EE.y, _ => rfl
+  | EE.cst _, _ => rfl
+  | EE.add a b, h => by
+    simp only [belowE, Bool.and_eq_true] at h
+    rw [evNy, ofEEr, val, evNy_eq_val x ρ n a₀ nodes ts hts k a h.1,
+      evNy_eq_val x ρ n a₀ nodes ts hts k b h.2]
+  | EE.mul a b, h => by
+    simp only [belowE, Bool.and_eq_true] at h
+    rw [evNy, ofEEr, val, evNy_eq_val x ρ n a₀ nodes ts hts k a h.1,
+      evNy_eq_val x ρ n a₀ nodes ts hts k b h.2]
+  | EE.neg a, h => by
+    simp only [belowE] at h
+    rw [evNy, ofEEr, val, evNy_eq_val x ρ n a₀ nodes ts hts k a h]
+  | EE.inv a, h => by
+    simp only [belowE] at h
+    rw [evNy, ofEEr, val, evNy_eq_val x ρ n a₀ nodes ts hts k a h]
+  | EE.exp a, h => by
+    simp only [belowE] at h
+    simp only [evNy]
+    cases hi : nodes.idxOf? (EE.exp a) with
+    | none => rw [hi] at h; cases h
+    | some i =>
+      obtain ⟨hlt, hget, -⟩ := List.idxOf?_eq_some_iff.mp hi
+      exact hts i _ (by rw [List.getElem?_eq_getElem hlt, hget])
+  | EE.log a, h => by
+    simp only [belowE] at h
+    simp only [evNy]
+    cases hi : nodes.idxOf? (EE.log a) with
+    | none => rw [hi] at h; cases h
+    | some i =>
+      obtain ⟨hlt, hget, -⟩ := List.idxOf?_eq_some_iff.mp hi
+      exact hts i _ (by rw [List.getElem?_eq_getElem hlt, hget])
+
+/-- **The check of the nodes** of a tree `t` over `yⁿ = p` read from `e`: the check `nodesOKc`
+of the tree; the nodes of the tree are nodes of the expression; the nodes of the expression are
+the root and the nodes of the tree. -/
+def radTowerOK (n : ℕ) (a : UE) (p : CPoly ℚ) (e : UE) (t : EE) : Bool :=
+  nodesOKc (kumC n p) t && t.nodesOf.all (fun nd ↦ decide (ofEEr (.root n a) nd ∈ e.nodes)) &&
+    e.nodes.all (fun s ↦ decide (s = .root n a ∨ s ∈ t.nodesOf.map (ofEEr (.root n a)))) &&
+    decide (UE.root n a ∈ e.nodes)
+
+end UE
+
+/-- The natural data of the tree `t` over `yⁿ = p`, from the data of the expression `e`. -/
+theorem radTower_nat (n : ℕ) (a : UE) (p : CPoly ℚ) (e : UE) (t : EE)
+    (ht : toEEr (.root n a) e = some t) (hok : radTowerOK n a p e t = true)
+    (x : E) (ρ : UE → E) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ∃ ts : ℕ → E, evNy x (ρ (.root n a)) ts t.nodesOf t = val x ρ e ∧
+      (∀ i b, t.nodesOf[i]? = some (EE.exp b) →
+        (ts i)′ = (evNy x (ρ (.root n a)) ts t.nodesOf b)′ * ts i ∧ ts i ≠ 0) ∧
+      (∀ i b, t.nodesOf[i]? = some (EE.log b) →
+        (ts i)′ = (evNy x (ρ (.root n a)) ts t.nodesOf b)′ /
+          evNy x (ρ (.root n a)) ts t.nodesOf b) ∧
+      ∀ z : E, z ∈ IntermediateField.adjoin Kc
+        (insert x (insert (ρ (.root n a)) (ts '' Set.Iio t.nodesOf.length))) := by
+  simp only [radTowerOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hok
+  obtain ⟨⟨⟨hno, hsub1⟩, hsub2⟩, -⟩ := hok
+  have hofe : ofEEr (.root n a) t = e := ofEEr_toEEr _ e t ht
+  obtain ⟨ts, htsdef⟩ : ∃ ts : ℕ → E,
+      ts = fun i ↦ (t.nodesOf[i]?.map fun nd ↦ ρ (ofEEr (.root n a) nd)).getD 0 := ⟨_, rfl⟩
+  have hts : ∀ i nd, t.nodesOf[i]? = some nd → ts i = ρ (ofEEr (.root n a) nd) :=
+    fun i nd hi ↦ by
+      rw [htsdef]
+      simp only [hi, Option.map_some, Option.getD_some]
+  simp only [nodesOKc, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hno
+  obtain ⟨hbe, hall⟩ := hno
+  refine ⟨ts, ?_, ?_, ?_, ?_⟩
+  · rw [evNy_eq_val x ρ n a t.nodesOf ts hts _ t hbe, hofe]
+  · intro i b hi
+    have hlt : i < t.nodesOf.length := (List.getElem?_eq_some_iff.mp hi).1
+    have hna : nodeArg t.nodesOf i = some (true, b) := by simp only [nodeArg, hi]
+    have h1 := hall i hlt
+    rw [hna] at h1
+    simp only [Bool.and_eq_true] at h1
+    rw [evNy_eq_val x ρ n a t.nodesOf ts hts i b h1.2, hts i _ hi]
+    exact hR.2.1 (ofEEr (.root n a) b) (hsub1 (EE.exp b) (List.mem_of_getElem? hi))
+  · intro i b hi
+    have hlt : i < t.nodesOf.length := (List.getElem?_eq_some_iff.mp hi).1
+    have hna : nodeArg t.nodesOf i = some (false, b) := by simp only [nodeArg, hi]
+    have h1 := hall i hlt
+    rw [hna] at h1
+    simp only [Bool.and_eq_true] at h1
+    rw [evNy_eq_val x ρ n a t.nodesOf ts hts i b h1.2, hts i _ hi]
+    exact (hR.2.2 (ofEEr (.root n a) b) (hsub1 (EE.log b) (List.mem_of_getElem? hi))).1
+  · intro z
+    refine adjoin.mono Kc _ _ ?_ (hG z)
+    rintro w (rfl | ⟨s, hs, rfl⟩)
+    · exact Or.inl rfl
+    · rcases hsub2 s hs with rfl | hmem
+      · exact Or.inr (Or.inl rfl)
+      · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.mp hmem
+        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hnd
+        exact Or.inr (Or.inr ⟨i, hi, hts i _ (List.getElem?_eq_getElem hi)⟩)
+
+/-- **Exponentials and logarithms over `yⁿ = p(x)`**: the total integrator `integrateKum`. No
+certificate. -/
+def runRadTower (n : ℕ) (a : UE) (e : UE) : Option Bool :=
+  (polyOf a).bind fun p ↦ (toEEr (.root n a) e).bind fun t ↦
+    if hk : kumOK n (trim p) = true then
+      if h : frontOKc (kumC n (trim p)) t = true then
+        if radTowerOK n a (trim p) e t then some (integrateKum n (trim p) hk t h).isSome
+        else none
+      else none
+    else none
+
+theorem runRadTower_spec (n : ℕ) (a : UE) (e : UE) (ans : Bool)
+    (h : runRadTower n a e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runRadTower at h
+  obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hk hF hok
+  obtain rfl := Option.some.inj h
+  obtain ⟨ts, hval, hexp, hlog, hgen⟩ := radTower_nat n a (trim p) e t ht hok x ρ hR hG
+  have hok' := hok
+  simp only [radTowerOK, Bool.and_eq_true, decide_eq_true_eq] at hok'
+  obtain ⟨⟨⟨hno, -⟩, -⟩, hmem⟩ := hok'
+  have hy : ρ (.root n a) ^ n = aeval x ((toPoly (trim p)).map (algebraMap ℚ Kc)) := by
+    rw [aeval_map_algebraMap, toPoly_trim]
+    exact (hR.1 n a hmem).trans (polyOf_val x ρ a p hp)
+  rw [← hval]
+  cases hw : integrateKum n (trim p) hk t hF with
+  | none =>
+    simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
+    exact integrateKum_none_nat n (trim p) t x (ρ (.root n a)) ts hk hF hno hC hconst hx hy hexp
+      hlog hgen hw
+  | some w =>
+    simp only [Option.isSome_some, true_iff]
+    exact integrateKum_some_nat n (trim p) t x (ρ (.root n a)) ts hk hF hno hC hconst hx hy hexp
+      hlog hgen w hw
+
 /-! ### The certificates and the one statement -/
 
-/-- **Certificates** for an expression. `line`, `rat`, `radT`, `biquadT` are total on their
+/-- **Certificates** for an expression. `line`, `rat`, `radT`, `radTower`, `biquadT` are total on their
 classes (`UCert.cls`, `uRun_total`): the lists of certificates of `radT`, `biquadT` change the
 running time only. -/
 inductive UCert
@@ -885,6 +1097,7 @@ inductive UCert
   | rat
   | rad (n : ℕ) (a : UE) (c : KumCert)
   | radT (n : ℕ) (a : UE) (cs : List KumCert)
+  | radTower (n : ℕ) (a : UE)
   | ratRad (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert)
   | linRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert)
   | biquad (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCert)
@@ -896,6 +1109,7 @@ def uRun : UCert → UE → Option Bool
   | .rat, e => runRat e
   | .rad n a c, e => runRad n a c e
   | .radT n a cs, e => runRadT n a cs e
+  | .radTower n a, e => runRadTower n a e
   | .ratRad n a p' c, e => runRatRad n a p' c e
   | .linRad k a₁ n rad c, e => runLinRad k a₁ n rad c e
   | .biquad a₁ a₂ cc g c₁ c₂ c₃, e => runBiquad a₁ a₂ cc g c₁ c₂ c₃ e
@@ -914,6 +1128,7 @@ theorem uRun_spec (c : UCert) (e : UE) (ans : Bool) (h : uRun c e = some ans)
   | rat => exact runRat_spec e ans h hC x ρ hx
   | rad n a c => exact runRad_spec n a c e ans h hC hconst x ρ hx hR hG
   | radT n a cs => exact runRadT_spec n a cs e ans h hC hconst x ρ hx hR hG
+  | radTower n a => exact runRadTower_spec n a e ans h hC hconst x ρ hx hR hG
   | ratRad n a p' c => exact runRatRad_spec n a p' c e ans h hC hconst x ρ hx hR hG
   | linRad k a₁ n rad c => exact runLinRad_spec k a₁ n rad c e ans h hC hconst x ρ hx hR hG
   | biquad a₁ a₂ cc g c₁ c₂ c₃ =>
@@ -937,6 +1152,11 @@ def UCert.cls : UCert → UE → Bool
       | some p, some t =>
         kumOK n (trim p) && frontOKc (kumC n (trim p)) t && t.nf && t.nodesOf.isEmpty
       | _, _ => false
+  | .radTower n a, e =>
+    match polyOf a, toEEr (.root n a) e with
+    | some p, some t =>
+      kumOK n (trim p) && frontOKc (kumC n (trim p)) t && radTowerOK n a (trim p) e t
+    | _, _ => false
   | .biquadT a₁ a₂ cc g _ _ _, e =>
     nodesIn e [.root 2 a₁, .root 2 a₂] &&
       match polyOf a₁, polyOf a₂, toME (.root 2 a₁) (.root 2 a₂) e with
@@ -984,6 +1204,17 @@ theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome
     rw [ha, hb, ht] at h
     simp only [uRun, runBiquadT, if_pos hN, ha, hb, ht, Option.bind_some]
     exact biquadTotal_isSome cs₁ cs₂ cs₃ (trim a) (trim b) cc g t h
+  | radTower n a =>
+    simp only [UCert.cls] at h
+    rcases hp : polyOf a with _ | p
+    · rw [hp] at h; cases h
+    rcases ht : toEEr (.root n a) e with _ | t
+    · rw [hp, ht] at h; cases h
+    rw [hp, ht] at h
+    simp only [Bool.and_eq_true] at h
+    obtain ⟨⟨hk, hF⟩, hok⟩ := h
+    simp only [uRun, runRadTower, hp, ht, Option.bind_some, dif_pos hk, dif_pos hF, if_pos hok,
+      Option.isSome_some]
   | rad n a c => cases h
   | ratRad n a p' c => cases h
   | linRad k a₁ n rad c => cases h
@@ -1006,8 +1237,9 @@ def baseCerts (n : ℕ) (p : CPoly ℚ) : List KumCert :=
     (if n = 2 then [KumCert.conic] else [])
 
 /-- **The total certificate of an expression**, read from its nodes: no node, a rational
-function; exponentials and logarithms only, the tower over `ℚ(x)`; one root, `radT`; two square
-roots, `biquadT` with `g = gcd(a, b)` and `c = (a/g)(b/g)`. No search: the lists of
+function; exponentials and logarithms only, the tower over `ℚ(x)`; one root, `radT`; one root
+with exponentials and logarithms, `radTower`; two square roots, `biquadT` with `g = gcd(a, b)`
+and `c = (a/g)(b/g)`. No search: the lists of
 certificates are the fixed ones of `baseCerts`. -/
 def uAuto (e : UE) : Option UCert :=
   match e.nodes.eraseDups with
@@ -1021,7 +1253,11 @@ def uAuto (e : UE) : Option UCert :=
       let g := trim (egcd (trim a) (trim b)).1
       let cc := trim (CPoly.mul (trim (divMod (trim a) g).1) (trim (divMod (trim b) g).1))
       some (.biquadT a₁ a₂ cc g (baseCerts 2 (trim a)) (baseCerts 2 (trim b)) (baseCerts 2 cc))
-  | ns => if ns.all UE.isExpLog then some .line else none
+  | ns =>
+    if ns.all UE.isExpLog then some .line
+    else match ns.filter fun s ↦ !s.isExpLog with
+      | [.root n a] => some (.radTower n a)
+      | _ => none
 
 /-- **The decision of an expression**: a function of the expression alone. -/
 def uDecide (e : UE) : Option Bool := (uAuto e).bind fun c ↦ uRun c e
