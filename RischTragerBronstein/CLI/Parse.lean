@@ -1100,6 +1100,35 @@ def compSubDecide (n n1 : ℕ) (sp : CPoly ℚ) (par : Param) (a p : PE) (e : EE
     (fun M B ↦ Curves.MT.Front.kumSupPtsSub M n sp e U V C RX RY m p' A D B)
     (fun M e₀ B ↦ Curves.MT.Front.kumSupMobSub M e₀ n sp e U V C RX RY m p' A D B)
 
+/-- **A radicand `c qᵏ` with `q` squarefree and `gcd(k, n) = 1`** (`∛((x²+1)²)`): with
+`a k + b n = 1`, `v = y^a q^b` has `vⁿ = c^a q` and `y = c^b v^k`, a birational change of the
+curve checked inside the theorem (`kumSupPtsSub_spec`, `kumSupMobSub_spec`): the decision on the
+input tree `e`, whose radicand is not squarefree. `a0` is the radicand, `p` the integrand. -/
+def powRadDecide (n : ℕ) (sp : CPoly ℚ) (a0 p : PE) (e : EE) : Option (Bool × PE) := do
+  let sp := trim sp
+  if sp.length < 2 ∨ n < 3 then none
+  let g := qgcd sp (CPoly.deriv sp)
+  let q0 := qdiv sp g
+  let q := CPoly.smul (lead q0)⁻¹ q0
+  let dq := q.length - 1
+  if dq = 0 then none
+  let k := (sp.length - 1) / dq
+  let c := lead sp
+  if k < 2 ∨ !Nat.Coprime k n ∨ trim (CPoly.sub sp (CPoly.smul c (ppow q k))) ≠ [] then none
+  let a ← (List.range n).find? fun (a : ℕ) ↦ a * k % n = 1
+  let nb := (a * k - 1) / n
+  let p' := CPoly.smul (c ^ a) q
+  let V : EE := EE.mul (EE.pow EE.y a) (EE.inv (EE.pow (polyE q) nb))
+  let RY : EE := EE.mul (EE.cst (1 / c ^ nb)) (EE.pow EE.y k)
+  let R : PE := .mul (.num (1 / c ^ nb)) ((PE.root n (PE.ofPoly p')).npow k)
+  let qNew := PE.substRootBy .x R n a0 p
+  let AD ← Curves.MT.Front.kumData n p' qNew.toEEy
+  (supFrontChoose n p' AD.2
+    (fun M B ↦ Curves.MT.Front.kumSupPtsSub M n sp e EE.x V (EE.cst 1) EE.x RY n p' AD.1 AD.2 B)
+    (fun M e₀ B ↦
+      Curves.MT.Front.kumSupMobSub M e₀ n sp e EE.x V (EE.cst 1) EE.x RY n p' AD.1 AD.2 B)).map
+    fun (b : Bool) ↦ (b, qNew)
+
 /-- Rename the variable `x` in a line of output. -/
 def renameVar (v : String) (l : String) : String :=
   ((l.replace "exp" "\x00").replace "x" v).replace "\x00" "exp"
@@ -5084,6 +5113,12 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
         if n = 2 ∧ genus0OK sp ∧ CPoly.trim sp = sp ∧ e.nodesOf.isEmpty then
           [hd, "elementary", "[certified decision: kum_genus0]"]
         else
+        -- a radicand `c qᵏ`: the reduction to `vⁿ = c^a q` inside the theorem
+        match (if e.nodesOf.isEmpty then powRadDecide n sp a p0 e else none) with
+        | some (b, _) => [hd, if b then "elementary" else "not elementary",
+            "[certified decision: kumSupPtsSub_spec / kumSupMobSub_spec, on the input tree " ++
+              "(change of variables checked by substCheck)]"]
+        | none =>
         -- the residue-free class (`kumFast_spec`)
         match (if e.nodesOf.isEmpty then kumFast n sp e else none) with
         | some b =>
@@ -5273,6 +5308,26 @@ def totalText (s : String) (anti : Bool := false) : List String :=
         if viaD.any (fun (l : String) ↦ (l.splitOn "decidePrim_spec_subst").length > 1) then viaD
         else r
       else r
+    -- a sum whose terms are all elementary by a theorem on their own trees
+    -- (`HasElementaryIntegral.add`; nothing is concluded when a term is not elementary)
+    let r := if !anti ∧ r.any (fun (l : String) ↦ l.startsWith "outside the class") ∧
+        2 ≤ p0.terms.length then
+        let rs := p0.terms.map fun (t : PE) ↦ (t, totalPE t)
+        if rs.all fun (tr : PE × List String) ↦
+            !tr.2.any (fun (l : String) ↦ l.startsWith "outside the class") &&
+            !tr.2.contains "not elementary" &&
+            tr.2.any (fun (l : String) ↦ l.startsWith "[certified") &&
+            tr.2.any (fun (l : String) ↦ l.startsWith "elementary") then
+          ["integrand = " ++ p0.str, "elementary: every term is"] ++
+            (rs.flatMap fun (tr : PE × List String) ↦
+              ("term " ++ tr.1.str ++ ":") :: tr.2.filter fun (l : String) ↦
+                !l.startsWith "integrand" && !l.startsWith "[") ++
+            ["[certified decision: a sum of elementary terms (HasElementaryIntegral.add), " ++
+              "each by " ++ ", ".intercalate ((rs.flatMap fun (tr : PE × List String) ↦
+                (tr.2.filter fun (l : String) ↦ l.startsWith "[certified").map
+                  fun (l : String) ↦ ((l.dropRight 1).splitOn ": ").getLastD "").dedup) ++ "]"]
+        else r
+      else r
     let hasAnti := r.any fun (l : String) ↦
       l.startsWith "[certified: decision and antiderivative" ||
         l.startsWith "[certified antiderivative"
@@ -5291,6 +5346,27 @@ def integrateCore (p0 : PE) : List String :=
         if (trigAnti p0).isSome then none else expTrigAnti p0 with
     | some r => ("integrand = " ++ p0.str) :: r
     | none =>
+      -- a radicand `c qᵏ`: decided on the input tree after the reduction to `vⁿ = c^a q`
+      -- (`powRadDecide`); the display and the antiderivative are those of the reduced integrand
+      let powRad : Option (Bool × PE) :=
+        match p0.radicands with
+        | [(n, a)] =>
+          match a.rat? with
+          | some (sp, den) =>
+            if CPoly.trim den = [1] ∧ p0.toEEy.nodesOf.isEmpty then
+              powRadDecide n sp a p0 p0.toEEy
+            else none
+          | none => none
+        | _ => none
+      match (powRad.bind fun (bq : Bool × PE) ↦
+          let disp := integratePE 0 bq.2
+          if bq.1 == !disp.contains "not elementary" then
+            some (("integrand = " ++ p0.str ++ "; the radical is written with a squarefree " ++
+              "radicand:") :: disp ++ ["[certified decision: kumSupPtsSub_spec / " ++
+              "kumSupMobSub_spec, on the input tree (change of variables checked by substCheck)]"])
+          else none) with
+      | some ls => ls
+      | none =>
       let r := integratePE 0 p0
       -- nothing decided: one hyperexponential over `ℚ(x)` (`decideHexp_spec`)
       let r := if r.any (fun (l : String) ↦ l.startsWith "unsupported") then

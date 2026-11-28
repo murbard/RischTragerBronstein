@@ -2000,18 +2000,25 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 374 vectors, all answered correctly, none over 20 s; about
-72 s in total on an idle machine, the slowest 4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **372 complete certified answers** —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 2
-"elementary" by a theorem whose antiderivative is certified in the new variable only
-(`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
-`u`). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **372 of 374** correctly, none wrongly, none over 10 s; 2 are outside the class
-(`∛((x²+1)²)`: a radicand that is not squarefree; `2ˣ + 3ˣ + 5ˣ`: three constant bases, answered
-term by term in the default mode). `tests/slow.txt` (11 harder vectors, 60 s each): 7 answered,
-4 without an answer within the limit (`1/((x−1) ∛(x²+1))`, `1/((x−1)(x−2) √(x³+x+1))`,
-`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`, `∛(x²+1) eˣ`).
+**Counts** (`tests/integrals.txt`, 378 vectors, all answered correctly, none over 20 s; about
+73 s in total on an idle machine, the slowest 4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **374 complete certified answers** —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 4
+"elementary" by a theorem whose antiderivative is displayed in a new variable only
+(`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`). `scripts/bench-total.sh`
+(`rtb --total`: only theorems that speak of the input tree, see item 3) answers **378 of 378**
+correctly, none over 10 s, none outside the class. `tests/slow.txt` (11 harder vectors, 60 s
+each): 7 answered, 4 without an answer within the limit (`1/((x−1) ∛(x²+1))`,
+`1/((x−1)(x−2) √(x³+x+1))`, `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`, `∛(x²+1) eˣ`).
+
+**Radicands that are not squarefree** (`∛((x²+1)²)`, `∛(2(x²+1)²)`, `∛((x³+1)²)`). For a
+radicand `c qᵏ` with `q` squarefree and `gcd(k, n) = 1`, take `a k + b n = 1` and
+`v = y^a q^b`: then `vⁿ = c^a q` and `y = c^b v^k`, a birational change of the curve. It is
+checked inside `kum_subst` (the realizations of `yⁿ = c qᵏ` exist: the polynomial is
+irreducible), so `kumSupPtsSub_spec` / `kumSupMobSub_spec` decide on the input tree
+(`powRadDecide`), in the default and strict modes. In the strict mode a sum whose terms are all
+elementary by a theorem on their own trees is elementary (`HasElementaryIntegral.add`):
+`2ˣ + 3ˣ + 5ˣ`.
 
 **Radicals of index 5, and radicands without a rational root.** The number-field front ends
 (`kumSupPts_spec`, `kumSupMob_spec`) take the field as a parameter; `rtb` now also offers

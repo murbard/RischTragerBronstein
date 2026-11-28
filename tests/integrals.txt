@@ -436,3 +436,8 @@ N | root(x^3+2, 3)
 N | root(x^3+2, 3)/x^3
 N | 1/root(x^3+2, 3)^2
 N | x^3 root(x^6+1, 6)
+# --- radicands c q^k: v = y^a q^b, v^n = c^a q, checked inside the theorem (strict mode too)
+N | 1/cbrt((x^2+1)^2)
+N | cbrt(2(x^2+1)^2)
+E | cbrt((x^3+1)^2)
+E | x/cbrt((x^3+1)^2)
