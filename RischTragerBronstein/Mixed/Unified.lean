@@ -378,8 +378,9 @@ theorem runRat_spec (e : UE) (ans : Bool) (h : runRat e = some ans) (hC : ∀ c 
 def runRad (n : ℕ) (a : UE) (c : KumCert) (e : UE) : Option Bool :=
   if nodesIn e [.root n a] then
     (polyOf a).bind fun p ↦ (toEE (.root n a) e).bind fun t ↦
-      if decide (0 < n) && squarefreeCheck p && decide (1 < (trim p).length) && t.nf then
-        c.run n p t
+      if decide (0 < n) && squarefreeCheck (trim p) && decide (1 < (trim (trim p)).length) &&
+          t.nf then
+        c.run n (trim p) t
       else none
   else none
 
@@ -396,8 +397,8 @@ theorem runRad_spec (n : ℕ) (a : UE) (c : KumCert) (e : UE) (ans : Bool)
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨hn, hsq⟩, hlen⟩, hnf⟩ := hok
   obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
-  have hy : ρ (.root n a) ^ n = aeval x ((toPoly p).map (algebraMap ℚ Kc)) := by
-    rw [aeval_map_algebraMap]
+  have hy : ρ (.root n a) ^ n = aeval x ((toPoly (trim p)).map (algebraMap ℚ Kc)) := by
+    rw [aeval_map_algebraMap, toPoly_trim]
     exact (hR.1 n a (hmem _ (List.mem_singleton.mpr rfl))).trans (polyOf_val x ρ a p hp)
   have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
     have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
@@ -406,14 +407,15 @@ theorem runRad_spec (n : ℕ) (a : UE) (c : KumCert) (e : UE) (ans : Bool)
     rw [← adjoin_adjoin_left] at hz
     exact hz
   rw [← toEE_val x ρ (.root n a) e t ht]
-  exact KumCert.sound_raw c n p t ans hn hsq hlen hnf h hC hconst x _ hx hy hgen
+  exact KumCert.sound_raw c n (trim p) t ans hn hsq hlen hnf h hC hconst x _ hx hy hgen
 
 /-! ### One root of a rational function -/
 
 /-- A certificate on `vⁿ = N D^{n-1}` for `y = ⁿ√(N/D)`, `y` the node `root n a`. -/
 def runRatRad (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert) (e : UE) : Option Bool :=
   if nodesIn e [.root n a] then
-    (ratOf a).bind fun ND ↦ (toEE (.root n a) e).bind fun t ↦ ratRadRun c n ND.1 ND.2 p' t
+    (ratOf a).bind fun ND ↦ (toEE (.root n a) e).bind fun t ↦
+      ratRadRun c n (trim ND.1) (trim ND.2) p' t
   else none
 
 theorem runRatRad_spec (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert) (e : UE) (ans : Bool)
@@ -428,9 +430,9 @@ theorem runRatRad_spec (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert) (e : UE
   obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
   have hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0 := fun q hq ↦ P_ne_zero hC x hx q hq
   have hD0 : P x ND.2 ≠ 0 := hP _ (ratOf_den a ND hND)
-  have hy : ρ (.root n a) ^ n * aeval x ((toPoly ND.2).map (algebraMap ℚ Kc)) =
-      aeval x ((toPoly ND.1).map (algebraMap ℚ Kc)) := by
-    rw [aeval_map_algebraMap, aeval_map_algebraMap,
+  have hy : ρ (.root n a) ^ n * aeval x ((toPoly (trim ND.2)).map (algebraMap ℚ Kc)) =
+      aeval x ((toPoly (trim ND.1)).map (algebraMap ℚ Kc)) := by
+    rw [aeval_map_algebraMap, aeval_map_algebraMap, toPoly_trim, toPoly_trim,
       hR.1 n a (hmem _ (List.mem_singleton.mpr rfl)), ratOf_val x ρ hP a ND hND]
     exact div_mul_cancel₀ _ hD0
   have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
@@ -440,7 +442,7 @@ theorem runRatRad_spec (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert) (e : UE
     rw [← adjoin_adjoin_left] at hz
     exact hz
   rw [← toEE_val x ρ (.root n a) e t ht]
-  exact ratRad_spec c n ND.1 ND.2 p' t ans h hC hconst x _ hx hy hgen
+  exact ratRad_spec c n (trim ND.1) (trim ND.2) p' t ans h hC hconst x _ hx hy hgen
 
 /-! ### Two square roots -/
 
@@ -449,7 +451,8 @@ def runBiquad (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCe
     Option Bool :=
   if nodesIn e [.root 2 a₁, .root 2 a₂] then
     (polyOf a₁).bind fun a ↦ (polyOf a₂).bind fun b ↦
-      (toME (.root 2 a₁) (.root 2 a₂) e).bind fun t ↦ biquadRun c₁ c₂ c₃ a b cc g t
+      (toME (.root 2 a₁) (.root 2 a₂) e).bind fun t ↦
+        biquadRun c₁ c₂ c₃ (trim a) (trim b) cc g t
   else none
 
 theorem runBiquad_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCert) (e : UE)
@@ -463,10 +466,12 @@ theorem runBiquad_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Opt
   obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
-  have hy₁ : ρ (.root 2 a₁) ^ 2 = aeval x (toPoly a) :=
-    (hR.1 2 a₁ (hmem _ (by simp))).trans (polyOf_val x ρ a₁ a ha)
-  have hy₂ : ρ (.root 2 a₂) ^ 2 = aeval x (toPoly b) :=
-    (hR.1 2 a₂ (hmem _ (by simp))).trans (polyOf_val x ρ a₂ b hb)
+  have hy₁ : ρ (.root 2 a₁) ^ 2 = aeval x (toPoly (trim a)) := by
+    rw [toPoly_trim]
+    exact (hR.1 2 a₁ (hmem _ (by simp))).trans (polyOf_val x ρ a₁ a ha)
+  have hy₂ : ρ (.root 2 a₂) ^ 2 = aeval x (toPoly (trim b)) := by
+    rw [toPoly_trim]
+    exact (hR.1 2 a₂ (hmem _ (by simp))).trans (polyOf_val x ρ a₂ b hb)
   have hgen : ∀ z : E, z ∈ adjoin Kc ({x, ρ (.root 2 a₁), ρ (.root 2 a₂)} : Set E) :=
     gen_mono hG [.root 2 a₁, .root 2 a₂] hsub _ (Or.inl rfl) (fun s hs ↦ by
       rcases List.mem_pair.mp hs with rfl | rfl
@@ -476,7 +481,8 @@ theorem runBiquad_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Opt
     (fun i ↦ if i = 0 then x else if i = 1 then ρ (.root 2 a₁) else ρ (.root 2 a₂))
     rfl rfl rfl e t ht
   rw [← hv]
-  exact biquad_spec c₁ c₂ c₃ a b cc g t ans h hC hconst x _ _ hx hy₁ hy₂ hgen _ rfl rfl rfl
+  exact biquad_spec c₁ c₂ c₃ (trim a) (trim b) cc g t ans h hC hconst x _ _ hx hy₁ hy₂ hgen _
+    rfl rfl rfl
 
 /-! ### A root of a linear polynomial and a root of a polynomial in `x` and that root -/
 

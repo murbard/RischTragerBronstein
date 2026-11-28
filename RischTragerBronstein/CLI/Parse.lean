@@ -35,6 +35,7 @@ import RischTragerBronstein.Mixed.KumCert
 import RischTragerBronstein.Mixed.KumRatRad
 import RischTragerBronstein.Mixed.KumLinRad
 import RischTragerBronstein.Mixed.KumBiquad
+import RischTragerBronstein.Mixed.Unified
 import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
@@ -1734,16 +1735,61 @@ partial def kumCertsAux {α : Type} (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (p
     (base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fermat ++ swap ++ cubic ++ fronts ++
       quartic ++ fermat2)).findSome? fun (g : Unit → Option α) ↦ g ()
 
-/-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
-integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given
-curve itself. -/
+/-- The input as an expression of `Uni.UE` (no trigonometric function). -/
+def PE.toUE : PE → Option Uni.UE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toUE) (← b.toUE))
+  | .mul a b => do pure (.mul (← a.toUE) (← b.toUE))
+  | .neg a => do pure (.neg (← a.toUE))
+  | .inv a => do pure (.inv (← a.toUE))
+  | .exp a => do pure (.exp (← a.toUE))
+  | .log a => do pure (.log (← a.toUE))
+  | .root n a => do pure (.root n (← a.toUE))
+  | .sin _ | .cos _ | .atan _ => none
+
+/-- The integrand `q` with its only radical `ⁿ√sp`, as an expression of `Uni.UE` and its
+radicand, when `Uni.uRun` with a certificate `rad` runs that certificate on `(n, trim sp)` and
+on the tree `q.toEEy` (its own checks being passed). -/
+def uRadOK (n : ℕ) (sp : CPoly ℚ) (q : PE) : Option (Uni.UE × Uni.UE) :=
+  match q.radicands with
+  | [(n', a)] =>
+    match a.toUE, q.toUE with
+    | some aU, some ue =>
+      if n' = n ∧ 0 < n ∧ (Uni.UE.polyOf aU).map CPoly.trim = some (CPoly.trim sp) ∧
+          Uni.UE.toEE (.root n aU) ue = some q.toEEy ∧ Uni.UE.nodesIn ue [.root n aU] ∧
+          CPoly.squarefreeCheck (CPoly.trim sp) ∧ 1 < (CPoly.trim sp).length ∧ q.toEEy.nf
+      then some (aU, ue) else none
+    | _, _ => none
+  | _ => none
+
+/-- **The decision by certificates found by the tool**: `q` is the integrand, with the radical
+`ⁿ√sp`; `plain`: also the number-field front ends on the given curve itself. The answer is that
+of `Uni.uRun` on the expression itself (`uRun_spec`) when `uRadOK`, of `KumCert.run` on the
+tree in `x`, `y` otherwise (`kumDecide_spec`). -/
 def kumAuto (n : ℕ) (sp : CPoly ℚ) (q : PE) (plain : Bool) (heavy : ℕ := 0) :
     Option Bool :=
+  let runC : Curves.MT.Front.KumCert → Option Bool :=
+    match uRadOK n sp q with
+    | some (aU, ue) => fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.rad n aU c) ue
+    | none => fun (c : Curves.MT.Front.KumCert) ↦ c.run n sp q.toEEy
   let run (h : ℕ) : Option Bool :=
-    kumCertsAux 4 n sp q plain h fun (c : Curves.MT.Front.KumCert) ↦ c.run n sp q.toEEy
+    kumCertsAux 4 n sp q plain h runC
   -- the fields that cost more come in later passes, by increasing cost, at every depth
   -- (`heavy`: the last of these passes; `1`, `2` are quadratic and cyclotomic fields)
   (run 0).orElse fun _ ↦ ((List.range heavy).map (· + 1)).findSome? fun (h : ℕ) ↦ run h
+
+/-- The integrand `p` with its only radical `ⁿ√a`, `a = N/D`, as an expression of `Uni.UE`
+and its radicand, when `Uni.uRun` with a certificate `ratRad` runs `ratRadRun` on `N`, `D` and
+the tree `p.toEEy`. -/
+def ratRadU (n : ℕ) (N D : CPoly ℚ) (a p : PE) : Option (Uni.UE × Uni.UE) :=
+  match a.toUE, p.toUE with
+  | some aU, some ue =>
+    if (Uni.UE.ratOf aU).map (fun (nd : CPoly ℚ × CPoly ℚ) ↦ (CPoly.trim nd.1, CPoly.trim nd.2))
+          = some (N, D) ∧
+        Uni.UE.toEE (.root n aU) ue = some p.toEEy ∧ Uni.UE.nodesIn ue [.root n aU]
+    then some (aU, ue) else none
+  | _, _ => none
 
 /-- **A radical of a rational function `N/D`** (`ratRad_spec`): `v = y D` has
 `vⁿ = N D^{n-1}`; the certificates are those of the integrand written with `v`, run on the
@@ -1757,14 +1803,39 @@ def ratRadDecide (n : ℕ) (N0 D0 : CPoly ℚ) (a p : PE) : Option Bool := do
   if !Curves.MT.Front.ratRadOK n N D p' then none
   let q' := PE.substRootBy .x (.mul (.root n (PE.ofPoly p')) (.inv (PE.ofPoly D))) n a p
   let e := p.toEEy
-  [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦
-    kumCertsAux 4 n p' q' true h fun (c : Curves.MT.Front.KumCert) ↦
-      Curves.MT.Front.ratRadRun c n N D p' e
+  let runC : Curves.MT.Front.KumCert → Option Bool :=
+    match ratRadU n N D a p with
+    | some (aU, ue) => fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.ratRad n aU p' c) ue
+    | none => fun (c : Curves.MT.Front.KumCert) ↦ Curves.MT.Front.ratRadRun c n N D p' e
+  [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦ kumCertsAux 4 n p' q' true h runC
 
-/-- The tag of an answer of `kumAuto`. -/
+/-- The tag of an answer of `ratRadDecide`. -/
+def ratRadTag (n : ℕ) (N0 D0 : CPoly ℚ) (a p : PE) : String :=
+  let r := RF.mk' N0 D0
+  if (ratRadU n (CPoly.trim r.num) (CPoly.trim r.den) a p).isSome then
+    "[certified decision: uRun_spec (a root of a rational function, v = y D; certificates " ++
+      "found by the tool, run by uRun), on the input expression]"
+  else "[certified decision: ratRad_spec (v = y D; certificates found by the tool, run " ++
+    "by KumCert.run), on the input tree]"
+
+/-- The tag of an answer of `KumCert.run` on the tree in `x`, `y`. -/
 def kumAutoTag : String :=
   "[certified decision: kumDecide_spec (certificates found by the tool, run by KumCert.run), " ++
     "on the input tree]"
+
+/-- The tag of an answer of `Uni.uRun`. -/
+def uTag (cls : String) : String :=
+  "[certified decision: uRun_spec (" ++ cls ++ "; certificates found by the tool, run by " ++
+    "uRun), on the input expression]"
+
+/-- The tag of an answer of `kumAuto` for the input `p0`. -/
+def kumTagP (p0 : PE) : String :=
+  match p0.radicands with
+  | [(n, a)] =>
+    match a.rat? with
+    | some (sp, _) => if (uRadOK n sp p0).isSome then uTag "one radical" else kumAutoTag
+    | none => kumAutoTag
+  | _ => kumAutoTag
 
 /-! ### The residue-free class on `yⁿ = p(x)` (`CPoly.superFront`) -/
 
@@ -5717,13 +5788,27 @@ def linRadDecide (p0 : PE) : Option (List String) :=
     let q1 := PE.substRootBy (PE.ofPoly ξ) .x k a1 p0
     let q' : PE := .mul (.mul (.num ((k : ℚ) / α)) (PE.npow .x (k - 1)))
       (PE.substRootBy .x (.root n (PE.ofPoly P)) n (PE.substRootBy (PE.ofPoly ξ) .x k a1 a2) q1)
-    let b ← [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦
-      kumCertsAux 4 n P q' true h fun (c : Curves.MT.Front.KumCert) ↦
-        Curves.MT.Front.linRadRun c k n α β rad e
+    -- the same run by `Uni.uRun` on the expression itself, when it reads the same trees
+    let uni : Option (Uni.UE × Uni.UE × Uni.UE) :=
+      match a1.toUE, a2.toUE, p0.toUE with
+      | some a1U, some a2U, some ue =>
+        if Uni.UE.nodesIn ue [.root k a1U, .root n a2U] ∧
+            (Uni.UE.polyOf a1U).map CPoly.trim = some [β, α] ∧
+            Uni.UE.toME (.root k a1U) (.root n a2U) a2U = some rad ∧
+            Uni.UE.toME (.root k a1U) (.root n a2U) ue = some e
+        then some (a1U, a2U, ue) else none
+      | _, _, _ => none
+    let runC : Curves.MT.Front.KumCert → Option Bool :=
+      match uni with
+      | some (a1U, a2U, ue) =>
+        fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.linRad k a1U n a2U c) ue
+      | none => fun (c : Curves.MT.Front.KumCert) ↦ Curves.MT.Front.linRadRun c k n α β rad e
+    let b ← [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦ kumCertsAux 4 n P q' true h runC
     pure [s!"integrand = {p0.str}, with u = root({polyStr [β, α]}, {k}), " ++
         s!"x = {(polyStr ξ).replace "x" "u"}, y^{n} = " ++ (polyStr P).replace "x" "u",
       if b then "elementary" else "not elementary",
-      "[certified decision: linRad_spec (u as the variable; certificates found by the " ++
+      if uni.isSome then uTag "two radicals, u = the root of a linear polynomial as the variable"
+      else "[certified decision: linRad_spec (u as the variable; certificates found by the " ++
         "tool, run by KumCert.run), on the tree in x, u, y]"]
   match p0.radicands with
   | [(n1, a1), (n2, a2)] =>
@@ -5785,12 +5870,28 @@ def biquadDecide (p0 : PE) : Option (List String) :=
           match r with
           | some (c, d) => if neg fin ∧ d then none else some c
           | none => none
-      let ans ← Curves.MT.Front.biquadRun (cs.getD 0 none) (cs.getD 1 none) (cs.getD 2 none)
-        a b cc g e
+      -- the answer is that of `Uni.uRun` on the expression itself, when it reads the same tree
+      let uni : Option (Uni.UE × Uni.UE × Uni.UE) :=
+        match a1.toUE, a2.toUE, p0.toUE with
+        | some a1U, some a2U, some ue =>
+          if Uni.UE.nodesIn ue [.root 2 a1U, .root 2 a2U] ∧
+              (Uni.UE.polyOf a1U).map CPoly.trim = some a ∧
+              (Uni.UE.polyOf a2U).map CPoly.trim = some b ∧
+              Uni.UE.toME (.root 2 a1U) (.root 2 a2U) ue = some e
+          then some (a1U, a2U, ue) else none
+        | _, _, _ => none
+      let ansO : Option Bool :=
+        match uni with
+        | some (a1U, a2U, ue) =>
+          Uni.uRun (.biquad a1U a2U cc g (cs.getD 0 none) (cs.getD 1 none) (cs.getD 2 none)) ue
+        | none =>
+          Curves.MT.Front.biquadRun (cs.getD 0 none) (cs.getD 1 none) (cs.getD 2 none) a b cc g e
+      let ans ← ansO
       pure [s!"integrand = {p0.str}, with y1 = sqrt({polyStr a}), y2 = sqrt({polyStr b}), " ++
           s!"y1*y2 = ({polyStr g})*sqrt({polyStr cc}): the parts in (x, y1), (x, y2), (x, y1*y2)",
         if ans then "elementary" else "not elementary",
-        "[certified decision: biquad_spec (the split over the three quadratic subfields; " ++
+        if uni.isSome then uTag "two square roots, the split over the three quadratic subfields"
+        else "[certified decision: biquad_spec (the split over the three quadratic subfields; " ++
           "certificates found by the tool, run by KumCert.run), on the tree in x, y1, y2]"]
   | _ => none
 
@@ -5910,8 +6011,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
         match (if p0.toEEy.nodesOf.isEmpty then ratRadDecide n sp den a p0 else none) with
         | some b => [s!"integrand = {p0.toEEy.toStr}, where y^{n} = ({polyStr sp})/({polyStr den})",
             if b then "elementary" else "not elementary",
-            "[certified decision: ratRad_spec (v = y D; certificates found by the tool, run " ++
-              "by KumCert.run), on the input tree]"]
+            ratRadTag n sp den a p0]
         | none => outside "a radicand with a denominator"
       else
         let e := p0.toEEy
@@ -5927,8 +6027,8 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
         -- may add the antiderivative
         let auto : Option Bool :=
           if e.nodesOf.isEmpty then kumAuto n sp p0 quick (if quick then 5 else 2) else none
-        if auto = some false then [hd, "not elementary", kumAutoTag] else
-        if quick ∧ auto = some true then [hd, "elementary", kumAutoTag] else
+        if auto = some false then [hd, "not elementary", kumTagP p0] else
+        if quick ∧ auto = some true then [hd, "elementary", kumTagP p0] else
         -- conics: every integrand is elementary (`kum_genus0`)
         if n = 2 ∧ genus0OK sp ∧ CPoly.trim sp = sp ∧ e.nodesOf.isEmpty then
           [hd, "elementary", "[certified decision: kum_genus0]"]
@@ -5962,7 +6062,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
           else [hd, if viaD.contains "not elementary" then "not elementary"
             else "elementary", tag]
         | none =>
-        if auto = some true then [hd, "elementary", kumAutoTag] else
+        if auto = some true then [hd, "elementary", kumTagP p0] else
         match kumTotal n sp e true with
         | some r => hd :: r
         | none => outside ("the radicand is not squarefree of positive degree, or the tower " ++
@@ -6185,7 +6285,7 @@ def integrateCore (p0 : PE) : List String :=
           | none => none
         | _ => none
       match auto with
-      | some (false, hd) => [hd, "not elementary", kumAutoTag]
+      | some (false, hd) => [hd, "not elementary", kumTagP p0]
       | _ =>
       -- two radicals, one of a linear polynomial (`linRad_spec`): a negative answer is final
       let lin : Option (List String) := twoRadDecide p0
@@ -6326,7 +6426,7 @@ def integrateTextQuick (s : String) : List String :=
               p0.atanArgs.isEmpty then
             (kumAuto n sp p0 true 5).map fun (b : Bool) ↦
               [s!"integrand = {p0.toEEy.toStr}, where y^{n} = " ++ polyStr (CPoly.trim sp),
-                if b then "elementary" else "not elementary", kumAutoTag]
+                if b then "elementary" else "not elementary", kumTagP p0]
           else none
         | none => none
       | _ => none
