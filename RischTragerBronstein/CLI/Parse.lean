@@ -30,6 +30,7 @@ import RischTragerBronstein.Computable.SubstTree
 import RischTragerBronstein.Computable.SubstTreeHexp
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Mixed.KumSubst
+import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
 
@@ -1002,6 +1003,34 @@ def supFrontChoose (m : ℕ) (p' D : CPoly ℚ) (pts : CPoly ℚ → ℕ → Opt
       (rootField M p').bind fun (Me : CPoly ℚ × CPoly ℚ) ↦ mob Me.1 Me.2 80
   else none
 
+/-- **The front ends on `v^s = p'(u)` with the common denominator `D`, tried as in the
+dispatcher**: `s = 2` of odd degree with poles at points over `ℚ` or one quadratic field
+(`0`); the cyclotomic front ends (`1`); `s = 2` of even degree with a branch point moved to
+infinity, over the field of that point (`2`). The answer and the family that gave it. -/
+def frontChoose (s : ℕ) (p' D : CPoly ℚ) (hypPts : CPoly ℚ → ℕ → Option Bool)
+    (supPts : CPoly ℚ → ℕ → Option Bool) (supMob : CPoly ℚ → CPoly ℚ → ℕ → Option Bool)
+    (hypMob : CPoly ℚ → CPoly ℚ → ℕ → Option Bool) : Option (Bool × ℕ) :=
+  let len := (trim p').length
+  let r0 : Option (Bool × ℕ) :=
+    if s = 2 ∧ 4 ≤ len ∧ len % 2 = 0 then
+      let quad : List (CPoly ℚ) := (ptCands.filter fun c ↦
+          CPoly.Kron.evalC D c = 0 ∧ CPoly.Kron.evalC p' c ≠ 0 ∧
+            (qsqrt? (CPoly.Kron.evalC p' c)).isNone).dedup.map fun c ↦
+        let dd := CPoly.Kron.evalC p' c
+        [-((dd.num * dd.den : ℤ) : ℚ), 0, 1]
+      (([0, 1] : CPoly ℚ) :: quad.take 2).findSome? fun (M : CPoly ℚ) ↦
+        (hypPts M 30).map fun (b : Bool) ↦ (b, 0)
+    else none
+  r0 <|> ((supFrontChoose s p' D supPts supMob).map fun (b : Bool) ↦ (b, 1)) <|>
+    (if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 then
+      let rat : List (CPoly ℚ × CPoly ℚ) :=
+        ((ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).take 1).map fun c ↦ ([0, 1], [c])
+      let cands := if rat.isEmpty
+        then [(CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p', ([0, 1] : CPoly ℚ))] else rat
+      cands.findSome? fun (Me : CPoly ℚ × CPoly ℚ) ↦
+        (hypMob Me.1 Me.2 30).map fun (b : Bool) ↦ (b, 2)
+    else none)
+
 /-- **The binomial substitution, checked inside the theorem**: on `yⁿ = a + b xⁿ`, `u = y/x`,
 `dx = −u^{n−1} x^{n+1}/a du`. `q'` is the substituted integrand of `binomSub`, `e` the input tree.
 
@@ -1034,40 +1063,17 @@ def binomQuotDecide (n : ℕ) (sp : CPoly ℚ) (q' : PE) (r s : ℕ) (e : EE) :
   let RX : EE := EE.mul (EE.cst a) (EE.inv (polyE Dp))
   let RY : EE := EE.mul (EE.pow EE.x n) RX
   let AD ← Curves.MT.Front.kumData s p' q'.toEEy
-  let tag (nm : String) (bb : Bool) : Bool × String :=
-    (bb, s!"[certified decision: {nm}, on the input tree (change of variables checked by " ++
-      "quotCheck)]")
-  let len := (trim p').length
-  -- `s = 2`, odd degree: poles at points over `ℚ` or one quadratic field
-  let hypPts : Option (Bool × String) :=
-    if s = 2 ∧ 4 ≤ len ∧ len % 2 = 0 then
-      let quad : List (CPoly ℚ) := (ptCands.filter fun c ↦
-          CPoly.Kron.evalC AD.2 c = 0 ∧ CPoly.Kron.evalC p' c ≠ 0 ∧
-            (qsqrt? (CPoly.Kron.evalC p' c)).isNone).dedup.map fun c ↦
-        let dd := CPoly.Kron.evalC p' c
-        [-((dd.num * dd.den : ℤ) : ℚ), 0, 1]
-      (([0, 1] : CPoly ℚ) :: quad.take 2).findSome? fun (M : CPoly ℚ) ↦
-        (Curves.MT.Front.kumHypPtsQuot M n sp e U V C RV RX RY n n p' AD.1 AD.2 30).map
-          (tag "kumHypPtsQuot_spec")
-    else none
-  let sup : Unit → Option (Bool × String) := fun _ ↦
-    (supFrontChoose s p' AD.2
-      (fun M B ↦ Curves.MT.Front.kumSupPtsQuot M n sp e U V C RV RX RY n n s p' AD.1 AD.2 B)
-      (fun M e₀ B ↦
-        Curves.MT.Front.kumSupMobQuot M e₀ n sp e U V C RV RX RY n n s p' AD.1 AD.2 B)).map
-      (tag "kumSupPtsQuot_spec / kumSupMobQuot_spec")
-  -- `s = 2`, even degree: a branch point moved to infinity, over the field of that point
-  let hypMob : Unit → Option (Bool × String) := fun _ ↦
-    if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 then
-      let rat : List (CPoly ℚ × CPoly ℚ) :=
-        ((ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).take 1).map fun c ↦ ([0, 1], [c])
-      let cands := if rat.isEmpty
-        then [(CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p', ([0, 1] : CPoly ℚ))] else rat
-      cands.findSome? fun (Me : CPoly ℚ × CPoly ℚ) ↦
-        (Curves.MT.Front.kumHypMobQuot Me.1 Me.2 n sp e U V C RV RX RY n n p' AD.1 AD.2 30).map
-          (tag "kumHypMobQuot_spec")
-    else none
-  hypPts <|> sup () <|> hypMob ()
+  (frontChoose s p' AD.2
+    (fun M B ↦ Curves.MT.Front.kumHypPtsQuot M n sp e U V C RV RX RY n n p' AD.1 AD.2 B)
+    (fun M B ↦ Curves.MT.Front.kumSupPtsQuot M n sp e U V C RV RX RY n n s p' AD.1 AD.2 B)
+    (fun M e₀ B ↦
+      Curves.MT.Front.kumSupMobQuot M e₀ n sp e U V C RV RX RY n n s p' AD.1 AD.2 B)
+    (fun M e₀ B ↦
+      Curves.MT.Front.kumHypMobQuot M e₀ n sp e U V C RV RX RY n n p' AD.1 AD.2 B)).map
+    fun (bk : Bool × ℕ) ↦ (bk.1, "[certified decision: " ++
+      (if bk.2 = 0 then "kumHypPtsQuot_spec" else if bk.2 = 1
+        then "kumSupPtsQuot_spec / kumSupMobQuot_spec" else "kumHypMobQuot_spec") ++
+      ", on the input tree (change of variables checked by quotCheck)]")
 
 /-- **A composite index, with the change of variables checked inside the theorem**
 (`kumSupPtsSub_spec`, `kumSupMobSub_spec`): on `yⁿ = sp`, `n = n₁ m`, with `w = yᵐ` and the conic
@@ -2764,6 +2770,52 @@ def hexpDecide (p : PE) : Option (String × Bool × String) :=
     else none
   | _ => none
 
+/-- **Radicals of rational functions of sines and cosines** (`√(sin x)`, `1/√(1 + cos² x)`):
+`u = tan(q₀ x/2)`, `dx = c du` with `c = 2/(q₀ (1 + u²))`. The integrand is an expression `e`
+in `u` and one radical `y`, `yⁿ = p(u)`; the front ends decide `e' = c · e` on its tree, and
+`kum…_rescale_spec` (`Mixed/KumRescale.lean`) transfers the decision to `e` for `d/dx`, the
+identity `e' = c · e` being checked by the zero test of the curve. -/
+def radTrigDecide (p0 : PE) : Option (List String × Bool) := do
+  if p0.radicands.isEmpty ∨ !p0.expArgs.isEmpty ∨ !p0.logArgs.isEmpty ∨ !p0.atanArgs.isEmpty then
+    none
+  let cs ← p0.trigArgs.mapM PE.linCoeff?
+  let c ← cs.head?
+  let q0 := cs.tail.foldl qgcdRat (if c < 0 then -c else c)
+  -- only `tan`, `cot` of one angle: `u = tan(c x)`, `dx = du/(c (1 + u²))`
+  let tanQ : Option PE := if cs.tail.isEmpty then PE.tanSubst c .x p0 else none
+  let q' ← tanQ.orElse fun _ ↦
+    PE.trigSubst q0 (pdiv [0, 2] [1, 0, 1]) (pdiv [1, 0, -1] [1, 0, 1]) p0
+  let cPE := if tanQ.isSome then pdiv [1 / c] [1, 0, 1] else pdiv [2 / q0] [1, 0, 1]
+  let uStr := if tanQ.isSome then s!"u = tan({polyStr [0, c]}), dx = ({qStr (1 / c)})/(1 + u^2) du"
+    else s!"u = tan(({polyStr [0, q0]})/2), dx = ({qStr (2 / q0)})/(1 + u^2) du"
+  let qe := q'.simpRad
+  let q := (PE.mul q' cPE).simpRad
+  match q.radicands, qe.radicands with
+  | [(n, a)], [(n2, a2)] =>
+    if n ≠ n2 ∨ a ≠ a2 then none
+    let spd ← a.rat?
+    if CPoly.trim spd.2 ≠ [1] then none
+    let sp := CPoly.trim spd.1
+    let e' := q.toEEy
+    let e := qe.toEEy
+    let ec := cPE.toEEy
+    if !e'.nodesOf.isEmpty then none
+    if !Curves.MT.Front.zeroE n sp (ksOf (kumC n sp) e') (EE.sub e' (EE.mul ec e)) then none
+    let res : Option (Bool × String) :=
+      ((kumFast n sp e').map fun (b : Bool) ↦ (b, "kumFast_rescale_spec")) <|> (do
+        let AD ← Curves.MT.Front.kumData n sp e'
+        (frontChoose n sp AD.2 (fun M B ↦ kumHypPts M sp e' B) (fun M B ↦ kumSupPts M sp n e' B)
+          (fun M e₀ B ↦ kumSupMob M e₀ sp n e' B) (fun M e₀ B ↦ kumHypMob M e₀ sp e' B)).map
+          fun (bk : Bool × ℕ) ↦ (bk.1, if bk.2 = 0 then "kumHypPts_rescale_spec"
+            else if bk.2 = 1 then "kumSupPts_rescale_spec / kumSupMob_rescale_spec"
+            else "kumHypMob_rescale_spec"))
+    let bn ← res
+    some ([s!"integrand = {p0.str}, with " ++ uStr ++ ":",
+      "  " ++ renameVar "u" e.toStr ++ s!", where y^{n} = " ++ renameVar "u" (polyStr sp),
+      if bn.1 then "elementary" else "not elementary",
+      s!"[certified decision: {bn.2}, on the tree in u, y]"], bn.1)
+  | _, _ => none
+
 /-- **A hyperexponential of sines and cosines**: `exp(g(sin x, cos x))` times a rational
 function of `sin x`, `cos x`, with `u = tan(q₀ x/2)`, `dx = 2/(q₀ (1 + u²)) du`,
 `t = exp(g)`, `t_u/t ∈ ℚ(u)`. The change of variable is inside the theorem
@@ -4367,24 +4419,28 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
         | some q' =>
           let disp := sub (s!"substitution: {nm} = tan({polyStr [0, c]})")
             (.mul q' (pdiv [1 / c] [1, 0, 1]))
-          -- a change of variable inside a theorem (`decideHexp_spec_subst`, half angle)
-          match (if d = 0 then hexpTrigDecide p0 else none) with
-          | some (_, b, tg) =>
-            if b == !disp.contains "not elementary" then
-              disp ++ ["[certified decision: " ++ tg ++ "]"]
-            else disp
+          -- a change of variable inside a theorem (`decideHexp_spec_subst`, half angle;
+          -- `kum…_rescale_spec`)
+          match (if d = 0 then ((hexpTrigDecide p0).map fun (r : String × Bool × String) ↦
+              (r.2.1, "[certified decision: " ++ r.2.2 ++ "]")).orElse fun _ ↦
+                (radTrigDecide p0).map fun (r : List String × Bool) ↦ (r.2, r.1.getLastD "")
+              else none) with
+          | some (b, tag) =>
+            if b == !disp.contains "not elementary" then disp ++ [tag] else disp
           | none => disp
         | none =>
         match PE.trigSubst q0 (pdiv [0, 2] [1, 0, 1]) (pdiv [1, 0, -1] [1, 0, 1]) p0 with
         | some q' =>
           let disp := sub (s!"substitution: {nm} = tan(({polyStr [0, q0]})/2)")
             (.mul q' (pdiv [2 / q0] [1, 0, 1]))
-          -- the same change of variable inside a theorem (`decideHexp_spec_subst`)
-          match (if d = 0 then hexpTrigDecide p0 else none) with
-          | some (_, b, tg) =>
-            if b == !disp.contains "not elementary" then
-              disp ++ ["[certified decision: " ++ tg ++ "]"]
-            else disp
+          -- the same change of variable inside a theorem (`decideHexp_spec_subst`,
+          -- `kum…_rescale_spec`)
+          match (if d = 0 then ((hexpTrigDecide p0).map fun (r : String × Bool × String) ↦
+              (r.2.1, "[certified decision: " ++ r.2.2 ++ "]")).orElse fun _ ↦
+                (radTrigDecide p0).map fun (r : List String × Bool) ↦ (r.2, r.1.getLastD "")
+              else none) with
+          | some (b, tag) =>
+            if b == !disp.contains "not elementary" then disp ++ [tag] else disp
           | none => disp
         | none =>
           let hd := s!"substitution: {nm} = tan(({polyStr [0, q0]})/2), t = arctan({nm}) = " ++
@@ -5036,6 +5092,8 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
       (hexpTrigDecide p0).map fun (r : String × Bool × String) ↦
         ([s!"integrand = {p0.str}, " ++ r.1, if r.2.1 then "elementary" else "not elementary",
           "[certified decision: " ++ r.2.2 ++ "]"], r.2.1)
+    -- radicals of rational functions of sines and cosines (`kum…_rescale_spec`)
+    let dec : Option (List String × Bool) := dec.orElse fun _ ↦ radTrigDecide p0
     -- two generators: the shapes with a theorem in any differential field
     let dec : Option (List String × Bool) := dec.orElse fun _ ↦
       match (if p0.trigArgs.isEmpty then p0.atoms else []) with

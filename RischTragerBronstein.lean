@@ -1953,6 +1953,7 @@ import RischTragerBronstein.Mixed.KumAnti
 import RischTragerBronstein.Elementary.RootSum
 import RischTragerBronstein.Elementary.ConstDescent
 import RischTragerBronstein.Mixed.KumSubst
+import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Computable.TowerProblem
 import RischTragerBronstein.Computable.SubstTree

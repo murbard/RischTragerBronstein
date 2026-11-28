@@ -2000,16 +2000,26 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 378 vectors, all answered correctly, none over 20 s; about
-73 s in total on an idle machine, the slowest 4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **374 complete certified answers** —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 4
+**Counts** (`tests/integrals.txt`, 384 vectors, all answered correctly, none over 20 s; about
+77 s in total on an idle machine, the slowest 4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **378 complete certified answers** —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 6
 "elementary" by a theorem whose antiderivative is displayed in a new variable only
-(`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`). `scripts/bench-total.sh`
-(`rtb --total`: only theorems that speak of the input tree, see item 3) answers **378 of 378**
-correctly, none over 10 s, none outside the class. `tests/slow.txt` (11 harder vectors, 60 s
-each): 7 answered, 4 without an answer within the limit (`1/((x−1) ∛(x²+1))`,
-`1/((x−1)(x−2) √(x³+x+1))`, `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`, `∛(x²+1) eˣ`).
+(`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`, `∛(tan x)`).
+`scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
+item 3) answers **384 of 384** correctly, none over 10 s, none outside the class.
+`tests/slow.txt` (11 harder vectors, 60 s each): 7 answered, 4 without an answer within the
+limit (`1/((x−1) ∛(x²+1))`, `1/((x−1)(x−2) √(x³+x+1))`, `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`,
+`∛(x²+1) eˣ`).
+
+**Radicals of sines and cosines** (`√(sin x)`, `1/√(1 + cos² x)`, `√(1 + sin² x)`,
+`∛(tan x)`). With `u = tan(x/2)` (or `u = tan x`), `dx = c du`, the integrand is an expression
+`e` in `u` and a radical `y`, `yⁿ = p(u)`. `Mixed/KumRescale.lean`: a realization of the curve
+for the derivation `c ∂` being given (`c ∂u = 1`), and `e' = ec · e` on the curve (zero test),
+a decision of `e'` by `kumFast`, `kumSupPts`, `kumSupMob`, `kumHypPts`, `kumHypMob` is a
+decision of `e` for `∂` (`kum_rescale`, and the five `…_rescale_spec`). The elliptic integrals
+`∫√(sin x) dx`, `∫dx/√(1 + cos² x)` are "not elementary" by these theorems in 10–100 ms, in the
+strict mode too.
 
 **Radicands that are not squarefree** (`∛((x²+1)²)`, `∛(2(x²+1)²)`, `∛((x³+1)²)`). For a
 radicand `c qᵏ` with `q` squarefree and `gcd(k, n) = 1`, take `a k + b n = 1` and
