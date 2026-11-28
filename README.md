@@ -2020,7 +2020,7 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
 **Counts** (`tests/integrals.txt`, 514 vectors, all answered correctly, none over 20 s; about
-121 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
+124 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
 antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
 `scripts/bench.sh` (or the portable `scripts/bench.py`): **476 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 38
@@ -2030,7 +2030,7 @@ displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **514 of 514** correctly, none outside the class (109 s, the slowest 4 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **514 of 514** correctly, none outside the class (113 s, the slowest 4 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 17 s), `∛(x³+x+1)`, which did not finish in 100 s, takes 25 s, and `⁶√(2x⁶+1)`
@@ -2158,9 +2158,14 @@ an algebraic closure, with `τ = C + i S`), where the field is generated over it
 the reading through `exp(i b)` is inside the theorem. `tDecide b e` reads the certificate from
 the expression. The sines and cosines of the multiples `k b` are nodes too (`sinK k`,
 `cosK k`), with the values that the addition formulas give from `S`, `C` (`UT.csK`), read as
-`τᵏ`. Of the 510 vectors, 64 are answered by `tDecide` (`x sin x`, `1/(1 + cos x)`, `sin(x²)`,
-`cos 2x · sin x`, `log x · sin x`, `eˣ sin x`, `sin(log x)`); 21 are still read by the tool
-(13 with dependent exponentials, 8 with an exponential in a denominator next to a sine).
+`τᵏ`. Dependent exponentials have the same treatment without an extension (`UP`,
+`UP.read_val`, `pRun_spec`): `exp(k a)` is a node whose value is the `k`-th power of the value
+of `exp a`, and the reading by the product has the value of the expression. Of the 514
+vectors, 64 are answered by `tDecide` (`x sin x`, `1/(1 + cos x)`, `sin(x²)`,
+`cos 2x · sin x`, `log x · sin x`, `eˣ sin x`, `sin(log x)`) and 13 through `pRun_spec`
+(`e^{2x}/(eˣ + 1)`, `cosh x`, `e^{2x}/√(eˣ + 1)`); 8 are still read by the tool (an
+exponential in a denominator next to a sine, where the order of the two exponentials is
+chosen by the tool).
 *A constant factor* (`runConstMul_spec`, the certificate `constMul` of `uRun0`). `e = k g`
 with `k` a non-zero constant expression with roots of rationals (`√2 · √(x²+1)`,
 `√(x³+1)/√3`): the values of the nodes of `k` are constants, so they lie in the field of
@@ -2229,7 +2234,8 @@ two radicals, several square roots) being the search argument; an expression out
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
 (`uDecide0`, `uRun0`). On the 514 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **430 answered, all correctly, none over 20 s**, 84 outside (exponentials of arctangents, arcsines, logarithms of sines,
+`tests/baseline-ref.txt`): **430 answered, all correctly, none over 20 s** (60 s in total, the
+slowest 2.5 s), 84 outside (exponentials of arctangents, arcsines, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on

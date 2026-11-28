@@ -7083,6 +7083,35 @@ def PE.toUTrig (kT : PE → Option ℚ) : PE → Option Uni.UT
     else pure (.cosK k.num.natAbs)
   | q => q.toUE.map Uni.UT.u
 
+/-- The expression with the exponentials of the multiples `k a` of one argument (`kE` gives
+`k`), as an expression of `Uni.UP`: `exp(−k a) = 1/exp(k a)`; the parts without an exponential
+are expressions of `Uni.UE`. -/
+def PE.toUP (kE : PE → Option ℚ) : PE → Option Uni.UP
+  | .add a c =>
+    if (PE.add a c).expArgs.isEmpty then (PE.add a c).toUE.map Uni.UP.u
+    else do pure (.add (← PE.toUP kE a) (← PE.toUP kE c))
+  | .mul a c =>
+    if (PE.mul a c).expArgs.isEmpty then (PE.mul a c).toUE.map Uni.UP.u
+    else do pure (.mul (← PE.toUP kE a) (← PE.toUP kE c))
+  | .neg a =>
+    if a.expArgs.isEmpty then (PE.neg a).toUE.map Uni.UP.u
+    else do pure (.neg (← PE.toUP kE a))
+  | .inv a =>
+    if a.expArgs.isEmpty then (PE.inv a).toUE.map Uni.UP.u
+    else do pure (.inv (← PE.toUP kE a))
+  | .exp a => do
+    let k ← kE a
+    if k.den ≠ 1 ∨ k = 0 then none
+    else if 0 < k then pure (.expK (k.num.toNat - 1))
+    else pure (.inv (.expK ((-k.num).toNat - 1)))
+  | .root n a =>
+    if a.expArgs.isEmpty then (PE.root n a).toUE.map Uni.UP.u
+    else do pure (.root n (← PE.toUP kE a))
+  | .log a =>
+    if a.expArgs.isEmpty then (PE.log a).toUE.map Uni.UP.u
+    else do pure (.log (← PE.toUP kE a))
+  | q => if q.expArgs.isEmpty then q.toUE.map Uni.UP.u else none
+
 /-- `k` with `a = k log x`. -/
 def PE.logXMult? : PE → Option ℚ
   | .log .x => some 1
@@ -7132,7 +7161,10 @@ def refText (s : String) : List String :=
       let bE ← polyBase es
       let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
       let bU ← (PE.ofPoly bE).toUE
-      let ue ← p.toUEpow (.exp bU) kE
+      -- the expression of `Uni.UP` and its reading (`pRun_spec`: the reading has the value of
+      -- the expression)
+      let up ← p.toUP kE
+      let ue := up.read bU
       -- with a root over the exponential: the certificates `sqrtTower`, `rootTower`
       let viaRoot : Unit → Option Bool := fun _ ↦
         ue.nodes.findSome? fun (nd : Uni.UE) ↦
@@ -7143,18 +7175,11 @@ def refText (s : String) : List String :=
             else none).orElse fun _ ↦
               [3, 6].findSome? fun (N : ℕ) ↦ Uni.uRun (.rootTower n aU N) ue
           | _ => none
-      if p.radicands.isEmpty then
-        let b ← Uni.uDecide ue
-        pure [s!"integrand = {p.str}, read with exp(k*({polyStr bE})) = exp({polyStr bE})^k",
-          ans b,
-          "[certified decision: the value of uDecide on that expression (uDecide_spec, " ++
-            "uDecide_total)]"]
-      else
-        let b ← viaRoot ()
-        pure [s!"integrand = {p.str}, read with exp(k*({polyStr bE})) = exp({polyStr bE})^k",
-          ans b,
-          "[certified decision: the value of uRun on that expression, a root over a tower " ++
-            "(uRun_spec)]"]
+      let b ← (if p.radicands.isEmpty then Uni.uDecide ue else viaRoot ())
+      pure [s!"integrand = {p.str}, an expression in the exponentials of the multiples of " ++
+          polyStr bE, ans b,
+        "[certified decision: the value of uRun on the expression with exp(k*b) the k-th " ++
+          "power of exp(b) (pRun_spec, uRun_spec)]"]
     -- sines and cosines through `exp(i a)`, with or without exponentials
     let trig : Unit → Option (List String) := fun _ ↦ do
       let polyArgC : PE → Option (CPoly ℚ) := fun (e : PE) ↦

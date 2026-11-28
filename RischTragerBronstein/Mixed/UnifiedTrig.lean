@@ -582,4 +582,74 @@ theorem tDecide_spec (b : UE) (e : UT) (ans : Bool) (h : tDecide b e = some ans)
     obtain ⟨c, -, h⟩ := Option.bind_eq_some_iff.mp h1
     exact runTrig_spec c b e _ h hC x ρ S C hx hR hS hCd hSC hG
 
+/-! ### Exponentials of the multiples of one argument
+
+`UP`: expressions built from expressions of `UE` and from `exp(k a)`, `k ≥ 1`, whose value is
+the `k`-th power of the value of the node `exp a`. The reading replaces `exp(k a)` by the
+product; its value is the value of the expression (`UP.read_val`), so the decisions of the
+reading are decisions for the expression (`pRun_spec`). -/
+
+/-- Expressions with the exponentials of the multiples of one argument; `expK k` is
+`exp((k + 1) a)`. Roots and logarithms of such expressions are nodes. -/
+inductive UP : Type
+  | u (e : UE) : UP
+  | add (a b : UP) : UP
+  | mul (a b : UP) : UP
+  | neg (a : UP) : UP
+  | inv (a : UP) : UP
+  | expK (k : ℕ) : UP
+  | root (n : ℕ) (a : UP) : UP
+  | log (a : UP) : UP
+  deriving DecidableEq, Repr, Inhabited
+
+namespace UP
+
+/-- **The reading**: `exp((k + 1) a)` as a product of `k + 1` factors `exp a`. -/
+def read (a : UE) : UP → UE
+  | .u e => e
+  | .add p q => .add (read a p) (read a q)
+  | .mul p q => .mul (read a p) (read a q)
+  | .neg p => .neg (read a p)
+  | .inv p => .inv (read a p)
+  | .expK k => UT.upow (.exp a) (k + 1)
+  | .root n p => .root n (read a p)
+  | .log p => .log (read a p)
+
+/-- The value: `exp((k + 1) a)` is the `(k + 1)`-th power of the value of the node `exp a`; a
+root or a logarithm has the value of its node. -/
+noncomputable def val {E : Type*} [Field E] (x : E) (ρ : UE → E) (a : UE) : UP → E
+  | .u e => UE.val x ρ e
+  | .add p q => val x ρ a p + val x ρ a q
+  | .mul p q => val x ρ a p * val x ρ a q
+  | .neg p => -val x ρ a p
+  | .inv p => (val x ρ a p)⁻¹
+  | .expK k => ρ (.exp a) ^ (k + 1)
+  | .root n p => ρ (.root n (read a p))
+  | .log p => ρ (.log (read a p))
+
+lemma read_val {E : Type*} [Field E] (x : E) (ρ : UE → E) (a : UE) :
+    ∀ e : UP, UE.val x ρ (e.read a) = e.val x ρ a
+  | .u _ => rfl
+  | .add p q => by rw [read, UE.val, val, read_val x ρ a p, read_val x ρ a q]
+  | .mul p q => by rw [read, UE.val, val, read_val x ρ a p, read_val x ρ a q]
+  | .neg p => by rw [read, UE.val, val, read_val x ρ a p]
+  | .inv p => by rw [read, UE.val, val, read_val x ρ a p]
+  | .expK k => by rw [read, UT.upow_val, val]; rfl
+  | .root _ _ => rfl
+  | .log _ => rfl
+
+end UP
+
+/-- **Dependent exponentials.** An answer of `uRun0` on the reading is the decision for the
+value of the expression, in every differential field in which the nodes of the reading — the
+node `exp a` and the nodes of the other parts — are realized and which they generate. -/
+theorem pRun_spec (c : UCert0) (a : UE) (e : UP) (ans : Bool)
+    (h : uRun0 c (e.read a) = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ (e.read a))
+    (hG : Gen Kc x ρ (e.read a)) :
+    ans = true ↔ HasElementaryIntegral (e.val x ρ a) := by
+  rw [← UP.read_val x ρ a e]
+  exact uRun0_spec c (e.read a) ans h hC hconst x ρ hx hR hG
+
 end Uni
