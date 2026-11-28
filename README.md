@@ -2015,21 +2015,38 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 397 vectors, all answered correctly, none over 20 s; about
+**Counts** (`tests/integrals.txt`, 406 vectors, all answered correctly, none over 20 s; about
 87 s in total on an idle machine, the slowest 4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **391 complete certified answers** —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **400 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 6
 "elementary" by a theorem whose antiderivative is displayed in a new variable only
 (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`, `∛(tan x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **397 of 397** correctly, none outside the class. `tests/slow.txt` (12 harder
-vectors, 90 s each): 7 answered, 5 without an answer within the 16 s limit of the tool
-(`1/((x−1) ∛(x²+1))`; `1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
+item 3) answers **406 of 406** correctly, none outside the class. `tests/slow.txt` (11 harder
+vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of the tool
+(`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
 `scripts/cheb.py` (200 random binomials `xᵐ (a + b xᵏ)^{j/n}` against Chebyshev's criterion,
-two seeds): 175 and 167 answered, all correctly and all but one by a certificate; 25 and 33
-without an answer in 25 s — non-elementary ones of index 5 or 6 with a coefficient that is not
-a power, where the field of the branch points has degree 12 or more.
+two seeds): **196 and 194 answered**, all correctly and all but one by a certificate; 4 and 6
+without an answer in 25 s (index 3, 4 or 6, where the quotient below leads to a sextic or to a
+pole whose ordinate needs a field of degree 6 or more).
+
+**Binomial differentials: the three-point quotient** (tool code producing `quotT`
+certificates; `kumCertsAux`, stage `fermat`). On `yⁿ = a + b xᵏ` put `t = xᵏ`, `g = a + b t`,
+`w = x^{m+1−k} y^J`: then `c x^m y^J dx = (c/k) w dt` and `w^N = t^A g^B`. The curve of
+`(t, w)` is branched only at `t = 0`, `t = −a/b`, `∞`, with exponents `A`, `B`, `−A−B`
+modulo `N`. When two of them are equal and prime to `N`, the third point is sent to infinity
+(`s = t`, `t/g` or `g/t`) and `v = w^c L₁^{−e₁} L₂^{−e₂}` satisfies `v^N = κ L₁(s) L₂(s)`: a
+squarefree quadratic radicand with *rational* roots, whatever `a` and `b` — a curve of genus
+at most `(N−1)/2`, in place of the curve `yⁿ = a + b xᵏ` whose branch points generate a field
+of degree up to `n φ(n)`. `U`, `V`, `dx/ds` are monomials in `x`, `y`, and `quotCheckT`
+verifies the whole change. On the quotient the residue-free decider `kumFast` or a front end
+over `ℚ(ζ_N)` answers in milliseconds: `1/⁵√(2x⁵+1)²`, `x ⁵√(x⁵+3)`, `x² ⁷√(x⁷+3)` (50–90 ms;
+no answer before), `∛(x³+7)` (14 ms; 1 s before).
+*A quadratic radicand* (stage `swap`): on `yⁿ = c x² + b₁ x + c₀`, `u = y` and
+`v = 2c x + b₁` give `v² = 4c uⁿ + (b₁² − 4c c₀)`, the square root of a binomial; this
+decides the even `N` above (`x³ ⁶√(x⁶+2)`, `⁶√(x²+1)`) and `1/((x−1) ∛(x²+1))` (2 s; it was in
+the slow list).
 
 **Radicals of sines and cosines** (`√(sin x)`, `1/√(1 + cos² x)`, `√(1 + sin² x)`,
 `∛(tan x)`). With `u = tan(x/2)` (or `u = tan x`), `dx = c du`, the integrand is an expression

@@ -1284,6 +1284,25 @@ powers `y^{g j}` occur, the substitution `u = xᵏ`, the reduction of a radicand
 the number-field front ends. Nothing here is verified, and nothing needs to be:
 `kumDecide_spec` is about `KumCert.run`. -/
 
+/-- One choice of the point sent to infinity in the three-point quotient of a binomial
+differential (see `kumCertsAux`): the exponents `E₁`, `E₂`, the exponent of `a` in `κ₀`, `L₁`
+and `L₂` as monomials in `x`, `y`, `L₂` as a polynomial in `s`, `dx/ds`, `xᵏ` and `yⁿ` in `s`,
+and `dt/ds`. -/
+structure TriOpt where
+  E1 : ℤ
+  E2 : ℤ
+  ka : ℤ
+  L1x : ℤ
+  L1y : ℤ
+  L2c : ℚ
+  L2x : ℤ
+  L2y : ℤ
+  L2p : CPoly ℚ
+  C : EE
+  RX : EE
+  RY : EE
+  dtds : PE
+
 open Curves.MT.Front in
 partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
     (heavy : ℕ := 0) : List (Unit → List KumCert) :=
@@ -1355,8 +1374,31 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       if n2 = n ∧ (a2.rat?.map fun (nd : CPoly ℚ × CPoly ℚ) ↦ (trim nd.1, trim nd.2)) =
           some (sp, [1]) then PE.canon n sp qn else none
     | _ => none
+  -- **A quadratic radicand**, `yⁿ = c x² + b₁ x + c₀`, `n ≥ 3`: with `u = y` and
+  -- `v = 2c x + b₁` the curve is `v² = 4c uⁿ + (b₁² − 4c c₀)`, a square root of a binomial
+  -- (`x = (v − b₁)/(2c)`, `dx/du = n u^{n-1}/v`)
+  let swap : List (Unit → List KumCert) :=
+    if sp.length ≠ 3 ∨ n < 3 then []
+    else
+      let c := sp.getD 2 0
+      let b1 := sp.getD 1 0
+      let c0 := sp.getD 0 0
+      let Δ := b1 * b1 - 4 * c * c0
+      if c = 0 ∨ Δ = 0 then []
+      else
+        let p' : CPoly ℚ := Δ :: (List.replicate (n - 1) 0 ++ [4 * c])
+        let R : PE := .root 2 (PE.ofPoly p')
+        let X : PE := .mul (.add R (.num (-b1))) (.num (1 / (2 * c)))
+        let a0 := (q.radicands.head?.map fun (na : ℕ × PE) ↦ na.2).getD (PE.ofPoly sp)
+        let qNew : PE := .mul (.mul (PE.substRootBy X .x n a0 q)
+          (.mul (.num n) (PE.npow .x (n - 1)))) (.inv R)
+        let V : EE := polyE [b1, 2 * c]
+        let C : EE := EE.mul (EE.mul (EE.cst n) (EE.pow EE.y (n - 1))) (EE.inv V)
+        let RX : EE := EE.mul (EE.add EE.y (EE.cst (-b1))) (EE.cst (1 / (2 * c)))
+        wrap (kumCertsAux (fuel - 1) 2 p' qNew true heavy) fun (c' : KumCert) ↦
+          KumCert.quotT EE.y V C RX EE.x 1 1 2 p' qNew.toEEy c'
   match canon with
-  | none => base :: (powRad ++ comp)
+  | none => base :: (powRad ++ comp ++ swap)
   | some v =>
     -- the binomial substitution `u = y/x` on `yⁿ = a + b xⁿ`
     let binom : List (Unit → List KumCert) :=
@@ -1410,6 +1452,85 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
         let C : EE := EE.mul (EE.cst ((n : ℚ) / (b * kk)))
           (EE.mul (EE.pow EE.y (n - 1)) (EE.inv (EE.pow EE.x (kk - 1))))
         pure [fun (_ : Unit) ↦ [KumCert.ratSub EE.y C (trim AD.1) (trim AD.2)]]).getD []
+    -- **The three-point quotient of a binomial differential.** On `yⁿ = a + b xᵏ` put
+    -- `t = xᵏ`, `g = a + b t = yⁿ`, `w = x^{m+1-k} y^J`: `c x^m y^J dx = (c/k) w dt` and
+    -- `w^N = t^A g^B`. The curve of `(t, w)` is branched at `t = 0`, `t = -a/b`, `∞` with
+    -- exponents `A`, `B`, `-A-B`. When two of them are equal and prime to `N`, the third point
+    -- is sent to infinity (`s = t`, `t/g` or `g/t`) and `v = w^c L₁^{-e₁} L₂^{-e₂}` satisfies
+    -- `v^N = κ L₁(s) L₂(s)`, a squarefree quadratic with rational roots: a quotient curve of
+    -- small genus, whatever `a`, `b`. Everything is a monomial in `x`, `y`; `quotCheckT`
+    -- verifies it.
+    let fermat : List (Unit → List KumCert) :=
+      (do
+        let kk := sp.length - 1
+        let a := sp.headD 0
+        let b := lead sp
+        if kk = 0 ∨ a = 0 ∨ !(sp.drop 1).dropLast.all (· = 0) then none
+        let nz := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ !ci.1.isZ)
+        let (rj, j) ← match nz with
+          | [ci] => some ci
+          | _ => none
+        if j = 0 then none
+        let (cm, k') ← (List.range 3).findSome? fun (k' : ℕ) ↦
+          (RF.mul rj (RF.ofPoly ((List.range k').foldl
+            (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc sp) [1]))).mono?.map
+              fun (cm : ℚ × ℤ) ↦ (cm, k')
+        let m := cm.2
+        let J : ℤ := (j : ℤ) - (k' * n : ℕ)
+        let wx : ℤ := m + 1 - (kk : ℤ)
+        let qq : ℚ := (wx : ℚ) / (kk : ℚ)
+        let Jn : ℚ := (J : ℚ) / (n : ℚ)
+        let N := Nat.lcm qq.den Jn.den
+        if N < 2 then none
+        let A : ℤ := (qq * N).num
+        let B : ℤ := (Jn * N).num
+        let eeZ (e : EE) (z : ℤ) : EE :=
+          if z ≥ 0 then EE.pow e z.toNat else EE.inv (EE.pow e (-z).toNat)
+        let peZ (e : PE) (z : ℤ) : PE :=
+          if z ≥ 0 then e.npow z.toNat else (PE.inv e).npow (-z).toNat
+        let mon (cst : ℚ) (i jj : ℤ) : EE :=
+          EE.mul (EE.cst cst) (EE.mul (eeZ EE.x i) (eeZ EE.y jj))
+        -- the three choices of the point at infinity: exponents `(E₁, E₂)`, the exponent of
+        -- `a` in `κ₀`, `L₁`, `L₂` as monomials in `x, y` (constant, exponents) and as
+        -- polynomials in `s`, `dx/ds`, `xᵏ` and `yⁿ` in `s`
+        let opts : List TriOpt :=
+          [{ E1 := A, E2 := B, ka := 0, L1x := (kk : ℤ), L1y := 0, L2c := 1, L2x := 0,
+              L2y := (n : ℤ), L2p := [a, b],
+              C := mon (1 / (kk : ℚ)) (-((kk : ℤ) - 1)) 0, RX := EE.x, RY := polyE [a, b],
+              dtds := .num 1 },
+            { E1 := A, E2 := -A - B, ka := A + B, L1x := (kk : ℤ), L1y := -(n : ℤ), L2c := a,
+              L2x := 0, L2y := -(n : ℤ), L2p := [1, -b],
+              C := mon (1 / (a * kk)) (-((kk : ℤ) - 1)) (2 * (n : ℤ)),
+              RX := EE.mul (EE.mul (EE.cst a) EE.x) (EE.inv (polyE [1, -b])),
+              RY := EE.mul (EE.cst a) (EE.inv (polyE [1, -b])),
+              dtds := .mul (.num a) (.inv ((PE.ofPoly [1, -b]).npow 2)) },
+            { E1 := B, E2 := -A - B, ka := A + B, L1x := -(kk : ℤ), L1y := (n : ℤ), L2c := a,
+              L2x := -(kk : ℤ), L2y := 0, L2p := [-b, 1],
+              C := mon (-1 / (a * kk)) ((kk : ℤ) + 1) 0,
+              RX := EE.mul (EE.cst a) (EE.inv (polyE [-b, 1])),
+              RY := EE.mul (EE.mul (EE.cst a) EE.x) (EE.inv (polyE [-b, 1])),
+              dtds := .mul (.num (-a)) (.inv ((PE.ofPoly [-b, 1]).npow 2)) }]
+        let certs : List (CPoly ℚ × EE × EE × TriOpt × PE) := opts.filterMap
+          fun (o : TriOpt) ↦ do
+            if (o.E1 - o.E2) % (N : ℤ) ≠ 0 ∨ Nat.gcd (o.E1 % (N : ℤ)).toNat N ≠ 1 then none
+            let c ← (List.range N).find? fun (c : ℕ) ↦ ((c : ℤ) * o.E1) % (N : ℤ) = 1
+            let d ← (List.range N).find? fun (d : ℕ) ↦ (c * d) % N = 1
+            let e1 : ℤ := ((c : ℤ) * o.E1 - 1) / (N : ℤ)
+            let e2 : ℤ := ((c : ℤ) * o.E2 - 1) / (N : ℤ)
+            let z : ℤ := (1 - ((c * d : ℕ) : ℤ)) / (N : ℤ)
+            let κ0 : ℚ := a ^ o.ka
+            let p' : CPoly ℚ := trim (CPoly.smul (κ0 ^ c) (CPoly.mul [0, 1] o.L2p))
+            let U : EE := mon 1 o.L1x o.L1y
+            let V : EE := mon (o.L2c ^ (-e2)) ((c : ℤ) * wx - e1 * o.L1x - e2 * o.L2x)
+              ((c : ℤ) * J - e1 * o.L1y - e2 * o.L2y)
+            let q' : PE := .mul (.mul (.mul (.mul (.num (cm.1 / kk * κ0 ^ z))
+              ((PE.root N (PE.ofPoly p')).npow d)) (peZ .x ((d : ℤ) * e1 + o.E1 * z)))
+              (peZ (PE.ofPoly o.L2p) ((d : ℤ) * e2 + o.E2 * z))) o.dtds
+            pure (p', U, V, o, q')
+        pure (certs.flatMap fun (dat : CPoly ℚ × EE × EE × TriOpt × PE) ↦
+          wrap (kumCertsAux (fuel - 1) N dat.1 dat.2.2.2.2 true heavy)
+            fun (c' : KumCert) ↦ KumCert.quotT dat.2.1 dat.2.2.1 dat.2.2.2.1.C dat.2.2.2.1.RX
+              dat.2.2.2.1.RY kk n N dat.1 dat.2.2.2.2.toEEy c')).getD []
     -- only powers `y^{g j}`: the curve `v^{n/g} = sp`, `v = y^g`
     let idx : List (Unit → List KumCert) :=
       let g := (v.zipIdx.filter fun (ci : RF × ℕ) ↦ 1 ≤ ci.2 ∧ !ci.1.isZ).foldl
@@ -1437,7 +1558,7 @@ partial def kumCertsAux (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
       | some AD => (frontStages n sp AD.2 heavy).map fun (g : Unit → List FrontSel) ↦
           fun (_ : Unit) ↦ (g ()).map KumCert.front
       | none => []
-    base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fronts)
+    base :: (ysub ++ idx ++ pw ++ powRad ++ comp ++ binom ++ fermat ++ swap ++ fronts)
 
 /-- **The decision by certificates found by the tool** (`kumDecide_spec`): `q` is the
 integrand, with the radical `ⁿ√sp`; `plain`: also the number-field front ends on the given

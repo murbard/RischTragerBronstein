@@ -1,6 +1,5 @@
 # Integrals that are decided but need more than the 20 s of the standard run
 # (non-torsion poles in number fields of degree 4 to 6): scripts/bench.sh 300 tests/slow.txt
-N | 1/((x-1) cbrt(x^2+1))
 N | 1/((x-1)(x-2) sqrt(x^3+x+1))
 N | 1/((x^2-2) sqrt(x^3+1))
 # radicals over exp/log with poles: kvDecide (cube root over a logarithm), the Mordell-Weil case
