@@ -2830,6 +2830,31 @@ def PE.toUEee (τE τT κ : Uni.UE) (kE kT : PE → Option ℚ) : PE → Option 
       pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
   | _ => none
 
+/-- The reading of dependent exponentials: `exp(k b) = τᵏ`, `τ` the node `exp b`. -/
+def PE.toUEpow (τ : Uni.UE) (kE : PE → Option ℚ) : PE → Option Uni.UE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toUEpow τ kE) (← b.toUEpow τ kE))
+  | .mul a b => do pure (.mul (← a.toUEpow τ kE) (← b.toUEpow τ kE))
+  | .neg a => do pure (.neg (← a.toUEpow τ kE))
+  | .inv a => do pure (.inv (← a.toUEpow τ kE))
+  | .exp a => do
+    let k ← kE a
+    if k.den ≠ 1 then none else pure (uePZ τ k.num)
+  | .log a => do pure (.log (← a.toUEpow τ kE))
+  | _ => none
+
+/-- **Exponentials of the multiples of one polynomial** (`exp(2x)/(exp(x) + 1)`, `cosh x`): the
+value of `Uni.uRun .line` on the expression in which `exp(k b)` is read as `exp(b)ᵏ`. -/
+def expPowUni (p0 : PE) : Option Bool := do
+  let es ← p0.expArgs.mapM PE.polyArg?
+  if es.dedup.length < 2 then none
+  let bE ← polyBase es
+  let kE : PE → Option ℚ := fun e ↦ do polyRatio bE (← e.polyArg?)
+  let bU ← (PE.ofPoly bE).toUE
+  let ue ← p0.toUEpow (.exp bU) kE
+  Uni.uRun .line ue
+
 /-- The value of `Uni.uRun0` (two exponentials over `ℚ(i)`) on the expression in which the
 exponentials are powers of `exp b` and the sines and cosines are read through `exp(i a)`;
 `swap`: `exp(i a)` is the first generator. -/
@@ -6328,7 +6353,17 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
       | none =>
         let eS := e.normalizeS
         match (if eS = e then none else lineTotal eS true 1) with
-        | some r => ("integrand = " ++ e.toStr) :: ("exponentials rewritten: " ++ eS.toStr) :: r
+        | some r =>
+          -- the same decision by `Uni.uRun` on the expression with `exp(k b) = exp(b)ᵏ`
+          let uniTag : List String :=
+            match expPowUni p0 with
+            | some b =>
+              if b == !r.contains "not elementary" then
+                ["[the same decision is the value of uRun on the expression with exp(k*b) " ++
+                  "read as exp(b)^k: uRun_spec]"]
+              else []
+            | none => []
+          ("integrand = " ++ e.toStr) :: ("exponentials rewritten: " ++ eS.toStr) :: (r ++ uniTag)
         | none =>
           -- one constant base: the decision on the tree in `x`, `t`, `L` (`decideExp_spec`)
           let dec : Option (List String × Bool) :=

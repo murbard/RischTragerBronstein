@@ -149,7 +149,10 @@ is decided by the height-two integrator.
 `lake build rtb` produces `.lake/build/bin/rtb` (a few minutes the first time; start-up 0.06 s).
 Formulas are arguments or lines of standard input; `--time` prints the time per formula;
 `--total` answers only with the total integrators that have a theorem (no substitution, no
-search bound) and says `outside the class of the total integrators` otherwise.
+search bound) and says `outside the class of the total integrators` otherwise; `--ref` prints
+the value of the verified function `Uni.uDecide` (`uDecide0` with algebraic constants) on the
+parsed expression — the decision as a function of the expression alone, without any
+certificate found by a search (`uDecide_spec`, `uDecide_total`; see *One statement* below).
 
 ```
 $ rtb 'x*exp(x^2)' '1/log(x)' '1/(x*sqrt(log(x)))' 'sqrt(x^2+1)'
@@ -2098,7 +2101,7 @@ root of a squarefree polynomial, one root of a rational function, a root of a li
 with a root of a polynomial in `x` and that root, two square roots. `uRun_spec`: an answer of
 `uRun c e` is the decision for `⟦e⟧` in every such field. `rtb` gives its answer for these
 classes as the value of `uRun` on the parsed expression whenever `uRun` reads the same trees
-(208 of the 474 vectors in the strict mode; tags `uRun_spec`, `uRun0_spec`): between the parser and the
+(219 of the 474 vectors in the strict mode; tags `uRun_spec`, `uRun0_spec`): between the parser and the
 theorem there is then only the reading of the input as a `UE`.
 **Totality** (`uRun_total`). The radical classes other than two square roots are *reductions
 to one tree on one curve* (`Prep`: `rad`, `ratRad`, `linRad`, `ratSplit`; `Mixed/KumGen.lean`: `RawSoundN`,
@@ -2120,9 +2123,13 @@ correctly**, 78 in its class but not within 20 s (the total integrator `integrat
 a certificate found by a search: `1/√(x⁴+1)` takes 15 s there and 0.1 s with one), 248
 outside its class (trigonometric functions, the classes decided only by a checked
 antiderivative, dependent exponentials, algebraic constants). The other modes of `rtb` give the same decisions with certificates
-found by a search, which are run by the same verified functions. Not yet under this statement:
-dependent exponentials (`integrateS`),
-trigonometric functions, and the checked antiderivatives (`Lev.spec`, `antiCheck`).
+found by a search, which are run by the same verified functions. Exponentials of the integer multiples of one polynomial (`e^{2x}/(eˣ + 1)`, `cosh x`) are
+dependent nodes: their values are tied to one another only up to constants, so an expression
+with them has no decision that holds for every choice of the values. `rtb` reads `exp(k b)`
+as `exp(b)ᵏ` (`PE.toUEpow`; the reading is printed) and gives the value of `uRun .line` on
+that expression, next to the answer of `integrateS`. Not yet under these statements: sines
+and cosines with a logarithm or an arctangent, the towers with three generators, and the
+classes decided by a checked antiderivative only (`Lev.spec`, `antiCheck`).
 *Algebraic constants in the integrand* (`Mixed/UnifiedConst.lean`, `uRun0_spec`;
 `ratKDecide`, `algConstDecide`). Two classes, decided on the input expression.
 (1) A rational expression in `x` whose nodes are roots of constant expressions, several or
