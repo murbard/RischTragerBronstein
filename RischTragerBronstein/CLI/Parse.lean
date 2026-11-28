@@ -227,6 +227,8 @@ partial def pPower : P PE := do
   | some (.sym '^') =>
     skip
     let e ← pUnary
+    -- `e^a` is `exp(a)`
+    if a = PE.exp (.num 1) then return .exp e
     match e.const? with
     | some q => return a.qpow q
     | none => return .exp (.mul e (.log a))
@@ -239,6 +241,7 @@ partial def pAtom : P PE := do
   | some (.id s) =>
     skip
     if s = "x" then return .x
+    else if s = "e" then return .exp (.num 1)
     else if fnNames.contains s then
       expect '('
       let e ← pExpr
@@ -254,7 +257,7 @@ partial def pAtom : P PE := do
       else
         expect ')'
         return applyFn s e
-    else throw s!"unknown name '{s}' (known: x, {", ".intercalate fnNames})"
+    else throw s!"unknown name '{s}' (known: x, e, {", ".intercalate fnNames})"
   | some (.sym c) => throw s!"unexpected '{c}'"
   | none => throw "unexpected end of input"
 
@@ -5920,7 +5923,9 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
 /-- **Two radicals, one of a linear polynomial** (`linRad_spec`): `u = ᵏ√(αx + β)` is the new
 variable, `x = (uᵏ − β)/α`, and the other radical is `ⁿ√p(ξ(u))`. The tree is over the atoms
 `x`, `u`, `y`; the certificates are those of the integrand in `u`, run by `linRadRun`. -/
-def linRadDecide (p0 : PE) : Option (List String) :=
+def linRadDecide (p0 : PE)
+    (ovr : Option ((Curves.MT.Front.KumCert → Option Bool) × String) := none) :
+    Option (List String) :=
   let lin? (a : PE) : Option (ℚ × ℚ) :=
     match a.rat? with
     | some (pn, pd) =>
@@ -5951,18 +5956,26 @@ def linRadDecide (p0 : PE) : Option (List String) :=
             Uni.UE.toME (.root k a1U) (.root n a2U) ue = some e
         then some (a1U, a2U, ue) else none
       | _, _, _ => none
+    -- (`ovr`: the run and the tag given by the caller, for a reduction that leads here)
     let runC : Curves.MT.Front.KumCert → Option Bool :=
-      match uni with
-      | some (a1U, a2U, ue) =>
-        fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.single (.linRad k a1U n a2U) (.cert c)) ue
-      | none => fun (c : Curves.MT.Front.KumCert) ↦ Curves.MT.Front.linRadRun c k n α β rad e
+      match ovr, uni with
+      | some (r, _), _ => r
+      | none, some (a1U, a2U, ue) =>
+        fun (c : Curves.MT.Front.KumCert) ↦
+          Uni.uRun (.single (.linRad k a1U n a2U) (.cert c)) ue
+      | none, none =>
+        fun (c : Curves.MT.Front.KumCert) ↦ Curves.MT.Front.linRadRun c k n α β rad e
     let b ← [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦ kumCertsAux 4 n P q' true h runC
     pure [s!"integrand = {p0.str}, with u = root({polyStr [β, α]}, {k}), " ++
         s!"x = {(polyStr ξ).replace "x" "u"}, y^{n} = " ++ (polyStr P).replace "x" "u",
       if b then "elementary" else "not elementary",
-      if uni.isSome then uTag "two radicals, u = the root of a linear polynomial as the variable"
-      else "[certified decision: linRad_spec (u as the variable; certificates found by the " ++
-        "tool, run by KumCert.run), on the tree in x, u, y]"]
+      match ovr with
+      | some (_, tg) => tg
+      | none =>
+        if uni.isSome then
+          uTag "two radicals, u = the root of a linear polynomial as the variable"
+        else "[certified decision: linRad_spec (u as the variable; certificates found by the " ++
+          "tool, run by KumCert.run), on the tree in x, u, y]"]
   match p0.radicands with
   | [(n1, a1), (n2, a2)] =>
     if !p0.expArgs.isEmpty ∨ !p0.logArgs.isEmpty ∨ !p0.trigArgs.isEmpty ∨ !p0.atanArgs.isEmpty
@@ -6048,11 +6061,13 @@ def biquadDecide (p0 : PE) : Option (List String) :=
           "certificates found by the tool, run by KumCert.run), on the tree in x, y1, y2]"]
   | _ => none
 
-/-- **A root of a rational function `N/D` with `D` or `N` linear, any exponent**: the root is
-read as `ⁿ√N / ⁿ√D` — an `n`-th root of `N/D` in the field with the two radicals, which is a
-finite extension of the field of the integrand — and the expression with two radicals, one of
-a linear polynomial, is decided by `linRadDecide` (the root of the linear polynomial as the
-variable). The reading is printed with the answer. -/
+/-- **A root of a rational function `N/D` with `D` or `N` linear, any exponent**
+(`ratSplit_spec`). In a finite extension of the field of the integrand, `u` is an `n`-th root of
+the linear polynomial and `ⁿ√(N/D) = Y/u` (`u/Y` when `N` is the linear one), `Y` an `n`-th
+root of the other polynomial: the expression in `x`, `u`, `Y` is decided with `u` as the
+variable, and integrability is the same over a finite extension. The certificates are searched
+as for two radicals (`linRadDecide` on the expression with the two roots) and run by
+`Uni.uRun` with the reduction `ratSplit` on the input expression itself. -/
 def ratSplitDecide (p0 : PE) : Option (List String) :=
   match p0.radicands with
   | [(n, a)] =>
@@ -6063,13 +6078,27 @@ def ratSplitDecide (p0 : PE) : Option (List String) :=
       let D := CPoly.trim r.den
       if n < 2 ∨ D.length < 2 ∨ N.length < 2 ∨ (D.length ≠ 2 ∧ N.length ≠ 2) then none
       else
+        let flip : Bool := D.length ≠ 2
         let p' := PE.substRootBy .x
           (.mul (.root n (PE.ofPoly N)) (.inv (.root n (PE.ofPoly D)))) n a p0
-        (linRadDecide p').map fun (ls : List String) ↦
-          (s!"the root read as a quotient of two roots: root(({polyStr N})/({polyStr D}), {n}) " ++
-            s!"= root({polyStr N}, {n})/root({polyStr D}, {n})") ::
-          ls.map fun (l : String) ↦
-            l.replace "on the input expression]" "on the expression with its root read as above]"
+        let ovr : Option ((Curves.MT.Front.KumCert → Option Bool) × String) :=
+          match a.toUE, p0.toUE with
+          | some aU, some ue =>
+            some (fun (c : Curves.MT.Front.KumCert) ↦
+                Uni.uRun (.single (.ratSplit n aU flip) (.cert c)) ue,
+              uTag ("a root of N/D with N or D linear, in the finite extension by a root of " ++
+                "the linear one: ratSplit_spec"))
+          | _, _ => none
+        (linRadDecide p' ovr).map fun (ls : List String) ↦
+          if ovr.isSome then
+            (s!"integrand = {p0.str}; in a finite extension, root(({polyStr N})/({polyStr D}), " ++
+              s!"{n}) = root({polyStr N}, {n})/root({polyStr D}, {n}):") :: ls
+          else
+            (s!"the root read as a quotient of two roots: root(({polyStr N})/({polyStr D}), " ++
+              s!"{n}) = root({polyStr N}, {n})/root({polyStr D}, {n})") ::
+            ls.map fun (l : String) ↦
+              l.replace "on the input expression]"
+                "on the expression with its root read as above]"
     | none => none
   | _ => none
 

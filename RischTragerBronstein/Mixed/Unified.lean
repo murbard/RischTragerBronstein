@@ -4,6 +4,7 @@ import RischTragerBronstein.Rational.IntegrableIn
 import RischTragerBronstein.Mixed.FrontNatural
 import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen
+import RischTragerBronstein.Mixed.KumRatSplit
 
 /-!
 # One statement for the decisions on expressions
@@ -342,6 +343,66 @@ lemma toME_val (r₁ r₂ : UE) (g : ℕ → E) (h0 : g 0 = x) (h1 : g 1 = ρ r�
 
 end Sem
 
+/-- The expression over the atoms `0 ↦ x`, `1 ↦ u`, `2 ↦ Y`, the node `r` being `Y/u`
+(`u/Y` when `flip`). -/
+def toMEq (r : UE) (flip : Bool) : UE → Option ME
+  | .x => some (ME.atom 0)
+  | .cst q => some (ME.cst q)
+  | .add a b => (toMEq r flip a).bind fun a' ↦ (toMEq r flip b).bind fun b' ↦ some (ME.add a' b')
+  | .mul a b => (toMEq r flip a).bind fun a' ↦ (toMEq r flip b).bind fun b' ↦ some (ME.mul a' b')
+  | .neg a => (toMEq r flip a).bind fun a' ↦ some (ME.neg a')
+  | .inv a => (toMEq r flip a).bind fun a' ↦ some (ME.inv a')
+  | .root n a =>
+    if UE.root n a = r then
+      some (if flip then ME.mul (ME.atom 1) (ME.inv (ME.atom 2))
+        else ME.mul (ME.atom 2) (ME.inv (ME.atom 1)))
+    else none
+  | .exp _ => none
+  | .log _ => none
+
+/-- The value of that tree in a field that contains `u`, `Y`: the image of the value of the
+expression. -/
+lemma toMEq_val {E M : Type*} [Field E] [Field M] (x : E) (ρ : UE → E) (r : UE) (flip : Bool)
+    (φ : E →+* M) (g : ℕ → M) (h0 : g 0 = φ x)
+    (hr : (if flip then g 1 * (g 2)⁻¹ else g 2 * (g 1)⁻¹) = φ (ρ r)) :
+    ∀ (e : UE) (t : ME), toMEq r flip e = some t → t.ev g = φ (val x ρ e)
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    exact h0
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, map_ratCast]
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, map_add, toMEq_val x ρ r flip φ g h0 hr a a' h₁,
+      toMEq_val x ρ r flip φ g h0 hr b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, map_mul, toMEq_val x ρ r flip φ g h0 hr a a' h₁,
+      toMEq_val x ρ r flip φ g h0 hr b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, map_neg, toMEq_val x ρ r flip φ g h0 hr a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ME.ev, val, map_inv₀, toMEq_val x ρ r flip φ g h0 hr a a' h₁]
+  | .root n a, t, h => by
+    by_cases hra : UE.root n a = r
+    · rw [toMEq, if_pos hra] at h
+      obtain rfl := Option.some.inj h
+      rw [val, hra, ← hr]
+      cases flip <;> simp [ME.ev]
+    · rw [toMEq, if_neg hra] at h
+      cases h
+  | .exp _, t, h => by cases h
+  | .log _, t, h => by cases h
+
 end UE
 
 open UE
@@ -429,11 +490,96 @@ theorem runBiquad_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Opt
 /-- **The reductions** of an expression with radicals to one tree on one curve `yⁿ = p`:
 `rad`, one root of a polynomial; `ratRad`, one root of a rational function `N/D`
 (`vⁿ = N D^{n-1}`, `p' = N D^{n-1}`); `linRad`, a root `u` of a linear polynomial and a root of a
-polynomial in `x` and `u` (the curve in `u`). -/
+polynomial in `x` and `u` (the curve in `u`); `ratSplit`, one root of `N/D` with `D` linear
+(`N` linear when `flip`): the curve in `u = ⁿ√D` of `Y = y u`, in a finite extension of the
+field (`ratSplit_spec`). -/
 inductive Prep
   | rad (n : ℕ) (a : UE)
   | ratRad (n : ℕ) (a : UE) (p' : CPoly ℚ)
   | linRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE)
+  | ratSplit (n : ℕ) (a : UE) (flip : Bool)
+
+/-- The run for a root `r` of a quotient with the linear polynomial `lin = αx + β` (the
+denominator, or the numerator when `flip`) and the other polynomial `other`. -/
+def splitRun (R : ℕ → CPoly ℚ → EE → Option Bool) (n : ℕ) (r : UE) (flip : Bool)
+    (lin other : CPoly ℚ) (e : UE) : Option Bool :=
+  match lin with
+  | [β, α] =>
+    if α = 0 then none
+    else (toMEq r flip e).bind fun t ↦ linRadRunG R n n α β (polyME other) t
+  | _ => none
+
+lemma splitRun_mono (R₁ R₂ : ℕ → CPoly ℚ → EE → Option Bool)
+    (hmono : ∀ n p t, (R₁ n p t).isSome = true → (R₂ n p t).isSome = true) (n : ℕ) (r : UE)
+    (flip : Bool) (lin other : CPoly ℚ) (e : UE)
+    (h : (splitRun R₁ n r flip lin other e).isSome = true) :
+    (splitRun R₂ n r flip lin other e).isSome = true := by
+  obtain ⟨d, h⟩ := Option.isSome_iff_exists.mp h
+  unfold splitRun at h ⊢
+  split at h
+  · rename_i β α
+    split_ifs at h with hα
+    obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+    simp only [if_neg hα, ht, Option.bind_some]
+    exact linRadRunG_mono R₁ R₂ hmono _ _ _ _ _ _ (by rw [h]; rfl)
+  · cases h
+
+/-- **A root of a quotient with a linear numerator or denominator** (`ratSplit_spec`, applied
+to the root, or to its inverse when `flip`). -/
+theorem splitRun_spec (R : ℕ → CPoly ℚ → EE → Option Bool) (hRS : RawSoundN.{u} R) (n : ℕ)
+    (hn : 0 < n) (a : UE) (flip : Bool) (lin other : CPoly ℚ) (e : UE) (ans : Bool)
+    (h : splitRun R n (.root n a) flip lin other e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1)
+    (hgen : ∀ z : E, z ∈ Subfield.closure
+      (Set.range (algebraMap Kc E) ∪ {x, ρ (.root n a)}))
+    (hy : ρ (.root n a) ^ n =
+      bif flip then P x lin / P x other else P x other / P x lin) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold splitRun at h
+  split at h
+  · rename_i β α
+    split_ifs at h with hα
+    obtain ⟨t, ht, h2⟩ := Option.bind_eq_some_iff.mp h
+    have hlin : P x [β, α] = (α : E) * x + (β : E) := by
+      simp [P, CPoly.toPoly]
+      ring
+    have hc0 : (α : E) * x + (β : E) ≠ 0 := by
+      rw [← hlin]
+      refine P_ne_zero hC x hx [β, α] ?_
+      simp [isZero, hα]
+    rw [hlin] at hy
+    cases flip with
+    | false =>
+      rw [cond_false] at hy
+      have hy' : ρ (.root n a) ^ n * ((α : E) * x + (β : E)) = P x other := by
+        rw [hy, div_mul_cancel₀ _ hc0]
+      exact ratSplit_spec R hRS n hn α β hα other t ans h2 hC hconst x _ hx hy' hgen
+        (val x ρ e) (fun φ g h0 h1 ↦
+          toMEq_val x ρ (.root n a) false φ g h0 (by simpa using h1) e t ht)
+    | true =>
+      rw [cond_true] at hy
+      have hy' : (ρ (.root n a))⁻¹ ^ n * ((α : E) * x + (β : E)) = P x other := by
+        rw [inv_pow, hy, inv_div, div_mul_cancel₀ _ hc0]
+      have hgen' : ∀ z : E, z ∈ Subfield.closure
+          (Set.range (algebraMap Kc E) ∪ {x, (ρ (.root n a))⁻¹}) := fun z ↦ by
+        refine Subfield.closure_le.mpr ?_ (hgen z)
+        rintro w (hw | hw | hw)
+        · exact Subfield.subset_closure (Or.inl hw)
+        · exact Subfield.subset_closure (Or.inr (Or.inl hw))
+        · rw [Set.mem_singleton_iff.mp hw]
+          have h3 : (ρ (.root n a))⁻¹ ∈ Subfield.closure
+              (Set.range (algebraMap Kc E) ∪ {x, (ρ (.root n a))⁻¹}) :=
+            Subfield.subset_closure (Or.inr (Or.inr rfl))
+          have h4 := inv_mem h3
+          rwa [inv_inv] at h4
+      exact ratSplit_spec R hRS n hn α β hα other t ans h2 hC hconst x _ hx hy' hgen'
+        (val x ρ e) (fun φ g h0 h1 ↦
+          toMEq_val x ρ (.root n a) true φ g h0 (by
+            rw [map_inv₀] at h1
+            rw [if_pos rfl, ← inv_inv (φ (ρ (.root n a))), ← h1, mul_inv, inv_inv, mul_comm])
+            e t ht)
+  · cases h
 
 /-- **The run of a decision `R` on the curve, after the reduction.** -/
 def Prep.run (R : ℕ → CPoly ℚ → EE → Option Bool) : Prep → UE → Option Bool
@@ -456,6 +602,12 @@ def Prep.run (R : ℕ → CPoly ℚ → EE → Option Bool) : Prep → UE → Op
             (toME (.root k a₁) (.root n rd) rd).bind fun radM ↦
               (toME (.root k a₁) (.root n rd) e).bind fun t ↦ linRadRunG R k n α β radM t
         | _ => none
+    else none
+  | .ratSplit n a flip, e =>
+    if nodesIn e [.root n a] && decide (0 < n) then
+      (ratOf a).bind fun ND ↦
+        if flip then splitRun R n (.root n a) true (trim ND.1) (trim ND.2) e
+        else splitRun R n (.root n a) false (trim ND.2) (trim ND.1) e
     else none
 
 /-- **Every reduction is correct, for every sound decision on the curve.** -/
@@ -555,6 +707,37 @@ theorem Prep.run_spec (R : ℕ → CPoly ℚ → EE → Option Bool) (hRS : RawS
         hgen
     · cases h
 
+  | ratSplit n a flip =>
+    simp only [Prep.run] at h
+    by_cases hN : (nodesIn e [.root n a] && decide (0 < n)) = true
+    · rw [if_pos hN] at h
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hN
+      obtain ⟨hN, hn⟩ := hN
+      obtain ⟨ND, hND, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+      have hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0 := fun q hq ↦
+        P_ne_zero hC x hx q hq
+      have hyr : ρ (.root n a) ^ n = P x ND.1 / P x ND.2 :=
+        (hR.1 n a (hmem _ (List.mem_singleton.mpr rfl))).trans (ratOf_val x ρ hP a ND hND)
+      have hgen : ∀ z : E, z ∈ Subfield.closure
+          (Set.range (algebraMap Kc E) ∪ {x, ρ (.root n a)}) := fun z ↦ by
+        have hz : z ∈ adjoin Kc ({x, ρ (.root n a)} : Set E) :=
+          gen_mono hG [.root n a] hsub _ (Or.inl rfl)
+            (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
+        exact hz
+      have hPt : ∀ q : CPoly ℚ, P x (trim q) = P x q := fun q ↦ by unfold P; rw [toPoly_trim]
+      cases flip with
+      | false =>
+        rw [if_neg Bool.false_ne_true] at h
+        exact splitRun_spec R hRS n hn a false (trim ND.2) (trim ND.1) e ans h hC hconst x ρ hx
+          hgen (by rw [cond_false, hPt, hPt]; exact hyr)
+      | true =>
+        rw [if_pos rfl] at h
+        exact splitRun_spec R hRS n hn a true (trim ND.1) (trim ND.2) e ans h hC hconst x ρ hx
+          hgen (by rw [cond_true, hPt, hPt]; exact hyr)
+    · rw [if_neg hN] at h
+      cases h
+
 /-- The reductions keep "there is an answer" along a decision that answers more. -/
 lemma Prep.run_isSome_mono (R₁ R₂ : ℕ → CPoly ℚ → EE → Option Bool)
     (hmono : ∀ n p t, (R₁ n p t).isSome = true → (R₂ n p t).isSome = true) (pk : Prep) (e : UE)
@@ -588,6 +771,21 @@ lemma Prep.run_isSome_mono (R₁ R₂ : ℕ → CPoly ℚ → EE → Option Bool
       simp only [if_neg hα, hradM, ht, Option.bind_some]
       exact linRadRunG_mono R₁ R₂ hmono _ _ _ _ _ _ (by rw [h]; rfl)
     · cases h
+  | ratSplit n a flip =>
+    simp only [Prep.run] at h ⊢
+    by_cases hN : (nodesIn e [.root n a] && decide (0 < n)) = true
+    · rw [if_pos hN] at h ⊢
+      obtain ⟨ND, hND, h⟩ := Option.bind_eq_some_iff.mp h
+      rw [hND, Option.bind_some]
+      cases flip with
+      | false =>
+        rw [if_neg Bool.false_ne_true] at h ⊢
+        exact splitRun_mono R₁ R₂ hmono _ _ _ _ _ _ (by rw [h]; rfl)
+      | true =>
+        rw [if_pos rfl] at h ⊢
+        exact splitRun_mono R₁ R₂ hmono _ _ _ _ _ _ (by rw [h]; rfl)
+    · rw [if_neg hN] at h
+      cases h
 
 /-- **The decisions on the curve**: the run of a certificate, or the total decision with its
 list of certificates. -/
@@ -1227,9 +1425,14 @@ def uAuto (e : UE) : Option UCert :=
     | some p => some (.single (.rad n a) (.total (baseCerts n (trim p))))
     | none =>
       (ratOf a).map fun ND ↦
-        let p' := CPoly.mul (trim ND.1)
-          ((List.range (n - 1)).foldl (fun acc _ ↦ CPoly.mul acc (trim ND.2)) [1])
-        .single (.ratRad n a p') (.total (baseCerts n (trim p')))
+        if 3 ≤ n ∧ (trim ND.2).length = 2 then
+          .single (.ratSplit n a false) (.total [KumCert.fast])
+        else if 3 ≤ n ∧ (trim ND.1).length = 2 then
+          .single (.ratSplit n a true) (.total [KumCert.fast])
+        else
+          let p' := CPoly.mul (trim ND.1)
+            ((List.range (n - 1)).foldl (fun acc _ ↦ CPoly.mul acc (trim ND.2)) [1])
+          .single (.ratRad n a p') (.total (baseCerts n (trim p')))
   | [.root k a₁, .root n a₂] =>
     ((autoLin k a₁ n a₂).orElse fun _ ↦ autoLin n a₂ k a₁).orElse fun _ ↦
       if k = 2 ∧ n = 2 then

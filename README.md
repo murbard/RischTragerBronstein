@@ -2015,10 +2015,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 467 vectors, all answered correctly, none over 20 s; about
+**Counts** (`tests/integrals.txt`, 471 vectors, all answered correctly, none over 20 s; about
 117 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
 antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **436 complete certified answers** —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **440 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 31
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2026,7 +2026,7 @@ displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **467 of 467** correctly, none outside the class (102 s, the slowest 4 s). `tests/slow.txt` (11 harder
+item 3) answers **471 of 471** correctly, none outside the class (102 s, the slowest 4 s). `tests/slow.txt` (11 harder
 vectors, 90 s each): 7 answered, 4 without an answer within the 16 s limit of the tool
 (`1/((x−1)(x−2) √(x³+x+1))`, which `--no-limit` answers in 34 s;
 `√(e^{3x} − eˣ + x²)/(x(eˣ − 1))`; `∛(x²+1) eˣ`; `⁶√(2x⁶+1)`).
@@ -2101,7 +2101,7 @@ classes as the value of `uRun` on the parsed expression whenever `uRun` reads th
 (160 of the 467 vectors in the strict mode; tag `uRun_spec`): between the parser and the
 theorem there is then only the reading of the input as a `UE`.
 **Totality** (`uRun_total`). The radical classes other than two square roots are *reductions
-to one tree on one curve* (`Prep`: `rad`, `ratRad`, `linRad`; `Mixed/KumGen.lean`: `RawSoundN`,
+to one tree on one curve* (`Prep`: `rad`, `ratRad`, `linRad`, `ratSplit`; `Mixed/KumGen.lean`: `RawSoundN`,
 `ratRad_specG`, `linRad_specG`), correct for every sound decision on the curve
 (`Prep.run_spec`); the decision is the run of a certificate (`Dec.cert`) or the total one
 (`Dec.total`: the zero test, then `kumDecideTotal` — the certificates first, then the total
@@ -2114,12 +2114,12 @@ these classes the Lean function is a terminating program that returns "elementar
 its running time only. **`uDecide e`** is the decision as a function of the expression alone:
 `uAuto` reads the total certificate from the nodes of `e` (no search; the fixed certificates
 `baseCerts`: the residue-free class, conics), `uDecide_spec`, `uDecide_total` on the decidable
-class `uClass`. `rtb --ref` prints its value (`scripts/bench.py 20 tests/integrals.txt --ref`):
-of the 463 vectors of that run, **116 answered within 20 s, all correctly**, 73 in its class but
-not within 20 s (the total integrator `integrateKum` without a certificate found by a search:
-`1/√(x⁴+1)` takes 15 s there and 0.1 s with one), 274 outside its class (trigonometric
-functions, the classes decided only by a checked antiderivative, dependent exponentials; that
-run was made before exponentials and logarithms over a radical joined the class). The other modes of `rtb` give the same decisions with certificates
+class `uClass`. `rtb --ref` prints its value (`scripts/bench.py 20 tests/integrals.txt --ref`,
+`tests/baseline-ref.txt`): of the 467 vectors of that run, **141 answered within 20 s, all
+correctly**, 78 in its class but not within 20 s (the total integrator `integrateKum` without
+a certificate found by a search: `1/√(x⁴+1)` takes 15 s there and 0.1 s with one), 248
+outside its class (trigonometric functions, the classes decided only by a checked
+antiderivative, dependent exponentials, algebraic constants). The other modes of `rtb` give the same decisions with certificates
 found by a search, which are run by the same verified functions. Not yet under this statement:
 dependent exponentials (`integrateS`),
 trigonometric functions, and the checked antiderivatives (`Lev.spec`, `antiCheck`).
@@ -2145,14 +2145,18 @@ multiple of the exponents: a choice of the branch of `ⁿ√a`, which is a part 
 the input and is printed with the answer (the theorems then speak of the expression read that
 way). `(1 + x^{1/4})^{1/3}/√x`, `√x ⁴√x` (elementary), `∛(1+√x)/⁴√x`, `√(x²+1) ⁴√(x²+1)` (not
 elementary); they were "outside the class: several radicals" in the strict mode.
-*A root of a rational function `N/D`, any exponent, `N` or `D` linear* (`ratSplitDecide`).
-`ⁿ√(N/D)` is read as `ⁿ√N/ⁿ√D` — an `n`-th root of `N/D` in the field with the two radicals,
-a finite extension of the field of the integrand, over which integrability is the same — and
-the expression with two radicals, one of a linear polynomial, is decided with that root as the
-variable (`linRad_spec`, through `uRun`). The reading is printed with the answer.
-`∛(x/(x³+1))`, `⁴√((x³+1)/x)`, `∛((x−1)/(x²+x+1))` (not elementary); they were "outside the
-class: a radicand with a denominator". Without an answer: the curves of higher genus that this
-produces (`∛((x²+1)/(x+2))`, a cube root of a sextic), and `N`, `D` both of degree at least 2.
+*A root of a rational function `N/D`, any exponent, `N` or `D` linear*
+(`Mixed/KumRatSplit.lean`, `ratSplit_spec`; the reduction `Prep.ratSplit` of `uRun`). Let
+`E = C(x, y)` with `yⁿ = N/(αx + β)`. In the algebraic closure of `E`, a differential field
+over `E` (`Elementary/AlgDeriv.lean`), take `u` with `uⁿ = αx + β`: `M = E(u)` is closed under
+the derivation and finite over `E`, `Y = y u` has `Yⁿ = N(x)`, and `M` is generated over its
+constants by `u` and `Y` — the field of `linRad_spec`. The expression with `y = Y/u` is decided
+there with `u` as the variable, and integrability is the same over `E` and over its finite
+extension `M`. With `N` linear, the same for `1/y`. So the decision is a theorem about the
+input expression: `∛(x/(x³+1))`, `⁴√((x³+1)/x)`, `∛((x−1)/(x²+x+1))` (not elementary) — they
+were "outside the class: a radicand with a denominator". Without an answer: the curves of
+higher genus that this produces (`∛((x²+1)/(x+2))`, a cube root of a sextic in `u`), and `N`,
+`D` both of degree at least 2.
 *Genus one over `ℚ`* (stages `cubic`, `quartic`). `y³ = λ³x³ + p₂x² + p₁x + p₀` has a rational
 point at infinity: with `s = y − λx` the equation is quadratic in `x`, and
 `v = 2A(s) x + B(s)` satisfies `v² = B² − 4AC`, a quartic in `s`. A quartic `y² = Q(x)` with a

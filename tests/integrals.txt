@@ -543,3 +543,8 @@ N | cbrt(x/(x^3+1))
 N | root((x^3+1)/x, 4)
 N | cbrt((x-1)/(x^2+x+1))
 E | cbrt(x/(x^3+1))*(1-2*x^3)/(x*(x^3+1))
+# --- e^(...) is exp(...)
+E | e^x
+N | e^(x^2)
+E | x*e^(-x)
+N | e^x/x
