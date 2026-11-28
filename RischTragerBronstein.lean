@@ -1965,6 +1965,7 @@ import RischTragerBronstein.Mixed.KumLinRad
 import RischTragerBronstein.Mixed.Biquad4
 import RischTragerBronstein.Mixed.KumBiquad
 import RischTragerBronstein.Mixed.NatCurve
+import RischTragerBronstein.Mixed.KumGen
 import RischTragerBronstein.Mixed.Unified
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Computable.TowerProblem

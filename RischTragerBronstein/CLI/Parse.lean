@@ -1771,7 +1771,7 @@ def kumAuto (n : ℕ) (sp : CPoly ℚ) (q : PE) (plain : Bool) (heavy : ℕ := 0
     Option Bool :=
   let runC : Curves.MT.Front.KumCert → Option Bool :=
     match uRadOK n sp q with
-    | some (aU, ue) => fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.rad n aU c) ue
+    | some (aU, ue) => fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.single (.rad n aU) (.cert c)) ue
     | none => fun (c : Curves.MT.Front.KumCert) ↦ c.run n sp q.toEEy
   let run (h : ℕ) : Option Bool :=
     kumCertsAux 4 n sp q plain h runC
@@ -1805,7 +1805,7 @@ def ratRadDecide (n : ℕ) (N0 D0 : CPoly ℚ) (a p : PE) : Option Bool := do
   let e := p.toEEy
   let runC : Curves.MT.Front.KumCert → Option Bool :=
     match ratRadU n N D a p with
-    | some (aU, ue) => fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.ratRad n aU p' c) ue
+    | some (aU, ue) => fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.single (.ratRad n aU p') (.cert c)) ue
     | none => fun (c : Curves.MT.Front.KumCert) ↦ Curves.MT.Front.ratRadRun c n N D p' e
   [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦ kumCertsAux 4 n p' q' true h runC
 
@@ -5954,7 +5954,7 @@ def linRadDecide (p0 : PE) : Option (List String) :=
     let runC : Curves.MT.Front.KumCert → Option Bool :=
       match uni with
       | some (a1U, a2U, ue) =>
-        fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.linRad k a1U n a2U c) ue
+        fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.single (.linRad k a1U n a2U) (.cert c)) ue
       | none => fun (c : Curves.MT.Front.KumCert) ↦ Curves.MT.Front.linRadRun c k n α β rad e
     let b ← [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦ kumCertsAux 4 n P q' true h runC
     pure [s!"integrand = {p0.str}, with u = root({polyStr [β, α]}, {k}), " ++

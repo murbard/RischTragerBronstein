@@ -3,6 +3,7 @@ import RischTragerBronstein.Mixed.KumRatRad
 import RischTragerBronstein.Rational.IntegrableIn
 import RischTragerBronstein.Mixed.FrontNatural
 import RischTragerBronstein.Mixed.NatCurve
+import RischTragerBronstein.Mixed.KumGen
 
 /-!
 # One statement for the decisions on expressions
@@ -383,78 +384,6 @@ theorem runRat_spec (e : UE) (ans : Bool) (h : runRat e = some ans) (hC : ∀ c 
   rw [map_zero, zero_add, aeval_map_algebraMap, aeval_map_algebraMap] at key
   exact key
 
-/-! ### One root of a squarefree polynomial -/
-
-/-- A certificate on `yⁿ = p(x)`, `y` the node `root n a`, `a` a polynomial expression. -/
-def runRad (n : ℕ) (a : UE) (c : KumCert) (e : UE) : Option Bool :=
-  if nodesIn e [.root n a] then
-    (polyOf a).bind fun p ↦ (toEE (.root n a) e).bind fun t ↦
-      if decide (0 < n) && squarefreeCheck (trim p) && decide (1 < (trim (trim p)).length) &&
-          t.nf then
-        c.run n (trim p) t
-      else none
-  else none
-
-theorem runRad_spec (n : ℕ) (a : UE) (c : KumCert) (e : UE) (ans : Bool)
-    (h : runRad n a c e = some ans) (hC : ∀ c : Kc, c′ = 0)
-    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
-    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
-    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
-  unfold runRad at h
-  split_ifs at h with hN
-  obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
-  split_ifs at h with hok
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
-  obtain ⟨⟨⟨hn, hsq⟩, hlen⟩, hnf⟩ := hok
-  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
-  have hy : ρ (.root n a) ^ n = aeval x ((toPoly (trim p)).map (algebraMap ℚ Kc)) := by
-    rw [aeval_map_algebraMap, toPoly_trim]
-    exact (hR.1 n a (hmem _ (List.mem_singleton.mpr rfl))).trans (polyOf_val x ρ a p hp)
-  have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
-    have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
-      gen_mono hG [.root n a] hsub _ (Or.inl rfl)
-        (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
-    rw [← adjoin_adjoin_left] at hz
-    exact hz
-  rw [← toEE_val x ρ (.root n a) e t ht]
-  exact KumCert.sound_raw c n (trim p) t ans hn hsq hlen hnf h hC hconst x _ hx hy hgen
-
-/-! ### One root of a rational function -/
-
-/-- A certificate on `vⁿ = N D^{n-1}` for `y = ⁿ√(N/D)`, `y` the node `root n a`. -/
-def runRatRad (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert) (e : UE) : Option Bool :=
-  if nodesIn e [.root n a] then
-    (ratOf a).bind fun ND ↦ (toEE (.root n a) e).bind fun t ↦
-      ratRadRun c n (trim ND.1) (trim ND.2) p' t
-  else none
-
-theorem runRatRad_spec (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert) (e : UE) (ans : Bool)
-    (h : runRatRad n a p' c e = some ans) (hC : ∀ c : Kc, c′ = 0)
-    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
-    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
-    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
-  unfold runRatRad at h
-  split_ifs at h with hN
-  obtain ⟨ND, hND, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
-  have hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0 := fun q hq ↦ P_ne_zero hC x hx q hq
-  have hD0 : P x ND.2 ≠ 0 := hP _ (ratOf_den a ND hND)
-  have hy : ρ (.root n a) ^ n * aeval x ((toPoly (trim ND.2)).map (algebraMap ℚ Kc)) =
-      aeval x ((toPoly (trim ND.1)).map (algebraMap ℚ Kc)) := by
-    rw [aeval_map_algebraMap, aeval_map_algebraMap, toPoly_trim, toPoly_trim,
-      hR.1 n a (hmem _ (List.mem_singleton.mpr rfl)), ratOf_val x ρ hP a ND hND]
-    exact div_mul_cancel₀ _ hD0
-  have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
-    have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
-      gen_mono hG [.root n a] hsub _ (Or.inl rfl)
-        (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
-    rw [← adjoin_adjoin_left] at hz
-    exact hz
-  rw [← toEE_val x ρ (.root n a) e t ht]
-  exact ratRad_spec c n (trim ND.1) (trim ND.2) p' t ans h hC hconst x _ hx hy hgen
-
 /-! ### Two square roots -/
 
 /-- Certificates for the three parts of an expression in `x`, `√a₁`, `√a₂`. -/
@@ -495,75 +424,196 @@ theorem runBiquad_spec (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Opt
   exact biquad_spec c₁ c₂ c₃ (trim a) (trim b) cc g t ans h hC hconst x _ _ hx hy₁ hy₂ hgen _
     rfl rfl rfl
 
-/-! ### A root of a linear polynomial and a root of a polynomial in `x` and that root -/
+/-! ### Reductions to one tree on one radical curve -/
 
-/-- A certificate in the variable `u = ᵏ√(αx + β)` (the node `root k a₁`), for `y` the node
-`root n rad`, `rad` an expression in `x` and `u`. -/
-def runLinRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert) (e : UE) : Option Bool :=
-  if nodesIn e [.root k a₁, .root n rad] then
-    (polyOf a₁).bind fun l ↦
-      match trim l with
-      | [β, α] =>
-        if α = 0 then none
-        else
-          (toME (.root k a₁) (.root n rad) rad).bind fun radM ↦
-            (toME (.root k a₁) (.root n rad) e).bind fun t ↦ linRadRun c k n α β radM t
-      | _ => none
-  else none
+/-- **The reductions** of an expression with radicals to one tree on one curve `yⁿ = p`:
+`rad`, one root of a polynomial; `ratRad`, one root of a rational function `N/D`
+(`vⁿ = N D^{n-1}`, `p' = N D^{n-1}`); `linRad`, a root `u` of a linear polynomial and a root of a
+polynomial in `x` and `u` (the curve in `u`). -/
+inductive Prep
+  | rad (n : ℕ) (a : UE)
+  | ratRad (n : ℕ) (a : UE) (p' : CPoly ℚ)
+  | linRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE)
 
-theorem runLinRad_spec (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert) (e : UE)
-    (ans : Bool) (h : runLinRad k a₁ n rad c e = some ans) (hC : ∀ c : Kc, c′ = 0)
+/-- **The run of a decision `R` on the curve, after the reduction.** -/
+def Prep.run (R : ℕ → CPoly ℚ → EE → Option Bool) : Prep → UE → Option Bool
+  | .rad n a, e =>
+    if nodesIn e [.root n a] then
+      (polyOf a).bind fun p ↦ (toEE (.root n a) e).bind fun t ↦ R n (trim p) t
+    else none
+  | .ratRad n a p', e =>
+    if nodesIn e [.root n a] then
+      (ratOf a).bind fun ND ↦ (toEE (.root n a) e).bind fun t ↦
+        ratRadRunG R n (trim ND.1) (trim ND.2) p' t
+    else none
+  | .linRad k a₁ n rd, e =>
+    if nodesIn e [.root k a₁, .root n rd] then
+      (polyOf a₁).bind fun l ↦
+        match trim l with
+        | [β, α] =>
+          if α = 0 then none
+          else
+            (toME (.root k a₁) (.root n rd) rd).bind fun radM ↦
+              (toME (.root k a₁) (.root n rd) e).bind fun t ↦ linRadRunG R k n α β radM t
+        | _ => none
+    else none
+
+/-- **Every reduction is correct, for every sound decision on the curve.** -/
+theorem Prep.run_spec (R : ℕ → CPoly ℚ → EE → Option Bool) (hRS : RawSoundN.{u} R) (pk : Prep)
+    (e : UE) (ans : Bool) (h : pk.run R e = some ans) (hC : ∀ c : Kc, c′ = 0)
     (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
     ans = true ↔ HasElementaryIntegral (val x ρ e) := by
-  unfold runLinRad at h
-  split_ifs at h with hN
-  obtain ⟨l, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
-  split at h
-  · rename_i β α hβα
-    split_ifs at h with hα
-    obtain ⟨radM, hradM, h⟩ := Option.bind_eq_some_iff.mp h
+  cases pk with
+  | rad n a =>
+    simp only [Prep.run] at h
+    split_ifs at h with hN
+    obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨gg, hgg⟩ : ∃ gg : ℕ → E, gg = fun i ↦
-        if i = 0 then x else if i = 1 then ρ (.root k a₁) else ρ (.root n rad) := ⟨_, rfl⟩
-    have g0 : gg 0 = x := by rw [hgg]; rfl
-    have g1 : gg 1 = ρ (.root k a₁) := by rw [hgg]; rfl
-    have g2 : gg 2 = ρ (.root n rad) := by rw [hgg]; rfl
-    have hu : gg 1 ^ k = (α : E) * gg 0 + (β : E) := by
-      rw [g1, g0, hR.1 k a₁ (hmem _ (by simp)), polyOf_val x ρ a₁ l hl]
-      have h1 : P x l = P x (trim l) := by unfold P; rw [toPoly_trim]
-      rw [h1, hβα]
-      simp [P, CPoly.toPoly]
-      ring
-    have hy : gg 2 ^ n = radM.ev gg := by
-      rw [g2, hR.1 n rad (hmem _ (by simp)),
-        toME_val x ρ (.root k a₁) (.root n rad) gg g0 g1 g2 rad radM hradM]
-    have hαE : (α : E) ≠ 0 := Rat.cast_ne_zero.mpr hα
-    have hgen : ∀ z : E, z ∈ Kc⟮gg 1⟯⟮gg 2⟯ := fun z ↦ by
-      have hx' : x ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
-        have hxe : x = (gg 1 ^ k - (β : E)) / (α : E) := by
-          rw [hu, g0, add_sub_cancel_right, mul_div_cancel_left₀ _ hαE]
-        rw [hxe]
-        have hβ : (β : E) ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
-          simpa using (adjoin Kc ({gg 1} ∪ {gg 2} : Set E)).algebraMap_mem (β : Kc)
-        have hα' : (α : E) ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
-          simpa using (adjoin Kc ({gg 1} ∪ {gg 2} : Set E)).algebraMap_mem (α : Kc)
-        have hg1 : gg 1 ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) :=
-          subset_adjoin Kc _ (Or.inl rfl)
-        exact div_mem (sub_mem (pow_mem hg1 k) hβ) hα'
-      have hz : z ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
-        have hz0 := gen_mono hG [.root k a₁, .root n rad] hsub
-          ((adjoin Kc ({gg 1} ∪ {gg 2} : Set E) : IntermediateField Kc E) : Set E) hx'
-          (fun s hs ↦ by
-            rcases List.mem_pair.mp hs with rfl | rfl
-            · rw [← g1]; exact subset_adjoin Kc _ (Or.inl rfl)
-            · rw [← g2]; exact subset_adjoin Kc _ (Or.inr rfl)) z
-        rwa [adjoin_self] at hz0
+    obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+    have hy : ρ (.root n a) ^ n = aeval x ((toPoly (trim p)).map (algebraMap ℚ Kc)) := by
+      rw [aeval_map_algebraMap, toPoly_trim]
+      exact (hR.1 n a (hmem _ (List.mem_singleton.mpr rfl))).trans (polyOf_val x ρ a p hp)
+    have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
+      have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
+        gen_mono hG [.root n a] hsub _ (Or.inl rfl)
+          (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
       rw [← adjoin_adjoin_left] at hz
       exact hz
-    rw [← toME_val x ρ (.root k a₁) (.root n rad) gg g0 g1 g2 e t ht]
-    exact linRad_spec c k n α β radM t ans h hC hconst gg (by rw [g0]; exact hx) hu hy hgen
+    rw [← toEE_val x ρ (.root n a) e t ht]
+    exact hRS n (trim p) t ans h hC hconst x _ hx hy hgen
+  | ratRad n a p' =>
+    simp only [Prep.run] at h
+    split_ifs at h with hN
+    obtain ⟨ND, hND, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+    have hP : ∀ q : CPoly ℚ, isZero q = false → P x q ≠ 0 := fun q hq ↦ P_ne_zero hC x hx q hq
+    have hD0 : P x ND.2 ≠ 0 := hP _ (ratOf_den a ND hND)
+    have hy : ρ (.root n a) ^ n * aeval x ((toPoly (trim ND.2)).map (algebraMap ℚ Kc)) =
+        aeval x ((toPoly (trim ND.1)).map (algebraMap ℚ Kc)) := by
+      rw [aeval_map_algebraMap, aeval_map_algebraMap, toPoly_trim, toPoly_trim,
+        hR.1 n a (hmem _ (List.mem_singleton.mpr rfl)), ratOf_val x ρ hP a ND hND]
+      exact div_mul_cancel₀ _ hD0
+    have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
+      have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
+        gen_mono hG [.root n a] hsub _ (Or.inl rfl)
+          (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
+      rw [← adjoin_adjoin_left] at hz
+      exact hz
+    rw [← toEE_val x ρ (.root n a) e t ht]
+    exact ratRad_specG R hRS n (trim ND.1) (trim ND.2) p' t ans h hC hconst x _ hx hy hgen
+  | linRad k a₁ n rd =>
+    simp only [Prep.run] at h
+    split_ifs at h with hN
+    obtain ⟨l, hl, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
+    split at h
+    · rename_i β α hβα
+      split_ifs at h with hα
+      obtain ⟨radM, hradM, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨gg, hgg⟩ : ∃ gg : ℕ → E, gg = fun i ↦
+          if i = 0 then x else if i = 1 then ρ (.root k a₁) else ρ (.root n rd) := ⟨_, rfl⟩
+      have g0 : gg 0 = x := by rw [hgg]; rfl
+      have g1 : gg 1 = ρ (.root k a₁) := by rw [hgg]; rfl
+      have g2 : gg 2 = ρ (.root n rd) := by rw [hgg]; rfl
+      have hu : gg 1 ^ k = (α : E) * gg 0 + (β : E) := by
+        rw [g1, g0, hR.1 k a₁ (hmem _ (by simp)), polyOf_val x ρ a₁ l hl]
+        have h1 : P x l = P x (trim l) := by unfold P; rw [toPoly_trim]
+        rw [h1, hβα]
+        simp [P, CPoly.toPoly]
+        ring
+      have hy : gg 2 ^ n = radM.ev gg := by
+        rw [g2, hR.1 n rd (hmem _ (by simp)),
+          toME_val x ρ (.root k a₁) (.root n rd) gg g0 g1 g2 rd radM hradM]
+      have hαE : (α : E) ≠ 0 := Rat.cast_ne_zero.mpr hα
+      have hgen : ∀ z : E, z ∈ Kc⟮gg 1⟯⟮gg 2⟯ := fun z ↦ by
+        have hx' : x ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
+          have hxe : x = (gg 1 ^ k - (β : E)) / (α : E) := by
+            rw [hu, g0, add_sub_cancel_right, mul_div_cancel_left₀ _ hαE]
+          rw [hxe]
+          have hβ : (β : E) ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
+            simpa using (adjoin Kc ({gg 1} ∪ {gg 2} : Set E)).algebraMap_mem (β : Kc)
+          have hα' : (α : E) ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
+            simpa using (adjoin Kc ({gg 1} ∪ {gg 2} : Set E)).algebraMap_mem (α : Kc)
+          have hg1 : gg 1 ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) :=
+            subset_adjoin Kc _ (Or.inl rfl)
+          exact div_mem (sub_mem (pow_mem hg1 k) hβ) hα'
+        have hz : z ∈ adjoin Kc ({gg 1} ∪ {gg 2} : Set E) := by
+          have hz0 := gen_mono hG [.root k a₁, .root n rd] hsub
+            ((adjoin Kc ({gg 1} ∪ {gg 2} : Set E) : IntermediateField Kc E) : Set E) hx'
+            (fun s hs ↦ by
+              rcases List.mem_pair.mp hs with rfl | rfl
+              · rw [← g1]; exact subset_adjoin Kc _ (Or.inl rfl)
+              · rw [← g2]; exact subset_adjoin Kc _ (Or.inr rfl)) z
+          rwa [adjoin_self] at hz0
+        rw [← adjoin_adjoin_left] at hz
+        exact hz
+      rw [← toME_val x ρ (.root k a₁) (.root n rd) gg g0 g1 g2 e t ht]
+      exact linRad_specG R hRS k n α β radM t ans h hC hconst gg (by rw [g0]; exact hx) hu hy
+        hgen
+    · cases h
+
+/-- The reductions keep "there is an answer" along a decision that answers more. -/
+lemma Prep.run_isSome_mono (R₁ R₂ : ℕ → CPoly ℚ → EE → Option Bool)
+    (hmono : ∀ n p t, (R₁ n p t).isSome = true → (R₂ n p t).isSome = true) (pk : Prep) (e : UE)
+    (h : (pk.run R₁ e).isSome = true) : (pk.run R₂ e).isSome = true := by
+  obtain ⟨d, h⟩ := Option.isSome_iff_exists.mp h
+  cases pk with
+  | rad n a =>
+    simp only [Prep.run] at h ⊢
+    split_ifs at h with hN
+    obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [if_pos hN, hp, Option.bind_some, ht, Option.bind_some]
+    exact hmono _ _ _ (by rw [h]; rfl)
+  | ratRad n a p' =>
+    simp only [Prep.run] at h ⊢
+    split_ifs at h with hN
+    obtain ⟨ND, hND, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [if_pos hN, hND, Option.bind_some, ht, Option.bind_some]
+    exact ratRadRunG_mono R₁ R₂ hmono _ _ _ _ _ (by rw [h]; rfl)
+  | linRad k a₁ n rd =>
+    simp only [Prep.run] at h ⊢
+    split_ifs at h with hN
+    obtain ⟨l, hl, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [if_pos hN, hl, Option.bind_some]
+    split at h
+    · rename_i β α hβα
+      split_ifs at h with hα
+      obtain ⟨radM, hradM, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+      simp only [if_neg hα, hradM, ht, Option.bind_some]
+      exact linRadRunG_mono R₁ R₂ hmono _ _ _ _ _ _ (by rw [h]; rfl)
+    · cases h
+
+/-- **The decisions on the curve**: the run of a certificate, or the total decision with its
+list of certificates. -/
+inductive Dec
+  | cert (c : KumCert)
+  | total (cs : List KumCert)
+
+/-- The decision. -/
+def Dec.R : Dec → ℕ → CPoly ℚ → EE → Option Bool
+  | .cert c => certRN c
+  | .total cs => totalRN cs
+
+lemma Dec.sound (d : Dec) : RawSoundN.{u} d.R := by
+  cases d with
+  | cert c => exact rawSoundN_cert c
+  | total cs => exact rawSoundN_total cs
+
+/-- The check `partOKN` as a decision: an answer exactly where the total decision answers. -/
+def dryRN (n : ℕ) (p : CPoly ℚ) (t : EE) : Option Bool :=
+  if partOKN n p t then some true else none
+
+lemma dryRN_total (cs : List KumCert) (n : ℕ) (p : CPoly ℚ) (t : EE)
+    (h : (dryRN n p t).isSome = true) : (totalRN cs n p t).isSome = true := by
+  unfold dryRN at h
+  split_ifs at h with hok
+  · exact totalRN_isSome cs n p t hok
   · cases h
 
 /-! ### Towers of exponentials and logarithms over `ℚ(x)` -/
@@ -777,67 +827,7 @@ theorem runLine_spec (e : UE) (ans : Bool) (h : runLine e = some ans) (hC : ∀ 
     simp only [Option.isSome_some, true_iff]
     exact line_some e t ht hF hok w hw hC x ρ hx hR hG
 
-/-! ### Total decisions: one root of a squarefree polynomial, two square roots -/
-
-/-- **The total decision on `yⁿ = p(x)`** (a tree that is zero on the curve, by `zeroE`; then
-`kumDecideTotal`: the certificates `cs`, then the total integrator `integrateKum`), `y` the node
-`root n a`. -/
-def runRadT (n : ℕ) (a : UE) (cs : List KumCert) (e : UE) : Option Bool :=
-  if nodesIn e [.root n a] then
-    (polyOf a).bind fun p ↦ (toEE (.root n a) e).bind fun t ↦
-      if hk : kumOK n (trim p) = true then
-        if h : frontOKc (kumC n (trim p)) t = true then
-          if t.nf && t.nodesOf.isEmpty then
-            some (zeroE n (trim p) (ksOf (kumC n (trim p)) t) t ||
-              kumDecideTotal cs n (trim p) hk t h)
-          else none
-        else none
-      else none
-  else none
-
-theorem runRadT_spec (n : ℕ) (a : UE) (cs : List KumCert) (e : UE) (ans : Bool)
-    (h : runRadT n a cs e = some ans) (hC : ∀ c : Kc, c′ = 0)
-    (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
-    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
-    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
-  unfold runRadT at h
-  split_ifs at h with hN
-  obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
-  split_ifs at h with hk hF hok
-  obtain rfl := Option.some.inj h
-  simp only [Bool.and_eq_true, List.isEmpty_iff] at hok
-  obtain ⟨hnf, hnil⟩ := hok
-  have hk' := hk
-  simp only [kumOK, Bool.and_eq_true, decide_eq_true_eq] at hk'
-  obtain ⟨⟨hn, hsqc⟩, hlen⟩ := hk'
-  have hsq : Squarefree (toPoly (trim p)) := squarefreeCheck_sound hsqc
-  have htr' : trim (trim p) ≠ [] := fun h0 ↦ by rw [h0] at hlen; simp at hlen
-  have hdeg : 0 < (toPoly (trim p)).natDegree := by
-    have hL := length_trim htr'
-    omega
-  obtain ⟨hsub, hmem⟩ := nodesIn_iff hN
-  have hy : ρ (.root n a) ^ n = aeval x ((toPoly (trim p)).map (algebraMap ℚ Kc)) := by
-    rw [aeval_map_algebraMap, toPoly_trim]
-    exact (hR.1 n a (hmem _ (List.mem_singleton.mpr rfl))).trans (polyOf_val x ρ a p hp)
-  have hgen : ∀ z : E, z ∈ Kc⟮x⟯⟮ρ (.root n a)⟯ := fun z ↦ by
-    have hz : z ∈ adjoin Kc ({x} ∪ {ρ (.root n a)} : Set E) :=
-      gen_mono hG [.root n a] hsub _ (Or.inl rfl)
-        (fun s hs ↦ Or.inr (by rw [List.mem_singleton.mp hs]; rfl)) z
-    rw [← adjoin_adjoin_left] at hz
-    exact hz
-  rw [← toEE_val x ρ (.root n a) e t ht]
-  refine raw_of_tree n hn (trim p) hsq hdeg t hnf _ (fun T hn' hg ↦ ?_) hC hconst x _ hx hy hgen
-  by_cases hz : zeroE n (trim p) (ksOf (kumC n (trim p)) t) t = true
-  · have hz0 := zeroE_spec n (trim p) t hz T t.nodesOf
-    have h0 := hasElementaryIntegral_of_deriv (evE (kumC n (trim p)) T t.nodesOf t)
-    rw [hz0, map_zero] at h0
-    rw [hz, Bool.true_or, hz0]
-    exact ⟨fun _ ↦ h0, fun _ ↦ rfl⟩
-  · rw [Bool.not_eq_true] at hz
-    rw [hz, Bool.false_or]
-    exact kumDecideTotal_spec cs n (trim p) hk t hF T (by rw [hnil]; exact hn')
-      (by rw [hnil]; exact hg)
+/-! ### The total decision for two square roots -/
 
 /-- **The total decision for two square roots** (`biquadTotal`). -/
 def runBiquadT (a₁ a₂ : UE) (cc g : CPoly ℚ) (cs₁ cs₂ cs₃ : List KumCert) (e : UE) :
@@ -1089,17 +1079,15 @@ theorem runRadTower_spec (n : ℕ) (a : UE) (e : UE) (ans : Bool)
 
 /-! ### The certificates and the one statement -/
 
-/-- **Certificates** for an expression. `line`, `rat`, `radT`, `radTower`, `biquadT` are total on their
-classes (`UCert.cls`, `uRun_total`): the lists of certificates of `radT`, `biquadT` change the
-running time only. -/
+/-- **Certificates** for an expression: `line`, `rat`, `radTower` need none; `single` is a
+reduction to one curve with a decision on it; `biquad`, `biquadT` are for two square roots.
+`line`, `rat`, `radTower`, `single _ (.total _)`, `biquadT` are total on their classes
+(`UCert.cls`, `uRun_total`): their lists of certificates change the running time only. -/
 inductive UCert
   | line
   | rat
-  | rad (n : ℕ) (a : UE) (c : KumCert)
-  | radT (n : ℕ) (a : UE) (cs : List KumCert)
   | radTower (n : ℕ) (a : UE)
-  | ratRad (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert)
-  | linRad (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert)
+  | single (pk : Prep) (d : Dec)
   | biquad (a₁ a₂ : UE) (cc g : CPoly ℚ) (c₁ c₂ c₃ : Option KumCert)
   | biquadT (a₁ a₂ : UE) (cc g : CPoly ℚ) (cs₁ cs₂ cs₃ : List KumCert)
 
@@ -1107,11 +1095,8 @@ inductive UCert
 def uRun : UCert → UE → Option Bool
   | .line, e => runLine e
   | .rat, e => runRat e
-  | .rad n a c, e => runRad n a c e
-  | .radT n a cs, e => runRadT n a cs e
   | .radTower n a, e => runRadTower n a e
-  | .ratRad n a p' c, e => runRatRad n a p' c e
-  | .linRad k a₁ n rad c, e => runLinRad k a₁ n rad c e
+  | .single pk d, e => pk.run d.R e
   | .biquad a₁ a₂ cc g c₁ c₂ c₃, e => runBiquad a₁ a₂ cc g c₁ c₂ c₃ e
   | .biquadT a₁ a₂ cc g cs₁ cs₂ cs₃, e => runBiquadT a₁ a₂ cc g cs₁ cs₂ cs₃ e
 
@@ -1126,11 +1111,8 @@ theorem uRun_spec (c : UCert) (e : UE) (ans : Bool) (h : uRun c e = some ans)
   cases c with
   | line => exact runLine_spec e ans h hC x ρ hx hR hG
   | rat => exact runRat_spec e ans h hC x ρ hx
-  | rad n a c => exact runRad_spec n a c e ans h hC hconst x ρ hx hR hG
-  | radT n a cs => exact runRadT_spec n a cs e ans h hC hconst x ρ hx hR hG
   | radTower n a => exact runRadTower_spec n a e ans h hC hconst x ρ hx hR hG
-  | ratRad n a p' c => exact runRatRad_spec n a p' c e ans h hC hconst x ρ hx hR hG
-  | linRad k a₁ n rad c => exact runLinRad_spec k a₁ n rad c e ans h hC hconst x ρ hx hR hG
+  | single pk d => exact Prep.run_spec d.R d.sound pk e ans h hC hconst x ρ hx hR hG
   | biquad a₁ a₂ cc g c₁ c₂ c₃ =>
     exact runBiquad_spec a₁ a₂ cc g c₁ c₂ c₃ e ans h hC hconst x ρ hx hR hG
   | biquadT a₁ a₂ cc g cs₁ cs₂ cs₃ =>
@@ -1146,23 +1128,19 @@ def UCert.cls : UCert → UE → Bool
     | some t => frontOK [0, -1] t && lineOK e t
     | none => false
   | .rat, e => (ratOf e).isSome
-  | .radT n a _, e =>
-    nodesIn e [.root n a] &&
-      match polyOf a, toEE (.root n a) e with
-      | some p, some t =>
-        kumOK n (trim p) && frontOKc (kumC n (trim p)) t && t.nf && t.nodesOf.isEmpty
-      | _, _ => false
   | .radTower n a, e =>
     match polyOf a, toEEr (.root n a) e with
     | some p, some t =>
       kumOK n (trim p) && frontOKc (kumC n (trim p)) t && radTowerOK n a (trim p) e t
     | _, _ => false
+  | .single pk (.total _), e => (pk.run dryRN e).isSome
+  | .single _ (.cert _), _ => false
   | .biquadT a₁ a₂ cc g _ _ _, e =>
     nodesIn e [.root 2 a₁, .root 2 a₂] &&
       match polyOf a₁, polyOf a₂, toME (.root 2 a₁) (.root 2 a₂) e with
       | some a, some b, some t => biquadClass (trim a) (trim b) cc g t
       | _, _, _ => false
-  | _, _ => false
+  | .biquad _ _ _ _ _ _ _, _ => false
 
 /-- **Totality**: on its class, a total certificate gives an answer — a terminating program
 whose answer is the decision (`uRun_spec`). -/
@@ -1179,19 +1157,22 @@ theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome
     simp only [UCert.cls] at h
     obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp h
     simp only [uRun, runRat, hp, Option.map_some, Option.isSome_some]
-  | radT n a cs =>
-    simp only [UCert.cls, Bool.and_eq_true] at h
-    obtain ⟨hN, h⟩ := h
+  | radTower n a =>
+    simp only [UCert.cls] at h
     rcases hp : polyOf a with _ | p
     · rw [hp] at h; cases h
-    rcases ht : toEE (.root n a) e with _ | t
+    rcases ht : toEEr (.root n a) e with _ | t
     · rw [hp, ht] at h; cases h
     rw [hp, ht] at h
     simp only [Bool.and_eq_true] at h
-    obtain ⟨⟨⟨hk, hF⟩, hnf⟩, hno⟩ := h
-    simp only [uRun, runRadT, if_pos hN, hp, ht, Option.bind_some, dif_pos hk, dif_pos hF]
-    rw [if_pos (by rw [hnf, hno]; rfl)]
-    rfl
+    obtain ⟨⟨hk, hF⟩, hok⟩ := h
+    simp only [uRun, runRadTower, hp, ht, Option.bind_some, dif_pos hk, dif_pos hF, if_pos hok,
+      Option.isSome_some]
+  | single pk d =>
+    cases d with
+    | cert c => cases h
+    | total cs =>
+      exact Prep.run_isSome_mono dryRN (totalRN cs) (dryRN_total cs) pk e h
   | biquadT a₁ a₂ cc g cs₁ cs₂ cs₃ =>
     simp only [UCert.cls, Bool.and_eq_true] at h
     obtain ⟨hN, h⟩ := h
@@ -1204,20 +1185,6 @@ theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome
     rw [ha, hb, ht] at h
     simp only [uRun, runBiquadT, if_pos hN, ha, hb, ht, Option.bind_some]
     exact biquadTotal_isSome cs₁ cs₂ cs₃ (trim a) (trim b) cc g t h
-  | radTower n a =>
-    simp only [UCert.cls] at h
-    rcases hp : polyOf a with _ | p
-    · rw [hp] at h; cases h
-    rcases ht : toEEr (.root n a) e with _ | t
-    · rw [hp, ht] at h; cases h
-    rw [hp, ht] at h
-    simp only [Bool.and_eq_true] at h
-    obtain ⟨⟨hk, hF⟩, hok⟩ := h
-    simp only [uRun, runRadTower, hp, ht, Option.bind_some, dif_pos hk, dif_pos hF, if_pos hok,
-      Option.isSome_some]
-  | rad n a c => cases h
-  | ratRad n a p' c => cases h
-  | linRad k a₁ n rad c => cases h
   | biquad a₁ a₂ cc g c₁ c₂ c₃ => cases h
 
 /-! ### One function on expressions -/
@@ -1236,23 +1203,42 @@ def baseCerts (n : ℕ) (p : CPoly ℚ) : List KumCert :=
       else []) ++
     (if n = 2 then [KumCert.conic] else [])
 
+/-- The certificate for two roots, one of a linear polynomial `αx + β` (the node `root k a₁`). -/
+def autoLin (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) : Option UCert :=
+  (polyOf a₁).bind fun l ↦
+    match trim l with
+    | [β, α] =>
+      (toME (.root k a₁) (.root n rad) rad).bind fun radM ↦
+        (linRadP k α β radM).map fun P ↦
+          .single (.linRad k a₁ n rad) (.total (baseCerts n P))
+    | _ => none
+
 /-- **The total certificate of an expression**, read from its nodes: no node, a rational
-function; exponentials and logarithms only, the tower over `ℚ(x)`; one root, `radT`; one root
-with exponentials and logarithms, `radTower`; two square roots, `biquadT` with `g = gcd(a, b)`
-and `c = (a/g)(b/g)`. No search: the lists of
+function; exponentials and logarithms only, the tower over `ℚ(x)`; one root of a polynomial or
+of a rational function, the reductions `rad`, `ratRad`; one root with exponentials and
+logarithms, `radTower`; two roots, one of a linear polynomial, the reduction `linRad`; two
+square roots, `biquadT` with `g = gcd(a, b)` and `c = (a/g)(b/g)`. No search: the lists of
 certificates are the fixed ones of `baseCerts`. -/
 def uAuto (e : UE) : Option UCert :=
   match e.nodes.eraseDups with
   | [] => some .rat
   | [.root n a] =>
-    some (.radT n a (match polyOf a with
-      | some p => baseCerts n (trim p)
-      | none => []))
-  | [.root 2 a₁, .root 2 a₂] =>
-    (polyOf a₁).bind fun a ↦ (polyOf a₂).bind fun b ↦
-      let g := trim (egcd (trim a) (trim b)).1
-      let cc := trim (CPoly.mul (trim (divMod (trim a) g).1) (trim (divMod (trim b) g).1))
-      some (.biquadT a₁ a₂ cc g (baseCerts 2 (trim a)) (baseCerts 2 (trim b)) (baseCerts 2 cc))
+    match polyOf a with
+    | some p => some (.single (.rad n a) (.total (baseCerts n (trim p))))
+    | none =>
+      (ratOf a).map fun ND ↦
+        let p' := CPoly.mul (trim ND.1)
+          ((List.range (n - 1)).foldl (fun acc _ ↦ CPoly.mul acc (trim ND.2)) [1])
+        .single (.ratRad n a p') (.total (baseCerts n (trim p')))
+  | [.root k a₁, .root n a₂] =>
+    ((autoLin k a₁ n a₂).orElse fun _ ↦ autoLin n a₂ k a₁).orElse fun _ ↦
+      if k = 2 ∧ n = 2 then
+        (polyOf a₁).bind fun a ↦ (polyOf a₂).bind fun b ↦
+          let g := trim (egcd (trim a) (trim b)).1
+          let cc := trim (CPoly.mul (trim (divMod (trim a) g).1) (trim (divMod (trim b) g).1))
+          some (.biquadT a₁ a₂ cc g (baseCerts 2 (trim a)) (baseCerts 2 (trim b))
+            (baseCerts 2 cc))
+      else none
   | ns =>
     if ns.all UE.isExpLog then some .line
     else match ns.filter fun s ↦ !s.isExpLog with

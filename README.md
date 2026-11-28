@@ -2100,12 +2100,16 @@ with a root of a polynomial in `x` and that root, two square roots. `uRun_spec`:
 classes as the value of `uRun` on the parsed expression whenever `uRun` reads the same trees
 (160 of the 467 vectors in the strict mode; tag `uRun_spec`): between the parser and the
 theorem there is then only the reading of the input as a `UE`.
-**Totality** (`uRun_total`): the certificates `line`, `rat`, `radT` (one root of a squarefree
-polynomial: `kumDecideTotal`, the certificates first, then the total integrator `integrateKum`),
-`radTower` (exponentials and logarithms over such a root) and `biquadT` (two square roots: `biquadTotal`, each of the three parts by `kumDecideTotal`)
-need no search; on the decidable class `c.cls e` — the checks that `uRun` makes on the
+**Totality** (`uRun_total`). The radical classes other than two square roots are *reductions
+to one tree on one curve* (`Prep`: `rad`, `ratRad`, `linRad`; `Mixed/KumGen.lean`: `RawSoundN`,
+`ratRad_specG`, `linRad_specG`), correct for every sound decision on the curve
+(`Prep.run_spec`); the decision is the run of a certificate (`Dec.cert`) or the total one
+(`Dec.total`: the zero test, then `kumDecideTotal` — the certificates first, then the total
+integrator `integrateKum`). The certificates `line`, `rat`, `radTower` (exponentials and
+logarithms over a root), `single _ (.total _)` and `biquadT` (two square roots: `biquadTotal`,
+each of the three parts by the total decision) need no search; on the decidable class `c.cls e` — the checks that `uRun` makes on the
 expression — `uRun c e` gives an answer, and by `uRun_spec` that answer is the decision. For
-these five classes the Lean function is a terminating program that returns "elementary" or
+these classes the Lean function is a terminating program that returns "elementary" or
 "not elementary" and is proved correct; the lists of certificates of `radT`, `biquadT` change
 its running time only. **`uDecide e`** is the decision as a function of the expression alone:
 `uAuto` reads the total certificate from the nodes of `e` (no search; the fixed certificates
