@@ -3400,6 +3400,40 @@ def PE.toMElamT (c : ℚ) (b : CPoly ℚ) (kT : PE → Option ℚ) : PE → Opti
       pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
   | _ => none
 
+/-- `x = exp u`: `log x ↦ u`, `x ↦ exp u`. -/
+def PE.logSubst : PE → PE
+  | .log .x => .x
+  | .x => .exp .x
+  | .num q => .num q
+  | .add a b => .add a.logSubst b.logSubst
+  | .mul a b => .mul a.logSubst b.logSubst
+  | .neg a => .neg a.logSubst
+  | .inv a => .inv a.logSubst
+  | .exp a => .exp a.logSubst
+  | .log a => .log a.logSubst
+  | .sin a => .sin a.logSubst
+  | .cos a => .cos a.logSubst
+  | .atan a => .atan a.logSubst
+  | .root n a => .root n a.logSubst
+
+/-- **Sines and cosines of multiples of `log x`** (`sin(log x)`, `cos(log x)/x`): with
+`u = log x`, `x = exp u`, `dx = exp(u) du`, the integrand times `exp u` is a tree in `u`,
+`t₁ = exp u`, `t₂ = exp(i u)`, `i`, decided by `Tower.decideExpExp`; the change of variable is
+inside the theorem (`decideExpExp_spec_subst`: the derivation `d/dx` rescaled by
+`c = x = exp u`, `c u′ = 1`, `c (exp u)′ = exp u`). -/
+def logTrigDecide (p0 : PE) : Option (String × Bool × String) :=
+  if p0.trigArgs.isEmpty ∨ !p0.radicands.isEmpty then none
+  else
+    let p' := p0.logSubst
+    match expTrigDecide (.mul (.exp .x) p') with
+    | some (tw, b, tg) =>
+      if tg.startsWith "decideExpExp_spec" then
+        some ("with u = log(x), x = exp(u), dx = exp(u) du: " ++
+            (tw.replace "(x)" "(u)").replace "x)" "u)", b,
+          "decideExpExp_spec_subst, on the tree in u, t1, t2, i with u = log(x), dx = exp(u) du")
+      else none
+    | none => none
+
 /-- **The decision for a constant base with sines and cosines**: the tower, the answer, the
 theorem. -/
 def lamTrigDecide (p : PE) : Option (String × Bool × String) :=
@@ -5281,8 +5315,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             certD tg
         | none => ["unsupported: trigonometric functions of these arguments"]
     -- the certified decision: `ℚ(i)(x)(exp b)(exp(i a))`, `integrateExpExp_decidesZ`
-    match (if d = 0 then ((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
-        trigLogDecide p0 else none) with
+    match (if d = 0 then (((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
+        trigLogDecide p0).orElse fun _ ↦ logTrigDecide p0 else none) with
     | some (tw, b, tg) =>
       let hd := [s!"integrand = {p0.str}, " ++ tw,
         if b then "elementary" else "not elementary",
@@ -6027,8 +6061,9 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
     -- a checked antiderivative of the input tree in `ℚ(x)(tan(x/2))` (`trig_spec`)
     -- the decision on the tree in `x`, `exp b`, `exp(i a)`, `i` (`decideExpExp_spec`)
     let dec : Option (List String × Bool) :=
-      match (((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
-          trigLogDecide p0).orElse fun _ ↦ lamTrigDecide p0 with
+      match ((((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
+          trigLogDecide p0).orElse fun _ ↦ lamTrigDecide p0).orElse fun _ ↦
+          logTrigDecide p0 with
       | some (tw, b, tg) =>
         if tg.startsWith "decide" then
           some ([s!"integrand = {p0.str}, " ++ tw, if b then "elementary" else "not elementary",

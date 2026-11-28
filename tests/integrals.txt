@@ -526,3 +526,10 @@ N | exp(x)/(x+sqrt(2))
 E | sqrt(4)*x
 N | exp(sqrt(4)*x)/x
 E | 1/(x^2+cbrt(8))
+# --- sines and cosines of log x: u = log x, the change of variable inside the theorem (decideExpExp_spec_subst)
+E | sin(log(x))
+E | cos(log(x))/x
+E | x*sin(log(x))
+N | sin(log(x))/log(x)
+E | sin(log(x))^2
+E | 1/(x*(1+sin(log(x))))
