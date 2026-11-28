@@ -533,3 +533,8 @@ E | x*sin(log(x))
 N | sin(log(x))/log(x)
 E | sin(log(x))^2
 E | 1/(x*(1+sin(log(x))))
+# --- radicals of one radicand with different exponents, read as powers of one root
+E | (1+x^(1/4))^(1/3)/sqrt(x)
+E | sqrt(x)*root(x,4)
+N | cbrt(1+sqrt(x))/root(x,4)
+N | sqrt(x^2+1)*root(x^2+1,4)

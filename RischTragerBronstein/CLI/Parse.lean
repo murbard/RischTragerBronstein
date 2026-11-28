@@ -6278,6 +6278,54 @@ partial def PE.mergeExp : PE → PE
     | [] => .num 1
     | f :: rest => rest.foldl .mul f
 
+/-- Replace `root n a` by `root L a ^ (L/n)` for the radicands `a` of the table. -/
+partial def PE.mergeRootsWith (tbl : List (PE × ℕ)) : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add (PE.mergeRootsWith tbl a) (PE.mergeRootsWith tbl b)
+  | .mul a b => .mul (PE.mergeRootsWith tbl a) (PE.mergeRootsWith tbl b)
+  | .neg a => .neg (PE.mergeRootsWith tbl a)
+  | .inv a => .inv (PE.mergeRootsWith tbl a)
+  | .exp a => .exp (PE.mergeRootsWith tbl a)
+  | .log a => .log (PE.mergeRootsWith tbl a)
+  | .sin a => .sin (PE.mergeRootsWith tbl a)
+  | .cos a => .cos (PE.mergeRootsWith tbl a)
+  | .atan a => .atan (PE.mergeRootsWith tbl a)
+  | .root n a =>
+    let a' := PE.mergeRootsWith tbl a
+    match tbl.find? fun (t : PE × ℕ) ↦ t.1 == a with
+    | some (_, L) => if L = n ∨ n = 0 then .root n a' else PE.npow (.root L a') (L / n)
+    | none => .root n a'
+
+/-- **Radicals of one radicand with different exponents** (`√x` and `⁴√x`): they are read as
+powers of one root, `ⁿ√a = (ᴸ√a)^{L/n}` with `L` the least common multiple — a choice of the
+branch of `ⁿ√a`, stated with the answer. `none` when no radicand occurs with two exponents. -/
+def PE.mergeRootsAll (p : PE) : Option (PE × String) :=
+  let rads := p.radicands
+  let tbl : List (PE × ℕ) := (rads.map (·.2)).dedup.filterMap fun (a : PE) ↦
+    let ns := ((rads.filter fun (na : ℕ × PE) ↦ na.2 == a).map (·.1)).dedup
+    if ns.length < 2 ∨ ns.contains 0 then none else some (a, ns.foldl Nat.lcm 1)
+  if tbl.isEmpty then none
+  else
+    let note := "radicals of one radicand read as powers of one root: " ++
+      ", ".intercalate (tbl.flatMap fun (t : PE × ℕ) ↦
+        ((rads.filter fun (na : ℕ × PE) ↦ na.2 == t.1 ∧ na.1 ≠ t.2).map fun (na : ℕ × PE) ↦
+          s!"root({na.2.str}, {na.1}) = root({na.2.str}, {t.2})^{t.2 / na.1}"))
+    some (PE.mergeRootsWith tbl p, note)
+
+/-- The parsed input with its radicals of one radicand merged, and the note. -/
+def PE.mergedRoots (p : PE) : PE × List String :=
+  match p.mergeRootsAll with
+  | some (q, note) => (q, [note])
+  | none => (p, [])
+
+/-- After a merge of radicals, the theorems speak of the expression read that way. -/
+def afterMerge (note : List String) (ls : List String) : List String :=
+  if note.isEmpty then ls
+  else ls.map fun (l : String) ↦
+    (l.replace "on the input expression]" "on the expression with its radicals read as above]").replace
+      "on the input tree]" "on the tree with its radicals read as above]"
+
 /-- **Several constant bases that are powers of one**: when every exponent is
 `k (e₁ log c₁ + … + e_m log c_m) b(x)` for one integer vector `e` and one polynomial `b`
 (`2ˣ 3ˣ`, `4ˣ/2ˣ`), the exponents are rewritten with the single base `C = ∏ cᵢ^{eᵢ}`:
@@ -6361,10 +6409,12 @@ def rootTrigDecide (p0 : PE) : Option (List String) :=
 def totalText (s : String) (anti : Bool := false) (quick : Bool := false) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
-  | .ok p00 =>
+  | .ok p000 =>
+    let mr := p000.mergedRoots
+    let p00 := mr.1
     let mb := p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
-    List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
+    List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <| afterMerge mr.2 <|
     let r := totalPE p0 anti quick
     -- outside the classes above, or elementary without its antiderivative: a checked
     -- antiderivative (torsion logarithms, parametrised radical curves, the generic search)
@@ -6535,10 +6585,12 @@ def termwise (p0 : PE) : Option (List String) :=
 def integrateText (s : String) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
-  | .ok p00 =>
+  | .ok p000 =>
+    let mr := p000.mergedRoots
+    let p00 := mr.1
     let mb := p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
-    List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
+    List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <| afterMerge mr.2 <|
     let r0 := integrateCore p0
     -- no certificate: two radicals, one of a linear polynomial (`linRad_spec`)
     let r := if r0.any (fun (l : String) ↦ l.startsWith "[certified") then r0
@@ -6564,10 +6616,12 @@ can take very long in a tower of several radicals. -/
 def integrateTextQuick (s : String) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
-  | .ok p00 =>
+  | .ok p000 =>
+    let mr := p000.mergedRoots
+    let p00 := mr.1
     let mb := p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
-    List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
+    List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <| afterMerge mr.2 <|
     -- one radical of a polynomial: the certificates first (`kumDecide_spec`)
     let auto : Option (List String) :=
       match p0.radicands with
