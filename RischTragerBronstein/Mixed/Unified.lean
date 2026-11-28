@@ -1,9 +1,10 @@
 import RischTragerBronstein.Mixed.KumBiquad
 import RischTragerBronstein.Mixed.KumRatRad
 import RischTragerBronstein.Rational.IntegrableIn
+import RischTragerBronstein.Mixed.FrontNatural
 
 /-!
-# One statement for the decisions on expressions with radicals
+# One statement for the decisions on expressions
 
 `UE` is the type of expressions in `x`: rational numbers, field operations, `n`-th roots, `exp`
 and `log`. Its semantics is the natural one: in a differential field `E` with an element `x`,
@@ -20,7 +21,9 @@ expression (`UE.Gen`).
 of the decision procedures is a part of the function, and is proved. **`uRun_spec`**: an answer
 of `uRun c e` is the decision for `⟦e⟧`, in every such field.
 
-The classes of this file: rational functions (`UCert.rat`), one root of a squarefree polynomial
+The classes of this file: towers of exponentials and logarithms over `ℚ(x)` (`UCert.line`, the
+total integrator `integrateTF`: `line_none`, `line_some`), rational functions (`UCert.rat`), one
+root of a squarefree polynomial
 (`UCert.rad`, `KumCert.sound_raw`), one root of a rational function (`UCert.ratRad`,
 `ratRad_spec`), a root of a linear polynomial and a root of a polynomial in `x` and that root
 (`UCert.linRad`, `linRad_spec`), two square roots (`UCert.biquad`, `biquad_spec`).
@@ -555,10 +558,222 @@ theorem runLinRad_spec (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) (c : KumCert) 
     exact linRad_spec c k n α β radM t ans h hC hconst gg (by rw [g0]; exact hx) hu hy hgen
   · cases h
 
+/-! ### Towers of exponentials and logarithms over `ℚ(x)` -/
+
+namespace UE
+
+/-- The tree of an expression without roots. -/
+def toEEt : UE → Option EE
+  | .x => some EE.x
+  | .cst q => some (EE.cst q)
+  | .add a b => (toEEt a).bind fun a' ↦ (toEEt b).bind fun b' ↦ some (EE.add a' b')
+  | .mul a b => (toEEt a).bind fun a' ↦ (toEEt b).bind fun b' ↦ some (EE.mul a' b')
+  | .neg a => (toEEt a).bind fun a' ↦ some (EE.neg a')
+  | .inv a => (toEEt a).bind fun a' ↦ some (EE.inv a')
+  | .root _ _ => none
+  | .exp a => (toEEt a).bind fun a' ↦ some (EE.exp a')
+  | .log a => (toEEt a).bind fun a' ↦ some (EE.log a')
+
+/-- The expression of a tree over the line `y = x`. -/
+def ofEE : EE → UE
+  | EE.x => .x
+  | EE.y => .x
+  | EE.cst c => .cst c
+  | EE.add a b => .add (ofEE a) (ofEE b)
+  | EE.mul a b => .mul (ofEE a) (ofEE b)
+  | EE.neg a => .neg (ofEE a)
+  | EE.inv a => .inv (ofEE a)
+  | EE.exp a => .exp (ofEE a)
+  | EE.log a => .log (ofEE a)
+
+lemma ofEE_toEEt : ∀ (e : UE) (t : EE), toEEt e = some t → ofEE t = e
+  | .x, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .cst q, t, h => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEE, ofEE_toEEt a a' h₁, ofEE_toEEt b b' h₂]
+  | .mul a b, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEE, ofEE_toEEt a a' h₁, ofEE_toEEt b b' h₂]
+  | .neg a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEE, ofEE_toEEt a a' h₁]
+  | .inv a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEE, ofEE_toEEt a a' h₁]
+  | .root _ _, t, h => by cases h
+  | .exp a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEE, ofEE_toEEt a a' h₁]
+  | .log a, t, h => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    rw [ofEE, ofEE_toEEt a a' h₁]
+
+/-- The value of a tree whose nodes have the values given by `ρ` is the value of its
+expression. -/
+lemma evN_eq_val {E : Type*} [Field E] [Differential E] [CharZero E] (x : E) (ρ : UE → E)
+    (nodes : List EE) (ts : ℕ → E)
+    (hts : ∀ i nd, nodes[i]? = some nd → ts i = ρ (ofEE nd)) (k : ℕ) :
+    ∀ a : EE, belowE nodes k a = true → evN [0, -1] x ts nodes a = val x ρ (ofEE a)
+  | EE.x, _ => rfl
+  | EE.y, _ => by simp [evN, ofEE, val, CPoly.toPoly]
+  | EE.cst _, _ => rfl
+  | EE.add a b, h => by
+    simp only [belowE, Bool.and_eq_true] at h
+    rw [evN, ofEE, val, evN_eq_val x ρ nodes ts hts k a h.1, evN_eq_val x ρ nodes ts hts k b h.2]
+  | EE.mul a b, h => by
+    simp only [belowE, Bool.and_eq_true] at h
+    rw [evN, ofEE, val, evN_eq_val x ρ nodes ts hts k a h.1, evN_eq_val x ρ nodes ts hts k b h.2]
+  | EE.neg a, h => by
+    simp only [belowE] at h
+    rw [evN, ofEE, val, evN_eq_val x ρ nodes ts hts k a h]
+  | EE.inv a, h => by
+    simp only [belowE] at h
+    rw [evN, ofEE, val, evN_eq_val x ρ nodes ts hts k a h]
+  | EE.exp a, h => by
+    simp only [belowE] at h
+    simp only [evN]
+    cases hi : nodes.idxOf? (EE.exp a) with
+    | none => rw [hi] at h; cases h
+    | some i =>
+      obtain ⟨hlt, hget, -⟩ := List.idxOf?_eq_some_iff.mp hi
+      exact hts i _ (by rw [List.getElem?_eq_getElem hlt, hget])
+  | EE.log a, h => by
+    simp only [belowE] at h
+    simp only [evN]
+    cases hi : nodes.idxOf? (EE.log a) with
+    | none => rw [hi] at h; cases h
+    | some i =>
+      obtain ⟨hlt, hget, -⟩ := List.idxOf?_eq_some_iff.mp hi
+      exact hts i _ (by rw [List.getElem?_eq_getElem hlt, hget])
+
+/-- **The check of the nodes** of a tree `t` read from `e`: the check `nodesOK` of the tree, and
+the nodes of the tree are those of the expression. -/
+def lineOK (e : UE) (t : EE) : Bool :=
+  nodesOK [0, -1] t && t.nodesOf.all (fun nd ↦ decide (ofEE nd ∈ e.nodes)) &&
+    e.nodes.all (fun s ↦ decide (s ∈ t.nodesOf.map ofEE))
+
+end UE
+
+/-- The natural data of the tree `t`, from the data of the expression `e`. -/
+theorem line_nat (e : UE) (t : EE) (ht : toEEt e = some t) (hok : lineOK e t = true)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ∃ ts : ℕ → E, evN [0, -1] x ts t.nodesOf t = val x ρ e ∧
+      (∀ i a, t.nodesOf[i]? = some (EE.exp a) →
+        (ts i)′ = (evN [0, -1] x ts t.nodesOf a)′ * ts i ∧ ts i ≠ 0) ∧
+      (∀ i a, t.nodesOf[i]? = some (EE.log a) →
+        (ts i)′ = (evN [0, -1] x ts t.nodesOf a)′ / evN [0, -1] x ts t.nodesOf a) ∧
+      ∀ z : E, z ∈ IntermediateField.adjoin (constants E)
+        (insert x (ts '' Set.Iio t.nodesOf.length)) := by
+  simp only [lineOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hok
+  obtain ⟨⟨hno, hsub1⟩, hsub2⟩ := hok
+  have hofe : ofEE t = e := ofEE_toEEt e t ht
+  obtain ⟨ts, htsdef⟩ : ∃ ts : ℕ → E, ts = fun i ↦ (t.nodesOf[i]?.map fun nd ↦ ρ (ofEE nd)).getD 0 :=
+    ⟨_, rfl⟩
+  have hts : ∀ i nd, t.nodesOf[i]? = some nd → ts i = ρ (ofEE nd) := fun i nd hi ↦ by
+    rw [htsdef]
+    simp only [hi, Option.map_some, Option.getD_some]
+  simp only [nodesOK, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hno
+  obtain ⟨hbe, hall⟩ := hno
+  refine ⟨ts, ?_, ?_, ?_, ?_⟩
+  · rw [evN_eq_val x ρ t.nodesOf ts hts _ t hbe, hofe]
+  · intro i a hi
+    have hlt : i < t.nodesOf.length := (List.getElem?_eq_some_iff.mp hi).1
+    have hna : nodeArg t.nodesOf i = some (true, a) := by simp only [nodeArg, hi]
+    have h1 := hall i hlt
+    rw [hna] at h1
+    simp only [Bool.and_eq_true] at h1
+    rw [evN_eq_val x ρ t.nodesOf ts hts i a h1.2, hts i _ hi]
+    exact hR.2.1 (ofEE a) (hsub1 (EE.exp a) (List.mem_of_getElem? hi))
+  · intro i a hi
+    have hlt : i < t.nodesOf.length := (List.getElem?_eq_some_iff.mp hi).1
+    have hna : nodeArg t.nodesOf i = some (false, a) := by simp only [nodeArg, hi]
+    have h1 := hall i hlt
+    rw [hna] at h1
+    simp only [Bool.and_eq_true] at h1
+    rw [evN_eq_val x ρ t.nodesOf ts hts i a h1.2, hts i _ hi]
+    exact (hR.2.2 (ofEE a) (hsub1 (EE.log a) (List.mem_of_getElem? hi))).1
+  · intro z
+    have hz : z ∈ Subfield.closure (Set.range (algebraMap Kc E) ∪
+        insert x (ρ '' {s | s ∈ e.nodes})) := hG z
+    have hz' : z ∈ Subfield.closure (Set.range (algebraMap (constants E) E) ∪
+        insert x (ts '' Set.Iio t.nodesOf.length)) := by
+      refine Subfield.closure_le.mpr ?_ hz
+      rintro w (⟨k, rfl⟩ | rfl | ⟨s, hs, rfl⟩)
+      · refine Subfield.subset_closure (Or.inl ⟨⟨algebraMap Kc E k, ?_⟩, rfl⟩)
+        rw [mem_constants, deriv_algebraMap, hC, map_zero]
+      · exact Subfield.subset_closure (Or.inr (Or.inl rfl))
+      · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.mp (hsub2 s hs)
+        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hnd
+        refine Subfield.subset_closure (Or.inr (Or.inr ⟨i, hi, ?_⟩))
+        exact hts i _ (List.getElem?_eq_getElem hi)
+    exact hz'
+
+/-- **`none` of the total integrator: not elementary**, for the expression. -/
+theorem line_none (e : UE) (t : EE) (ht : toEEt e = some t) (hF : frontOK [0, -1] t = true)
+    (hok : lineOK e t = true) (hw : integrateTF [0, -1] t hF = none)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) : ¬HasElementaryIntegral (val x ρ e) := by
+  obtain ⟨ts, hval, hexp, hlog, hgen⟩ := line_nat e t ht hok hC x ρ hR hG
+  have hno : nodesOK [0, -1] t = true := by
+    simp only [lineOK, Bool.and_eq_true] at hok
+    exact hok.1.1
+  rw [← hval]
+  exact integrateTF_none_nat [0, -1] t x ts hx hF hno hexp hlog hgen hw
+
+/-- **`some` of the total integrator: elementary**, for the expression. -/
+theorem line_some (e : UE) (t : EE) (ht : toEEt e = some t) (hF : frontOK [0, -1] t = true)
+    (hok : lineOK e t = true) (w : ADW t.nodesOf.length)
+    (hw : integrateTF [0, -1] t hF = some w)
+    (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) : HasElementaryIntegral (val x ρ e) := by
+  obtain ⟨ts, hval, hexp, hlog, hgen⟩ := line_nat e t ht hok hC x ρ hR hG
+  have hno : nodesOK [0, -1] t = true := by
+    simp only [lineOK, Bool.and_eq_true] at hok
+    exact hok.1.1
+  rw [← hval]
+  exact (integrateTF_some_nat [0, -1] t x ts hx hF hno hexp hlog hgen w hw).1
+
+/-- **A tower of exponentials and logarithms over `ℚ(x)`**: the total integrator. No
+certificate. -/
+def runLine (e : UE) : Option Bool :=
+  (toEEt e).bind fun t ↦
+    if h : frontOK [0, -1] t = true then
+      if lineOK e t then some (integrateTF [0, -1] t h).isSome else none
+    else none
+
+theorem runLine_spec (e : UE) (ans : Bool) (h : runLine e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runLine at h
+  obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hF hok
+  obtain rfl := Option.some.inj h
+  cases hw : integrateTF [0, -1] t hF with
+  | none =>
+    simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
+    exact line_none e t ht hF hok hw hC x ρ hx hR hG
+  | some w =>
+    simp only [Option.isSome_some, true_iff]
+    exact line_some e t ht hF hok w hw hC x ρ hx hR hG
+
 /-! ### The certificates and the one statement -/
 
 /-- **Certificates** for an expression with radicals. -/
 inductive UCert
+  | line
   | rat
   | rad (n : ℕ) (a : UE) (c : KumCert)
   | ratRad (n : ℕ) (a : UE) (p' : CPoly ℚ) (c : KumCert)
@@ -567,6 +782,7 @@ inductive UCert
 
 /-- **The run of a certificate on an expression.** -/
 def uRun : UCert → UE → Option Bool
+  | .line, e => runLine e
   | .rat, e => runRat e
   | .rad n a c, e => runRad n a c e
   | .ratRad n a p' c, e => runRatRad n a p' c e
@@ -582,6 +798,7 @@ theorem uRun_spec (c : UCert) (e : UE) (ans : Bool) (h : uRun c e = some ans)
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
     ans = true ↔ HasElementaryIntegral (val x ρ e) := by
   cases c with
+  | line => exact runLine_spec e ans h hC x ρ hx hR hG
   | rat => exact runRat_spec e ans h hC x ρ hx
   | rad n a c => exact runRad_spec n a c e ans h hC hconst x ρ hx hR hG
   | ratRad n a p' c => exact runRatRad_spec n a p' c e ans h hC hconst x ρ hx hR hG
