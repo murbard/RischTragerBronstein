@@ -1692,4 +1692,41 @@ theorem uDecide_total (e : UE) (h : uClass e = true) : (uDecide e).isSome = true
     rw [Option.bind_some]
     exact uRun_total c e h
 
+/-! ### The decision with a search for certificates -/
+
+/-- **The decision with a search.** `search` is any function that proposes certificates to a
+continuation (of any result type) and returns one of its results; the first answer of a run of
+`uRun` is the answer, and without one the answer is that of `uDecide`. The search changes the
+running time only: `uDecideS_spec` and `uDecideS_total` hold for every `search`. -/
+def uDecideS (search : (α : Type) → (UCert → Option α) → Option α) (e : UE) : Option Bool :=
+  match search {b : Bool // ∃ c, uRun c e = some b}
+      (fun c ↦
+        match h : uRun c e with
+        | some b => some ⟨b, c, h⟩
+        | none => none) with
+  | some b => some b.1
+  | none => uDecide e
+
+/-- **`uDecideS` is correct, whatever the search.** -/
+theorem uDecideS_spec (search : (α : Type) → (UCert → Option α) → Option α) (e : UE)
+    (ans : Bool) (h : uDecideS search e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold uDecideS at h
+  split at h
+  · next b _ =>
+    obtain rfl := Option.some.inj h
+    obtain ⟨c, hc⟩ := b.2
+    exact uRun_spec c e _ hc hC hconst x ρ hx hR hG
+  · exact uDecide_spec e ans h hC hconst x ρ hx hR hG
+
+/-- **`uDecideS` is total on the class of `uDecide`, whatever the search.** -/
+theorem uDecideS_total (search : (α : Type) → (UCert → Option α) → Option α) (e : UE)
+    (h : uClass e = true) : (uDecideS search e).isSome = true := by
+  unfold uDecideS
+  split
+  · rfl
+  · exact uDecide_total e h
+
 end Uni
