@@ -560,3 +560,11 @@ E | (sqrt(x^2+1)+sqrt(x^2+2))/(x*sqrt(x^2+3))
 N | 1/(sqrt(x)+sqrt(x+1)+sqrt(x+2))
 N | sqrt(x^3+1)+sqrt(x^2+1)*sqrt(x^2+2)
 E | sqrt(x^2+1)*sqrt(x^2+2)*sqrt(x^2+3)*(x/(x^2+1)+x/(x^2+2)+x/(x^2+3))
+# --- a root over a tower of exponentials and logarithms, under the one statement (uRun: rootTower, sqrtTower)
+N | sqrt(exp(x)+1)/x
+N | log(x) sqrt(log(x))
+N | sqrt(log(x))/x^2
+E | cbrt(log(x))^2/x
+E | sqrt(exp(x)+2)/(exp(x)+2)
+N | x/sqrt(log(x))
+E | exp(2x) sqrt(exp(x)+1)

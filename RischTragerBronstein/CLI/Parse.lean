@@ -6403,10 +6403,23 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
       | _ => none
     let fst (r : Option (τ × List String)) : Option τ :=
       r.map fun (bl : τ × List String) ↦ bl.1
-    (((one.orElse fun _ ↦ fst (linRadDecideG toB uR raw p)).orElse
+    -- a root over a tower of exponentials and logarithms: `frontRootAuto` at the bounds 3, 6
+    let rootT : Unit → Option τ := fun _ ↦
+      match p.radicands with
+      | [(n, a)] =>
+        match a.toUE with
+        | some aU =>
+          if p.expArgs.isEmpty ∧ p.logArgs.isEmpty then none
+          else if n = 2 then
+            ([3, 6].findSome? fun (N : ℕ) ↦ uR (.sqrtTower aU primes 30 2 N) ue0).orElse
+              fun _ ↦ [3, 6].findSome? fun (N : ℕ) ↦ uR (.rootTower n aU N) ue0
+          else [3, 6].findSome? fun (N : ℕ) ↦ uR (.rootTower n aU N) ue0
+        | none => none
+      | _ => none
+    (((((one.orElse rootT).orElse fun _ ↦ fst (linRadDecideG toB uR raw p)).orElse
       fun _ ↦ fst (biquadDecideG toB uR raw p)).orElse
       fun _ ↦ fst (multiQuadDecideG toB uR raw p)).orElse
-      fun _ ↦ fst (ratSplitDecideG toB uR raw p)
+      fun _ ↦ fst (ratSplitDecideG toB uR raw p))
 
 /-- Several radicals: `linRad_spec`, `biquad_spec`, `multi_spec`. -/
 def twoRadDecide (p0 : PE) : Option (List String) :=

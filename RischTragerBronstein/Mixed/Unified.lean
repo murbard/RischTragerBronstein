@@ -6,6 +6,7 @@ import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen
 import RischTragerBronstein.Mixed.KumRatSplit
 import RischTragerBronstein.Mixed.MultiQuad
+import RischTragerBronstein.Mixed.FrontRootAuto
 
 /-!
 # One statement for the decisions on expressions
@@ -1026,6 +1027,239 @@ theorem runLine_spec (e : UE) (ans : Bool) (h : runLine e = some ans) (hC : ∀ 
     simp only [Option.isSome_some, true_iff]
     exact line_some e t ht hF hok w hw hC x ρ hx hR hG
 
+/-! ### A root over a tower of exponentials and logarithms -/
+
+namespace UE
+
+/-- The expression with the root `r` as `θ`; its exponentials and logarithms, which do not
+contain a root, are the nodes of the tower. -/
+def toSEr (r : UE) : UE → Option SE
+  | .x => some SE.x
+  | .cst q => some (SE.cst q)
+  | .add a b => (toSEr r a).bind fun a' ↦ (toSEr r b).bind fun b' ↦ some (SE.add a' b')
+  | .mul a b => (toSEr r a).bind fun a' ↦ (toSEr r b).bind fun b' ↦ some (SE.mul a' b')
+  | .neg a => (toSEr r a).bind fun a' ↦ some (SE.neg a')
+  | .inv a => (toSEr r a).bind fun a' ↦ some (SE.inv a')
+  | .root n a => if UE.root n a = r then some SE.th else none
+  | .exp a => (toEEt a).map SE.exp
+  | .log a => (toEEt a).map SE.log
+
+/-- Every exponential and logarithm of the expression is a node of the list. -/
+def seBelow (nodes : List EE) : SE → Bool
+  | SE.add a b => seBelow nodes a && seBelow nodes b
+  | SE.mul a b => seBelow nodes a && seBelow nodes b
+  | SE.neg a => seBelow nodes a
+  | SE.inv a => seBelow nodes a
+  | SE.exp a => belowE nodes nodes.length (EE.exp a)
+  | SE.log a => belowE nodes nodes.length (EE.log a)
+  | _ => true
+
+end UE
+
+instance lineIrr : Fact (Irreducible (toPoly (fKc (lineC [0, -1])))) :=
+  ⟨fKc_irr_linear [0, -1]⟩
+
+/-- The value of the expression with `θ = ρ r` in a tower whose nodes have their natural
+values. -/
+lemma evS_eq_val {ks : (m : ℕ) → KindC m} (x : E) (ρ : UE → E)
+    (T : MTower (lineC [0, -1]) ks (constants E) E) (nodes : List EE) (hSx : T.S.x = x)
+    (hev : ∀ b : EE, belowE nodes nodes.length b = true →
+      evE (lineC [0, -1]) T nodes b = val x ρ (ofEE b)) (r : UE) :
+    ∀ (e : UE) (s : SE), toSEr r e = some s → seBelow nodes s = true →
+      evS T nodes (ρ r) s = val x ρ e
+  | .x, s, h, _ => by
+    obtain rfl := Option.some.inj h
+    exact hSx
+  | .cst q, s, h, _ => by
+    obtain rfl := Option.some.inj h
+    rfl
+  | .add a b, s, h, hb => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    simp only [seBelow, Bool.and_eq_true] at hb
+    rw [evS, UE.val, evS_eq_val x ρ T nodes hSx hev r a a' h₁ hb.1,
+      evS_eq_val x ρ T nodes hSx hev r b b' h₂ hb.2]
+  | .mul a b, s, h, hb => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨b', h₂, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    simp only [seBelow, Bool.and_eq_true] at hb
+    rw [evS, UE.val, evS_eq_val x ρ T nodes hSx hev r a a' h₁ hb.1,
+      evS_eq_val x ρ T nodes hSx hev r b b' h₂ hb.2]
+  | .neg a, s, h, hb => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    simp only [seBelow] at hb
+    rw [evS, UE.val, evS_eq_val x ρ T nodes hSx hev r a a' h₁ hb]
+  | .inv a, s, h, hb => by
+    obtain ⟨a', h₁, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain rfl := Option.some.inj h
+    simp only [seBelow] at hb
+    rw [evS, UE.val, evS_eq_val x ρ T nodes hSx hev r a a' h₁ hb]
+  | .root n a, s, h, _ => by
+    simp only [toSEr] at h
+    split_ifs at h with heq
+    obtain rfl := Option.some.inj h
+    rw [evS, UE.val, heq]
+  | .exp a, s, h, hb => by
+    obtain ⟨b, hb', rfl⟩ := Option.map_eq_some_iff.mp h
+    simp only [seBelow] at hb
+    rw [evS, hev _ hb]
+    simp only [ofEE, ofEE_toEEt a b hb']
+  | .log a, s, h, hb => by
+    obtain ⟨b, hb', rfl⟩ := Option.map_eq_some_iff.mp h
+    simp only [seBelow] at hb
+    rw [evS, hev _ hb]
+    simp only [ofEE, ofEE_toEEt a b hb']
+
+/-- The checks for a root over a tower: the tower `t` of the exponentials and logarithms of the
+radicand and of the coefficients is certified independent, and its nodes are those of the
+expression. -/
+def towerOK (n : ℕ) (a e : UE) (ae : EE) (s : SE) (t : EE) : Bool :=
+  certC (lineC [0, -1]) (ksOf (lineC [0, -1]) t) (lvOf (lineC [0, -1]) t)
+      t.nodesOf.length &&
+    nodesOK [0, -1] t &&
+    belowE t.nodesOf t.nodesOf.length ae &&
+    seBelow t.nodesOf s &&
+    t.nodesOf.all (fun nd ↦ decide (ofEE nd ∈ e.nodes)) &&
+    e.nodes.all (fun u ↦ decide (u = .root n a ∨ u ∈ t.nodesOf.map ofEE)) &&
+    decide (UE.root n a ∈ e.nodes)
+
+set_option maxHeartbeats 800000 in
+-- a tower in the field of the expression
+/-- **The tower of a root over exponentials and logarithms**, from the natural data: a
+realization of the tower of `t` in the field of the expression, over which the value of the
+root node generates the field. -/
+theorem tower_core (n : ℕ) (a e : UE) (ae : EE) (s : SE) (t : EE)
+    (hae : toEEt a = some ae) (hs : toSEr (.root n a) e = some s)
+    (hok : towerOK n a e ae s t = true) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ∃ T : MTower (lineC [0, -1]) (ksOf (lineC [0, -1]) t) (constants E) E,
+      T.n = t.nodesOf.length ∧ ρ (.root n a) ^ n = evE (lineC [0, -1]) T t.nodesOf ae ∧
+      evS T t.nodesOf (ρ (.root n a)) s = val x ρ e ∧
+      ∀ z : E, z ∈ IntermediateField.adjoin (T.F t.nodesOf.length) {ρ (.root n a)} := by
+  simp only [towerOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hok
+  obtain ⟨⟨⟨⟨⟨⟨hc, hno⟩, hbA⟩, hbS⟩, hsub1⟩, hsub2⟩, hroot⟩ := hok
+  obtain ⟨ts, htsdef⟩ :
+      ∃ ts : ℕ → E, ts = fun i ↦ (t.nodesOf[i]?.map fun nd ↦ ρ (ofEE nd)).getD 0 := ⟨_, rfl⟩
+  have hts : ∀ i nd, t.nodesOf[i]? = some nd → ts i = ρ (ofEE nd) := fun i nd hi ↦ by
+    rw [htsdef]
+    simp only [hi, Option.map_some, Option.getD_some]
+  simp only [nodesOK, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hno
+  obtain ⟨hbe, hall⟩ := hno
+  have hnodes : ∀ i < t.nodesOf.length, ∃ ba : Bool × EE, nodeArg t.nodesOf i = some ba ∧
+      (comp (lineC [0, -1]) t.nodesOf (ksOf (lineC [0, -1]) t) i ba.2).isSome = true ∧
+      belowE t.nodesOf i ba.2 = true := by
+    intro i hi
+    have := hall i hi
+    rcases hna : nodeArg t.nodesOf i with _ | ⟨b, a'⟩
+    · rw [hna] at this; cases this
+    · rw [hna] at this
+      simp only [Bool.and_eq_true] at this
+      exact ⟨(b, a'), rfl, this.1, this.2⟩
+  have hexp : ∀ i b, t.nodesOf[i]? = some (EE.exp b) →
+      (ts i)′ = (evN [0, -1] x ts t.nodesOf b)′ * ts i ∧ ts i ≠ 0 := by
+    intro i b hi
+    have hlt : i < t.nodesOf.length := (List.getElem?_eq_some_iff.mp hi).1
+    have hna : nodeArg t.nodesOf i = some (true, b) := by simp only [nodeArg, hi]
+    have h1 := hall i hlt
+    rw [hna] at h1
+    simp only [Bool.and_eq_true] at h1
+    rw [evN_eq_val x ρ t.nodesOf ts hts i b h1.2, hts i _ hi]
+    exact hR.2.1 (ofEE b) (hsub1 (EE.exp b) (List.mem_of_getElem? hi))
+  have hlog : ∀ i b, t.nodesOf[i]? = some (EE.log b) →
+      (ts i)′ = (evN [0, -1] x ts t.nodesOf b)′ / evN [0, -1] x ts t.nodesOf b := by
+    intro i b hi
+    have hlt : i < t.nodesOf.length := (List.getElem?_eq_some_iff.mp hi).1
+    have hna : nodeArg t.nodesOf i = some (false, b) := by simp only [nodeArg, hi]
+    have h1 := hall i hlt
+    rw [hna] at h1
+    simp only [Bool.and_eq_true] at h1
+    rw [evN_eq_val x ρ t.nodesOf ts hts i b h1.2, hts i _ hi]
+    exact (hR.2.2 (ofEE b) (hsub1 (EE.log b) (List.mem_of_getElem? hi))).1
+  obtain ⟨T, hTn, hSx, hSy, hTts⟩ :=
+    natTower_aux [0, -1] t x ts hx hc hnodes hexp hlog t.nodesOf.length le_rfl
+  have hev : ∀ b : EE, belowE t.nodesOf t.nodesOf.length b = true →
+      evE (lineC [0, -1]) T t.nodesOf b = val x ρ (ofEE b) := fun b hb ↦ by
+    rw [evE_eq_evN [0, -1] t x ts T t.nodesOf.length hSx hSy
+      (fun i hi ↦ by rw [hTts i, if_pos hi]) b hb, evN_eq_val x ρ t.nodesOf ts hts _ b hb]
+  have hθ : ρ (.root n a) ^ n = evE (lineC [0, -1]) T t.nodesOf ae := by
+    rw [hev ae hbA, ofEE_toEEt a ae hae]
+    exact hR.1 n a hroot
+  have hval : evS T t.nodesOf (ρ (.root n a)) s = val x ρ e :=
+    evS_eq_val x ρ T t.nodesOf hSx hev (.root n a) e s hs hbS
+  have hgen : ∀ z : E,
+      z ∈ IntermediateField.adjoin (T.F t.nodesOf.length) {ρ (.root n a)} := by
+    intro z
+    have hz : z ∈ Subfield.closure (Set.range (algebraMap Kc E) ∪
+        insert x (ρ '' {u | u ∈ e.nodes})) := hG z
+    have hF : ∀ w : E, w ∈ T.F t.nodesOf.length →
+        w ∈ (IntermediateField.adjoin (T.F t.nodesOf.length) {ρ (.root n a)}).toSubfield :=
+      fun w hw ↦ (IntermediateField.adjoin (T.F t.nodesOf.length)
+        {ρ (.root n a)}).algebraMap_mem ⟨w, hw⟩
+    refine Subfield.closure_le.mpr ?_ hz
+    rintro w (⟨k, rfl⟩ | hwx | ⟨u, hu, rfl⟩)
+    · apply hF
+      have hk : (algebraMap Kc E k)′ = 0 := by rw [deriv_algebraMap, hC, map_zero]
+      exact (T.F t.nodesOf.length).algebraMap_mem (⟨algebraMap Kc E k, hk⟩ : constants E)
+    · apply hF
+      rw [hwx, ← hSx]
+      exact T.F_mono (Nat.zero_le _)
+        ((((constants E)⟮T.S.x⟯⟮T.S.y⟯)).algebraMap_mem ⟨T.S.x, mem_adjoin_simple_self _ T.S.x⟩)
+    · rcases hsub2 u hu with rfl | hmem
+      · exact IntermediateField.subset_adjoin _ _ rfl
+      · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.mp hmem
+        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hnd
+        apply hF
+        have := T.F_mono (show i + 1 ≤ t.nodesOf.length by omega) (T.ts_mem i)
+        rwa [hTts i, if_pos hi, hts i _ (List.getElem?_eq_getElem hi)] at this
+  exact ⟨T, hTn, hθ, hval, hgen⟩
+
+/-- **A root over a tower of exponentials and logarithms over `ℚ(x)`** (`√(log x)`,
+`∛(log x)/x`): the node `root n a`, whose radicand and whose coefficients are expressions in
+`x`, exponentials and logarithms without a root; the decision `frontRootAuto` at the bound
+`N`. -/
+def runRootTower (n : ℕ) (a : UE) (N : ℕ) (e : UE) : Option Bool :=
+  (toEEt a).bind fun ae ↦ (toSEr (.root n a) e).bind fun s ↦
+    if towerOK n a e ae s (raE n ae s) then frontRootAuto (lineC [0, -1]) n ae s N else none
+
+theorem runRootTower_spec (n : ℕ) (a : UE) (N : ℕ) (e : UE) (ans : Bool)
+    (h : runRootTower n a N e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runRootTower at h
+  obtain ⟨ae, hae, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hok
+  obtain ⟨T, hTn, hθ, hval, hgen⟩ := tower_core n a e ae s _ hae hs hok hC x ρ hx hR hG
+  have key := frontRootAuto_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) n ae s N ans h T hTn
+    (ρ (.root n a)) hθ hgen
+  rw [← hval]
+  exact key.symm.trans ⟨fun h' ↦ h', fun h' ↦ h'⟩
+
+/-- **A square root over a tower of exponentials and logarithms** (`x √(eˣ + 1)`): the
+decision `frontSqrtAuto` with the primes `ps`, the bounds `bound`, `r`, `N`. -/
+def runSqrtTower (a : UE) (ps : List ℕ) (bound r N : ℕ) (e : UE) : Option Bool :=
+  (toEEt a).bind fun ae ↦ (toSEr (.root 2 a) e).bind fun s ↦
+    if towerOK 2 a e ae s (saE ae s) then
+      frontSqrtAuto (lineC [0, -1]) ae s ps bound (fun _ ↦ r) N
+    else none
+
+theorem runSqrtTower_spec (a : UE) (ps : List ℕ) (bound r N : ℕ) (e : UE) (ans : Bool)
+    (h : runSqrtTower a ps bound r N e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runSqrtTower at h
+  obtain ⟨ae, hae, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hok
+  obtain ⟨T, hTn, hθ, hval, hgen⟩ := tower_core 2 a e ae s _ hae hs hok hC x ρ hx hR hG
+  have key := frontSqrtAuto_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) ae s ps bound
+    (fun _ ↦ r) N ans h T hTn (ρ (.root 2 a)) hθ hgen
+  rw [← hval]
+  exact key.symm.trans ⟨fun h' ↦ h', fun h' ↦ h'⟩
+
 /-! ### The total decision for two square roots -/
 
 /-- **The total decision for two square roots** (`biquadTotal`). -/
@@ -1438,6 +1672,8 @@ inductive UCert
       (cs : List (List ℕ × KumCert))
   | multiT (rs : List UE) (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ))
       (css : List (List ℕ × List KumCert))
+  | rootTower (n : ℕ) (a : UE) (N : ℕ)
+  | sqrtTower (a : UE) (ps : List ℕ) (bound r N : ℕ)
 
 /-- **The run of a certificate on an expression.** -/
 def uRun : UCert → UE → Option Bool
@@ -1449,6 +1685,8 @@ def uRun : UCert → UE → Option Bool
   | .biquadT a₁ a₂ cc g cs₁ cs₂ cs₃, e => runBiquadT a₁ a₂ cc g cs₁ cs₂ cs₃ e
   | .multi rs tbl cs, e => runMulti (fun S ↦ certR (cs.lookup S)) rs tbl e
   | .multiT rs tbl css, e => runMulti (fun S ↦ totalR ((css.lookup S).getD [])) rs tbl e
+  | .rootTower n a N, e => runRootTower n a N e
+  | .sqrtTower a ps bound r N, e => runSqrtTower a ps bound r N e
 
 /-- **One statement.** An answer of `uRun c e` is the decision for the value of `e`: in every
 differential field `E` with constants `Kc`, `x′ = 1`, in which `ρ` realizes the nodes of `e` and
@@ -1473,6 +1711,10 @@ theorem uRun_spec (c : UCert) (e : UE) (ans : Bool) (h : uRun c e = some ans)
   | multiT rs tbl css =>
     exact runMulti_spec _ (fun S ↦ rawSound_total ((css.lookup S).getD [])) rs tbl e ans h hC
       hconst x ρ hx hR hG
+  | rootTower n a N =>
+    exact runRootTower_spec n a N e ans h hC x ρ hx hR hG
+  | sqrtTower a ps bound r N =>
+    exact runSqrtTower_spec a ps bound r N e ans h hC x ρ hx hR hG
 
 /-! ### The classes on which the decision is total -/
 
@@ -1503,6 +1745,8 @@ def UCert.cls : UCert → UE → Bool
       match radPolys rs, toMEn rs e with
       | some as, some t => multiClass as rs.length tbl t
       | _, _ => false
+  | .rootTower _ _ _, _ => false
+  | .sqrtTower _ _ _ _ _, _ => false
 
 /-- **Totality**: on its class, a total certificate gives an answer — a terminating program
 whose answer is the decision (`uRun_spec`). -/
@@ -1559,6 +1803,8 @@ theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome
     rw [has, ht] at h
     simp only [uRun, runMulti, if_pos hN, has, ht, Option.bind_some]
     exact multiRun_total (fun S ↦ (css.lookup S).getD []) as rs.length tbl t h
+  | rootTower n a N => cases h
+  | sqrtTower a ps bound r N => cases h
 
 /-! ### One function on expressions -/
 
