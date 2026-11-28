@@ -958,6 +958,25 @@ def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ ×
     (zpow X (pdiv D [a]) N)
   pure (.mul pre rad, r, s, .mul pre rad')
 
+/-- A root of `sp` in `ℚ[θ]/(M)` or in an extension of it of degree at most 8: the field and
+the root (untrusted: the front ends re-check the irreducibility and that it is a root). -/
+def rootField (M sp : CPoly ℚ) : Option (CPoly ℚ × CPoly ℚ) :=
+  if hM : CPoly.Kron.irredQ M = true then
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    let spK : CPoly (NFC.NF M) := sp.map fun (t : ℚ) ↦ ((t : ℚ) : NFC.NF M)
+    match (NFC.rootsInZ M spK).getD [] with
+    | α :: _ => some (M, α.1)
+    | [] =>
+      match NFC.extStep M spK with
+      | some ⟨M', hM'⟩ =>
+        if 8 < CPoly.Kron.degC M' then none
+        else
+          haveI : Fact (Irreducible (CPoly.toPoly M')) := ⟨CPoly.Kron.irredQ_sound M' hM'⟩
+          let spK' : CPoly (NFC.NF M') := sp.map fun (t : ℚ) ↦ ((t : ℚ) : NFC.NF M')
+          ((NFC.rootsInZ M' spK').getD []).head?.map fun (α : NFC.NF M') ↦ (M', α.1)
+      | none => none
+  else none
+
 /-- The number field and the front end for `v^m = p'(u)` with the common denominator `D`, as in
 the dispatcher: `ℚ(ζ_m)` with the `m`-th roots of `p'` at the rational poles (and the
 coordinates of the irrational poles) adjoined; poles at points when `gcd(m, deg p') = 1`, the
@@ -975,8 +994,12 @@ def supFrontChoose (m : ℕ) (p' D : CPoly ℚ) (pts : CPoly ℚ → ℕ → Opt
   let deg := p'.length - 1
   if Nat.Coprime m deg then [80, 140].findSome? fun (B : ℕ) ↦ pts M B
   else if deg % m = 0 then
-    (ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).dedup.take 1 |>.findSome? fun c ↦
-      mob M [c] 80
+    match (ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).dedup.take 1 with
+    | c :: _ => mob M [c] 80
+    -- no rational branch point: a root of `p'` in an extension of the field
+    -- (index 2 has its own front end for this, `hypMobFront`)
+    | [] => if m < 3 then none else
+      (rootField M p').bind fun (Me : CPoly ℚ × CPoly ℚ) ↦ mob Me.1 Me.2 80
   else none
 
 /-- **The binomial substitution, checked inside the theorem**: on `yⁿ = a + b xⁿ`, `u = y/x`,
@@ -4697,8 +4720,14 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   [80, 140].findSome? fun (B : ℕ) ↦
                     Sup.supPtsFrontC M sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 B
                 else if deg % n = 0 then
-                  (ptCands.filter fun c ↦ Kron.evalC sp c = 0).dedup.take 1 |>.findSome? fun c ↦
+                  match (ptCands.filter fun c ↦ Kron.evalC sp c = 0).dedup.take 1 with
+                  | c :: _ =>
                     Sup.supMobFrontA M [c] sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 80
+                  -- no rational branch point: a root of `sp` in an extension of the field
+                  -- (index 2 has its own front end for this, route 3)
+                  | [] => if n < 3 then none else
+                    (rootField M sp).bind fun (Me : CPoly ℚ × CPoly ℚ) ↦
+                      Sup.supMobFrontA Me.1 Me.2 sp n (tree.getD (A, D)).1 (tree.getD (A, D)).2 80
                 else none
               let mobE : Option ℚ := (ptCands.filter fun c ↦ Kron.evalC sp c = 0).dedup.head?
               let echo := "integrand = " ++ " + ".intercalate

@@ -431,3 +431,8 @@ N | root(x^5+1, 5)
 N | 1/root(x^5+1, 5)^4
 N | x^3/root(x^5+1, 5)
 N | root(x^5+x, 5)
+# --- no rational branch point: the Moebius front end at a root of the radicand in an extension field
+N | root(x^3+2, 3)
+N | root(x^3+2, 3)/x^3
+N | 1/root(x^3+2, 3)^2
+N | x^3 root(x^6+1, 6)
