@@ -2196,7 +2196,11 @@ expression (`natTower_aux`, the independence certificate `certC`), over which th
 root generates the field; the verified decisions `frontRootAuto` (any exponent, over a
 logarithm) and `frontSqrtAuto` (square roots) then answer for the value of the expression.
 They were answered before by the same decisions on the tree in `x`, `t`, `θ`; under `uRun_spec`
-the answer is for the input expression in every differential field that realizes it.
+the answer is for the input expression in every differential field that realizes it. The same
+`tower_core` carries the decisions with poles of the coefficients (`sqrtTowerP`:
+`frontSqrtAutoP`, `1/(1 + √(log x))`, `√(eˣ + x)/(eˣ − 1)`) and those over `ℚ(ζₙ)` for cube,
+fourth and sixth roots (`rootTowerX`: `frontRootAutoX`, `frontRootAutoP`; `∛(x + eˣ)`,
+`1/(1 + ∛(log x))`).
 *One statement* (`Mixed/Unified.lean`, `uRun_spec`). `Uni.UE` is the
 type of expressions (`x`, rational numbers, field operations, `root n a`, `exp a`, `log a`),
 with the natural semantics: in a differential field `E`, `x′ = 1`, a function `ρ` gives each
@@ -2245,8 +2249,8 @@ two radicals, several square roots) being the search argument; an expression out
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
 (`uDecide0`, `uRun0`). On the 519 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **444 answered, all correctly, none over 20 s** (62 s in total, the
-slowest 2.5 s), 75 outside (exponentials of arctangents, logarithms of sines,
+`tests/baseline-ref.txt`): **451 answered, all correctly, none over 20 s** (62 s in total, the
+slowest 2.5 s), 68 outside (exponentials of arctangents, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on

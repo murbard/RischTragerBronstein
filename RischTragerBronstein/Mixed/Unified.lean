@@ -8,6 +8,11 @@ import RischTragerBronstein.Mixed.KumRatSplit
 import RischTragerBronstein.Mixed.MultiQuad
 import RischTragerBronstein.Mixed.FrontRootAuto
 import RischTragerBronstein.Mixed.KumPowRad
+import RischTragerBronstein.Mixed.FrontRootAutoX
+import RischTragerBronstein.Mixed.FrontRootAutoP
+import RischTragerBronstein.Mixed.FrontSqrtSumP
+import RischTragerBronstein.Mixed.KRIrr
+import RischTragerBronstein.Mixed.KYField
 
 /-!
 # One statement for the decisions on expressions
@@ -1316,6 +1321,137 @@ theorem runSqrtTower_spec (a : UE) (ps : List ℕ) (bound r N : ℕ) (e : UE) (a
   rw [← hval]
   exact key.symm.trans ⟨fun h' ↦ h', fun h' ↦ h'⟩
 
+/-! ### A root over a tower, with poles; cube, fourth and sixth roots over `ℚ(ζₙ)` -/
+
+instance lineLit : Fact (Irreducible (toPoly (fKc ([[0, -1], [1]] : Sup.BPoly ℚ)))) :=
+  ⟨fKc_irr_linear [0, -1]⟩
+
+lemma monic_of_last_one (M : CPoly ℚ) (h : M.getD (M.length - 1) 0 = 1) :
+    (toPoly M).Monic := by
+  have hne : M.getD (M.length - 1) 0 ≠ 0 := by rw [h]; exact one_ne_zero
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, Sup.natDegree_of_last hne, coeff_toPoly, h]
+
+lemma liftIrrLine (M : CPoly ℚ) (h1 : M.getD (M.length - 1) 0 = 1)
+    (hi : Kron.irredQ M = true) (m : ℕ) :
+    Irreducible (toPoly (liftQ (lineC [0, -1]) m M)) :=
+  liftQ_irr_linear [0, -1] M (monic_of_last_one M h1) (Kron.irredQ_sound M hi) m
+
+instance lineM3 (m : ℕ) : Fact (Irreducible (toPoly (liftQ (lineC [0, -1]) m [1, 1, 1]))) :=
+  ⟨liftIrrLine [1, 1, 1] rfl (by decide +kernel) m⟩
+instance lineM4 (m : ℕ) : Fact (Irreducible (toPoly (liftQ (lineC [0, -1]) m [1, 0, 1]))) :=
+  ⟨liftIrrLine [1, 0, 1] rfl (by decide +kernel) m⟩
+instance lineM6 (m : ℕ) : Fact (Irreducible (toPoly (liftQ (lineC [0, -1]) m [1, -1, 1]))) :=
+  ⟨liftIrrLine [1, -1, 1] rfl (by decide +kernel) m⟩
+instance lineC3 (m : ℕ) : Fact (Irreducible (toPoly (cycK (lineC [0, -1]) m 3))) :=
+  ⟨cycK_irr_linear [0, -1] m 3 (by norm_num)⟩
+instance lineC4 (m : ℕ) : Fact (Irreducible (toPoly (cycK (lineC [0, -1]) m 4))) :=
+  ⟨cycK_irr_linear [0, -1] m 4 (by norm_num)⟩
+instance lineC6 (m : ℕ) : Fact (Irreducible (toPoly (cycK (lineC [0, -1]) m 6))) :=
+  ⟨cycK_irr_linear [0, -1] m 6 (by norm_num)⟩
+
+/-- **A square root over a tower, with poles** (`1/(1 + √(log x))`): the decision
+`frontSqrtAutoP` with the poles `cs` of the coefficient of the root. -/
+def runSqrtTowerP (a : UE) (cs : List EE) (ps : List ℕ) (bound r N : ℕ) (e : UE) :
+    Option Bool :=
+  (toEEt a).bind fun ae ↦ (toSEr (.root 2 a) e).bind fun s ↦
+    if towerOK 2 a e ae s (sapE ae s cs) then
+      frontSqrtAutoP (lineC [0, -1]) ae s cs ps bound (fun _ ↦ r) N
+    else none
+
+theorem runSqrtTowerP_spec (a : UE) (cs : List EE) (ps : List ℕ) (bound r N : ℕ) (e : UE)
+    (ans : Bool) (h : runSqrtTowerP a cs ps bound r N e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runSqrtTowerP at h
+  obtain ⟨ae, hae, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hok
+  obtain ⟨T, hTn, hθ, hval, hgen⟩ := tower_core 2 a e ae s _ hae hs hok hC x ρ hx hR hG
+  have key := frontSqrtAutoP_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) ae s cs ps bound
+    (fun _ ↦ r) N ans h T hTn (ρ (.root 2 a)) hθ hgen
+  rw [← hval]
+  exact key.symm.trans ⟨fun h' ↦ h', fun h' ↦ h'⟩
+
+/-- The decision `frontRootAutoX` over `ℚ(ζₙ)`, `n = 3, 4, 6`. -/
+def rootXrun (n : ℕ) (ae : EE) (s : SE) (pls : List (List EE)) (gss : List (List (CPoly ℚ)))
+    (N : ℕ) : Option Bool :=
+  if n = 3 then
+    frontRootAutoX (lineC [0, -1]) [1, 1, 1] 3 [0, 1] ae s pls gss [7, 13, 19, 31, 37, 43] 30
+      (fun _ ↦ 2) N
+  else if n = 4 then
+    frontRootAutoX (lineC [0, -1]) [1, 0, 1] 4 [0, 1] ae s pls gss [5, 13, 17, 29, 37, 41] 30
+      (fun _ ↦ 2) N
+  else if n = 6 then
+    frontRootAutoX (lineC [0, -1]) [1, -1, 1] 6 [0, 1] ae s pls gss [7, 13, 19, 31, 37, 43] 30
+      (fun _ ↦ 2) N
+  else none
+
+/-- The decision `frontRootAutoP` over `ℚ(ζₙ)`, `n = 3, 4, 6`. -/
+def rootPrun (n : ℕ) (ae : EE) (s : SE) (pls : List (List EE)) (gss : List (List (CPoly ℚ)))
+    (N : ℕ) : Option Bool :=
+  if n = 3 then
+    frontRootAutoP (lineC [0, -1]) [1, 1, 1] 3 [0, 1] ae s pls gss [7, 13, 19, 31, 37, 43] 30
+      (fun _ ↦ 2) N
+  else if n = 4 then
+    frontRootAutoP (lineC [0, -1]) [1, 0, 1] 4 [0, 1] ae s pls gss [5, 13, 17, 29, 37, 41] 30
+      (fun _ ↦ 2) N
+  else if n = 6 then
+    frontRootAutoP (lineC [0, -1]) [1, -1, 1] 6 [0, 1] ae s pls gss [7, 13, 19, 31, 37, 43] 30
+      (fun _ ↦ 2) N
+  else none
+
+/-- **A cube, fourth or sixth root over a tower** (`∛(eˣ + 1)`, `1/(1 + ∛(log x))`): the
+decisions over `ℚ(ζₙ)`, with the poles `pls` and the residue data `gss`; `useP`: the decision
+`frontRootAutoP` (the top generator a logarithm), otherwise `frontRootAutoX`. -/
+def runRootTowerX (useP : Bool) (n : ℕ) (a : UE) (pls : List (List EE))
+    (gss : List (List (CPoly ℚ))) (N : ℕ) (e : UE) : Option Bool :=
+  (toEEt a).bind fun ae ↦ (toSEr (.root n a) e).bind fun s ↦
+    if towerOK n a e ae s (rapE n ae s pls) then
+      if useP then rootPrun n ae s pls gss N else rootXrun n ae s pls gss N
+    else none
+
+theorem runRootTowerX_spec (useP : Bool) (n : ℕ) (a : UE) (pls : List (List EE))
+    (gss : List (List (CPoly ℚ))) (N : ℕ) (e : UE)
+    (ans : Bool) (h : runRootTowerX useP n a pls gss N e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
+    ans = true ↔ HasElementaryIntegral (val x ρ e) := by
+  unfold runRootTowerX at h
+  obtain ⟨ae, hae, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.mp h
+  split_ifs at h with hok hP
+  · obtain ⟨T, hTn, hθ, hval, hgen⟩ := tower_core n a e ae s _ hae hs hok hC x ρ hx hR hG
+    rw [← hval]
+    unfold rootPrun at h
+    split_ifs at h with h3 h4 h6
+    · have hrun := h
+      subst h3
+      exact (frontRootAutoP_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) [1, 1, 1] 3 [0, 1]
+        ae s pls gss _ 30 (fun _ ↦ 2) N ans hrun T hTn (ρ (.root 3 a)) hθ hgen).symm
+    · have hrun := h
+      subst h4
+      exact (frontRootAutoP_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) [1, 0, 1] 4 [0, 1]
+        ae s pls gss _ 30 (fun _ ↦ 2) N ans hrun T hTn (ρ (.root 4 a)) hθ hgen).symm
+    · have hrun := h
+      subst h6
+      exact (frontRootAutoP_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) [1, -1, 1] 6 [0, 1]
+        ae s pls gss _ 30 (fun _ ↦ 2) N ans hrun T hTn (ρ (.root 6 a)) hθ hgen).symm
+  · obtain ⟨T, hTn, hθ, hval, hgen⟩ := tower_core n a e ae s _ hae hs hok hC x ρ hx hR hG
+    rw [← hval]
+    unfold rootXrun at h
+    split_ifs at h with h3 h4 h6
+    · have hrun := h
+      subst h3
+      exact (frontRootAutoX_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) [1, 1, 1] 3 [0, 1]
+        ae s pls gss _ 30 (fun _ ↦ 2) N ans hrun T hTn (ρ (.root 3 a)) hθ hgen).symm
+    · have hrun := h
+      subst h4
+      exact (frontRootAutoX_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) [1, 0, 1] 4 [0, 1]
+        ae s pls gss _ 30 (fun _ ↦ 2) N ans hrun T hTn (ρ (.root 4 a)) hθ hgen).symm
+    · have hrun := h
+      subst h6
+      exact (frontRootAutoX_sound (lineC_monic [0, -1]) (lineC_deg [0, -1]) [1, -1, 1] 6 [0, 1]
+        ae s pls gss _ 30 (fun _ ↦ 2) N ans hrun T hTn (ρ (.root 6 a)) hθ hgen).symm
+
 /-! ### The total decision for two square roots -/
 
 /-- **The total decision for two square roots** (`biquadTotal`). -/
@@ -1735,6 +1871,9 @@ inductive UCert
       (css : List (List ℕ × List KumCert))
   | rootTower (n : ℕ) (a : UE) (N : ℕ)
   | sqrtTower (a : UE) (ps : List ℕ) (bound r N : ℕ)
+  | sqrtTowerP (a : UE) (cs : List EE) (ps : List ℕ) (bound r N : ℕ)
+  | rootTowerX (useP : Bool) (n : ℕ) (a : UE) (pls : List (List EE))
+      (gss : List (List (CPoly ℚ))) (N : ℕ)
 
 /-- **The run of a certificate on an expression.** -/
 def uRun : UCert → UE → Option Bool
@@ -1748,6 +1887,8 @@ def uRun : UCert → UE → Option Bool
   | .multiT rs tbl css, e => runMulti (fun S ↦ totalR ((css.lookup S).getD [])) rs tbl e
   | .rootTower n a N, e => runRootTower n a N e
   | .sqrtTower a ps bound r N, e => runSqrtTower a ps bound r N e
+  | .sqrtTowerP a cs ps bound r N, e => runSqrtTowerP a cs ps bound r N e
+  | .rootTowerX useP n a pls gss N, e => runRootTowerX useP n a pls gss N e
 
 /-- **One statement.** An answer of `uRun c e` is the decision for the value of `e`: in every
 differential field `E` with constants `Kc`, `x′ = 1`, in which `ρ` realizes the nodes of `e` and
@@ -1776,6 +1917,10 @@ theorem uRun_spec (c : UCert) (e : UE) (ans : Bool) (h : uRun c e = some ans)
     exact runRootTower_spec n a N e ans h hC x ρ hx hR hG
   | sqrtTower a ps bound r N =>
     exact runSqrtTower_spec a ps bound r N e ans h hC x ρ hx hR hG
+  | sqrtTowerP a cs ps bound r N =>
+    exact runSqrtTowerP_spec a cs ps bound r N e ans h hC x ρ hx hR hG
+  | rootTowerX useP n a pls gss N =>
+    exact runRootTowerX_spec useP n a pls gss N e ans h hC x ρ hx hR hG
 
 /-! ### The classes on which the decision is total -/
 
@@ -1808,6 +1953,8 @@ def UCert.cls : UCert → UE → Bool
       | _, _ => false
   | .rootTower _ _ _, _ => false
   | .sqrtTower _ _ _ _ _, _ => false
+  | .sqrtTowerP _ _ _ _ _ _, _ => false
+  | .rootTowerX _ _ _ _ _ _, _ => false
 
 /-- **Totality**: on its class, a total certificate gives an answer — a terminating program
 whose answer is the decision (`uRun_spec`). -/
@@ -1866,6 +2013,8 @@ theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome
     exact multiRun_total (fun S ↦ (css.lookup S).getD []) as rs.length tbl t h
   | rootTower n a N => cases h
   | sqrtTower a ps bound r N => cases h
+  | sqrtTowerP a cs ps bound r N => cases h
+  | rootTowerX useP n a pls gss N => cases h
 
 /-! ### One function on expressions -/
 

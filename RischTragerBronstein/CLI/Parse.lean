@@ -6437,10 +6437,57 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
         match a.toUE with
         | some aU =>
           if p.expArgs.isEmpty ∧ p.logArgs.isEmpty then none
-          else if n = 2 then
-            ([3, 6].findSome? fun (N : ℕ) ↦ uR (.sqrtTower aU primes 30 2 N) ue0).orElse
-              fun _ ↦ [3, 6].findSome? fun (N : ℕ) ↦ uR (.rootTower n aU N) ue0
-          else [3, 6].findSome? fun (N : ℕ) ↦ uR (.rootTower n aU N) ue0
+          else
+            let plain : Option τ :=
+              if n = 2 then
+                ([3, 6].findSome? fun (N : ℕ) ↦ uR (.sqrtTower aU primes 30 2 N) ue0).orElse
+                  fun _ ↦ [3, 6].findSome? fun (N : ℕ) ↦ uR (.rootTower n aU N) ue0
+              else [3, 6].findSome? fun (N : ℕ) ↦ uR (.rootTower n aU N) ue0
+            -- with poles of the coefficients, or a root of index 3, 4, 6 over an exponential:
+            -- the certificates `sqrtTowerP`, `rootTowerX` (the poles as in `integratePE`)
+            -- (for an index 3, 4, 6, not when a checked antiderivative in `ℚ(x)(T)(y)` is found
+            -- at once: these decisions are slow on such integrands, and `rtb` answers them by
+            -- `radTAnti`)
+            plain.orElse fun _ ↦
+              if n ≠ 2 ∧ (radTAnti p).isSome then none else
+              match a.toEE, PE.toSE n a p with
+              | some ae, some se =>
+                match (EE.add ae (PE.toEEy p)).nodesOf with
+                | [T] =>
+                  let isExp := match T with
+                    | .exp _ => true
+                    | _ => false
+                  match eeToT T ae with
+                  | some (An, _) =>
+                    if n = 2 then
+                      let e01 := se.split ae
+                      let e1 := (reduceT T e01.2).getD e01.2
+                      match polesOf T isExp An e1 with
+                      | some (c :: cs) =>
+                        [3, 6].findSome? fun (N : ℕ) ↦
+                          uR (.sqrtTowerP aU (c :: cs) primes 30 2 N) ue0
+                      | _ => none
+                    else
+                      let comps := (se.splitN n ae).map fun (e : EE) ↦ (reduceT T e).getD e
+                      match (comps.zipIdx.mapM fun (ej : EE × ℕ) ↦
+                          if ej.2 = 0 then some [] else polesOf T isExp An ej.1) with
+                      | some pls =>
+                        if pls.all List.isEmpty then
+                          [2, 3, 5, 8].findSome? fun (N : ℕ) ↦
+                            uR (.rootTowerX false n aU [] [] N) ue0
+                        else
+                          let gcands : List (CPoly ℚ) := [[1], [-1], [2], [1 / 2], [3], [1 / 3],
+                            [0, 1], [0, -1], [4], [1 / 4]]
+                          gcands.findSome? fun (g : CPoly ℚ) ↦
+                            let gss := pls.map fun (l : List EE) ↦ l.map fun _ ↦ g
+                            [2, 4, 8].findSome? fun (N : ℕ) ↦
+                              (if isExp then none
+                                else uR (.rootTowerX true n aU pls gss N) ue0).orElse fun _ ↦
+                                uR (.rootTowerX false n aU pls gss N) ue0
+                      | none => none
+                  | none => none
+                | _ => none
+              | _, _ => none
         | none => none
       | _ => none
     (((((one.orElse rootT).orElse fun _ ↦ fst (linRadDecideG toB uR raw p)).orElse
