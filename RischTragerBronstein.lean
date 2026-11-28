@@ -1952,6 +1952,7 @@ import RischTragerBronstein.Mixed.KumGenus0
 import RischTragerBronstein.Mixed.KumAnti
 import RischTragerBronstein.Elementary.RootSum
 import RischTragerBronstein.Elementary.ConstDescent
+import RischTragerBronstein.Elementary.QuadSplit
 import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Mixed.KumQuotTree
