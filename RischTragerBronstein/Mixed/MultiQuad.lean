@@ -567,4 +567,75 @@ theorem multi_spec (Rs : List ℕ → CPoly ℚ → EE → Option Bool)
   simp only [List.map_nil, List.prod_nil]
   rw [← hs, mul_one]
 
+/-! ### The class of the total decision -/
+
+lemma and2_isSome (d₁ d₂ : Bool) : (and2 (some d₁) (some d₂)).isSome = true := by
+  cases d₁ <;> cases d₂ <;> rfl
+
+/-- The check of a component for the total decision. -/
+def leafOK (as : List (CPoly ℚ)) (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ)) (d p : CPoly ℚ)
+    (S : List ℕ) : Bool :=
+  S.isEmpty || isZero p ||
+    match tbl.lookup S with
+    | some gc => sqCheck as S gc.1 gc.2 && partOK gc.2 (leafTree p gc.1 d)
+    | none => false
+
+/-- The check of every component. -/
+def mvOK (as : List (CPoly ℚ)) (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ)) (d : CPoly ℚ) :
+    {j : ℕ} → MV j → List ℕ → Bool
+  | 0, .base p, S => leafOK as tbl d p S
+  | j + 1, .node A B, S => mvOK as tbl d A S && mvOK as tbl d B (j :: S)
+
+lemma leafRun_total (css : List ℕ → List KumCert) (as : List (CPoly ℚ))
+    (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ)) (d p : CPoly ℚ) (S : List ℕ)
+    (h : leafOK as tbl d p S = true) :
+    (leafRun (fun S ↦ totalR (css S)) as tbl d p S).isSome = true := by
+  unfold leafRun
+  split_ifs with hS hp
+  · rfl
+  · rfl
+  · unfold leafOK at h
+    rw [Bool.not_eq_true] at hS hp
+    rw [hS, hp, Bool.false_or, Bool.false_or] at h
+    rcases hl : tbl.lookup S with _ | gc
+    · rw [hl] at h; cases h
+    · rw [hl] at h
+      simp only [Bool.and_eq_true] at h
+      simp only [if_pos h.1]
+      exact totalR_isSome (css S) gc.2 _ h.2
+
+lemma runMV_total (css : List ℕ → List KumCert) (as : List (CPoly ℚ))
+    (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ)) (d : CPoly ℚ) :
+    ∀ {j : ℕ} (z : MV j) (S : List ℕ), mvOK as tbl d z S = true →
+      (runMV (fun S ↦ totalR (css S)) as tbl d z S).isSome = true
+  | 0, .base p, S, h => leafRun_total css as tbl d p S h
+  | j + 1, .node A B, S, h => by
+    simp only [mvOK, Bool.and_eq_true] at h
+    obtain ⟨d₁, hd₁⟩ := Option.isSome_iff_exists.mp (runMV_total css as tbl d A S h.1)
+    obtain ⟨d₂, hd₂⟩ := Option.isSome_iff_exists.mp (runMV_total css as tbl d B (j :: S) h.2)
+    simp only [runMV]
+    rw [and2L_eq, hd₁, hd₂]
+    exact and2_isSome d₁ d₂
+
+/-- **The class of the total decision**: the normal form exists, the products of radicands
+are not squares, every component passes the check of the total decision on its curve. -/
+def multiClass (as : List (CPoly ℚ)) (k : ℕ) (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ))
+    (e : ME) : Bool :=
+  match normK as k e with
+  | some z => indepCheck as k tbl && mvOK as tbl z.2 z.1 []
+  | none => false
+
+/-- **On its class the total decision answers.** -/
+theorem multiRun_total (css : List ℕ → List KumCert) (as : List (CPoly ℚ)) (k : ℕ)
+    (tbl : List (List ℕ × CPoly ℚ × CPoly ℚ)) (e : ME) (h : multiClass as k tbl e = true) :
+    (multiRun (fun S ↦ totalR (css S)) as k tbl e).isSome = true := by
+  unfold multiClass at h
+  rcases hz : normK as k e with _ | z
+  · rw [hz] at h; cases h
+  · rw [hz] at h
+    simp only [Bool.and_eq_true] at h
+    unfold multiRun
+    rw [hz, Option.bind_some, if_pos h.1]
+    exact runMV_total css as tbl z.2 z.1 [] h.2
+
 end Curves.MT.Front

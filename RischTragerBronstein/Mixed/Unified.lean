@@ -1425,7 +1425,7 @@ theorem runMulti_spec (Rs : List ℕ → CPoly ℚ → EE → Option Bool)
 
 /-- **Certificates** for an expression: `line`, `rat`, `radTower` need none; `single` is a
 reduction to one curve with a decision on it; `biquad`, `biquadT` are for two square roots.
-`line`, `rat`, `radTower`, `single _ (.total _)`, `biquadT` are total on their classes
+`line`, `rat`, `radTower`, `single _ (.total _)`, `biquadT`, `multiT` are total on their classes
 (`UCert.cls`, `uRun_total`): their lists of certificates change the running time only. -/
 inductive UCert
   | line
@@ -1498,7 +1498,11 @@ def UCert.cls : UCert → UE → Bool
       | _, _, _ => false
   | .biquad _ _ _ _ _ _ _, _ => false
   | .multi _ _ _, _ => false
-  | .multiT _ _ _, _ => false
+  | .multiT rs tbl _, e =>
+    nodesIn e rs &&
+      match radPolys rs, toMEn rs e with
+      | some as, some t => multiClass as rs.length tbl t
+      | _, _ => false
 
 /-- **Totality**: on its class, a total certificate gives an answer — a terminating program
 whose answer is the decision (`uRun_spec`). -/
@@ -1545,7 +1549,16 @@ theorem uRun_total (c : UCert) (e : UE) (h : c.cls e = true) : (uRun c e).isSome
     exact biquadTotal_isSome cs₁ cs₂ cs₃ (trim a) (trim b) cc g t h
   | biquad a₁ a₂ cc g c₁ c₂ c₃ => cases h
   | multi rs tbl cs => cases h
-  | multiT rs tbl css => cases h
+  | multiT rs tbl css =>
+    simp only [UCert.cls, Bool.and_eq_true] at h
+    obtain ⟨hN, h⟩ := h
+    rcases has : radPolys rs with _ | as
+    · rw [has] at h; cases h
+    rcases ht : toMEn rs e with _ | t
+    · rw [has, ht] at h; cases h
+    rw [has, ht] at h
+    simp only [uRun, runMulti, if_pos hN, has, ht, Option.bind_some]
+    exact multiRun_total (fun S ↦ (css.lookup S).getD []) as rs.length tbl t h
 
 /-! ### One function on expressions -/
 
@@ -1563,6 +1576,42 @@ def baseCerts (n : ℕ) (p : CPoly ℚ) : List KumCert :=
       else []) ++
     (if n = 2 then [KumCert.conic] else [])
 
+/-- A monic greatest common divisor (not verified: used to propose data that the runs check). -/
+def gcdM (p q : CPoly ℚ) : CPoly ℚ :=
+  let g := trim (egcd p q).1
+  CPoly.smul (lead g)⁻¹ g
+
+/-- Yun's loop: the factors `a₁, a₂, …` with `f = c ∏ aᵢⁱ` (not verified). -/
+def yunAux : ℕ → CPoly ℚ → CPoly ℚ → List (CPoly ℚ)
+  | 0, _, _ => []
+  | fuel + 1, b, d =>
+    if (trim b).length ≤ 1 then []
+    else
+      let a := gcdM b d
+      let b' := trim (divMod b a).1
+      a :: yunAux fuel b' (trim (CPoly.sub (trim (divMod d a).1) (CPoly.deriv b')))
+
+/-- `(g, c)` with `g² c = f` and `c` squarefree (not verified; `sqCheck` checks it). -/
+def sqSplit (f : CPoly ℚ) : CPoly ℚ × CPoly ℚ :=
+  let f' := CPoly.deriv f
+  let a0 := gcdM f f'
+  let b := trim (divMod f a0).1
+  let fs := yunAux f.length b (trim (CPoly.sub (trim (divMod f' a0).1) (CPoly.deriv b)))
+  let g := (fs.zipIdx.foldl (fun (acc : CPoly ℚ) (ai : CPoly ℚ × ℕ) ↦
+    (List.range ((ai.2 + 1) / 2)).foldl (fun acc' _ ↦ trim (CPoly.mul acc' ai.1)) acc) [1])
+  (g, trim (divMod f (CPoly.mul g g)).1)
+
+/-- The certificate for three or more square roots: the table of the squarefree parts of the
+products of radicands, in the orders in which the run reads them. -/
+def autoMulti (rs : List UE) : Option UCert :=
+  (radPolys rs).map fun as ↦
+    let k := rs.length
+    let keys : List (List ℕ) :=
+      ((List.range k).sublists.filter fun S ↦ !S.isEmpty) ++
+        (List.range k).flatMap fun i ↦ ((List.range k).erase i).sublists.map fun S ↦ i :: S
+    let tbl := keys.map fun S ↦ (S, sqSplit (prodP as S))
+    .multiT rs tbl (tbl.map fun t ↦ (t.1, baseCerts 2 t.2.2))
+
 /-- The certificate for two roots, one of a linear polynomial `αx + β` (the node `root k a₁`). -/
 def autoLin (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) : Option UCert :=
   (polyOf a₁).bind fun l ↦
@@ -1577,7 +1626,8 @@ def autoLin (k : ℕ) (a₁ : UE) (n : ℕ) (rad : UE) : Option UCert :=
 function; exponentials and logarithms only, the tower over `ℚ(x)`; one root of a polynomial or
 of a rational function, the reductions `rad`, `ratRad`; one root with exponentials and
 logarithms, `radTower`; two roots, one of a linear polynomial, the reduction `linRad`; two
-square roots, `biquadT` with `g = gcd(a, b)` and `c = (a/g)(b/g)`. No search: the lists of
+square roots, `biquadT` with `g = gcd(a, b)` and `c = (a/g)(b/g)`; three or more square roots,
+`multiT` with the table of squarefree parts (`sqSplit`, Yun's algorithm, checked by the run). No search: the lists of
 certificates are the fixed ones of `baseCerts`. -/
 def uAuto (e : UE) : Option UCert :=
   match e.nodes.eraseDups with
@@ -1606,6 +1656,7 @@ def uAuto (e : UE) : Option UCert :=
       else none
   | ns =>
     if ns.all UE.isExpLog then some .line
+    else if 3 ≤ ns.length ∧ (ns.all fun s ↦ (radPoly s).isSome) then autoMulti ns
     else match ns.filter fun s ↦ !s.isExpLog with
       | [.root n a] => some (.radTower n a)
       | _ => none
