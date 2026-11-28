@@ -2122,6 +2122,15 @@ certificate `expPrimK`): a primitive node and `exp(κ a)`, `κ = ⁿ√c`, over 
 each factor of `kⁿ − c` — the sines and cosines read through `exp(i a)` with a logarithm or an
 arctangent: `log x · sin x`, `sin(x)/log(x)`, `atan x · sin x` (not elementary),
 `log x · cos x + sin(x)/x` (elementary).
+*Powers of a constant* (`runExpL_spec`, the certificate `expL` of `uRun0`). `cˣ` is
+`exp(x log c)`: the node `log c` of a rational constant is a constant `λ`, and the decision
+depends on its value (`2ˣ/x` is `1/x` for `λ = 0`). `Realizes` therefore says that the
+logarithm of a rational constant other than `1` is transcendental over `ℚ` — the theorem of
+Lindemann, a hypothesis on the field and not an axiom; no other class uses it. Then `ℚ(λ)`
+embeds in the constants (`RFC.evalHom`), and `Tower.decideExp` over the computable field
+`ℚ(λ)` decides the expressions in `x`, `λ`, `exp(λ b(x))`: `2ˣ/x`, `x/(2ˣ+1)`, `2^(x²)` (not
+elementary), `x 2ˣ`, `(2ˣ log 2 + 1)/(2ˣ + x)` (elementary). Two bases (`2ˣ 3ˣ`) would need the
+algebraic independence of their logarithms and stay with the checked antiderivatives.
 *A root of `c qᵏ`* (`Mixed/KumPowRad.lean`, `powRad_specG`; the reduction `powRad` of `uRun`).
 `wⁿ = c q(x)ᵏ` with `q` squarefree and `k` prime to `n`: with `a k = b n + 1`, `v = wᵃ/qᵇ` has
 `vⁿ = cᵃ q` and `w = vᵏ/cᵇ`, so the field of `x`, `w` is the field of `x`, `v`, and a sound
@@ -2184,9 +2193,9 @@ two radicals, several square roots) being the search argument; an expression out
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
 (`uDecide0`, `uRun0`). On the 488 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **381 answered, all correctly, none over 20 s** (60 s in total, the
-slowest 3.3 s), 107 outside (exponentials of arctangents, arcsines, logarithms of sines,
-`aˣ`, radicals over a tower with poles, sines of logarithms, radicands with several different
+`tests/baseline-ref.txt`): **400 answered, all correctly, none over 20 s** (61 s in total, the
+slowest 3.3 s), 88 outside (exponentials of arctangents, arcsines, logarithms of sines,
+`aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on
 which an answer is guaranteed by `uDecideS_total` whatever the search —, 20 are answered by a

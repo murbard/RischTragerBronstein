@@ -161,13 +161,17 @@ noncomputable def val (x : E) (ρ : UE → E) : UE → E
   | .atan a => ρ (.atan a)
 
 /-- **`ρ` realizes the nodes of `e`**: a root, an exponential, a logarithm, an arctangent of the
-value of the argument. -/
-def Realizes [Differential E] (x : E) (ρ : UE → E) (e : UE) : Prop :=
+value of the argument; the logarithm of a rational constant other than `1` is transcendental
+over `ℚ` (the theorem of Lindemann, part of the meaning of the node: without it `2ˣ/x`, which
+is `exp(x log 2)/x`, would have no decision that holds for every value of the constant). -/
+def Realizes [CharZero E] [Differential E] (x : E) (ρ : UE → E) (e : UE) : Prop :=
   (∀ n a, UE.root n a ∈ e.nodes → ρ (.root n a) ^ n = val x ρ a) ∧
   (∀ a, UE.exp a ∈ e.nodes → (ρ (.exp a))′ = (val x ρ a)′ * ρ (.exp a) ∧ ρ (.exp a) ≠ 0) ∧
   (∀ a, UE.log a ∈ e.nodes → (ρ (.log a))′ = (val x ρ a)′ / val x ρ a ∧ val x ρ a ≠ 0) ∧
   (∀ a, UE.atan a ∈ e.nodes →
-    (ρ (.atan a))′ = (val x ρ a)′ / (1 + val x ρ a ^ 2) ∧ 1 + val x ρ a ^ 2 ≠ 0)
+    (ρ (.atan a))′ = (val x ρ a)′ / (1 + val x ρ a ^ 2) ∧ 1 + val x ρ a ^ 2 ≠ 0) ∧
+  (∀ c : ℚ, UE.log (.cst c) ∈ e.nodes → c ≠ 1 →
+    ∀ P : ℚ[X], P ≠ 0 → P.eval₂ (algebraMap ℚ E) (ρ (.log (.cst c))) ≠ 0)
 
 /-- **The field is generated** over `Kc` by `x` and the values of the nodes of `e`. -/
 def Gen (Kc : Type*) [Field Kc] [Algebra Kc E] (x : E) (ρ : UE → E) (e : UE) : Prop :=
