@@ -2000,31 +2000,40 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 335 vectors, all answered correctly, none over 20 s; about
-48 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **330 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 346 vectors, all answered correctly, none over 20 s; about
+50 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **343 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative —, 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
-`u`), and 3 certified *after a change of variable made by the tool* (`⁴√(x⁴+1)`, `⁶√(x⁶+1)`,
-`exp(sin x)`: see below). `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of
-the input tree, see item 3) answers **331 of 335** correctly, none wrongly, in 10 s each at
-most; two time out (`⁴√(x⁴+1)`, `⁶√(x⁶+1)`: decided in the default mode after the binomial
-substitution, which is not birational and is not checked inside a theorem), and 2 are outside
-the class (`∛((x²+1)²)`, `exp(sin x)`).
+`u`), and 1 certified *after a change of variable made by the tool* (`exp(sin x)`: see below).
+`scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
+item 3) answers **344 of 346** correctly, none wrongly, none over 10 s; 2 are outside the class
+(`∛((x²+1)²)`, `exp(sin x)`).
 
-**A verified change of variables on a radical curve** (`Mixed/KumSubst.lean`). On `yⁿ = p(x)`
+**Verified changes of variables on a radical curve** (`Mixed/KumSubst.lean`). On `yⁿ = p(x)`
 let `U`, `V`, `C` be expressions in `x`, `y` — the new variable `u`, the new radical `v`,
-`c = dx/du` — and `RX`, `RY` expressions with `x = RX(u, v)`, `y = RY(u, v)`. `substCheck`
-verifies by the zero test of the curve that `c u′ = 1`, that `v^{n'} = p'(u)`, that
-`c · e = ∑ⱼ Aⱼ(u)/D(u) vʲ`, and the two inverse relations. `kum_subst`: a decision correct for
-that sum on every realization of the new curve is then correct for the input tree `e` on every
-realization of the old one — the derivation is rescaled by `c`, `(u, v)` is a realization of the
-new curve in the same field. `kumSupPtsSub_spec`, `kumSupMobSub_spec`, `kumHypPtsSub_spec`,
-`kumHypMobSub_spec` are the number-field front ends after such a change. `rtb` uses it for a
-composite index (`y⁴ = x² + 1`: `w = y²` on the conic `w² = x² + 1` parametrised by `u`,
-`v = y (1 − u²)`, `v² = 1 − u⁴`): `⁴√(x²+1)` and `1/⁴√(x²+1)` are "not elementary" by a theorem
-on the input tree, 0.08 s, in strict mode too.
+`c = dx/du`. The checks are made by the zero test of the curve, inside the theorems, so the
+statements are about the input tree and hold on every realization of the given curve; the
+derivation is rescaled by `c` (`hasElementaryIntegral_rescale_iff`).
+
+* `kum_subst` (birational): `substCheck` verifies `c u′ = 1`, `v^{n'} = p'(u)`,
+  `c · e = ∑ⱼ Aⱼ(u)/D(u) vʲ` and `x = RX(u, v)`, `y = RY(u, v)`. A decision correct for that sum
+  on every realization of the new curve is correct for `e`: `(u, v)` is a realization of the new
+  curve in the same field. `rtb` uses it for a composite index (`y⁴ = x² + 1`: `w = y²` on the
+  conic `w² = x² + 1` parametrised by `u`, `v = y (1 − u²)`, `v² = 1 − u⁴`).
+* `kum_quot` (a finite cover): `quotCheck` asks only that `c v′`, `x^{kx}`, `y^{ky}` be rational
+  in `u`, `v`. Then `Cc(u, v)` is a differential subfield, a realization of the new curve, over
+  which the whole field is finite; the decision is made there and transferred
+  (`hasElementaryIntegral_elementary_iff`: a finite extension is elementary). `rtb` uses it for
+  the binomial (Chebyshev) substitution `u = y/x` on `yⁿ = a + b xⁿ`, `v = a x^{−n/s}`,
+  `v^s = a^{s−1}(uⁿ − b)`: `⁴√(x⁴+1)`, `⁶√(x⁶±1)`, `⁸√(x⁸+1)`, `⁴√(2x⁴+3)`, `x²/⁶√(x⁶+1)` are
+  "not elementary" by a theorem on the input tree, 0.1–0.8 s, in strict mode too.
+* `kum_ratSub`: when `c · e = A(u)/D(u)` is rational in `u` alone, `e` has an elementary
+  integral (`hasElementaryIntegral_rational_in` for the rescaled derivation).
+* Front ends after such a change: `kumSupPtsSub_spec`, `kumSupMobSub_spec`, `kumHypPtsSub_spec`,
+  `kumHypMobSub_spec`, and `kumSupPtsQuot_spec`, `kumSupMobQuot_spec`, `kumHypPtsQuot_spec`,
+  `kumHypMobQuot_spec`, `kumRatSub_spec`.
 
 **One function, one theorem, for the towers of height two and three over `R(x)`**
 (`Computable/TowerProblem.lean`). `Tower.Problem R` is a shape of height two (`Tower2Spec`: a

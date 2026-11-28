@@ -912,7 +912,7 @@ def RF.mono? (r : RF) : Option (ℚ × ℤ) :=
 `c x^m y^J dx = (c/n) t^J X′ X^(E)`, `E = (m + J + 1)/n − 1 = N + r/s`: a rational function of
 `t` times the `s`-th root of `a^r (tⁿ − b)^(s−r)`. The substituted integrand in the variable
 `t` (written `x`), and the fraction `r/s`. -/
-def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ) := do
+def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ × PE) := do
   let sp := trim sp
   if n < 2 ∨ sp.length ≠ n + 1 then none
   let a := sp.headD 0
@@ -946,8 +946,101 @@ def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ) :
     else .mul (.root s (PE.ofPoly (CPoly.smul (a ^ r)
       ((List.range (s - r)).foldl (fun (acc : CPoly ℚ) _ ↦ trim (CPoly.mul acc D)) [1]))))
       (.inv (PE.ofPoly D))
-  pure (.mul (.mul (.mul (.mul (.num (c / n)) (zpow .x (.inv .x) J)) X')
-    (zpow X (pdiv D [a]) N)) rad, r, s)
+  -- the same with the radical `v = a x^{-n/s}`, `v^s = a^{s-1} (u^n - b)` (a squarefree
+  -- radicand): `x^{rem} = a^{r+1-s} v^{s-r}/(u^n - b)`
+  let rad' : PE :=
+    if r = 0 then .num 1
+    else .mul (.mul (.num (a ^ ((r : ℤ) + 1 - (s : ℤ))))
+      ((PE.root s (PE.ofPoly (CPoly.smul (a ^ (s - 1)) D))).npow (s - r))) (.inv (PE.ofPoly D))
+  let pre : PE := .mul (.mul (.mul (.num (c / n)) (zpow .x (.inv .x) J)) X')
+    (zpow X (pdiv D [a]) N)
+  pure (.mul pre rad, r, s, .mul pre rad')
+
+/-- The number field and the front end for `v^m = p'(u)` with the common denominator `D`, as in
+the dispatcher: `ℚ(ζ_m)` with the `m`-th roots of `p'` at the rational poles (and the
+coordinates of the irrational poles) adjoined; poles at points when `gcd(m, deg p') = 1`, the
+Möbius front end at a rational root of `p'` when `m ∣ deg p'`. -/
+def supFrontChoose (m : ℕ) (p' D : CPoly ℚ) (pts : CPoly ℚ → ℕ → Option Bool)
+    (mob : CPoly ℚ → CPoly ℚ → ℕ → Option Bool) : Option Bool := do
+  let M0 ← if m = 2 then some ([0, 1] : CPoly ℚ) else if m = 3 then some [1, 1, 1]
+    else if m = 4 then some [1, 0, 1] else if m = 6 then some [1, -1, 1] else none
+  let vals := ((ptCands.filter fun c ↦
+    CPoly.Kron.evalC D c = 0 ∧ CPoly.Kron.evalC p' c ≠ 0).dedup.map (CPoly.Kron.evalC p')).dedup
+  let M := if vals.length ≤ 2 then Sup.extNth m vals M0 else M0
+  let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField m p' D 3 M
+  let deg := p'.length - 1
+  if Nat.Coprime m deg then [80, 140].findSome? fun (B : ℕ) ↦ pts M B
+  else if deg % m = 0 then
+    (ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).dedup.take 1 |>.findSome? fun c ↦
+      mob M [c] 80
+  else none
+
+/-- **The binomial substitution, checked inside the theorem**: on `yⁿ = a + b xⁿ`, `u = y/x`,
+`dx = −u^{n−1} x^{n+1}/a du`. `q'` is the substituted integrand of `binomSub`, `e` the input tree.
+
+* `r = 0`: `q'` is rational in `u` (`kumRatSub_spec`: elementary).
+* otherwise `v = a x^{−n/s}`, `v^s = a^{s−1} (uⁿ − b)`, `xⁿ = a/(uⁿ − b)`, `yⁿ = uⁿ xⁿ`: the
+  given curve is a finite cover of the new one (`kumHypPtsQuot_spec`, `kumSupPtsQuot_spec`,
+  `kumSupMobQuot_spec`, `kumHypMobQuot_spec`, tried as in the dispatcher).
+
+The answer with the name of the theorem. -/
+def binomQuotDecide (n : ℕ) (sp : CPoly ℚ) (q' : PE) (r s : ℕ) (e : EE) :
+    Option (Bool × String) := do
+  let sp := trim sp
+  let a := sp.headD 0
+  let b := lead sp
+  if s = 0 ∨ a = 0 then none
+  let Dp : CPoly ℚ := (-b) :: (List.replicate (n - 1) 0 ++ [1])
+  let U : EE := EE.mul EE.y (EE.inv EE.x)
+  let C : EE := EE.mul (EE.cst (-1 / a)) (EE.mul (EE.pow U (n - 1)) (EE.pow EE.x (n + 1)))
+  if r = 0 then
+    let AD ← q'.rat?
+    (Curves.MT.Front.kumRatSub n sp e U C (trim AD.1) (trim AD.2)).map fun (bb : Bool) ↦
+      (bb, "[certified decision: kumRatSub_spec, on the input tree (change of variables " ++
+        "checked by ratSubCheck)]")
+  else
+  let g := n / s
+  let p' : CPoly ℚ := CPoly.smul (a ^ (s - 1)) Dp
+  let V : EE := EE.mul (EE.cst a) (EE.inv (EE.pow EE.x g))
+  let RV : EE := EE.mul (EE.mul (EE.cst g) (EE.pow EE.x (n - 1)))
+    (EE.mul EE.y (EE.inv (polyE Dp)))
+  let RX : EE := EE.mul (EE.cst a) (EE.inv (polyE Dp))
+  let RY : EE := EE.mul (EE.pow EE.x n) RX
+  let AD ← Curves.MT.Front.kumData s p' q'.toEEy
+  let tag (nm : String) (bb : Bool) : Bool × String :=
+    (bb, s!"[certified decision: {nm}, on the input tree (change of variables checked by " ++
+      "quotCheck)]")
+  let len := (trim p').length
+  -- `s = 2`, odd degree: poles at points over `ℚ` or one quadratic field
+  let hypPts : Option (Bool × String) :=
+    if s = 2 ∧ 4 ≤ len ∧ len % 2 = 0 then
+      let quad : List (CPoly ℚ) := (ptCands.filter fun c ↦
+          CPoly.Kron.evalC AD.2 c = 0 ∧ CPoly.Kron.evalC p' c ≠ 0 ∧
+            (qsqrt? (CPoly.Kron.evalC p' c)).isNone).dedup.map fun c ↦
+        let dd := CPoly.Kron.evalC p' c
+        [-((dd.num * dd.den : ℤ) : ℚ), 0, 1]
+      (([0, 1] : CPoly ℚ) :: quad.take 2).findSome? fun (M : CPoly ℚ) ↦
+        (Curves.MT.Front.kumHypPtsQuot M n sp e U V C RV RX RY n n p' AD.1 AD.2 30).map
+          (tag "kumHypPtsQuot_spec")
+    else none
+  let sup : Unit → Option (Bool × String) := fun _ ↦
+    (supFrontChoose s p' AD.2
+      (fun M B ↦ Curves.MT.Front.kumSupPtsQuot M n sp e U V C RV RX RY n n s p' AD.1 AD.2 B)
+      (fun M e₀ B ↦
+        Curves.MT.Front.kumSupMobQuot M e₀ n sp e U V C RV RX RY n n s p' AD.1 AD.2 B)).map
+      (tag "kumSupPtsQuot_spec / kumSupMobQuot_spec")
+  -- `s = 2`, even degree: a branch point moved to infinity, over the field of that point
+  let hypMob : Unit → Option (Bool × String) := fun _ ↦
+    if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 then
+      let rat : List (CPoly ℚ × CPoly ℚ) :=
+        ((ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).take 1).map fun c ↦ ([0, 1], [c])
+      let cands := if rat.isEmpty
+        then [(CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p', ([0, 1] : CPoly ℚ))] else rat
+      cands.findSome? fun (Me : CPoly ℚ × CPoly ℚ) ↦
+        (Curves.MT.Front.kumHypMobQuot Me.1 Me.2 n sp e U V C RV RX RY n n p' AD.1 AD.2 30).map
+          (tag "kumHypMobQuot_spec")
+    else none
+  hypPts <|> sup () <|> hypMob ()
 
 /-- **A composite index, with the change of variables checked inside the theorem**
 (`kumSupPtsSub_spec`, `kumSupMobSub_spec`): on `yⁿ = sp`, `n = n₁ m`, with `w = yᵐ` and the conic
@@ -976,21 +1069,9 @@ def compSubDecide (n n1 : ℕ) (sp : CPoly ℚ) (par : Param) (a p : PE) (e : EE
   let AD ← Curves.MT.Front.kumData m p' qNew.toEEy
   let A := AD.1
   let D := AD.2
-  -- the number field, as for the front ends without substitution
-  let M0 ← if m = 2 then some ([0, 1] : CPoly ℚ) else if m = 3 then some [1, 1, 1]
-    else if m = 4 then some [1, 0, 1] else if m = 6 then some [1, -1, 1] else none
-  let vals := ((ptCands.filter fun c ↦
-    CPoly.Kron.evalC D c = 0 ∧ CPoly.Kron.evalC p' c ≠ 0).dedup.map (CPoly.Kron.evalC p')).dedup
-  let M := if vals.length ≤ 2 then Sup.extNth m vals M0 else M0
-  let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField m p' D 3 M
-  let deg := p'.length - 1
-  if Nat.Coprime m deg then
-    [80, 140].findSome? fun (B : ℕ) ↦
-      Curves.MT.Front.kumSupPtsSub M n sp e U V C RX RY m p' A D B
-  else if deg % m = 0 then
-    (ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).dedup.take 1 |>.findSome? fun c ↦
-      Curves.MT.Front.kumSupMobSub M [c] n sp e U V C RX RY m p' A D 80
-  else none
+  supFrontChoose m p' D
+    (fun M B ↦ Curves.MT.Front.kumSupPtsSub M n sp e U V C RX RY m p' A D B)
+    (fun M e₀ B ↦ Curves.MT.Front.kumSupMobSub M e₀ n sp e U V C RX RY m p' A D B)
 
 /-- Rename the variable `x` in a line of output. -/
 def renameVar (v : String) (l : String) : String :=
@@ -4349,6 +4430,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             | none =>
             -- first the certified routes on the integrand itself, then the display
             let alt := if d = 0 then integratePE 0 p0 true else []
+            if alt.any (fun (l : String) ↦ l.startsWith "[certified") &&
+                alt.contains "not elementary" then alt else
             let disp := sub (s!"substitution: {nm} = x^{k}") (rvToPE n s' v')
             if alt.any (fun (l : String) ↦ l.startsWith "[certified") then
               if alt.contains "not elementary" then alt
@@ -4384,6 +4467,27 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             else none
           match pts with
           | some ls => ls ++ certD (if tree.isSome then "kumHypPts_spec" else "hypPtsFront_spec")
+          | none =>
+          -- 1b'. a binomial `yⁿ = a + b xⁿ` and one monomial: `u = y/x` (Chebyshev), with the
+          -- change of variables checked inside the theorem (`kumRatSub_spec`,
+          -- `kumSupPtsQuot_spec`): before the front ends on the given curve, of higher genus
+          let binomDisp (q : PE) (r s : ℕ) : List String :=
+            sub (s!"substitution: {nm} = y/x, where " ++ eqn ++ s!"; x^{n} = " ++
+              s!"{qStr (sp.headD 0)}/({nm}^{n} - {qStr (CPoly.lead (CPoly.trim sp))})" ++
+              (if r = 0 then "" else s!", and a root of index {s} of a polynomial in {nm}")) q
+          let binomTree : Option (List String) :=
+            if d ≠ 0 ∨ !treeOK then none else
+            match (binomSub n sp v).filter fun (qrs : PE × ℕ × ℕ × PE) ↦
+                qrs.2.1 = 0 ∨ qrs.2.2.1 < n with
+            | some (_, r, s, q') =>
+              match binomQuotDecide n sp q' r s p0.toEEy with
+              | some (bq, tag) =>
+                let disp := binomDisp q' r s
+                if bq == !disp.contains "not elementary" then some (disp ++ [tag]) else none
+              | none => none
+            | none => none
+          match binomTree with
+          | some ls => ls
           | none =>
           -- 1c. `n = 2, 3, 4, 6` with poles or `n ∣ deg`: over `ℚ(ζₙ)` with the `n`-th roots of
           -- `p(a)` at the rational poles adjoined
@@ -4541,12 +4645,9 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
           -- 5. a binomial `yⁿ = a + b xⁿ` and one monomial `c x^m y^J`: `t = y/x` (Chebyshev),
           -- when the index of the radical drops (otherwise the substitution leads to a curve
           -- of the same kind); before the general integrator, which is slow in genus ≥ 3
-          match (if skip then none else (binomSub n sp v).filter fun (qrs : PE × ℕ × ℕ) ↦
-              qrs.2.1 = 0 ∨ qrs.2.2 < n) with
-          | some (q, r, s) =>
-            sub (s!"substitution: {nm} = y/x, where " ++ eqn ++ s!"; x^{n} = " ++
-              s!"{qStr (sp.headD 0)}/({nm}^{n} - {qStr (CPoly.lead (CPoly.trim sp))})" ++
-              (if r = 0 then "" else s!", and a root of index {s} of a polynomial in {nm}")) q
+          match (if skip then none else (binomSub n sp v).filter fun (qrs : PE × ℕ × ℕ × PE) ↦
+              qrs.2.1 = 0 ∨ qrs.2.2.1 < n) with
+          | some (_, r, s, q') => binomDisp q' r s
           | none => general ()
     | none =>
       -- a checked antiderivative in `ℚ(x)(T)(y)`, `T = exp(x)` or `log(x)`, first

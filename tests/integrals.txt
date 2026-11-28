@@ -390,3 +390,15 @@ E | x 4^x/2^x
 # --- binomials y^n = a + b x^n, one monomial: t = y/x (Chebyshev), then a theorem on the curve in t
 N | root(x^4+1, 4)
 N | root(x^6+1, 6)
+# the same with the change of variables checked inside the theorem (kum_quot, kum_ratSub): strict mode too
+N | root(x^4-1, 4)
+E | root(x^4-1, 4)/x^2
+N | root(x^6-1, 6)
+N | root(2x^4+3, 4)
+N | root(3-x^4, 4)
+N | root(x^6+2, 6)
+N | root(x^8+1, 8)
+E | root(x^4+1, 4)^3
+N | root(x^4+1, 4)/x^4
+E | x^4/root(x^4+1, 4)
+N | x^2/root(x^6+1, 6)
