@@ -482,3 +482,10 @@ E | sqrt(x/(x^3+1))
 N | 1/sqrt((x^2+1)/(x^3+2))
 N | sqrt((x^3+1)/x)/x
 N | 1/((x+3) sqrt((x+2)/(x^3+1)))
+# --- two radicals, one of a linear polynomial: u = root(a x + b, k) as the variable (linRad_spec), strict mode too
+N | sqrt(x)+sqrt(x^3+1)
+E | sqrt(x) sqrt(x^3+1)
+N | sqrt(x+1)/sqrt(x^3+2)
+N | sqrt(x)/sqrt(x^2+1)
+N | cbrt(x) sqrt(x^2+1)
+N | sqrt(x-1) sqrt(x^2+x+1)

@@ -33,6 +33,7 @@ import RischTragerBronstein.Mixed.KumSubst
 import RischTragerBronstein.Mixed.KumRescale
 import RischTragerBronstein.Mixed.KumCert
 import RischTragerBronstein.Mixed.KumRatRad
+import RischTragerBronstein.Mixed.KumLinRad
 import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
@@ -5611,6 +5612,51 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
     | some ls => ls
     | none => expTry ["unsupported: several different radicals"]
 
+/-- **Two radicals, one of a linear polynomial** (`linRad_spec`): `u = ᵏ√(αx + β)` is the new
+variable, `x = (uᵏ − β)/α`, and the other radical is `ⁿ√p(ξ(u))`. The tree is over the atoms
+`x`, `u`, `y`; the certificates are those of the integrand in `u`, run by `linRadRun`. -/
+def linRadDecide (p0 : PE) : Option (List String) :=
+  let lin? (a : PE) : Option (ℚ × ℚ) :=
+    match a.rat? with
+    | some (pn, pd) =>
+      let r := RF.mk' pn pd
+      match r.num, r.den with
+      | [β, α], [1] => if α = 0 then none else some (α, β)
+      | _, _ => none
+    | none => none
+  let poly? (a : PE) : Option (CPoly ℚ) :=
+    match a.rat? with
+    | some (pn, pd) =>
+      let r := RF.mk' pn pd
+      if r.den = [1] then some (CPoly.trim r.num) else none
+    | none => none
+  let go (k : ℕ) (a1 : PE) (n : ℕ) (a2 : PE) : Option (List String) := do
+    let (α, β) ← lin? a1
+    let p ← poly? a2
+    if k = 0 then none
+    let e ← toME3 (.root k a1) (.root n a2) 1 2 p0
+    let ξ := Curves.MT.Front.linXi k α β
+    let P := Curves.MT.Front.linRadP k α β p
+    -- the integrand in `u`, times `dx/du`
+    let q1 := PE.substRootBy (PE.ofPoly ξ) .x k a1 p0
+    let q' : PE := .mul (.mul (.num ((k : ℚ) / α)) (PE.npow .x (k - 1)))
+      (PE.substRootBy .x (.root n (PE.ofPoly P)) n (PE.substRootBy (PE.ofPoly ξ) .x k a1 a2) q1)
+    let b ← [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦
+      (kumCertsAux 4 n P q' true h).findSome? fun (g : Unit → List Curves.MT.Front.KumCert) ↦
+        (g ()).findSome? fun (c : Curves.MT.Front.KumCert) ↦
+          Curves.MT.Front.linRadRun c k n α β p e
+    pure [s!"integrand = {p0.str}, with u = root({polyStr [β, α]}, {k}), " ++
+        s!"x = {(polyStr ξ).replace "x" "u"}, y^{n} = " ++ (polyStr P).replace "x" "u",
+      if b then "elementary" else "not elementary",
+      "[certified decision: linRad_spec (u as the variable; certificates found by the " ++
+        "tool, run by KumCert.run), on the tree in x, u, y]"]
+  match p0.radicands with
+  | [(n1, a1), (n2, a2)] =>
+    if !p0.expArgs.isEmpty ∨ !p0.logArgs.isEmpty ∨ !p0.trigArgs.isEmpty ∨ !p0.atanArgs.isEmpty
+    then none
+    else (go n1 a1 n2 a2).orElse fun _ ↦ go n2 a2 n1 a1
+  | _ => none
+
 /-- **Strict mode**: only the total integrators with a theorem are used — `integrateTF` over the
 line (`integrateTF_none_sem`, `integrateTF_some_sem`), the same after the verified rewriting of
 dependent exponentials (`integrateS_none`, `integrateS_some`), and `integrateKum` over one radical
@@ -5792,7 +5838,10 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
           if viaD.any (fun (l : String) ↦ l.startsWith "not elementary") then "not elementary"
           else "elementary", tag]
       | none => outside "a radical of a non-rational function, not answered by the sound front ends"
-  | _ => outside "several radicals"
+  | _ =>
+    match linRadDecide p0 with
+    | some ls => ls
+    | none => outside "several radicals"
 
 /-- Apply `f` to the arguments of the exponentials. -/
 def PE.mapExp (f : PE → PE) : PE → PE
@@ -5997,6 +6046,11 @@ def integrateCore (p0 : PE) : List String :=
       match auto with
       | some (false, hd) => [hd, "not elementary", kumAutoTag]
       | _ =>
+      -- two radicals, one of a linear polynomial (`linRad_spec`): a negative answer is final
+      let lin : Option (List String) := linRadDecide p0
+      match (lin.filter fun (ls : List String) ↦ ls.contains "not elementary") with
+      | some ls => ls
+      | none =>
       -- a radicand `c qᵏ`: decided on the input tree after the reduction to `vⁿ = c^a q`
       -- (`powRadDecide`); the display and the antiderivative are those of the reduced integrand
       let powRad : Option (Bool × PE) :=
@@ -6092,7 +6146,16 @@ def integrateText (s : String) : List String :=
     let mb := p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
     List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
-    let r := integrateCore p0
+    let r0 := integrateCore p0
+    -- no certificate: two radicals, one of a linear polynomial (`linRad_spec`)
+    let r := if r0.any (fun (l : String) ↦ l.startsWith "[certified") then r0
+      else match linRadDecide p0 with
+        | some ls =>
+          if ls.contains "not elementary" == r0.contains "not elementary" &&
+              r0.any (fun (l : String) ↦ (l.splitOn "elementary").length > 1) then
+            r0 ++ [ls.getLastD ""]
+          else r0
+        | none => r0
     -- no antiderivative yet: a sum, term by term
     if r.contains "not elementary" || r.any (fun (l : String) ↦
         l.startsWith "[certified antiderivative" ||
@@ -6126,7 +6189,7 @@ def integrateTextQuick (s : String) : List String :=
           else none
         | none => none
       | _ => none
-    match auto with
+    match auto.orElse fun _ ↦ linRadDecide p0 with
     | some ls => ls
     | none =>
     let r := integratePE 0 p0
