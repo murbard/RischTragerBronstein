@@ -598,3 +598,9 @@ N | 1/((x-1)(x-2) sqrt(x^3+x+1))
 N | 1/((x^2-2) sqrt(x^3+1))
 E | cbrt(log(x))/(x(log(x)-1))
 E | 1/(x (1+cbrt(log(x))))
+# --- a primitive over the conic y^2 = 1 - x^2 (conDecide_spec: asin, acos, a logarithm)
+E | log(x+sqrt(1-x^2))
+N | log(x+sqrt(1-x^2))/x
+N | asin(x)/(1+x)
+E | x asin(x)/sqrt(1-x^2)
+N | acos(x)^2/x

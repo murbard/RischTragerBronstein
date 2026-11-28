@@ -1968,6 +1968,7 @@ import RischTragerBronstein.Mixed.MultiQuadNF
 import RischTragerBronstein.Mixed.MultiQuad
 import RischTragerBronstein.Mixed.KumPowRad
 import RischTragerBronstein.Mixed.UnifiedTrig
+import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen
 import RischTragerBronstein.Mixed.KumRatSplit

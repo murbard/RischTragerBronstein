@@ -1,3 +1,4 @@
+import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
 import RischTragerBronstein.Mixed.FrontSqrtAuto
@@ -7137,6 +7138,12 @@ def refText (s : String) : List String :=
       match p.toUE with
       | none => none
       | some ue =>
+        -- a primitive over the conic `y² = 1 − x²` (`asin`, `acos`): cheap, tried first
+        match Uni.conDecide ue with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of conDecide on the parsed expression " ++
+              "(conDecide_spec: u = y/(1 + x) as the variable)]"]
+        | none =>
         match Uni.uDecideS (uSearch p) ue with
         | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of uDecideS on the parsed expression, the tool's " ++
@@ -7150,9 +7157,9 @@ def refText (s : String) : List String :=
             match Uni.uAuto0 ue with
             | some (.base _) | none => (Uni.autoConstMul ue).bind fun (c : Uni.UCert0) ↦ Uni.uRun0 c ue
             | some _ => Uni.uDecide0 ue
-          r0.map fun (b : Bool) ↦ ["integrand = " ++ p.str, ans b,
+          (r0.map fun (b : Bool) ↦ ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of uDecide0 on the parsed expression, without " ++
-              "certificates (uDecide0_spec)]"]
+              "certificates (uDecide0_spec)]"])
     -- dependent exponentials: `exp(k b) = exp(b)ᵏ`
     let pow : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
