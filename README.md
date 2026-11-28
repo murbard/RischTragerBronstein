@@ -2000,16 +2000,27 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 346 vectors, all answered correctly, none over 20 s; about
-50 s in total on an idle machine and 60–80 s with other jobs running, the slowest 2–4 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **343 complete certified answers** —
+**Counts** (`tests/integrals.txt`, 352 vectors, all answered correctly, none over 20 s; about
+60 s in total on an idle machine, the slowest 3.7 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **349 complete certified answers** —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative —, 2
 "elementary" by a theorem whose antiderivative is certified in the new variable only
 (`sin √x`, `e^{√x} sin √x`: `x = u²` inside the decision theorem, the antiderivative checked in
 `u`), and 1 certified *after a change of variable made by the tool* (`exp(sin x)`: see below).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **344 of 346** correctly, none wrongly, none over 10 s; 2 are outside the class
-(`∛((x²+1)²)`, `exp(sin x)`).
+item 3) answers **349 of 352** correctly, none wrongly, none over 10 s; 3 are outside the class
+(`∛((x²+1)²)`, `exp(sin x)`, `2ˣ + 3ˣ + 5ˣ`).
+
+**Two constant bases** (`2ˣ + 3ˣ`, `2ˣ/(3ˣ + 1)`, `2ˣ 3^{x²}`). The tower is
+`ℚ(M)(L)(x)(exp(L b₁))(exp(M b₂))` over the constant field `ℚ(M)(L)` (two indeterminates,
+`RFC.RatFuncC (RFC.RatFuncC ℚ)`); the exponents have no integer relation
+(`Tower.expIndZ_lam`), and `Tower.decideExpExp` decides on the tree (`decideExpExp_spec`),
+1–4 s. The theorem speaks of any differential field into which `ℚ(M)(L)` maps: for the
+functions `2ˣ`, `3ˣ` themselves that is the algebraic independence of `log 2` and `log 3`,
+which is expected (Schanuel) but **not known** — the answer line says so. With one base the
+corresponding fact is the transcendence of `log c` (Lindemann). Independently of this, a sum
+whose terms all have certified antiderivatives is answered term by term
+(`HasElementaryIntegral.add`): `2ˣ + 3ˣ + 5ˣ`.
 
 **Verified changes of variables on a radical curve** (`Mixed/KumSubst.lean`). On `yⁿ = p(x)`
 let `U`, `V`, `C` be expressions in `x`, `y` — the new variable `u`, the new radical `v`,

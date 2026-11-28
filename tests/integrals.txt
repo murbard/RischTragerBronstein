@@ -402,3 +402,10 @@ E | root(x^4+1, 4)^3
 N | root(x^4+1, 4)/x^4
 E | x^4/root(x^4+1, 4)
 N | x^2/root(x^6+1, 6)
+# --- two constant bases: Q(M)(L)(x)(exp(L b1))(exp(M b2)), decideExpExp_spec with expIndZ_lam; sums term by term
+E | 2^x + 3^x
+E | 2^x + 3^x + 5^x
+E | x 2^x + 3^x/9
+N | 2^x/(3^x+1)
+N | 2^x 3^(x^2)
+N | (2^x + 3^x)/x

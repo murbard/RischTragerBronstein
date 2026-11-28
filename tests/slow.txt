@@ -12,3 +12,4 @@ E | exp(x) sqrt(x^3+1) + 3 x^2 exp(x)/(2 sqrt(x^3+1))
 N | cbrt(x^2+1) exp(x)
 # certified antiderivative, but 6 s on the Mac mini (the check gCheck over Q(L)(x)(T)(tan)): near the 8 s limit under load
 E | x 2^x sin(x)
+N | 1/(2^x+3^x)

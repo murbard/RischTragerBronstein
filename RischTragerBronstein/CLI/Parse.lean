@@ -2576,6 +2576,82 @@ def lamTrigDecide (p : PE) : Option (String × Bool × String) :=
     | _ => none
   else none
 
+/-! ### Two constant bases: `2ˣ`, `3ˣ`
+
+`t₁ = exp(L b₁(x))`, `t₂ = exp(M b₂(x))` with `L = log c₁`, `M = log c₂` two constants, over
+the constant field `ℚ(M)(L)` (`RFC.RatFuncC (RFC.RatFuncC ℚ)`). The exponents have no integer
+relation (`Tower.expIndZ_lam` with `K = ℚ(M)`, `ι = M`), so `Tower.decideExpExp` decides
+(`decideExpExp_spec`). The theorem speaks of a differential field that contains `ℚ(M)(L)`: it
+applies to the functions `c₁ˣ`, `c₂ˣ` when `log c₁`, `log c₂` are algebraically independent
+over `ℚ` — which is expected (it follows from Schanuel's conjecture for multiplicatively
+independent `c₁`, `c₂`) but is not known. The answer says so. -/
+
+abbrev QLL := RFC.RatFuncC (RFC.RatFuncC ℚ)
+
+/-- A polynomial in `x` with rational coefficients (possibly constant or zero), trimmed. -/
+def PE.polyC? (e : PE) : Option (CPoly ℚ) :=
+  match e.rat? with
+  | some (pn, pd) =>
+    let r := RF.mk' pn pd
+    if r.den = [1] then some (CPoly.trim r.num) else none
+  | none => none
+
+/-- The polynomials `(q₁, q₂)` with `a = L q₁(x) + M q₂(x)`, `L = log c₁`, `M = log c₂`. -/
+def PE.lam2Poly? (c₁ c₂ : ℚ) (a : PE) : Option (CPoly ℚ × CPoly ℚ) := do
+  let ev (u v : ℚ) : Option (CPoly ℚ) := (PE.setLog c₂ v (PE.setLog c₁ u a)).polyC?
+  let p00 ← ev 0 0
+  let p10 ← ev 1 0
+  let p01 ← ev 0 1
+  let p11 ← ev 1 1
+  let p20 ← ev 2 0
+  let p02 ← ev 0 2
+  if p00 ≠ [] ∨ CPoly.trim (CPoly.sub p11 (CPoly.add p10 p01)) ≠ [] ∨
+      CPoly.trim (CPoly.sub p20 (CPoly.smul 2 p10)) ≠ [] ∨
+      CPoly.trim (CPoly.sub p02 (CPoly.smul 2 p01)) ≠ [] then none
+  else some (p10, p01)
+
+open GenAnti in
+/-- An expression in `x`, `L`, `M`, `exp(L k₁ b₁ + M k₂ b₂)` (`k₁`, `k₂` integers) as a tree over
+the atoms `0 ↦ x`, `1 ↦ t₁ = exp(L b₁)`, `2 ↦ t₂ = exp(M b₂)`, `3 ↦ L`, `4 ↦ M`. -/
+def PE.toMElam2 (c₁ c₂ : ℚ) (b₁ b₂ : CPoly ℚ) : PE → Option ME
+  | .x => some (.atom 0)
+  | .num q => some (.cst q)
+  | .log a => if a.const? = some c₁ then some (.atom 3)
+    else if a.const? = some c₂ then some (.atom 4) else none
+  | .exp a => do
+    let q ← a.lam2Poly? c₁ c₂
+    let k₁ ← polyRatio b₁ q.1
+    let k₂ ← polyRatio b₂ q.2
+    if k₁.den ≠ 1 ∨ k₂.den ≠ 1 then none
+    else some (.mul (mePZ (.atom 1) k₁.num) (mePZ (.atom 2) k₂.num))
+  | .add a b => do pure (.add (← PE.toMElam2 c₁ c₂ b₁ b₂ a) (← PE.toMElam2 c₁ c₂ b₁ b₂ b))
+  | .mul a b => do pure (.mul (← PE.toMElam2 c₁ c₂ b₁ b₂ a) (← PE.toMElam2 c₁ c₂ b₁ b₂ b))
+  | .neg a => do pure (.neg (← PE.toMElam2 c₁ c₂ b₁ b₂ a))
+  | .inv a => do pure (.inv (← PE.toMElam2 c₁ c₂ b₁ b₂ a))
+  | _ => none
+
+/-- **The decision for two constant bases**: the tower, the answer, the theorem. -/
+def lam2Decide (p : PE) : Option (String × Bool × String) :=
+  match p.constLogs with
+  | [c₁, c₂] => do
+    if !p.trigArgs.isEmpty ∨ !p.atanArgs.isEmpty ∨ !p.radicands.isEmpty then none
+    let qs ← p.expArgs.mapM fun a ↦ a.lam2Poly? c₁ c₂
+    let b₁ ← polyBase ((qs.map (·.1)).filter (· ≠ []))
+    let b₂ ← polyBase ((qs.map (·.2)).filter (· ≠ []))
+    if (CPoly.trim (CPoly.deriv b₁)).isEmpty ∨ (CPoly.trim (CPoly.deriv b₂)).isEmpty then none
+    let mu : QLL := algebraMap (RFC.RatFuncC ℚ) QLL RFC.tvar
+    let a₁ : CPoly QLL := b₁.map fun q ↦ ((q : ℚ) : QLL) * RFC.tvar
+    let a : CPoly QLL := b₂.map fun q ↦ ((q : ℚ) : QLL) * mu
+    let e ← PE.toMElam2 c₁ c₂ b₁ b₂ p
+    some (s!"in Q(M)(L)(x)(t1)(t2) with the constants L = log({qStr c₁}), M = log({qStr c₂}) " ++
+        s!"(taken algebraically independent), t1 = exp(L*({polyStr b₁})), " ++
+        s!"t2 = exp(M*({polyStr b₂}))",
+      Tower.decideExpExp a₁ a (fun n ↦ if n = 0 then RFC.tvar else mu) e,
+      "decideExpExp_spec over Q(M)(L) with expIndZ_lam, on the tree in x, t1, t2, L, M; " ++
+        "for the functions themselves it assumes log(" ++ qStr c₁ ++ "), log(" ++ qStr c₂ ++
+        ") algebraically independent")
+  | _ => none
+
 /-! ### One hyperexponential over `ℚ(x)`: `exp(g)` with `g′ ∈ ℚ(x)`
 
 `exp(atan x)`, `exp(1/x)`, `exp(x + log(x)/2)` (excluded by the certificate when it is algebraic):
@@ -4832,6 +4908,9 @@ def totalPE (p0 : PE) (anti : Bool := false) : List String :=
               ([s!"integrand = {e.toStr}, in Q(L)(x)(t) with the constant L = log({qStr c}) " ++
                 s!"and t = exp(L*({db.1}))", if db.2 then "elementary" else "not elementary",
                 "[certified decision: decideExp_spec over Q(L), on the tree in x, t, L]"], db.2)
+            | [_, _] => (lam2Decide p0).map fun (r : String × Bool × String) ↦
+              ([s!"integrand = {e.toStr}, " ++ r.1, if r.2.1 then "elementary"
+                else "not elementary", "[certified decision: " ++ r.2.2 ++ "]"], r.2.1)
             | _ => none
           match dec with
           | some (ls, false) => ls
@@ -5058,14 +5137,8 @@ def totalText (s : String) (anti : Bool := false) : List String :=
       | none => r
     else r
 
-/-- **Integrate a text formula**: the lines of the answer. -/
-def integrateText (s : String) : List String :=
-  match parse s with
-  | .error m => ["parse error: " ++ m]
-  | .ok p00 =>
-    let mb := p00.mergeBases
-    let p0 := (mb.map (·.1)).getD p00
-    List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
+/-- The answer for a parsed integrand (see `integrateText`). -/
+def integrateCore (p0 : PE) : List String :=
     -- checked antiderivatives in a tower over a conic first
     match (primRadAnti p0).orElse fun _ ↦
         if (trigAnti p0).isSome then none else expTrigAnti p0 with
@@ -5081,7 +5154,7 @@ def integrateText (s : String) : List String :=
             match rootTrigDecide p0 with
             | some ls => ls
             | none =>
-              match lamTrigDecide p0 with
+              match (lamTrigDecide p0).orElse fun _ ↦ lam2Decide p0 with
               | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
                   if b then "elementary" else "not elementary",
                   "[certified decision: " ++ tg ++ "]"]
@@ -5103,6 +5176,49 @@ def integrateText (s : String) : List String :=
         | some a => a
         | none => withChg r
 
+/-- **A sum, term by term**: when every term has an elementary integral with a certified
+antiderivative, so has the sum (`HasElementaryIntegral.add`; a term decided over a subfield is
+elementary over the field of the sum, `HasElementaryIntegral.over_ext`). Nothing is concluded
+when a term is not elementary. -/
+def termwise (p0 : PE) : Option (List String) :=
+  let ts := p0.terms
+  if ts.length < 2 then none
+  else
+    let rs := ts.map fun (t : PE) ↦ (t, integrateCore t)
+    if rs.all fun (tr : PE × List String) ↦ !tr.2.contains "not elementary" &&
+        tr.2.any fun (l : String) ↦ l.startsWith "[certified antiderivative" ||
+          l.startsWith "[certified: decision and antiderivative" then
+      some (["integrand = " ++ p0.str,
+          "elementary; antiderivative = the sum of the antiderivatives of the terms:"] ++
+        (rs.flatMap fun (tr : PE × List String) ↦
+          ("term " ++ tr.1.str ++ ":") :: (tr.2.filter fun (l : String) ↦
+            !l.startsWith "integrand" && !l.startsWith "[")) ++
+        ["[certified antiderivative: term by term, " ++ ", ".intercalate
+          ((rs.flatMap fun (tr : PE × List String) ↦ (tr.2.filter fun (l : String) ↦
+            l.startsWith "[certified antiderivative" ||
+              l.startsWith "[certified: decision and antiderivative").map fun (l : String) ↦
+            (((l.dropRight 1).replace "[certified antiderivative: " "").replace
+              "[certified: decision and antiderivative, " "")).dedup) ++ "]",
+          "[certified decision: a sum of elementary terms (HasElementaryIntegral.add)]"])
+    else none
+
+/-- **Integrate a text formula**: the lines of the answer. -/
+def integrateText (s : String) : List String :=
+  match parse s with
+  | .error m => ["parse error: " ++ m]
+  | .ok p00 =>
+    let mb := p00.mergeBases
+    let p0 := (mb.map (·.1)).getD p00
+    List.append ((mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
+    let r := integrateCore p0
+    -- no antiderivative yet: a sum, term by term
+    if r.contains "not elementary" || r.any (fun (l : String) ↦
+        l.startsWith "[certified antiderivative" ||
+          l.startsWith "[certified: decision and antiderivative") then r
+    else match termwise p0 with
+      | some t => t ++ r.filter fun (l : String) ↦ l.startsWith "[certified decision"
+      | none => r
+
 /-- **The answer without the antiderivative searches** (`primRadAnti`, `expTrigAnti`,
 `torsAnti`, `paramAnti`, `towerAnti`): the decision routes only. Used by `rtb` when the full
 answer is not ready within its time limit — the verified check of a candidate found by a search
@@ -5119,7 +5235,14 @@ def integrateTextQuick (s : String) : List String :=
       match hexpDecide p0 with
       | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
           if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
-      | none => (rootTrigDecide p0).getD r
+      | none =>
+        match rootTrigDecide p0 with
+        | some ls => ls
+        | none =>
+          match lam2Decide p0 with
+          | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+              if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
+          | none => r
     else r
 
 end RTB.CLI
