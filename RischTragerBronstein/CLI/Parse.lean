@@ -23,6 +23,7 @@ import RischTragerBronstein.Mixed.UnifiedProd
 import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
+import RischTragerBronstein.Mixed.UnifiedTowerSearch
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -6711,9 +6712,11 @@ def ueToPE : Uni.UE → PE
   | .atan a => .atan (ueToPE a)
 
 /-- The certificate search of the tool for a unified expression (on the parser's expression of
-the same tree; the certificates found are checked by `uRun` on the unified expression itself). -/
+the same tree; the certificates found are checked by `uRun` on the unified expression itself).
+Without it (`search = false`): the library's own search for a root over a tower
+(`Uni.towerSearch`, nothing proposed by the tool). -/
 def uSearchU (search : Bool) (e : Uni.UE) : (α : Type) → (Uni.UCert → Option α) → Option α :=
-  if search then uSearch (ueToPE e) else fun _ _ ↦ none
+  if search then uSearch (ueToPE e) else Uni.towerSearch e
 
 /-- `(cos(k x), sin(k x))` from `cos x`, `sin x`, by the addition formulas. -/
 def csT : ℕ → Uni.TE × Uni.TE
@@ -6997,9 +7000,10 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
   -- `cert = false` (`rtb --nocert`): no data proposed by unverified code either (covers of
   -- `covDecide`, `radCert`, the fixed tower certificates): the total deciders alone (the covers
   -- of a radical with factors of different multiplicities: `Uni.uDecideSC`, its candidates
-  -- computed by the library)
+  -- computed by the library; the radical normalisation: the library's copy `Uni.radCertL`,
+  -- checked by `uDecideRN` like the tool's)
   let radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
-    if cert then radCert else fun _ ↦ none
+    if cert then radCert else Uni.radCertL
   match parse s with
   | .error m => ["parse error: " ++ m]
   | .ok p =>
@@ -7115,13 +7119,16 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
             -- `x d/dx` (`uDecideL_spec`)
             let p' := PE.mul (.exp .x) p.subLog
             let sr : (α : Type) → (Uni.UCert → Option α) → Option α :=
-              if search && p'.toUE == some (Uni.logSubE ue) then uSearch p' else fun _ _ ↦ none
+              -- (without the tool's search: the library's `towerSearch`)
+              if !search then Uni.towerSearch (Uni.logSubE ue)
+              else if p'.toUE == some (Uni.logSubE ue) then uSearch p' else fun _ _ ↦ none
             -- `e = g(log x)/x`: `g(u)` in its own field, `x = exp u` an exponential generator
             -- over it (`uDecideL0_spec`)
             let sr0 : (α : Type) → (Uni.UCert → Option α) → Option α :=
               match PE.divX p, Uni.divX ue with
               | some pg, some g =>
-                if search && pg.subLog.toUE == some (Uni.UE.sigL g) then uSearch pg.subLog
+                if !search then Uni.towerSearch (Uni.UE.sigL g)
+                else if pg.subLog.toUE == some (Uni.UE.sigL g) then uSearch pg.subLog
                 else fun _ _ ↦ none
               | _, _ => fun _ _ ↦ none
             -- `e = g(exp x)`: `g(v)/v` in its own field, `x = log v` a logarithmic generator
@@ -7258,6 +7265,18 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
                           "signs are decided by uDecideS and agree (uDecideSg_spec)]"]
                   else none
                 | _ => none
+    -- without the tool's search, last: a root over a tower of exponentials and logarithms, the
+    -- library's own search (`uDecideTw_spec`; after the routes above, some of which are much
+    -- faster on such inputs: `∛(eˣ + 1)` by `uDecideE0`)
+    let direct : Option (List String) := direct.orElse fun _ ↦
+      if search then none else
+      match p.toUE with
+      | none => none
+      | some ue =>
+        (Uni.uDecideTw ue).map fun (b : Bool) ↦ ["integrand = " ++ p.str, ans b,
+          "[certified decision: the value of uDecideTw on the parsed expression, without the " ++
+            "tool's certificate search: uDecideS with the library's search for a root over a " ++
+            "tower of exponentials and logarithms (towerSearch), then uDecide (uDecideTw_spec)]"]
     -- dependent exponentials: `exp(k b) = exp(b)ᵏ`
     let pow : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
@@ -7272,7 +7291,7 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
       let ue := up.read bU
       -- with a root over the exponential: the certificates `sqrtTower`, `rootTower`
       let viaRoot : Unit → Option Bool := fun _ ↦
-        if !cert then Uni.uDecide ue else
+        if !cert then Uni.uDecideTw ue else
         ue.nodes.findSome? fun (nd : Uni.UE) ↦
           match nd with
           | .root n aU =>

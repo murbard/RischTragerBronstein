@@ -734,3 +734,13 @@ E | (4x^2+2) cbrt(x^2 (x^2+1))/(x (x^2+1))
 E | (7x^3+5x^2+5x+3) cbrt((x+1)^2 (x^2+1))/((x+1) (x^2+1))
 N | cbrt((x-1)^2 (x^2+2))
 N | 1/cbrt(x (x^2+3)^2)
+# --- the tower certificate search in the library (uDecideTw_spec, uDecideTw_total); the radical normalisation in the library (radCertL)
+E | sqrt(x+sqrt(x^2+9))
+E | 1/sqrt(x-sqrt(x^2+1))
+E | sqrt(exp(4*x)+1)
+N | sqrt(exp(x)+2)/x
+E | sqrt(x+sqrt(x^2+1))/(x^2+1)
+N | exp(x)/sqrt(exp(x)+x)
+E | (exp(x)+1)/sqrt(exp(x)+x)
+N | sqrt(log(x)+x)/x
+E | 1/(x*sqrt(log(x)+1))
