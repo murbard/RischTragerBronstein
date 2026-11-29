@@ -674,3 +674,9 @@ E | exp(x) sin(x)^2
 # --- two radicals of different radicands through their product: a radical of the product, the field a finite extension (uDecideProd_spec)
 N | cbrt(x^3+1)*cbrt(x^3+2)
 N | root(x,4)*root(x+1,4)
+# --- a root of x as the variable with other nodes carried (tDecideRtN_spec); x g(x^2) read in w = x^2 (sqDecideX_spec, sqDecide0_spec)
+E | exp(cbrt(x)) sin(cbrt(x))
+N | exp(sqrt(x)) cos(sqrt(x))/x
+N | x exp(sin(x^2))
+E | x sqrt(1+sin(x^2))
+E | x cos(x^2) sqrt(sin(x^2))

@@ -13,6 +13,8 @@ import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.UnifiedSubA
 import RischTragerBronstein.Mixed.UnifiedExpPoly
 import RischTragerBronstein.Mixed.UnifiedProd
+import RischTragerBronstein.Mixed.UnifiedTrigRtN
+import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7287,6 +7289,38 @@ def PE.toTE : PE → Option Uni.TE
   | .log a => do pure (.log (← a.toTE))
   | .atan a => do pure (.atan (← a.toTE))
 
+/-- The integer `k` of an argument `k x²`. -/
+def PE.x2Mult? (a : PE) : Option ℤ :=
+  match a.rat? with
+  | some (n, d) =>
+    let r := RF.mk' n d
+    if r.den = [1] then
+      match CPoly.trim r.num with
+      | [z0, z1, q] => if z0 = 0 ∧ z1 = 0 ∧ q.den = 1 ∧ q ≠ 0 then some q.num else none
+      | _ => none
+    else none
+  | none => none
+
+/-- **The expression with `sin(x²)`, `cos(x²)`** as an expression of `Uni.TE` in `x`, its `sin`
+and `cos` standing for `sin(x²)`, `cos(x²)` (multiples `k x²` by the addition formulas). -/
+def PE.toTEsq : PE → Option Uni.TE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toTEsq) (← b.toTEsq))
+  | .mul a b => do pure (.mul (← a.toTEsq) (← b.toTEsq))
+  | .neg a => do pure (.neg (← a.toTEsq))
+  | .inv a => do pure (.inv (← a.toTEsq))
+  | .sin a => do
+    let k ← a.x2Mult?
+    if 0 < k then pure (csT k.toNat).2 else pure (.neg (csT (-k).toNat).2)
+  | .cos a => do
+    let k ← a.x2Mult?
+    pure (csT k.natAbs).1
+  | .root n a => do pure (.root n (← a.toTEsq))
+  | .exp a => do pure (.exp (← a.toTEsq))
+  | .log a => do pure (.log (← a.toTEsq))
+  | .atan a => do pure (.atan (← a.toTEsq))
+
 /-- **The certificate of the normalization of a radical of a rational function** (the one
 node of `e`): `N Dⁿ⁻¹ = r₀ rⁿ` with `r₀` free of `n`-th powers (`rootSplit`). -/
 def radCert (e : Uni.UE) : Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
@@ -7751,15 +7785,26 @@ def refText (s : String) (search : Bool := true) : List String :=
         else (Uni.tDecide bU ut).orElse fun _ ↦ Uni.tDecideEP bU ut)
       -- with a root of `x`: the variable `w = root(x, k)` (`tDecideRt_spec`)
       if b0.isNone ∧ !p.mixedDen then
-        let b ← (Uni.UT.shadow bU ut).nodes.findSome? fun (nd : Uni.UE) ↦
+        let rts : List ℕ := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
           match nd with
-          | .root k .x => Uni.tDecideRt k bU ut
+          | .root k .x => some k
           | _ => none
-        return [s!"integrand = {p.str}, an expression in a root of x and the sines and the " ++
-            s!"cosines of the multiples of {bk.1.str}", ans b,
-          "[certified decision: the value of tDecideRt on the parsed expression: the root of " ++
-            "x as the variable, then tDecide (tDecideRt_spec, in every differential field " ++
-            "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
+        match rts.findSome? fun (k : ℕ) ↦ Uni.tDecideRt k bU ut with
+        | some b =>
+          return [s!"integrand = {p.str}, an expression in a root of x and the sines and the " ++
+              s!"cosines of the multiples of {bk.1.str}", ans b,
+            "[certified decision: the value of tDecideRt on the parsed expression: the root of " ++
+              "x as the variable, then tDecide (tDecideRt_spec, in every differential field " ++
+              "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
+        | none =>
+          -- other nodes carried along: `exp(√x) ↦ exp(w)` (`tDecideRtN_spec`)
+          let b ← rts.findSome? fun (k : ℕ) ↦ Uni.tDecideRtN k bU ut
+          return [s!"integrand = {p.str}, an expression in a root of x, other nodes and the " ++
+              s!"sines and the cosines of the multiples of {bk.1.str}", ans b,
+            "[certified decision: the value of tDecideRtN on the parsed expression: the root " ++
+              "of x as the variable, the other nodes read in it, then tDecide or tDecideEP " ++
+              "(tDecideRtN_spec, in every differential field with S' = b'C, C' = -b'S, " ++
+              "S^2 + C^2 = 1)]"]
       let b ← b0
       pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
           s!"multiples of {bk.1.str}", ans b,
@@ -7783,7 +7828,20 @@ def refText (s : String) (search : Bool := true) : List String :=
           "(hDecideX_spec, hDecide0_spec: " ++
           "in every differential field with S' = C, C' = -S, S^2 + C^2 = 1; uDecideS in the " ++
           "field of the expression in u, x/2 = atan(u) an arctangent over it)]"]
-    match ((((direct.orElse pow).orElse trigV).orElse half).orElse trig).orElse trigLog with
+    -- `x g(x²)` with the sine and the cosine of `x²`: `w = x²`, then `u = tan(w/2)`
+    -- (`sqDecideX_spec`, `sqDecide0_spec`)
+    let sq : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let te ← p.toTEsq
+      let b ← (Uni.sqDecideX (uSearchU search) radCert te).orElse fun _ ↦ Uni.sqDecide0 te
+      pure [s!"integrand = {p.str} = x g(x^2), read with w = x^2 (S = sin(x^2), " ++
+          "C = cos(x^2)) and u = tan(w/2)", ans b,
+        "[certified decision: the value of sqDecideX (or sqDecide0) on the parsed expression " ++
+          "(sqDecideX_spec, sqDecide0_spec: in every differential field with S' = 2xC, " ++
+          "C' = -2xS, S^2 + C^2 = 1; g(w)/2 decided by hDecideG with the derivation " ++
+          "(2x)^(-1) d/dx, x = root(w, 2) a root over the field of g)]"]
+    match (((((direct.orElse pow).orElse trigV).orElse half).orElse trig).orElse trigLog).orElse
+        sq with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
