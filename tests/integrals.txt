@@ -714,3 +714,7 @@ E | atan(exp(x)) + x*exp(x)/(1+exp(x)^2) + cos(x)
 E | exp(x)*log(x) + exp(x)/x + sin(x)
 E | exp(2*x)*atan(x) + exp(2*x)/(2+2*x^2) + x*cos(x)
 E | log(x) + 1 + exp(x)*atan(x) + exp(x)/(1+x^2)
+# --- modular rank test for principality (nullSearch_eq_none_of_modFull, prinTestK_eq); square root of the leading coefficient over a factor of p'
+N | cbrt(x^3+x+1)
+N | 1+1/sqrt(8x^6+1)
+N | root(2x^2+x,6)/x

@@ -136,6 +136,60 @@ def branchesN (f : CPoly F) (n : ℕ) (Γ : List (F × F × ℕ)) : List (CPoly 
 def colsN (f : CPoly F) (n d : ℕ) (Γ : List (F × F × ℕ)) (M : ℕ) : List (CPoly F) :=
   (basisN n d M).map (colN Γ (branchesN f n Γ))
 
+/-! The columns with the powers of `X + α` and of the branches computed once, truncated
+(`colsN_eq_colsNF`: the compiled code of `colsN`). -/
+
+/-- `colN` with the powers precomputed and truncated. -/
+def colNF (Γ : List (F × F × ℕ)) (PQs : List (List (CPoly F) × List (CPoly F)))
+    (ai : ℕ × ℕ) : CPoly F :=
+  (List.zipWith (fun q PQ ↦ Jac.truncC q.2.2 (mul (PQ.1.getD ai.1 []) (PQ.2.getD ai.2 [])))
+    Γ PQs).flatten
+
+/-- `colsN` with the powers of `X + α` and of the branches computed once. -/
+def colsNF (f : CPoly F) (n d : ℕ) (Γ : List (F × F × ℕ)) (M : ℕ) : List (CPoly F) :=
+  let Vs := branchesN f n Γ
+  let PQs := List.zipWith (fun q V ↦ (truncPows q.2.2 [q.1, 1] (M + 1), truncPows q.2.2 V n))
+    Γ Vs
+  (basisN n d M).map (colNF Γ PQs)
+
+lemma colN_eq_colNF (n M : ℕ) (ai : ℕ × ℕ) (ha : ai.1 < M + 1) (hi : ai.2 < n) :
+    ∀ (Γ : List (F × F × ℕ)) (Vs : List (CPoly F)),
+    colN Γ Vs ai = colNF Γ (List.zipWith (fun q V ↦
+      (truncPows q.2.2 [q.1, 1] (M + 1), truncPows q.2.2 V n)) Γ Vs) ai
+  | [], _ => by simp [colN, colNF]
+  | _ :: _, [] => by simp [colN, colNF]
+  | q :: Γ, V :: Vs => by
+    classical
+    have ih := colN_eq_colNF n M ai ha hi Γ Vs
+    simp only [colN, colNF, List.zipWith_cons_cons, List.flatten_cons] at ih ⊢
+    rw [ih]
+    congr 1
+    apply truncC_eq_of_agreeL
+    rw [toPoly_mul, toPoly_mul, Jac.toPoly_taylorC, toPoly_monomial, map_one, one_mul, X_pow_comp,
+      toPoly_powC]
+    refine AgreeL.mul ?_ ?_
+    · have := agreeL_truncPows q.2.2 ([q.1, 1] : CPoly F) (M + 1) ai.1 ha
+      have hl : toPoly ([q.1, 1] : CPoly F) = X + C q.1 := by simp; ring
+      rw [hl] at this
+      exact fun t ht ↦ (this t ht).symm
+    · exact fun t ht ↦ (agreeL_truncPows q.2.2 V n ai.2 hi t ht).symm
+
+@[csimp] theorem colsN_eq_colsNF : @colsN = @colsNF := by
+  funext F _ f n d Γ M
+  classical
+  unfold colsN colsNF
+  simp only []
+  refine List.map_congr_left fun ai hai ↦ ?_
+  have hn : 0 < n := by
+    rcases Nat.eq_zero_or_pos n with h | h
+    · subst h; simp [basisN] at hai
+    · exact h
+  obtain ⟨hi, hle⟩ := (mem_basisN n d M ai.1 ai.2 hn).mp hai
+  have ha : ai.1 < M + 1 := by
+    have : ai.1 ≤ n * ai.1 := Nat.le_mul_of_pos_left _ hn
+    omega
+  exact colN_eq_colNF n M ai ha hi Γ (branchesN f n Γ)
+
 /-- **The principality test.** -/
 def supPrincipalC (f : CPoly F) (n d : ℕ) (Γ : List (F × F × ℕ)) (M : ℕ) : Option (ℕ × List F) :=
   nullSearch (colsN f n d Γ M)

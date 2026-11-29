@@ -115,6 +115,108 @@ lemma toPoly_powC (V : CPoly F) (n : ℕ) : toPoly (powC V n) = toPoly V ^ n := 
 def branchStepN (F₀ : CPoly F) (n : ℕ) (β : F) (V : CPoly F) (t : ℕ) : CPoly F :=
   sub V (monomial t ((sub (powC V n) F₀).getD t 0 / (n * β ^ (n - 1))))
 
+end Comp
+
+/-! ### Truncated powers
+
+Only the coefficients below `Xᵗ⁺¹` of `Vⁿ` matter in `branchStepN`, and only those below the
+truncation in the columns of `Sup.colsN`: the powers can be computed truncated (`truncPows`).
+`branchStepN_eq_branchStepNF` makes this the compiled code of `branchStepN`. -/
+
+section Trunc
+
+open CPoly
+
+variable {F : Type*} [Field F]
+
+/-- `P` and `Q` have the same coefficients below `X^ℓ`. -/
+def AgreeL (ℓ : ℕ) (P Q : F[X]) : Prop := ∀ t < ℓ, P.coeff t = Q.coeff t
+
+lemma AgreeL.refl (ℓ : ℕ) (P : F[X]) : AgreeL ℓ P P := fun _ _ ↦ rfl
+
+lemma AgreeL.trans {ℓ : ℕ} {P Q R : F[X]} (h₁ : AgreeL ℓ P Q) (h₂ : AgreeL ℓ Q R) :
+    AgreeL ℓ P R := fun t ht ↦ (h₁ t ht).trans (h₂ t ht)
+
+lemma AgreeL.mul {ℓ : ℕ} {P P' Q Q' : F[X]} (hP : AgreeL ℓ P P') (hQ : AgreeL ℓ Q Q') :
+    AgreeL ℓ (P * Q) (P' * Q') := by
+  intro t ht
+  rw [coeff_mul, coeff_mul]
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  have hx' := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+  rw [hP x.1 (by omega), hQ x.2 (by omega)]
+
+lemma truncC_eq_of_agreeL {ℓ : ℕ} {p q : CPoly F} (h : AgreeL ℓ (toPoly p) (toPoly q)) :
+    Jac.truncC ℓ p = Jac.truncC ℓ q := by
+  unfold Jac.truncC
+  refine List.map_congr_left fun t ht ↦ ?_
+  have := h t (List.mem_range.mp ht)
+  rwa [coeff_toPoly, coeff_toPoly] at this
+
+lemma agreeL_take (ℓ : ℕ) (p : CPoly F) : AgreeL ℓ (toPoly (p.take ℓ)) (toPoly p) := by
+  intro t ht
+  rw [coeff_toPoly, coeff_toPoly, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt ht]
+
+/-- `cur · gᵏ` truncated at `X^ℓ` (by `List.take`, without padding), for `k < m`. -/
+def truncPowsAux (ℓ : ℕ) (g : CPoly F) : ℕ → CPoly F → List (CPoly F)
+  | 0, _ => []
+  | 1, cur => [cur]
+  | m + 2, cur => cur :: truncPowsAux ℓ g (m + 1) ((mul cur g).take ℓ)
+
+/-- `gᵏ` truncated at `X^ℓ`, for `k < m`. -/
+def truncPows (ℓ : ℕ) (g : CPoly F) (m : ℕ) : List (CPoly F) :=
+  truncPowsAux ℓ g m [1]
+
+lemma agreeL_truncPowsAux (ℓ : ℕ) (g : CPoly F) : ∀ (m : ℕ) (cur : CPoly F) (k : ℕ), k < m →
+    AgreeL ℓ (toPoly ((truncPowsAux ℓ g m cur).getD k [])) (toPoly cur * toPoly g ^ k)
+  | 0, _, _, hk => absurd hk (Nat.not_lt_zero _)
+  | 1, cur, 0, _ => by
+    simp only [truncPowsAux, List.getD_cons_zero, pow_zero, mul_one]
+    exact AgreeL.refl _ _
+  | 1, _, k + 1, hk => absurd hk (by omega)
+  | m + 2, cur, 0, _ => by
+    simp only [truncPowsAux, List.getD_cons_zero, pow_zero, mul_one]
+    exact AgreeL.refl _ _
+  | m + 2, cur, k + 1, hk => by
+    simp only [truncPowsAux, List.getD_cons_succ]
+    have h1 : AgreeL ℓ (toPoly ((mul cur g).take ℓ) * toPoly g ^ k)
+        (toPoly (mul cur g) * toPoly g ^ k) :=
+      (agreeL_take ℓ _).mul (AgreeL.refl _ _)
+    have heq : toPoly (mul cur g) * toPoly g ^ k = toPoly cur * toPoly g ^ (k + 1) := by
+      rw [toPoly_mul]; ring
+    rw [← heq]
+    exact (agreeL_truncPowsAux ℓ g (m + 1) _ k (by omega)).trans h1
+
+lemma agreeL_truncPows (ℓ : ℕ) (g : CPoly F) (m k : ℕ) (hk : k < m) :
+    AgreeL ℓ (toPoly ((truncPows ℓ g m).getD k [])) (toPoly g ^ k) := by
+  have := agreeL_truncPowsAux ℓ g m [1] k hk
+  have h1 : toPoly ([1] : CPoly F) = 1 := by simp
+  rwa [h1, one_mul] at this
+
+/-- `branchStepN` with the power truncated. -/
+def branchStepNF (F₀ : CPoly F) (n : ℕ) (β : F) (V : CPoly F) (t : ℕ) : CPoly F :=
+  sub V (monomial t ((((truncPows (t + 1) V (n + 1)).getD n []).getD t 0 - F₀.getD t 0) /
+    (n * β ^ (n - 1))))
+
+@[csimp] theorem branchStepN_eq_branchStepNF : @branchStepN = @branchStepNF := by
+  funext F _ F₀ n β V t
+  classical
+  unfold branchStepN branchStepNF
+  have h1 := agreeL_truncPows (t + 1) V (n + 1) n (by omega) t (by omega)
+  have key : (sub (powC V n) F₀).getD t 0 =
+      ((truncPows (t + 1) V (n + 1)).getD n []).getD t 0 - F₀.getD t 0 := by
+    rw [← coeff_toPoly (sub (powC V n) F₀) t, toPoly_sub, coeff_sub, coeff_toPoly F₀ t,
+      ← coeff_toPoly ((truncPows (t + 1) V (n + 1)).getD n []) t, h1, toPoly_powC]
+  rw [key]
+
+end Trunc
+
+section Comp
+
+open CPoly
+
+variable {F : Type*} [Field F] [DecidableEq F]
+
 /-- The branch jet of order `k + 1` of `ⁿ√f` at `(α, β)`. -/
 def branchCN (f : CPoly F) (n : ℕ) (α β : F) : ℕ → CPoly F
   | 0 => [β]

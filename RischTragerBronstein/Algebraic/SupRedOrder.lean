@@ -1,11 +1,11 @@
-import RischTragerBronstein.Algebraic.SupRed
+import RischTragerBronstein.Algebraic.SupModRank
 
 /-!
 # The order of a reduced divisor and the torsion decision over `K`
 
 `orderModR`: the least `m ≥ 1` with `m Γ̄` principal over `𝔽_p` (it exists by finiteness of
 `Pic⁰`). `torsDecideR_iff`: with two good primes, `Γ` is torsion iff `(m_p m_q) Γ` is principal,
-which `supPrincipalC` tests.
+which `supPrincipalC` tests (in the compiled code, after the modular rank test `prinTestK`).
 -/
 
 open Polynomial CPoly CPoly.Kron
@@ -170,7 +170,7 @@ def torsDecideR {q : ℕ} [Fact q.Prime] (Rp : RedFns p K) (Rq : RedFns q K) (fK
   match orderSearchR Rp fK n α β mu bound, orderSearchR Rq fK n α β mu bound with
   | some mp, some mq =>
     let t := Nat.gcd (mp * p ^ (mp + mq)) (mq * q ^ (mp + mq))
-    if (supPrincipalC fK n (fK.length - 1) (gammaL α β mu t) (t * ∑ i, mu i)).isSome then
+    if prinTestK Rp Rq fK n (fK.length - 1) (gammaL α β mu t) (t * ∑ i, mu i) then
       some (some t) else some none
   | _, _ => none
 
@@ -205,7 +205,7 @@ theorem torsDecideR_spec [CharZero K] {q : ℕ} [hq : Fact q.Prime] (hpq : p ≠
     have hpq' : Nat.Prime p := hp.out
     have ht0 : Nat.gcd (mp * p ^ (mp + mq)) (mq * q ^ (mp + mq)) ≠ 0 :=
       Nat.gcd_ne_zero_left (Nat.mul_ne_zero (by omega) (pow_ne_zero _ hpq'.ne_zero))
-    simp only []
+    simp only [prinTestK_eq Rp φp hRp Rq φq hRq]
     split_ifs with htest
     · refine ⟨fun N hN ↦ ?_, fun h ↦ (by cases h)⟩
       simp only [Option.some.injEq] at hN

@@ -732,6 +732,7 @@ import RischTragerBronstein.Algebraic.SupLogDecide
 import RischTragerBronstein.Algebraic.SupLogOracle
 import RischTragerBronstein.Algebraic.SupLogExample
 import RischTragerBronstein.Algebraic.SupRed
+import RischTragerBronstein.Algebraic.SupModRank
 import RischTragerBronstein.Algebraic.SupRedOrder
 import RischTragerBronstein.Algebraic.SupRedOracle
 import RischTragerBronstein.Algebraic.SupRedExample
