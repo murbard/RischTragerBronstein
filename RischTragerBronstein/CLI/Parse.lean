@@ -81,6 +81,7 @@ import RischTragerBronstein.Mixed.TrigOrder
 import RischTragerBronstein.Mixed.UnifiedTrigSub
 import RischTragerBronstein.Mixed.UnifiedMobRad
 import RischTragerBronstein.Mixed.UnifiedRadExact
+import RischTragerBronstein.Mixed.UnifiedRexNZ
 import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
@@ -7247,6 +7248,17 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "[certified decision: the value of uDecideKA on the parsed expression: an " ++
               "antiderivative on the curve read by uAuto, computed by the library (exactCand) " ++
               "and checked as the certificate antiR (uDecideKA_spec)]"]
+        | none =>
+        -- a radical whose radicand has an exponential, a logarithm or an arctangent
+        -- (`√(x^x - x)`): an exact derivative modulo the radical relation, the radicand known
+        -- nonzero by elimination, elementary (`rexDecideN_spec`); before the readings in a root
+        -- of `x`, whose total decisions take minutes on such inputs
+        match (if Uni.rexEarlyN ue then Uni.rexDecideN ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of rexDecideN on the parsed expression: (q F)' plus " ++
+              "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
+              "radical y = root(p/M, n), y inverted as a nonzero atom, p known nonzero by " ++
+              "elimination (K p' + L p nonzero, nzRec_ne) (rexDecideN_spec)]"]
         | none =>
         -- a root `x^(1/k)` under exponentials, logarithms, arctangents: `w = x^(1/k)` as the
         -- variable, the same field without the root over `ℚ(x)`, where the total decision of the

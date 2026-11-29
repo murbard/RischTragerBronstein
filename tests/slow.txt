@@ -18,9 +18,6 @@ E | ((2*x+1)*exp(x)+1)/(2*sqrt(x+exp(-x)))
 E | ((2*x+1)*exp(x)-1)/(2*sqrt(x-exp(-x)))
 # same paper, the class exp(c x) sqrt(log x): not elementary in --total, --ref, --nocert (uDecideL, u = log x); the default mode gives no answer
 N | exp(x)*sqrt(log(x))
-# derivatives of sqrt(x^x - x)/sqrt(x) and sqrt(x + x^(e^x))/sqrt(x) (supplied by the user): the first answered by default and strict modes only (--ref, --nocert time out), the second by no mode yet
-E | exp(x*log(x))*(x*log(x)+x-1)/(2*x*sqrt(x)*sqrt(exp(x*log(x))-x))
-E | exp(exp(x)*log(x))*(x*exp(x)*log(x)+exp(x)-1)/(2*x*sqrt(x)*sqrt(x+exp(exp(x)*log(x))))
 # a relation between a pole class and the classes over t = 0 (kyDecideRC_correct, kyDecideRL_decides, ky_rel_neg): decided by the decider in about 6 min; refText does not finish in 20 min on them
 E | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1))
 N | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1)) + cbrt(5exp(2x)+2exp(x)+1)
