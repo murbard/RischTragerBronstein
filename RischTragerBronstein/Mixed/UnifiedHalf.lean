@@ -586,9 +586,17 @@ def halfOK (e : TE) (e' : UE) : Bool :=
     e.nodes.all (fun n ↦ decide (sig n ≠ some (UE.atan .x))) &&
     rootsPos (.mul dxdu e')
 
-/-- **The decision of a trigonometric expression with nodes**, read in `u = tan(x/2)`. -/
+/-- **The decision of a trigonometric expression with nodes**, read in `u = tan(x/2)`, by a
+decision function `D` of unified expressions. -/
+def hDecideG (D : UE → Option Bool) (e : TE) : Option Bool :=
+  (sig e).bind fun e' ↦ if halfOK e e' then D (.mul dxdu e') else none
+
+/-- `hDecideG` with `uDecideS`. -/
 def hDecide (search : (α : Type) → (UCert → Option α) → Option α) (e : TE) : Option Bool :=
-  (sig e).bind fun e' ↦ if halfOK e e' then uDecideS search (.mul dxdu e') else none
+  hDecideG (uDecideS search) e
+
+/-- `hDecideG` with `uDecide0` (algebraic constants, two primitives, …). -/
+def hDecide0 (e : TE) : Option Bool := hDecideG uDecide0 e
 
 universe u
 
@@ -597,16 +605,21 @@ variable {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
 
 set_option maxHeartbeats 6400000 in
 -- the reading, the rescaled derivation, the subfield
-/-- **`hDecide` is correct**: in every differential field generated over its constants by `x`
-(`x′ = 1`), `S`, `C` with `S′ = C`, `C′ = −S`, `S² + C² = 1`, and the values of the nodes. -/
-theorem hDecide_spec (search : (α : Type) → (UCert → Option α) → Option α) (e : TE)
-    (ans : Bool) (h : hDecide search e = some ans)
+/-- **`hDecideG` is correct** for a correct decision function `D`. -/
+theorem hDecideG_spec (D : UE → Option Bool)
+    (hDs : ∀ (e₀ : UE) (ans : Bool), D e₀ = some ans →
+      ∀ (K' F' : Type u) [Field K'] [Field F'] [Algebra K' F'] [Differential K']
+      [Differential F'] [DifferentialAlgebra K' F'] [CharZero K'] [CharZero F'],
+      (∀ c : K', c′ = 0) → (∀ z : F', z′ = 0 → z ∈ Set.range (algebraMap K' F')) →
+      ∀ (x : F') (ρ : UE → F'), x′ = 1 → UE.Realizes x ρ e₀ → UE.Gen K' x ρ e₀ →
+      (ans = true ↔ HasElementaryIntegral (UE.val x ρ e₀)))
+    (e : TE) (ans : Bool) (h : hDecideG D e = some ans)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
     (x S C : E) (ρ : TE → E) (hx : x′ = 1) (hS : S′ = C) (hCd : C′ = -S)
     (hSC : S ^ 2 + C ^ 2 = 1) (hR : TE.Realizes x S C ρ e) (hG : TE.Gen Kc x S C ρ e) :
     ans = true ↔ HasElementaryIntegral (TE.val x S C ρ e) := by
   classical
-  unfold hDecide at h
+  unfold hDecideG at h
   obtain ⟨e', he', h⟩ := Option.bind_eq_some_iff.mp h
   split_ifs at h with hok
   simp only [halfOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hok
@@ -743,7 +756,8 @@ theorem hDecide_spec (search : (α : Type) → (UCert → Option α) → Option 
         rw [hρ'n _ hn _ hsn]
         exact hRt q hn hq P hP
   -- the subfield, with `x/2` an arctangent of `u`
-  have key := @sub_spec Kc E _ _ _ _ (rescale dE c) hDA _ _ search e'' ans h hroots hC hconst'
+  have key := @subG_spec Kc E _ _ _ _ (rescale dE c) hDA _ _ e'' ans (hDs e'' ans h) hroots hC
+    hconst'
     u ρ' hDu hR' (x / 2) u (subset_adjoin Kc _ (Or.inl rfl))
     (Or.inr <| Or.inr ⟨hatanD, by rw [sq]; exact h1u0⟩)
     (fun z ↦ by
@@ -779,5 +793,29 @@ theorem hDecide_spec (search : (α : Type) → (UCert → Option α) → Option 
         exact subset_adjoin Kc _ (Or.inr (Or.inr ⟨n', hn'', rfl⟩)))
   rw [hval] at key
   exact key.trans (hasElementaryIntegral_rescale_iff dE c _ hC1)
+
+/-- **`hDecide` is correct**: in every differential field generated over its constants by `x`
+(`x′ = 1`), `S`, `C` with `S′ = C`, `C′ = −S`, `S² + C² = 1`, and the values of the nodes. -/
+theorem hDecide_spec (search : (α : Type) → (UCert → Option α) → Option α) (e : TE)
+    (ans : Bool) (h : hDecide search e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x S C : E) (ρ : TE → E) (hx : x′ = 1) (hS : S′ = C) (hCd : C′ = -S)
+    (hSC : S ^ 2 + C ^ 2 = 1) (hR : TE.Realizes x S C ρ e) (hG : TE.Gen Kc x S C ρ e) :
+    ans = true ↔ HasElementaryIntegral (TE.val x S C ρ e) :=
+  hDecideG_spec (uDecideS search) (fun e₀ ans h _ _ _ _ _ _ _ _ _ _ hC' hc' x' ρ' hx' hR' hG' ↦
+    uDecideS_spec search e₀ ans h hC' hc' x' ρ' hx' hR' hG') e ans h hC hconst x S C ρ hx hS hCd
+    hSC hR hG
+
+/-- **`hDecide0` is correct** (fields in the universe of the number fields). -/
+theorem hDecide0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+    [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E] (e : TE)
+    (ans : Bool) (h : hDecide0 e = some ans)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x S C : E) (ρ : TE → E) (hx : x′ = 1) (hS : S′ = C) (hCd : C′ = -S)
+    (hSC : S ^ 2 + C ^ 2 = 1) (hR : TE.Realizes x S C ρ e) (hG : TE.Gen Kc x S C ρ e) :
+    ans = true ↔ HasElementaryIntegral (TE.val x S C ρ e) :=
+  hDecideG_spec uDecide0 (fun e₀ ans h _ _ _ _ _ _ _ _ _ _ hC' hc' x' ρ' hx' hR' hG' ↦
+    uDecide0_spec e₀ ans h hC' hc' x' ρ' hx' hR' hG') e ans h hC hconst x S C ρ hx hS hCd hSC
+    hR hG
 
 end Uni

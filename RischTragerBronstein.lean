@@ -1978,6 +1978,9 @@ import RischTragerBronstein.Mixed.UnifiedSubE
 import RischTragerBronstein.Mixed.UnifiedInv
 import RischTragerBronstein.Mixed.UnifiedTrigRt
 import RischTragerBronstein.Mixed.UnifiedRoot2
+import RischTragerBronstein.Mixed.AtanExt
+import RischTragerBronstein.Mixed.UnifiedHalf
+import RischTragerBronstein.Mixed.UnifiedRadNorm
 import RischTragerBronstein.Mixed.FirstSome
 import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen

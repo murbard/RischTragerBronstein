@@ -7,6 +7,8 @@ import RischTragerBronstein.Mixed.UnifiedSubE
 import RischTragerBronstein.Mixed.UnifiedInv
 import RischTragerBronstein.Mixed.UnifiedTrigRt
 import RischTragerBronstein.Mixed.UnifiedRoot2
+import RischTragerBronstein.Mixed.UnifiedHalf
+import RischTragerBronstein.Mixed.UnifiedRadNorm
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7236,10 +7238,63 @@ def ueToPE : Uni.UE → PE
   | .log a => .log (ueToPE a)
   | .atan a => .atan (ueToPE a)
 
-/-- The certificate search of the tool for a unified expression (none when the parser's
-expression of the same tree is not read back as it). -/
+/-- The certificate search of the tool for a unified expression (on the parser's expression of
+the same tree; the certificates found are checked by `uRun` on the unified expression itself). -/
 def uSearchU (search : Bool) (e : Uni.UE) : (α : Type) → (Uni.UCert → Option α) → Option α :=
-  if search && (ueToPE e).toUE == some e then uSearch (ueToPE e) else fun _ _ ↦ none
+  if search then uSearch (ueToPE e) else fun _ _ ↦ none
+
+/-- `(cos(k x), sin(k x))` from `cos x`, `sin x`, by the addition formulas. -/
+def csT : ℕ → Uni.TE × Uni.TE
+  | 0 => (.cst 1, .cst 0)
+  | 1 => (.cos, .sin)
+  | k + 2 =>
+    let p := csT (k + 1)
+    (.add (.mul p.1 .cos) (.neg (.mul p.2 .sin)), .add (.mul p.2 .cos) (.mul p.1 .sin))
+
+/-- The integer `k` of an argument `k x`. -/
+def PE.xMult? (a : PE) : Option ℤ :=
+  match a.rat? with
+  | some (n, d) =>
+    let r := RF.mk' n d
+    if r.den = [1] ∧ (CPoly.trim r.num).length = 2 ∧ (CPoly.trim r.num).head? = some 0 then
+      match (CPoly.trim r.num).getLast? with
+      | some q => if q.den = 1 then some q.num else none
+      | none => none
+    else none
+  | none => none
+
+/-- **The expression with `sin x`, `cos x`** (multiples `k x` by the addition formulas). -/
+def PE.toTE : PE → Option Uni.TE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toTE) (← b.toTE))
+  | .mul a b => do pure (.mul (← a.toTE) (← b.toTE))
+  | .neg a => do pure (.neg (← a.toTE))
+  | .inv a => do pure (.inv (← a.toTE))
+  | .sin a => do
+    let k ← a.xMult?
+    if k = 0 then none
+    else if 0 < k then pure (csT k.toNat).2 else pure (.neg (csT (-k).toNat).2)
+  | .cos a => do
+    let k ← a.xMult?
+    if k = 0 then none else pure (csT k.natAbs).1
+  | .root n a => do pure (.root n (← a.toTE))
+  | .exp a => do pure (.exp (← a.toTE))
+  | .log a => do pure (.log (← a.toTE))
+  | .atan a => do pure (.atan (← a.toTE))
+
+/-- **The certificate of the normalization of a radical of a rational function** (the one
+node of `e`): `N Dⁿ⁻¹ = r₀ rⁿ` with `r₀` free of `n`-th powers (`rootSplit`). -/
+def radCert (e : Uni.UE) : Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
+  match e.nodes.eraseDups with
+  | [.root n a] =>
+    (Uni.UE.ratOf a).bind fun (ND : CPoly ℚ × CPoly ℚ) ↦
+      if (CPoly.trim ND.2).length ≤ 1 then none
+      else
+        let F := CPoly.trim (CPoly.mul ND.1 (Uni.cpowN ND.2 (n - 1)))
+        let sr := rootSplit n F
+        some (n, CPoly.trim sr.1, CPoly.trim sr.2, CPoly.trim ND.2, a)
+  | _ => none
 
 /-- `a = x · a₀` (the expression of `Uni.mulX`). -/
 def PE.mulX : PE → Option PE
@@ -7660,7 +7715,20 @@ def refText (s : String) (search : Bool := true) : List String :=
         else "[certified decision: the value of tDecide on the parsed expression (tDecide_spec: ")
           ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++
           "reading through exp(i b) is inside the theorem)]"]
-    match (((direct.orElse pow).orElse trigV).orElse trig).orElse trigLog with
+    -- sines and cosines of `x` under a radical, a logarithm, an exponential: `u = tan(x/2)`
+    -- (`hDecide_spec`)
+    let half : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let te ← p.toTE
+      let e' ← Uni.TE.sig te
+      let b ← (Uni.hDecideX (uSearchU search) radCert te).orElse fun _ ↦ Uni.hDecide0 te
+      pure [s!"integrand = {p.str}, read with u = tan(x/2): sin x = 2u/(1+u^2), " ++
+          "cos x = (1-u^2)/(1+u^2), x = 2 atan(u)", ans b,
+        "[certified decision: the value of hDecideX (or hDecide0) on the parsed expression " ++
+          "(hDecideX_spec, hDecide0_spec: " ++
+          "in every differential field with S' = C, C' = -S, S^2 + C^2 = 1; uDecideS in the " ++
+          "field of the expression in u, x/2 = atan(u) an arctangent over it)]"]
+    match ((((direct.orElse pow).orElse trigV).orElse half).orElse trig).orElse trigLog with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
