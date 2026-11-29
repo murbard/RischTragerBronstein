@@ -58,6 +58,12 @@ def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
     if step < 20 then step := step + 1
   return (none, true)
 
+/-- The reference decision (a theorem about the input tree) when it answers, else `k`. -/
+def refOr (s : String) (k : Unit → List String) : List String :=
+  let r := refText s
+  if r.any (fun (l : String) ↦ l.startsWith "outside the class" || l.startsWith "parse error")
+  then k () else r
+
 /-- Print the answer; `true` if a computation is left running in its thread. -/
 def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
     (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false) :
@@ -74,7 +80,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else if anti || (total && !limit) then pure (totalText s anti)
     else if total then
       -- strict mode: the full answer and the decision by certificates, side by side
-      let (r, left) ← withTwo 8000 16000 (fun _ ↦ totalText s) (fun _ ↦ totalText s false true)
+      let (r, left) ← withTwo 8000 16000 (fun _ ↦ totalText s)
+        (fun _ ↦ refOr s fun _ ↦ totalText s false true)
       late := left
       match r with
       | some (ls, false) => pure ls
@@ -84,7 +91,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else if !limit then pure (integrateText s)
     else
       let (r, left) ← withTwo 8000 16000 (fun _ ↦ integrateText s)
-        (fun _ ↦ integrateTextQuick s)
+        (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s)
       late := left
       match r with
       | some (ls, false) => pure ls
