@@ -9,6 +9,7 @@ import RischTragerBronstein.Mixed.UnifiedTrigRt
 import RischTragerBronstein.Mixed.UnifiedRoot2
 import RischTragerBronstein.Mixed.UnifiedHalf
 import RischTragerBronstein.Mixed.UnifiedRadNorm
+import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7553,6 +7554,26 @@ def refText (s : String) (search : Bool := true) : List String :=
                                 s!"of the radical of order {j₁ * j₂} of the same radicand, " ++
                                 "decided by uDecideS (uDecideR2_spec)]"]
                     else none
+                  | _ => none) with
+              | some res => some res
+              | none =>
+              -- Euler's substitution `w = x + √(x² + c)` (`uDecideEuler_spec`)
+              match ue.nodes.eraseDups.findSome? (fun (nd : Uni.UE) ↦
+                  match nd with
+                  | .root 2 a₀ =>
+                    match Uni.UE.polyOf a₀ with
+                    | some pp =>
+                      match CPoly.trim pp with
+                      | [c, 0, 1] =>
+                        if c ≠ 0 ∧ ue.nodes.eraseDups.length ≥ 2 then
+                          (Uni.uDecideEuler (uSearchU search) radCert c a₀ ue).map fun (b : Bool) ↦
+                            ["integrand = " ++ p.str, ans b,
+                              "[certified decision: the value of uDecideEuler on the parsed " ++
+                                s!"expression: Euler's substitution w = x + root(x^2 + ({qStr c}), 2) " ++
+                                "makes the radical rational in w (uDecideEuler_spec)]"]
+                        else none
+                      | _ => none
+                    | none => none
                   | _ => none) with
               | some res => some res
               | none =>

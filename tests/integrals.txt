@@ -658,3 +658,8 @@ E | log(cos(x))/cos(x)^2
 E | exp(cos(x)) sin(x)
 N | 1/sqrt(cos(x))
 E | sin(x)/sqrt(1+cos(x)^2)
+# --- Euler's substitution w = x + sqrt(x^2 + c): Q(x, sqrt(x^2 + c)) = Q(w) (uDecideEuler_spec)
+E | sqrt(x+sqrt(x^2+1))/sqrt(x^2+1)
+E | cbrt(x+sqrt(x^2-1))
+E | 1/sqrt(x+sqrt(x^2+4))
+E | sqrt(x+sqrt(x^2+1))/x
