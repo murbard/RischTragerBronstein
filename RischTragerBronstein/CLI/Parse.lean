@@ -2,6 +2,7 @@ import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedSubst
 import RischTragerBronstein.Mixed.UnifiedRepl
 import RischTragerBronstein.Mixed.UnifiedHexp
+import RischTragerBronstein.Mixed.UnifiedSub
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7218,6 +7219,27 @@ def PE.radsSplit (p : PE) : Bool :=
           (CPoly.ratRootsF f).length == (CPoly.trim f).length - 1
     | none => false
 
+/-- `a = x · a₀` (the expression of `Uni.mulX`). -/
+def PE.mulX : PE → Option PE
+  | .x => some (.num 1)
+  | .mul a b =>
+    match PE.mulX a with
+    | some a₀ => some (.mul a₀ b)
+    | none => (PE.mulX b).map fun b₀ ↦ .mul a b₀
+  | .neg a => (PE.mulX a).map .neg
+  | _ => none
+
+/-- `e = x⁻¹ · g` (the expression of `Uni.divX`). -/
+def PE.divX : PE → Option PE
+  | .inv a => (PE.mulX a).map .inv
+  | .mul a b =>
+    match PE.divX a with
+    | some g => some (.mul g b)
+    | none => (PE.divX b).map fun g ↦ .mul a g
+  | .neg a => (PE.divX a).map .neg
+  | .add a b => (PE.divX a).bind fun ga ↦ (PE.divX b).map fun gb ↦ .add ga gb
+  | _ => none
+
 /-- `sᵏ`, in the shape of `Uni.UE.pw`. -/
 def PE.pwU (s : PE) : ℕ → PE
   | 0 => .num 1
@@ -7393,6 +7415,20 @@ def refText (s : String) (search : Bool := true) : List String :=
             let p' := PE.mul (.exp .x) p.subLog
             let sr : (α : Type) → (Uni.UCert → Option α) → Option α :=
               if search && p'.toUE == some (Uni.logSubE ue) then uSearch p' else fun _ _ ↦ none
+            -- `e = g(log x)/x`: `g(u)` in its own field, `x = exp u` an exponential generator
+            -- over it (`uDecideL0_spec`)
+            let sr0 : (α : Type) → (Uni.UCert → Option α) → Option α :=
+              match PE.divX p, Uni.divX ue with
+              | some pg, some g =>
+                if search && pg.subLog.toUE == some (Uni.UE.sigL g) then uSearch pg.subLog
+                else fun _ _ ↦ none
+              | _, _ => fun _ _ ↦ none
+            match Uni.uDecideL0 sr0 ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of uDecideL0 on the parsed expression: g(log x)/x " ++
+                "decided as g(u) by uDecideS in the field of g, of which the field of the " ++
+                "integrand is an exponential extension (uDecideL0_spec)]"]
+            | none =>
             match (if p'.radsSplit then Uni.uDecideL sr ue else none) with
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision: the value of uDecideL on the parsed expression, uDecideS " ++
