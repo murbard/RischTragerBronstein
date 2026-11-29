@@ -780,3 +780,12 @@ N | exp(atan(2*x+1)^2)/(1+(2*x+1)^2)
 N | x*exp(asin(x^2)^2)/sqrt(1-x^4)
 N | 1/((1+x^2)*log(atan(x)))
 N | 2*exp(asin(2*x)^2)/sqrt(1-4*x^2)
+# --- in the total class of Problem0 (uRun0_total, tDecide_total, Problem0.decideClass_spec)
+N | exp(sqrt(5)*x)/(x+1)
+E | atan(x)/(x+1)^2
+E | x^2 atan(x)
+N | exp(x) atan(2x)
+E | x cos(x)^3
+N | sin(x)^2/x
+E | exp(2x) sin(3x)
+E | 1/(x^2+sqrt(3))^2

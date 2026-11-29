@@ -1941,6 +1941,17 @@ in `uClass` for `UE` inputs), `kumDecideTotal_spec` (one radical with a tower, c
    choosing the single factor `kⁿ − c` when `Kron.irredQ (powSubC n c)`; this brings `atan`, two
    primitives, and all of `tDecide` (sines and cosines through `exp(i b)`) into the class, in
    universe `Type` (the universe of `uDecide0_spec`).
+   *Done* (`Mixed/Complete0.lean`): `cls0`, the conjunction of one check per run (each stops
+   before the `Bool` decision; `…_isSome`), **`uRun0_total`**, `uDecide0_total`, `tDecide_total`
+   (with `trigChk`, the check of `runTrigG`), the type `Problem0` (`.of p`, and `.trigB b e` for
+   sines and cosines of `b`), **`Problem0.decideClass_spec`** in `Type`, and
+   `Problem0.decideClass_spec_univ` (on the old class, every universe). 498 of 617 vectors in the
+   class (351 before; 79 by `uClass0`: `atan x`, `2ˣ/x`, `1/(x²+√2)`, `x^√2`; 68 by `tClass0`:
+   `x sin x`, `sin(log x)`, `1/(eˣ + sin x)`). Left: `kⁿ − c` reducible (excluded by design: the
+   answer can depend on the root), several algebraic constants (`2ˣ sin x`: a field
+   `ℚ(λ, i)`), lifting `Tower.decideExp_spec` and its relatives from `{R L : Type u}` to
+   independent universes, and a theorem identifying `Problem.Model (.trig e)` with the model of
+   `.trigB x e`.
 3. **Dependent nodes.** A verified normalization in the `Realizes` semantics: either restrict
    `Realizes` to the function semantics (`exp(a + b) = exp a · exp b`, as `FrontSem.ExpLog`), or
    state the answer for every value of the new constants (`exp(2x) = c · exp(x)²`).
