@@ -96,6 +96,15 @@ def integrateTc (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc) (hb
     (e : EE) (h : frontOKc Fc e = true) : Option (ADW e.nodesOf.length) :=
   (frontIntegrate Fc e (boundTc Fc hmon hdeg hb e h)).get (boundTc_spec Fc hmon hdeg hb e h)
 
+/-- `integrateTc` by a single pass over the bounds. -/
+def integrateTcOne (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc) (hb : HasBase Fc)
+    (e : EE) (h : frontOKc Fc e = true) : Option (ADW e.nodesOf.length) :=
+  firstSome (frontIntegrate Fc e) (front_terminates_c Fc hmon hdeg hb e h)
+
+@[csimp] theorem integrateTc_eq_one : @integrateTc = @integrateTcOne := by
+  funext Fc hmon hdeg hb e h
+  exact (firstSome_eq _ _).symm
+
 lemma integrateTc_eq (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc) (hb : HasBase Fc)
     (e : EE) (h : frontOKc Fc e = true) :
     frontIntegrate Fc e (boundTc Fc hmon hdeg hb e h) = some (integrateTc Fc hmon hdeg hb e h) := by

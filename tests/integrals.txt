@@ -604,3 +604,12 @@ N | log(x+sqrt(1-x^2))/x
 N | asin(x)/(1+x)
 E | x asin(x)/sqrt(1-x^2)
 N | acos(x)^2/x
+# --- an algebraic function given by its curve F(x, y) = 0, not a radical (algDecide_spec; curve geometrically irreducible by curveChk)
+E | y where y^3 - 3*y = x
+E | 1/(y^2-1) where y^3 - 3*y = x
+E | x*y^2 where y^3 - 3*y = x
+E | (x+y)/(y^2-1) where y^3 - 3*y = x
+N | y where y^2 + y = x^3
+N | 1/(2*y+1) where y^2 + y = x^3
+N | x/(2*y+1) where y^2 + y = x^3
+E | 3*x^2/(2*y+1) where y^2 + y = x^3

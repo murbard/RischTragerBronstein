@@ -1,10 +1,12 @@
 # Integrals that need more than a few seconds (four others moved to tests/integrals.txt after the
-# rank test of Sup.nullSearch). Times with --no-limit on the workstation: 9 s, 9 s, 20 s, 8 s,
-# 6 s, 6 s; the last one does not finish in 150 s (the irreducibility test of the field of
-# the sixth roots, Kron.noFactor). cbrt(x^3+x+1): 37 s.
+# rank test of Sup.nullSearch). Times with --no-limit on the Mac mini: 6 s, 4 s, 8 s, 6 s, 6 s,
+# 6 s; cbrt(x^3+x+1): 25 s; the last one does not finish in 150 s (the arithmetic of the field
+# of the sixth roots of 2 over the sixth roots of unity; its irreducibility test no longer
+# hangs: Computable/BigPrime.lean). Curves that are not radicals, slow or without an answer in
+# a minute: `y where y^3 + y = x` (21 s), `1/y where y^3 - 3*y = x`, `y where y^2 + x*y = x^3 + 1`.
 # a radical over exp/log with poles
 N | sqrt(exp(3x)-exp(x)+x^2)/(x(exp(x)-1))
-# exp over a radical curve, total integrator integrateKum (9 s and 25 s on the workstation)
+# exp over a radical curve, total integrator integrateKum (4 s and 8 s on the Mac mini)
 E | exp(x) sqrt(x^3+1) + 3 x^2 exp(x)/(2 sqrt(x^3+1))
 N | cbrt(x^2+1) exp(x)
 # certified antiderivative, but 6 s on the Mac mini (the check gCheck over Q(L)(x)(T)(tan)): near the 8 s limit under load

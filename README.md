@@ -210,6 +210,26 @@ factor degrees modulo primes (`Computable/DegCert.lean`: distinct-degree factori
 `primeSums_sound`; `irredQ_eq_irredQF`, `findFactor_eq_findFactorF`) before the exhaustive
 Kronecker search. No theorem changes: the logical definitions are the old ones.
 
+*Irreducibility by a large prime* (`Computable/BigPrime.lean`, `big_sound`, `bigK_sound`). The
+factor degrees modulo small primes cannot certify a polynomial whose Galois group has no element
+of a suitable cycle type — the defining polynomial of a splitting field, where every pattern is
+`d, d, …, d` — and the exhaustive search enumerates the divisors of the values `F(a)`, which is
+hopeless for the polynomials of degree 12 that the fields of branch points produce. For these,
+`irredQ` now factors `F` modulo a Mersenne prime `p` (`2^127 − 1`, `2^521 − 1` or `2^1279 − 1`,
+proved prime by the Lucas–Lehmer test of Mathlib): `F ≡ L g₁ ⋯ g_r`, each `gᵢ` checked
+irreducible modulo `p` by the distinct-degree computation (`irrChk_sound`). An integral factor
+of degree `e`, scaled to the leading coefficient `L`, is congruent to `L ∏_{i ∈ S} gᵢ` for a
+sublist `S` (`exists_sublist_of_dvd`), and its coefficients are bounded through its values at
+`e + 1` integers `a`, where it divides `L F(a)` (`coeff_lagr_le`, by Lagrange interpolation: no
+bound on complex roots is needed). When `p` exceeds twice the bound, the factor *is* the
+symmetric lift of `L ∏_S gᵢ`, so the lifts of the sublists of total degree `e` are tested by
+division. The factorisation modulo `p` is an untrusted search (`factorU`: distinct-degree, then
+equal-degree splitting); the test is compiled into `irredQ` through `irredQ_eq_irredQF`, after
+the small primes, which are now tried one at a time and only while a degree remains
+(`remDegs`). The extension steps of the general-curve route that hung on such a polynomial now
+take milliseconds to seconds; the route itself remains slow when the branch points generate a
+field of degree 12 or more (47 s for `∫ x dx` on `y³ + x y + 1 = 0`).
+
 `tests/integrals.txt` lists standard integrals with the expected answer; `scripts/bench.sh [limit]`
 runs them (one process each) and reports answer, expected answer and time; `tests/baseline.txt` is
 the last recorded run: **198/198 correct, the slowest about 2 s** (`tests/slow.txt`: six more that need 15–100 s) (before these routes: 76/80 with
@@ -2019,23 +2039,26 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 519 vectors, all answered correctly, none over 20 s; about
-127 s in total on an idle machine, the slowest 8 s — a sum with two square roots whose
-antiderivative search is abandoned at the 8 s limit, the decision being there after 0.2 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **481 complete certified answers** —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 38
+**Counts** (`tests/integrals.txt`, 527 vectors, all answered correctly, none over 20 s; about
+155 s in total on an idle machine, the slowest 8.5 s — an integrand on the curve `y² + y = x³`;
+a sum with two square roots whose antiderivative search is abandoned at the 8 s limit, the
+decision being there after 0.2 s, takes 8 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **484 complete certified answers** —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 43
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
-displayed (`sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
+displayed (five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **519 of 519** correctly, none outside the class (123 s, the slowest 8 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **527 of 527** correctly, none outside the class (145 s, the slowest 8.4 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
-`∛(x²+1) eˣ` 17 s), `∛(x³+x+1)`, which did not finish in 100 s, takes 25 s, and `⁶√(2x⁶+1)`
-still does not finish (the irreducibility test of the field of the sixth roots of 2 over
-the sixth roots of unity, by Kronecker's method). The gain comes from the test of a divisor that is not principal:
+`∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
+see below), `∛(x³+x+1)`, which did not finish in 100 s, takes 25 s, and `⁶√(2x⁶+1)`
+still does not finish in 150 s: the irreducibility test of the field of the sixth roots of 2
+over the sixth roots of unity no longer hangs (see *Irreducibility by a large prime*), the
+time is now in the arithmetic of that field of degree 12 and in the modular tests. The gain comes from the test of a divisor that is not principal:
 `Sup.nullSearch` looked for a relation among the columns by solving one linear system per
 column; `rankFull` shows by one elimination that the columns are independent, then there is no
 relation (`nullSearch_eq_none_of_rankFull`), and `nullSearch_eq_nullSearchF` (`@[csimp]`)
@@ -2175,6 +2198,29 @@ written in `u`); `Tower.decidePrim` for the derivation `c d/dx` decides
 (`decidePrim_spec_subst`). `conDecide` reads everything from the expression: `asin x`,
 `x asin x`, `asin²x`, `x² acos x` (elementary), `asin(x)/x`, `acos(x)/x`, `asin(x)/(1+x)`
 (not elementary); also a logarithm, `log(x + √(1−x²))/x`.
+*Algebraic functions that are not radicals* (`Mixed/CurveGeneral.lean`, `algDecide`,
+`algDecide_spec`). `rtb "<integrand in x, y> where <F(x, y)> = <G(x, y)>"` integrates a
+rational function of `x` and `y` on the curve `F = G`, a polynomial equation monic in `y` up to
+a constant: `y where y^3 - 3*y = x` (elementary: the curve has genus 0),
+`1/(2*y+1) where y^2 + y = x^3` (not elementary), `3*x^2/(2*y+1) where y^2 + y = x^3`
+(elementary: it is `y′`). The theorem: when `curveChk` accepts the curve — the last coefficient
+is `1`, and it is geometrically irreducible by Eisenstein's criterion at a rational point or by
+the weights at infinity (`curveChk_spec`) —, an answer of `algDecide` is the decision for the
+value of the tree at `(x, y)` in every differential field generated over its constants by `x`
+with `x′ = 1` and a root `y` of the equation. The proof constructs what was missing for a
+general curve: a realization of height 0 (`hasBase_of_geomIrr`: the function field
+`ℚ(x)[y]/(F)` with its derivation, generated over its constants by `x` and `y`), so that the
+total integrator `integrateTc` is defined on it, and the bridge from the natural data to a
+tower (`exists_mtower_of_rawG`). The decision is the general-curve route (points, number
+fields of branch points): 1 s to 9 s on the eight vectors of `tests/integrals.txt`, and it
+does not finish in a minute when the branch points generate a field of large degree
+(`y where y^2 + x*y = x^3 + 1`) or for some logarithmic parts (`1/y where y^3 - 3*y = x`).
+*One evaluation per search bound* (`Mixed/FirstSome.lean`). The total integrators
+`integrateT`, `integrateTF`, `integrateTc` are `(f (Nat.find h)).get _`: the compiled code
+evaluated `f` at each bound and once more at the bound found. `firstSome` makes a single pass
+(`firstSome_eq`), and `integrateT_eq_one`, `integrateTF_eq_one`, `integrateTc_eq_one`
+(`@[csimp]`) make it the compiled code: the answers that come at the first bound take half the
+time (`∛(x²+1) eˣ`: 17 s → 8 s).
 *A constant factor* (`runConstMul_spec`, the certificate `constMul` of `uRun0`). `e = k g`
 with `k` a non-zero constant expression with roots of rationals (`√2 · √(x²+1)`,
 `√(x³+1)/√3`): the values of the nodes of `k` are constants, so they lie in the field of
@@ -2248,9 +2294,10 @@ prints its value, the certificate search of the tool (`uSearch`: the routes for 
 two radicals, several square roots) being the search argument; an expression outside the class
 is first read, and the reading is printed: exponentials of the integer multiples of one
 polynomial as powers of one, sines and cosines through `exp(i a)`, `i = root(−1, 2)`
-(`uDecide0`, `uRun0`). On the 519 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **451 answered, all correctly, none over 20 s** (62 s in total, the
-slowest 2.5 s), 68 outside (exponentials of arctangents, logarithms of sines,
+(`uDecide0`, `uRun0`); an input `… where F = G` is answered by `algDecide`. On the 527 vectors
+(`scripts/bench.py 20 tests/integrals.txt --ref`,
+`tests/baseline-ref.txt`): **459 answered, all correctly, none over 20 s** (87 s in total, the
+slowest 8.6 s, on a curve; 2.5 s otherwise), 68 outside (exponentials of arctangents, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on

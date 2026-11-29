@@ -1,6 +1,7 @@
 import RischTragerBronstein.Mixed.MTCanon
 import RischTragerBronstein.Mixed.FrontIntegrate
 import RischTragerBronstein.Mixed.FrontFastW
+import RischTragerBronstein.Mixed.FirstSome
 
 /-!
 # A total integrator for certified towers over the line
@@ -74,6 +75,14 @@ antiderivative witness. -/
 def integrateT (e : EE) (h : frontOK c0 e = true) : Option (ADW e.nodesOf.length) :=
   (frontIntegrate (lineC c0) e (Nat.find (front_terminates c0 e h))).get
     (Nat.find_spec (front_terminates c0 e h))
+
+/-- `integrateT` by a single pass over the bounds. -/
+def integrateTOne (e : EE) (h : frontOK c0 e = true) : Option (ADW e.nodesOf.length) :=
+  firstSome (frontIntegrate (lineC c0) e) (front_terminates c0 e h)
+
+@[csimp] theorem integrateT_eq_one : @integrateT = @integrateTOne := by
+  funext c0 e h
+  exact (firstSome_eq _ _).symm
 
 lemma integrateT_eq (e : EE) (h : frontOK c0 e = true) :
     frontIntegrate (lineC c0) e (Nat.find (front_terminates c0 e h)) =
@@ -199,6 +208,14 @@ lemma boundTF_spec (e : EE) (h : frontOK c0 e = true) :
 antiderivative witness. -/
 def integrateTF (e : EE) (h : frontOK c0 e = true) : Option (ADW e.nodesOf.length) :=
   (frontIntegrateF (lineC c0) e (boundTF c0 e h)).get (boundTF_spec c0 e h)
+
+/-- `integrateTF` by a single pass over the bounds. -/
+def integrateTFOne (e : EE) (h : frontOK c0 e = true) : Option (ADW e.nodesOf.length) :=
+  firstSome (frontIntegrateF (lineC c0) e) (frontF_terminates c0 e h)
+
+@[csimp] theorem integrateTF_eq_one : @integrateTF = @integrateTFOne := by
+  funext c0 e h
+  exact (firstSome_eq _ _).symm
 
 lemma integrateTF_eq (e : EE) (h : frontOK c0 e = true) :
     frontIntegrateF (lineC c0) e (boundTF c0 e h) = some (integrateTF c0 e h) :=

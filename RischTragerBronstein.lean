@@ -1969,6 +1969,8 @@ import RischTragerBronstein.Mixed.MultiQuad
 import RischTragerBronstein.Mixed.KumPowRad
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.UnifiedConic
+import RischTragerBronstein.Mixed.CurveGeneral
+import RischTragerBronstein.Mixed.FirstSome
 import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen
 import RischTragerBronstein.Mixed.KumRatSplit
@@ -1998,5 +2000,6 @@ import RischTragerBronstein.Algebraic.Genus0Front
 import RischTragerBronstein.CLI.Parse
 import RischTragerBronstein.Computable.DegCount
 import RischTragerBronstein.Computable.DegCert
+import RischTragerBronstein.Computable.BigPrime
 import RischTragerBronstein.Computable.KronFast
 import RischTragerBronstein.Computable.QuickFactor

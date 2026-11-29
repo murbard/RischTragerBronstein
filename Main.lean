@@ -66,8 +66,10 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let t0 ← IO.monoMsNow
   let mut late := false
   let lines ←
+    -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
+    if let some r := algText s anti then pure r
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
-    if reference then pure (refText s (← IO.getEnv "RTB_NOSEARCH").isNone)
+    else if reference then pure (refText s (← IO.getEnv "RTB_NOSEARCH").isNone)
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
     else if anti || (total && !limit) then pure (totalText s anti)
     else if total then

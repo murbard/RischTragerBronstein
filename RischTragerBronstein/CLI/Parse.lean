@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.UnifiedConic
+import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
 import RischTragerBronstein.Mixed.FrontSqrtAuto
@@ -244,6 +245,8 @@ partial def pAtom : P PE := do
   | some (.id s) =>
     skip
     if s = "x" then return .x
+    -- the curve variable of `<integrand> where <F(x, y)> = 0` (see `parseXY`)
+    else if s = "y" then return .root 0 .x
     else if s = "e" then return .exp (.num 1)
     else if fnNames.contains s then
       expect '('
@@ -266,11 +269,25 @@ partial def pAtom : P PE := do
 
 end
 
-/-- Parse a string. -/
-def parse (s : String) : Except String PE := do
+/-- Does the expression contain the curve variable `y` (written `.root 0 .x`)? -/
+def PE.hasY : PE → Bool
+  | .x | .num _ => false
+  | .add a b | .mul a b => a.hasY || b.hasY
+  | .neg a | .inv a | .exp a | .log a | .sin a | .cos a | .atan a => a.hasY
+  | .root n a => n == 0 || a.hasY
+
+/-- Parse a string in `x` and the curve variable `y`. -/
+def parseXY (s : String) : Except String PE := do
   let toks ← tokenize s.toList []
   let (e, rest) ← pExpr.run toks
   if rest.isEmpty then pure e else throw "unexpected trailing input"
+
+/-- Parse a string. -/
+def parse (s : String) : Except String PE := do
+  let e ← parseXY s
+  if e.hasY then
+    throw "the name 'y' is the variable of a curve: <integrand in x, y> where <F(x, y)> = 0"
+  else pure e
 
 /-- Radical-free expressions. -/
 def PE.toEE : PE → Option EE
@@ -7166,6 +7183,106 @@ def PE.logXMult? : PE → Option ℚ
   | .mul (.num k) (.log .x) => some k
   | .mul (.log .x) (.num k) => some k
   | .neg a => a.logXMult?.map fun (k : ℚ) ↦ -k
+  | _ => none
+
+/-! ### Algebraic functions given by a curve: `<integrand in x, y> where <F(x, y)> = <G(x, y)>` -/
+
+/-- Rational expressions in `x` and the curve variable `y`. -/
+def PE.toEExy : PE → Option EE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do some (.add (← a.toEExy) (← b.toEExy))
+  | .mul a b => do some (.mul (← a.toEExy) (← b.toEExy))
+  | .neg a => do some (.neg (← a.toEExy))
+  | .inv a => do some (.inv (← a.toEExy))
+  | .root 0 .x => some .y
+  | _ => none
+
+/-- Coefficients trimmed, zero leading coefficients removed. -/
+def bpTrim (W : Sup.BPoly ℚ) : Sup.BPoly ℚ :=
+  ((W.map CPoly.trim).reverse.dropWhile (·.isEmpty)).reverse
+
+/-- Polynomials in `x` and `y` (coefficients of the powers of `y`). -/
+def PE.toBP : PE → Option (Sup.BPoly ℚ)
+  | .x => some [[0, 1]]
+  | .num q => some [[q]]
+  | .root 0 .x => some [[], [1]]
+  | .add a b => do some (Sup.addB (← a.toBP) (← b.toBP))
+  | .mul a b => do some (Sup.mulB (← a.toBP) (← b.toBP))
+  | .neg a => do some (Sup.smulB [-1] (← a.toBP))
+  | .inv a =>
+    match a.const? with
+    | some c => if c = 0 then none else some [[1 / c]]
+    | none => none
+  | _ => none
+
+/-- The curve `lhs = rhs`, monic in `y` (the leading coefficient must be a constant). -/
+def curveOf (lhs rhs : PE) : Option (Sup.BPoly ℚ) := do
+  let W := bpTrim (Sup.addB (← lhs.toBP) (Sup.smulB [-1] (← rhs.toBP)))
+  match W.getLast? with
+  | some [c] => if c = 0 then none else some (bpTrim (Sup.smulB [1 / c] W))
+  | _ => none
+
+/-- A certificate of geometric irreducibility for `curveChk`: the weights at infinity, or
+Eisenstein's criterion at an integer `|c| ≤ 20`. -/
+def curveCert (Fq : Sup.BPoly ℚ) : Option (Bool × ℚ) :=
+  if curveChk Fq true 0 then some (true, 0)
+  else ((List.range 41).map fun i : ℕ ↦ ((i : ℚ) - 20)).findSome? fun c ↦
+    if curveChk Fq false c then some (false, c) else none
+
+/-- The antiderivative found by the total integrator on the curve. -/
+def algAnti (Fq : Sup.BPoly ℚ) (byWt : Bool) (c : ℚ) (e : EE) : Option (List String) :=
+  if h : curveChk Fq byWt c = true then
+    if hF : frontOKc Fq e = true then
+      match integrateTc Fq (curveChk_spec.{0} Fq byWt c h).1 (curveChk_spec.{0} Fq byWt c h).2.1
+          (hasBase_of_geomIrr Fq (curveChk_spec.{0} Fq byWt c h).1
+            (curveChk_spec.{0} Fq byWt c h).2.2) e hF with
+      | some w => some ("antiderivative = sum of the pieces:" ::
+          ADW.render Fq (ksOf Fq e)
+            (boundTc Fq (curveChk_spec.{0} Fq byWt c h).1 (curveChk_spec.{0} Fq byWt c h).2.1
+              (hasBase_of_geomIrr Fq (curveChk_spec.{0} Fq byWt c h).1
+                (curveChk_spec.{0} Fq byWt c h).2.2) e hF) _ w)
+      | none => none
+    else none
+  else none
+
+/-- **An algebraic function given by its curve**: `<integrand in x, y> where <F> = <G>`, the
+equation a polynomial in `x`, `y`, monic in `y` up to a constant, and geometrically irreducible
+by `curveChk`. The answer is the value of the verified function `algDecide`
+(`algDecide_spec`: in every differential field generated over its constants by `x` and a root
+`y` of the equation). `none` when the input is not of this form. -/
+def algText (s : String) (anti : Bool := false) : Option (List String) :=
+  match s.splitOn " where " with
+  | [es, cs] =>
+    match cs.splitOn "=" with
+    | [ls, rs] =>
+      some <|
+        match parseXY es, parseXY ls, parseXY rs with
+        | .ok pe, .ok pl, .ok pr =>
+          match curveOf pl pr, pe.toEExy with
+          | some Fq, some e =>
+            match curveCert Fq with
+            | some (byWt, c) =>
+              let why := if byWt then "one place at infinity, by the weights"
+                else s!"Eisenstein's criterion at x = {qStr c}"
+              match algDecide Fq byWt c e with
+              | some b =>
+                [if b then "elementary" else "not elementary"] ++
+                  (if b && anti then (algAnti Fq byWt c e).getD [] else []) ++
+                  [s!"[certified decision on the curve (degree {Fq.length - 1} in y, " ++
+                    s!"geometrically irreducible: {why}): algDecide_spec]"]
+              | none => ["unsupported: the integrand is outside the class of the curve front end"]
+            | none =>
+              ["unsupported: the curve is not certified geometrically irreducible " ++
+                "(Eisenstein's criterion at an integer point, or one place at infinity)"]
+          | none, _ =>
+            ["unsupported: the equation must be a polynomial in x and y, monic in y up to a " ++
+              "constant"]
+          | _, none => ["unsupported: the integrand must be a rational function of x and y"]
+        | .error m, _, _ => ["parse error: " ++ m]
+        | _, .error m, _ => ["parse error: " ++ m]
+        | _, _, .error m => ["parse error: " ++ m]
+    | _ => none
   | _ => none
 
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
