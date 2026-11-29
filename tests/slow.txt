@@ -18,3 +18,8 @@ E | cos(x)/cbrt(sin(x))^2
 E | cbrt(2x+3)/(3 cbrt(x)^2) + 2 cbrt(x)/(3 cbrt(2x+3)^2)
 # target of the reference function: f'(x) for f = e^x sqrt(x + e^(-x)); default and strict modes answer it (antiderivative T sqrt(x + exp(-x)), Lev.spec); --ref and --nocert: outside (exp(-x) = 1/exp(x), a radicand with a pole at exp(x) = 0)
 E | exp(x)*sqrt(x+exp(-x)) + (exp(x)-1)/(2*sqrt(x+exp(-x)))
+# Desmond, arXiv:2605.04978, Table 3 (resisting six CAS): default and strict modes answer them (Lev.spec); --ref and --nocert: outside
+E | ((2*x+1)*exp(x)+1)/(2*sqrt(x+exp(-x)))
+E | ((2*x+1)*exp(x)-1)/(2*sqrt(x-exp(-x)))
+# same paper, the class exp(c x) sqrt(log x): not elementary in --total, --ref, --nocert (uDecideL, u = log x); the default mode gives no answer
+N | exp(x)*sqrt(log(x))

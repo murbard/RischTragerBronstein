@@ -821,3 +821,18 @@ N | cos(1/x)
 N | cos(exp(x))
 N | sin(exp(x))
 N | sqrt(cos(x+1))
+# --- two algebraic constants in one number field NF M (kkCheck_embed, kkDecide_spec, tDecideKK_spec); total classes kkClass, klClass (Problem0.decideClassK_spec)
+N | sin(x)/(x^2+sqrt(2))
+N | exp(sqrt(2)*x)/(x+sqrt(3))
+N | exp(sqrt(2)*x)*sin(x)/x
+N | sin(sqrt(2)*x)/x
+N | sin(x)/(x-cbrt(2))
+N | exp(sqrt(2)*x+sqrt(3)*x^2)
+E | exp(sqrt(2)*x+sqrt(3)*x^2)*(2*sqrt(3)*x+sqrt(2))
+N | exp(x*sqrt(2))/(x^2-sqrt(3))
+N | cos(x)/(x^2+sqrt(3))
+N | x*exp(sqrt(2)*x+sqrt(3)*x^2)*(2*sqrt(3)*x+sqrt(2))
+# --- from Desmond, "Exhaustive Symbolic Integration" (arXiv:2605.04978): integrals from the Rubi suite (x sec x (2 + x tan x); FriCAS-only ones)
+E | x/cos(x)*(2+x*tan(x))
+E | ((x+1)*log(x)^2-1)*exp(x+1/log(x))/log(x)^2
+E | exp(-(2+1/x)*log(x))*(1-log(x))

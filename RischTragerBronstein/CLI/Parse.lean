@@ -30,6 +30,7 @@ import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.CurveLin
 import RischTragerBronstein.Mixed.CurveEisSep
 import RischTragerBronstein.Mixed.UnifiedTrig
+import RischTragerBronstein.Mixed.UnifiedKK
 import RischTragerBronstein.Mixed.FrontFastW
 import RischTragerBronstein.Mixed.FrontSqrtAuto
 import RischTragerBronstein.Mixed.FrontRootAuto
@@ -7163,6 +7164,13 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "[certified decision: the value of uDecide0 on the parsed expression, without " ++
               "certificates (uDecide0_spec)]"]
           | none =>
+            -- two roots of rational numbers: the number field `ℚ(κ₁, κ₂)` (`kkDecide_spec`)
+            match Uni.kkDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of kkDecide on the parsed expression: two roots of " ++
+                "rational numbers, the constant field Q(k1, k2) = Q[g]/(M) checked by kkCheck in " ++
+                "every realization of the roots (kkDecide_spec)]"]
+            | none =>
             -- sums of `a xᵏ u`, `u′ = c u` with constant `a`, `c`: elementary (`epDecide_spec`)
             match Uni.epDecide ue with
             | some b => some ["integrand = " ++ p.str, ans b,
@@ -7562,8 +7570,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             let eU ← eP.toUE
             Uni.runTrig (.expExpK [[1, 0, 1]] 1 2 (-1) (.mul Uni.UT.kap bU) eU) bU ut
           | _ => none
-        else (((if p.mixedDen then Uni.tDecideO bU ut else Uni.tDecide bU ut).orElse fun _ ↦
-          Uni.tDecideEP bU ut).orElse fun _ ↦ Uni.tDecideKL bU ut))
+        else ((((if p.mixedDen then Uni.tDecideO bU ut else Uni.tDecide bU ut).orElse fun _ ↦
+          Uni.tDecideEP bU ut).orElse fun _ ↦ Uni.tDecideKL bU ut).orElse fun _ ↦
+          Uni.tDecideKK bU ut))
       -- sums of logarithmic derivatives `q D′/D`, through `exp(i b)` (`tDecideLD_spec`)
       if b0.isNone then
         if let some b := Uni.tDecideLD bU ut then
@@ -7613,12 +7622,12 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "[certified decision: the value of runTrig on the parsed expression, with the " ++
             "certificate expExpK (exp(i b) first) (runTrig_spec: "
         else if p.mixedDen then
-          "[certified decision: the value of tDecideO (or tDecideEP, tDecideKL) on the parsed " ++
+          "[certified decision: the value of tDecideO (or tDecideEP, tDecideKL, tDecideKK) on the parsed " ++
             "expression: the certificate expExpK with exp(i b) first, computed from the " ++
-            "expression by the library, then tDecide (tDecideO_spec, tDecideEP_spec, " ++
+            "expression by the library, then tDecide (tDecideO_spec, tDecideEP_spec, tDecideKK_spec, " ++
             "tDecideKL_spec: "
-        else "[certified decision: the value of tDecide (or tDecideEP, tDecideKL) on the parsed " ++
-          "expression (tDecide_spec, tDecideEP_spec, tDecideKL_spec: ")
+        else "[certified decision: the value of tDecide (or tDecideEP, tDecideKL, tDecideKK) on the parsed " ++
+          "expression (tDecide_spec, tDecideEP_spec, tDecideKL_spec, tDecideKK_spec: ")
           ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++
           "reading through exp(i b) is inside the theorem)]"]
     -- sines and cosines of `x` under a radical, a logarithm, an exponential: `u = tan(x/2)`
