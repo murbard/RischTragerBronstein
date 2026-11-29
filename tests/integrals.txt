@@ -744,3 +744,14 @@ N | exp(x)/sqrt(exp(x)+x)
 E | (exp(x)+1)/sqrt(exp(x)+x)
 N | sqrt(log(x)+x)/x
 E | 1/(x*sqrt(log(x)+1))
+# --- dependent exponentials and roots of one radicand normalised under the function semantics RealizesF (normDep_spec, depDecide_spec, Problem.decideClassD_spec)
+E | exp(3x)/(exp(x)+1)
+N | (exp(2x)+exp(x))/x
+N | sinh(x)^2/x
+E | 1/(exp(x/2)+exp(x/3))
+E | sqrt(x)/(1+root(x,4))
+N | sqrt(x) root(x,4) exp(x)
+E | cosh(x)^2
+# --- radicals over a tower with poles (kv_decided, decideP_spec, Problem.decideClassRP_spec)
+N | sqrt(exp(x)+x)/(exp(x)+1)
+N | sqrt(log(x))/(log(x)^2-1)

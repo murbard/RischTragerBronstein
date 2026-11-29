@@ -2038,3 +2038,6 @@ import RischTragerBronstein.Mixed.FrontShapeFast
 import RischTragerBronstein.Mixed.TrigOrder
 import RischTragerBronstein.Mixed.Complete
 import RischTragerBronstein.Mixed.CompleteRoot
+import RischTragerBronstein.Mixed.KVDecides
+import RischTragerBronstein.Mixed.CompleteRootP
+import RischTragerBronstein.Mixed.CompleteDep

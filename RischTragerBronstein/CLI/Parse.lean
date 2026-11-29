@@ -24,6 +24,7 @@ import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
+import RischTragerBronstein.Mixed.CompleteDep
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7277,6 +7278,21 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
           "[certified decision: the value of uDecideTw on the parsed expression, without the " ++
             "tool's certificate search: uDecideS with the library's search for a root over a " ++
             "tower of exponentials and logarithms (towerSearch), then uDecide (uDecideTw_spec)]"]
+    -- dependent exponentials (polynomial arguments proportional) and roots of one radicand,
+    -- rewritten as powers of one node by library code, checked (`depDecide_spec`: every answer
+    -- is the decision in the function semantics `RealizesF`, exp(m f) = exp(f)^m and the roots
+    -- of one radicand powers of one branch)
+    let dep : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      let b ← Uni.depDecide (uSearchU search) (!search) ue
+      pure ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
+          "powers of one node (normDep)", ans b,
+        "[certified decision in the function semantics: the value of depDecide on the parsed " ++
+          "expression: normDep, checked by DepPlan.ok, then uDecideS / uDecideE0 / uDecideTw " ++
+          "on the normal form (depDecide_spec: correct whenever exp(m a) = exp(a)^m for the " ++
+          "exponential nodes and the roots of one radicand are powers of one branch, " ++
+          "RealizesF)]"]
     -- dependent exponentials: `exp(k b) = exp(b)ᵏ`
     let pow : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
@@ -7494,8 +7510,8 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
           "(sqDecideX_spec, sqDecide0_spec: in every differential field with S' = 2xC, " ++
           "C' = -2xS, S^2 + C^2 = 1; g(w)/2 decided by hDecideG with the derivation " ++
           "(2x)^(-1) d/dx, x = root(w, 2) a root over the field of g)]"]
-    match (((((direct.orElse pow).orElse trigV).orElse half).orElse trig).orElse trigLog).orElse
-        sq with
+    match ((((((direct.orElse dep).orElse pow).orElse trigV).orElse half).orElse trig).orElse
+        trigLog).orElse sq with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
