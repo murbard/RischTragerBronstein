@@ -1987,6 +1987,9 @@ import RischTragerBronstein.Mixed.UnifiedSubA
 import RischTragerBronstein.Mixed.UnifiedExpPoly
 import RischTragerBronstein.Mixed.UnifiedLogDeriv
 import RischTragerBronstein.Mixed.UnifiedProd
+import RischTragerBronstein.Mixed.UnifiedLogK
+import RischTragerBronstein.Mixed.UnifiedLogProd
+import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.FirstSome

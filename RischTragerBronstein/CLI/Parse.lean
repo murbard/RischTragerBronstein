@@ -14,6 +14,7 @@ import RischTragerBronstein.Mixed.UnifiedSubA
 import RischTragerBronstein.Mixed.UnifiedExpPoly
 import RischTragerBronstein.Mixed.UnifiedLogDeriv
 import RischTragerBronstein.Mixed.UnifiedProd
+import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.CurveGeneral
@@ -2669,6 +2670,24 @@ def PE.mixedDen : PE → Bool
   | .add a b | .mul a b => a.mixedDen || b.mixedDen
   | .inv a => (a.hasTrig && a.hasXorExp) || a.mixedDen
   | .neg a | .exp a | .log a | .root _ a | .atan a | .sin a | .cos a => a.mixedDen
+
+/-- The inverted subexpressions that contain an exponential (the denominators with an
+exponential): with one of them, in one exponential `exp(k b)`, and sines or cosines, the
+two-exponential decision with `exp(i a)` first finishes in seconds also for `k ≠ ±1`
+(`exp(x)/(exp(2x) + sin x)`); a choice of route only, not part of any theorem. -/
+def PE.denExps : PE → List PE
+  | .x | .num _ => []
+  | .add a b | .mul a b => a.denExps ++ b.denExps
+  | .inv a => (if a.expArgs.isEmpty then [] else [a]) ++ a.denExps
+  | .neg a | .exp a | .log a | .root _ a | .atan a | .sin a | .cos a => a.denExps
+
+/-- A sum with a term that is a product of two factors with exponentials (a square of a
+denominator, `(exp(2x) + sin x)^2`): the slow cases of the decision above. -/
+def PE.expProd : PE → Bool
+  | .mul a b => (!a.expArgs.isEmpty && !b.expArgs.isEmpty) || a.expProd || b.expProd
+  | .add a b => a.expProd || b.expProd
+  | .neg a => a.expProd
+  | _ => false
 
 open GenAnti in
 /-- An expression in `x`, `sin(k a)`, `cos(k a)` (`k` integers) as a tree over the atoms
@@ -7540,6 +7559,32 @@ def refText (s : String) (search : Bool := true) : List String :=
                 "primitive and the exponential of a combination of it and a polynomial, a " ++
                 "hyperexponential over Q(x) (hexpDecide_spec)]"]
             | none =>
+            -- two exponentials of logarithms of rationals, `c₁^q₁ c₂^q₂`: through their
+            -- product (`prodDecideG_spec`; `prodDecideL_spec` under `LogRel`), or with
+            -- independent exponents (`ratioDecide_spec`, under `LogRelGS`)
+            match Uni.prodDecideG ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of prodDecideG on the parsed expression: the two " ++
+                "exponentials occur through their product, an exponential of a quadratic " ++
+                "polynomial in a shifted variable, decided by uDecide0 in the field of the " ++
+                "product, of which the field of the integrand is an exponential extension " ++
+                "(prodDecideG_spec)]"]
+            | none =>
+            match Uni.prodDecideL ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision under LogRel (Hermite-Lindemann: an integer combination of " ++
+                "the logarithms of positive rationals c_i is transcendental unless " ++
+                "prod c_i^k_i = 1): the value of prodDecideL on the parsed expression, the " ++
+                "product c1^q c2^q read as (c1 c2)^q and decided by uDecide0 in its field " ++
+                "(prodDecideL_spec)]"]
+            | none =>
+            match Uni.ratioDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision under LogRelGS (Gelfond-Schneider: log c / log d is " ++
+                "transcendental for multiplicatively independent positive rationals c, d): the " ++
+                "value of ratioDecide on the parsed expression, decided in Q(log c/log d)(x)(c^x)" ++
+                "(d^x) with the derivation rescaled by 1/log d (ratioDecide_spec)]"]
+            | none =>
             -- the change of variable `u = log x`: `x` is the node `exp u`, the derivation
             -- `x d/dx` (`uDecideL_spec`)
             let p' := PE.mul (.exp .x) p.subLog
@@ -7740,9 +7785,14 @@ def refText (s : String) (search : Bool := true) : List String :=
         let bEU ← (PE.ofPoly bE).toUE
         let _ ← PE.toUEee (.exp bEU) (.exp argT) κU kE kT p
         -- the order of the two exponentials is the tool's: with a denominator that mixes them,
-        -- `exp(i a)` first, and only for first powers of the exponential (as `expTrigDecide`)
+        -- `exp(i a)` first (as `expTrigDecide`), for first powers of the exponential, or for
+        -- higher powers when the only denominator with an exponential has one exponential
+        -- (`exp(x)/(exp(2x) + sin x)`: seconds; `1/(exp(2x) + exp(x) + sin x)` does not finish
+        -- in minutes)
         if p.mixedDen ∧
-            !(p.expArgs.all fun (e : PE) ↦ kE e == some 1 || kE e == some (-1)) then none
+            !(p.expArgs.all fun (e : PE) ↦ kE e == some 1 || kE e == some (-1)) ∧
+            !(p.denExps.length ≤ 1 ∧
+              p.denExps.all fun (d : PE) ↦ d.expArgs.dedup.length ≤ 1 ∧ !d.expProd) then none
         let b ← uniExpExp bE bT kE kT p.mixedDen p
         pure [s!"integrand = {p.str}, read with exp(k*({polyStr bE})) = exp({polyStr bE})^k, {rd}",
           ans b,
@@ -7791,7 +7841,8 @@ def refText (s : String) (search : Bool := true) : List String :=
             let eU ← eP.toUE
             Uni.runTrig (.expExpK [[1, 0, 1]] 1 2 (-1) (.mul Uni.UT.kap bU) eU) bU ut
           | _ => none
-        else (Uni.tDecide bU ut).orElse fun _ ↦ Uni.tDecideEP bU ut)
+        else ((Uni.tDecide bU ut).orElse fun _ ↦ Uni.tDecideEP bU ut).orElse fun _ ↦
+          Uni.tDecideKL bU ut)
       -- sums of logarithmic derivatives `q D′/D`, through `exp(i b)` (`tDecideLD_spec`)
       if b0.isNone then
         if let some b := Uni.tDecideLD bU ut then
@@ -7830,8 +7881,8 @@ def refText (s : String) (search : Bool := true) : List String :=
         (if p.mixedDen then
           "[certified decision: the value of runTrig on the parsed expression, with the " ++
             "certificate expExpK (exp(i b) first) (runTrig_spec: "
-        else "[certified decision: the value of tDecide (or tDecideEP) on the parsed expression " ++
-          "(tDecide_spec, tDecideEP_spec: ")
+        else "[certified decision: the value of tDecide (or tDecideEP, tDecideKL) on the parsed " ++
+          "expression (tDecide_spec, tDecideEP_spec, tDecideKL_spec: ")
           ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++
           "reading through exp(i b) is inside the theorem)]"]
     -- sines and cosines of `x` under a radical, a logarithm, an exponential: `u = tan(x/2)`

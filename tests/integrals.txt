@@ -684,3 +684,14 @@ E | x cos(x^2) sqrt(sin(x^2))
 E | (x*cos(x)+sin(x))/(x*sin(x))
 E | (4*exp(2*x)+2*exp(x)+2*cos(x))/(exp(2*x)+exp(x)+sin(x))
 E | (3*exp(3*x)-sin(x))/(exp(3*x)+cos(x))
+# --- two exponentials with a sine when the only exponential denominator has one exponential (route choice; uRun0_spec)
+N | exp(x)/(exp(3x)+sin(x))
+N | exp(x)/(exp(2x)+sin(2x))
+E | exp(x)+(2exp(2x)+cos(x))/(exp(2x)+sin(x))
+N | exp(3x)/(exp(2x)+cos(x))
+# --- bases with logarithms of rationals: Q(i)(log c) constants (tDecideKL_spec), merged products (prodDecideG_spec); under LogRel (Hermite-Lindemann) prodDecideL_spec, under LogRelGS (Gelfond-Schneider) ratioDecide_spec
+N | 2^(x^2) 3^(x^2)
+N | 3^x 2^(x^2)
+N | 3^x/(2^x+1)
+N | (2^x - 3^x)/x
+N | 5^x sin(2x)/x
