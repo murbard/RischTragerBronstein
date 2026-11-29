@@ -2575,7 +2575,7 @@ depending on the algebraic independence of `log 2`, `log 3`. **Without any certi
 by tool code** (`rtb --nocert`: the searches that the reference function uses are library code —
 `KS.kumCertsT`, `Uni.towerSearch`, `Uni.covCandsL`, `Uni.radCertL`, `tDecideO` — and the tool
 contributes nothing but the parse; `tests/baseline-nocert.txt`, `scripts/bench.py 60 --nocert`):
-**634 of 634**, none outside, none over 20 s (152 s, the slowest 8.9 s). Formerly outside (``exponentials of arctangents, logarithms of sines,
+**634 of 634**, none outside, none over 20 s (152 s, the slowest 8.9 s). The routes cover, among others (exponentials of arctangents, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on
