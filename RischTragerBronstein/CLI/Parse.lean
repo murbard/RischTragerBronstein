@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedSubst
+import RischTragerBronstein.Mixed.UnifiedRepl
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7216,6 +7217,28 @@ def PE.radsSplit (p : PE) : Bool :=
           (CPoly.ratRootsF f).length == (CPoly.trim f).length - 1
     | none => false
 
+/-- `sᵏ`, in the shape of `Uni.UE.pw`. -/
+def PE.pwU (s : PE) : ℕ → PE
+  | 0 => .num 1
+  | k + 1 => .mul (PE.pwU s k) s
+
+/-- `√a` replaced by `± (root(a, 2k))ᵏ` (the expression of `Uni.sgnE`). -/
+def PE.sgnRepl (a : PE) (k : ℕ) (pos : Bool) : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add u v => .add (PE.sgnRepl a k pos u) (PE.sgnRepl a k pos v)
+  | .mul u v => .mul (PE.sgnRepl a k pos u) (PE.sgnRepl a k pos v)
+  | .neg u => .neg (PE.sgnRepl a k pos u)
+  | .inv u => .inv (PE.sgnRepl a k pos u)
+  | .exp u => .exp (PE.sgnRepl a k pos u)
+  | .log u => .log (PE.sgnRepl a k pos u)
+  | .root n u =>
+    if n = 2 ∧ u = a then .mul (.num (if pos then 1 else -1)) (PE.pwU (.root (2 * k) a) k)
+    else .root n (PE.sgnRepl a k pos u)
+  | .sin u => .sin (PE.sgnRepl a k pos u)
+  | .cos u => .cos (PE.sgnRepl a k pos u)
+  | .atan u => .atan (PE.sgnRepl a k pos u)
+
 /-! ### Algebraic functions given by a curve: `<integrand in x, y> where <F(x, y)> = <G(x, y)>` -/
 
 /-- Rational expressions in `x` and the curve variable `y`. -/
@@ -7362,10 +7385,32 @@ def refText (s : String) (search : Bool := true) : List String :=
             let p' := PE.mul (.exp .x) p.subLog
             let sr : (α : Type) → (Uni.UCert → Option α) → Option α :=
               if search && p'.toUE == some (Uni.logSubE ue) then uSearch p' else fun _ _ ↦ none
-            (if p'.radsSplit then Uni.uDecideL sr ue else none).map fun (b : Bool) ↦
-              ["integrand = " ++ p.str, ans b,
+            match (if p'.radsSplit then Uni.uDecideL sr ue else none) with
+            | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision: the value of uDecideL on the parsed expression, uDecideS " ++
                 "after the change of variable u = log x (uDecideL_spec)]"]
+            | none =>
+              -- a square root and an even root of the same radicand: `√a = ± (root(a, 2k))ᵏ`,
+              -- the two signs decided (`uDecideSg_spec`)
+              ue.nodes.findSome? fun (nd : Uni.UE) ↦
+                match nd with
+                | .root m aU =>
+                  if m % 2 = 0 ∧ 2 < m ∧ Uni.UE.root 2 aU ∈ ue.nodes then
+                    let k := m / 2
+                    let sg (pos : Bool) : (α : Type) → (Uni.UCert → Option α) → Option α :=
+                      match p.radicands.find? (fun (r : ℕ × PE) ↦
+                          r.1 == m && r.2.toUE == some aU) with
+                      | some (_, aP) =>
+                        if search && (PE.sgnRepl aP k pos p).toUE == some (Uni.sgnE aU k pos ue)
+                        then uSearch (PE.sgnRepl aP k pos p) else fun _ _ ↦ none
+                      | none => fun _ _ ↦ none
+                    (Uni.uDecideSg (sg true) (sg false) aU k ue).map fun (b : Bool) ↦
+                      ["integrand = " ++ p.str, ans b,
+                        "[certified decision: the value of uDecideSg on the parsed expression: " ++
+                          s!"the square root is ± the power {k} of the root of order {m}, the two " ++
+                          "signs are decided by uDecideS and agree (uDecideSg_spec)]"]
+                  else none
+                | _ => none
     -- dependent exponentials: `exp(k b) = exp(b)ᵏ`
     let pow : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none

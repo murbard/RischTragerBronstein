@@ -617,3 +617,8 @@ E | 3*x^2/(2*y+1) where y^2 + y = x^3
 E | cbrt(log(x)+1)/(x log(x))
 E | 1/(x (log(x) - 1) cbrt(log(x)))
 N | cbrt(log(x))/(log(x)+1)
+# --- a square root and an even root of one radicand: sqrt(a) = ± root(a, 2k)^k, the two signs decided (uDecideSg_spec)
+E | sqrt(x) + root(x,4)^2
+E | sqrt(x)*root(x,6)^3/(x+1)
+N | sqrt(x^3+1)*root(x^3+1,4)
+E | 1/(sqrt(x)+root(x,4))
