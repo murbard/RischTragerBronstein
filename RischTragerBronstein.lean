@@ -1985,6 +1985,7 @@ import RischTragerBronstein.Mixed.UnifiedRadNorm
 import RischTragerBronstein.Mixed.UnifiedCover
 import RischTragerBronstein.Mixed.UnifiedCoverMob
 import RischTragerBronstein.Mixed.UnifiedCoverFast
+import RischTragerBronstein.Mixed.UnifiedCoverAuto
 import RischTragerBronstein.Mixed.UnifiedTan
 import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.TanExt
@@ -2035,3 +2036,4 @@ import RischTragerBronstein.Mixed.KumSearch
 import RischTragerBronstein.Mixed.FrontShapeFast
 import RischTragerBronstein.Mixed.TrigOrder
 import RischTragerBronstein.Mixed.Complete
+import RischTragerBronstein.Mixed.CompleteRoot

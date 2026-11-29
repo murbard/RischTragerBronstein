@@ -9,10 +9,15 @@ import RischTragerBronstein.Mixed.UnifiedTrigRt
 import RischTragerBronstein.Mixed.UnifiedRoot2
 import RischTragerBronstein.Mixed.UnifiedHalf
 import RischTragerBronstein.Mixed.UnifiedRadNorm
+import RischTragerBronstein.Mixed.UnifiedCover
+import RischTragerBronstein.Mixed.UnifiedCoverMob
+import RischTragerBronstein.Mixed.UnifiedCoverFast
+import RischTragerBronstein.Mixed.UnifiedTan
 import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.UnifiedSubA
 import RischTragerBronstein.Mixed.UnifiedExpPoly
 import RischTragerBronstein.Mixed.UnifiedLogDeriv
+import RischTragerBronstein.Mixed.UnifiedExact
 import RischTragerBronstein.Mixed.UnifiedProd
 import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
@@ -61,6 +66,7 @@ import RischTragerBronstein.Mixed.UnifiedConst
 import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
+import RischTragerBronstein.Mixed.TrigOrder
 
 /-!
 # Text input for the integrator
@@ -1006,6 +1012,54 @@ def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ ×
     (zpow X (pdiv D [a]) N)
   pure (.mul pre rad, r, s, .mul pre rad')
 
+/-- `Sup.extNth` with the irreducibility of the current field carried along: the same field,
+without testing again the irreducibility that `NFC.extStep` has just proved. -/
+def extNthP (n : ℕ) : List ℚ → (M : CPoly ℚ) → CPoly.Kron.irredQ M = true →
+    Σ' M : CPoly ℚ, CPoly.Kron.irredQ M = true
+  | [], M, hM => ⟨M, hM⟩
+  | c :: cs, M, hM =>
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    if ((NFC.rootsInZ M (Sup.xnMinus n (c : NFC.NF M))).getD []).isEmpty then
+      match NFC.extStep M (Sup.xnMinus n (c : NFC.NF M)) with
+      | some ⟨M', hM'⟩ => extNthP n cs M' hM'
+      | none => extNthP n cs M hM
+    else extNthP n cs M hM
+
+/-- `Sup.extField` with the irreducibility of the current field carried along. -/
+def extFieldP (n : ℕ) (f D : CPoly ℚ) : ℕ → (M : CPoly ℚ) → CPoly.Kron.irredQ M = true → CPoly ℚ
+  | 0, M, _ => M
+  | fuel + 1, M, hM =>
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    if 8 < CPoly.Kron.degC M then M else
+    let fK := EllQuad.liftK (K := NFC.NF M) f
+    let S := CPoly.sqfreePart (trim (Jac.nbPartK fK (EllQuad.liftK (K := NFC.NF M) D)))
+    let rs := (Sup.nfRoots M S).dedup
+    if rs.length + 1 < (trim S).length then
+      match NFC.extStep M (CPoly.divMod S (EllQuad.prodLin rs)).1 with
+      | some ⟨M', hM'⟩ => extFieldP n f D fuel M' hM'
+      | none => M
+    else
+      match rs.find? fun α ↦
+          ((NFC.rootsInZ M (Sup.xnMinus n (CPoly.Kron.evalC fK α))).getD []).isEmpty with
+      | some α =>
+        match NFC.extStep M (Sup.xnMinus n (CPoly.Kron.evalC fK α)) with
+        | some ⟨M', hM'⟩ => extFieldP n f D fuel M' hM'
+        | none => M
+      | none => M
+
+/-- `Sup.extNth s vals M0`, each irreducibility tested once. -/
+def cycNth (s : ℕ) (vals : List ℚ) (M0 : CPoly ℚ) : CPoly ℚ :=
+  if hM0 : CPoly.Kron.irredQ M0 = true then (extNthP s vals M0 hM0).1 else M0
+
+/-- The field `Sup.extField s f D 3 (if vals.length ≤ 2 then Sup.extNth s vals M0 else M0)` of the
+cyclotomic front ends (`Sup.extField` only when `D` is not constant), each irreducibility tested
+once. -/
+def cycField (s : ℕ) (vals : List ℚ) (f D M0 : CPoly ℚ) : CPoly ℚ :=
+  if hM0 : CPoly.Kron.irredQ M0 = true then
+    let M1 := if vals.length ≤ 2 then extNthP s vals M0 hM0 else ⟨M0, hM0⟩
+    if (CPoly.trim D).length ≤ 1 then M1.1 else extFieldP s f D 3 M1.1 M1.2
+  else M0
+
 /-- A root of `sp` in `ℚ[θ]/(M)` or in an extension of it of degree at most 8: the field and
 the root (untrusted: the front ends re-check the irreducibility and that it is a root). -/
 def rootField (M sp : CPoly ℚ) (cap : ℕ := 8) : Option (CPoly ℚ × CPoly ℚ) :=
@@ -1015,8 +1069,15 @@ def rootField (M sp : CPoly ℚ) (cap : ℕ := 8) : Option (CPoly ℚ × CPoly �
     match (if CPoly.Kron.degC M ≤ 2 then (NFC.rootsInZ M spK).getD [] else []) with
     | α :: _ => some (M, α.1)
     | [] =>
-      match NFC.firstGood M spK, NFC.extStep M spK with
-      | some t, some ⟨M', hM'⟩ =>
+      match NFC.firstGood M spK with
+      | none => none
+      | some t =>
+      -- the degree of the new field, from the factor found by the quick factor finder, before
+      -- the (long) proof of its irreducibility in `NFC.extStep`
+      if cap < CPoly.Kron.degC (CPoly.Kron.quickIrr (CPoly.Kron.degC (NFC.normPoly M spK t) + 1)
+          (NFC.normPoly M spK t)) then none else
+      match NFC.extStep M spK with
+      | some ⟨M', hM'⟩ =>
         if cap < CPoly.Kron.degC M' then none
         else
           haveI : Fact (Irreducible (CPoly.toPoly M')) := ⟨CPoly.Kron.irredQ_sound M' hM'⟩
@@ -1030,8 +1091,19 @@ def rootField (M sp : CPoly ℚ) (cap : ℕ := 8) : Option (CPoly ℚ × CPoly �
           let G := CPoly.trim (CPoly.egcd g1 g2).1
           if G.length = 2 then some (M', (-(G.getD 0 0) / G.getD 1 0).1)
           else ((NFC.rootsInZ M' g1).getD []).head?.map fun (α : NFC.NF M') ↦ (M', α.1)
-      | _, _ => none
+      | none => none
   else none
+
+/-- The field of a root `θ` of `Q` with a monic defining polynomial, and `θ` in it: `φ = lc θ` is a
+root of the monic `lcⁿ⁻¹ Q(x/lc)` (`lc` the leading coefficient; the front ends reduce the field
+modulo primes through its defining polynomial, which works best when it is monic). -/
+def monicField (Q : CPoly ℚ) : CPoly ℚ × CPoly ℚ :=
+  let Qt := trim Q
+  let lc := lead Qt
+  if lc = 1 ∨ lc = 0 ∨ Qt.length < 2 then (Qt, [0, 1])
+  else
+    let n := Qt.length - 1
+    ((List.range n).map (fun i ↦ Qt.getD i 0 * lc ^ (n - 1 - i)) ++ [1], [0, 1 / lc])
 
 /-- **The field of a root of `sp` and of `√c`, built directly**: `θ = α + √c` has the minimal
 polynomial `N(x) = sp(x − √c) sp(x + √c) = A² − c B²` (where `sp(x − y) = A + y B` modulo
@@ -1103,7 +1175,7 @@ def frontChoose (s : ℕ) (p' D : CPoly ℚ) (hypPts : CPoly ℚ → ℕ → Opt
       let rat : List (CPoly ℚ × CPoly ℚ) :=
         ((ptCands.filter fun c ↦ CPoly.Kron.evalC p' c = 0).take 1).map fun c ↦ ([0, 1], [c])
       let cands := if rat.isEmpty
-        then [(CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p', ([0, 1] : CPoly ℚ))] else rat
+        then [monicField (CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p')] else rat
       cands.findSome? fun (Me : CPoly ℚ × CPoly ℚ) ↦
         (hypMob Me.1 Me.2 30).map fun (b : Bool) ↦ (b, 2)
     else none)
@@ -1142,28 +1214,32 @@ def frontStages (s : ℕ) (p' D : CPoly ℚ) (heavy : ℕ := 0) :
             match M0?, ratRoot with
             | some M0, c :: _ =>
               let vals := (vals0 ++ [lc]).dedup
-              let M := if vals.length ≤ 2 then Sup.extNth s vals M0 else M0
+              let M := if vals.length ≤ 2 then cycNth s vals M0 else M0
               [Curves.MT.Front.FrontSel.supMob M [c] 80]
             | _, _ => []
           else []
         else if heavy = 3 then
           -- `s ∣ deg`, no rational branch point: the field of a root of `p'` itself
           if deg % s = 0 ∧ 3 ≤ s ∧ ratRoot.isEmpty then
-            [Curves.MT.Front.FrontSel.supMob
-              (CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p') [0, 1] 80]
+            let Me := monicField (CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p')
+            [Curves.MT.Front.FrontSel.supMob Me.1 Me.2 80]
           else []
         else if heavy = 4 then
           -- `s = 2`, even degree, no rational branch point: a root of `p'` and `√lc`
           if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 ∧ ratRoot.isEmpty then
-            ((sqrtRootField p' lc).map fun (Me : CPoly ℚ × CPoly ℚ) ↦
-              [Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30]).getD []
+            -- first with an irreducible factor of `p'` (a smaller field: `√lc` and a root of
+            -- the factor), then with `p'` itself
+            let Q := CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p'
+            (((sqrtRootField Q lc).orElse fun _ ↦
+                if (trim Q).length < (trim p').length then sqrtRootField p' lc else none).map
+              fun (Me : CPoly ℚ × CPoly ℚ) ↦ [Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30]).getD []
           else []
         else
           -- `s ∣ deg`, no rational branch point: a root of `p'` over the cyclotomic field
           if deg % s = 0 ∧ 3 ≤ s ∧ ratRoot.isEmpty then
             match M0? with
             | some M0 =>
-              let M := if vals0.length ≤ 2 then Sup.extNth s vals0 M0 else M0
+              let M := if vals0.length ≤ 2 then cycNth s vals0 M0 else M0
               match rootField M p' 8 with
               | some Me => [Curves.MT.Front.FrontSel.supMob Me.1 Me.2 80]
               | none => []
@@ -1184,18 +1260,20 @@ def frontStages (s : ℕ) (p' D : CPoly ℚ) (heavy : ℕ := 0) :
       match M0? with
       | none => []
       | some M0 =>
-        let M := if vals0.length ≤ 2 then Sup.extNth s vals0 M0 else M0
-        let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField s p' D 3 M
+        -- (the field is built only when a front end will use it)
+        let field : Unit → CPoly ℚ := fun _ ↦ cycField s vals0 p' D M0
         if Nat.Coprime s deg then
+          let M := field ()
           [Curves.MT.Front.FrontSel.supPts M 80, Curves.MT.Front.FrontSel.supPts M 140]
-        else if deg % s = 0 then
+        else if deg % s = 0 ∧ !ratRoot.isEmpty then
+          let M := field ()
           ratRoot.map fun c ↦ Curves.MT.Front.FrontSel.supMob M [c] 80
         else []),
     (fun _ ↦
       if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 then
         let rat : List (CPoly ℚ × CPoly ℚ) := ratRoot.map fun c ↦ ([0, 1], [c])
         let cands := if rat.isEmpty
-          then [(CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p', ([0, 1] : CPoly ℚ))] else rat
+          then [monicField (CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p')] else rat
         cands.map fun (Me : CPoly ℚ × CPoly ℚ) ↦ Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30
       else [])]
 
@@ -7354,6 +7432,90 @@ def radCert (e : Uni.UE) : Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ ×
         some (n, CPoly.trim sr.1, CPoly.trim sr.2, CPoly.trim ND.2, a)
   | _ => none
 
+/-- **The covers of one radical `root(a, n)`** (`uDecideCov`, `uDecideCovM`): `x = r + vᵏ` with
+`r` a rational root of the numerator or the denominator of `a`, and `x = (r₁ − r₂ vᵏ)/(1 − vᵏ)`
+(the cover branched at `r₁`, `r₂`) for two of them, `2 ≤ k ≤ n`, coded as
+`x = (α + β vᵏ)/(γ + δ vᵏ)`; with the certificate of the normalization of the radical on the
+cover (`rootSplit`: `N Dⁿ⁻¹ = r₀ snⁿ` over `ℚ(v)`), and a score: `0` when `r₀` is squarefree of
+degree prime to `n` (the residue-free decider applies), `1` when it is squarefree, `2`
+otherwise; sorted by the score. Not verified: `uDecideCov`, `uDecideCovM` check the data. -/
+def covCands (n : ℕ) (a : Uni.UE) :
+    List (ℕ × (ℚ × ℚ × ℚ × ℚ) × ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ) :=
+  match Uni.UE.ratOf a with
+  | none => []
+  | some ND =>
+    let F := CPoly.trim (CPoly.mul ND.1 ND.2)
+    let rs := CPoly.ratRootsF F
+    let maps : List (ℚ × ℚ × ℚ × ℚ) := rs.map (fun (r : ℚ) ↦ (r, 1, 1, 0)) ++
+      rs.flatMap fun (r₁ : ℚ) ↦ (rs.filter fun (r₂ : ℚ) ↦ r₁ < r₂).map
+        fun (r₂ : ℚ) ↦ (r₁, -r₂, 1, -1)
+    let cands := maps.flatMap fun (m : ℚ × ℚ × ℚ × ℚ) ↦
+      (List.range (n - 1)).filterMap fun (i : ℕ) ↦
+        let k := i + 2
+        let a' := if m.2.2.2 = 0 ∧ m.2.1 = 1 ∧ m.2.2.1 = 1 then Uni.covSig m.1 k a
+          else Uni.covSigX (Uni.mobU m.1 m.2.1 m.2.2.1 m.2.2.2 k) a
+        (Uni.UE.ratOf a').bind fun (ND' : CPoly ℚ × CPoly ℚ) ↦
+          let F' := CPoly.trim (CPoly.mul ND'.1 (Uni.cpowN ND'.2 (n - 1)))
+          let sr := rootSplit n F'
+          let r₀ := CPoly.trim sr.1
+          let score : ℕ := if CPoly.squarefreeCheck r₀ then
+              (if Nat.Coprime n (r₀.length - 1) then 0 else 1) else 2
+          if r₀.length < 2 then none
+          else some (score, m, k, r₀, CPoly.trim sr.2, CPoly.trim ND'.2)
+    cands.mergeSort (fun a b ↦ a.1 ≤ b.1)
+
+/-- The radicand of the one radical of `e`, normalized (`rootSplit`), is not squarefree: the
+multiplicities of its factors differ, and `uDecideS` has no squarefree model of the curve. -/
+def mixedRad (e : Uni.UE) : Bool :=
+  match e.nodes.eraseDups with
+  | [.root n a] =>
+    match Uni.UE.ratOf a with
+    | some ND =>
+      let F := CPoly.trim (CPoly.mul ND.1 (Uni.cpowN ND.2 (n - 1)))
+      2 ≤ n && !CPoly.squarefreeCheck (CPoly.trim (rootSplit n F).1)
+    | none => false
+  | _ => false
+
+/-- **The decision on a cover** (`uDecideCov_spec`, `uDecideCovC_spec`, `uDecideCovMC_spec`).
+With `fast`: the candidates of `covCands` of score `0` (affine and Möbius covers), each with the
+one certificate of the residue-free decider (`KumCert.fast`) for the normalized integrand — no
+search and no total decision, so no long run. Without `fast`: the first four affine candidates,
+with `uDecideS` and the tool's search for the normalized integrand. -/
+def covDecide (search : Bool) (pstr : String) (ue : Uni.UE) (fast : Bool) :
+    Option (List String) :=
+  match ue.nodes.eraseDups with
+  | [.root n aU] =>
+    let cs := (covCands n aU).filter
+      fun (c : ℕ × (ℚ × ℚ × ℚ × ℚ) × ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ) ↦
+        if fast then c.1 == 0 else c.2.1.2.2.2 == 0 && c.2.1.2.1 == 1 && c.2.1.2.2.1 == 1
+    let cs := if fast then cs else cs.take 4
+    cs.findSome? fun (c : ℕ × (ℚ × ℚ × ℚ × ℚ) × ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ) ↦
+      let (_, (α, β, γ, δ), k, r₀, sn, sd) := c
+      let cert : Uni.UCert := .single (.rad n (Uni.ofPolyU r₀)) (.cert .fast)
+      let affine := decide (δ = 0 ∧ β = 1 ∧ γ = 1)
+      let tail := s!" the radical is w*({polyStr sn})/({polyStr sd}), w^{n} = {polyStr r₀} " ++
+        "(v written x), decided by "
+      let ans (b : Bool) : String := if b then "elementary" else "not elementary"
+      let cov := if affine then s!"cover x = ({qStr α}) + v^{k}"
+        else s!"cover x = (({qStr α}) + ({qStr β}) v^{k})/(({qStr γ}) + ({qStr δ}) v^{k})"
+      let res : Option (Bool × String) :=
+        if fast then
+          if affine then
+            (Uni.uDecideCovC cert α k n r₀ sn sd aU ue).map fun (b : Bool) ↦
+              (b, "uDecideCovC on the parsed expression: on the " ++ cov ++ tail ++
+                "the residue-free certificate (uDecideCovC_spec)")
+          else
+            (Uni.uDecideCovMC cert α β γ δ k n r₀ sn sd aU ue).map fun (b : Bool) ↦
+              (b, "uDecideCovMC on the parsed expression: on the " ++ cov ++ tail ++
+                "the residue-free certificate (uDecideCovMC_spec)")
+        else
+          (Uni.uDecideCov (uSearchU search) α k n r₀ sn sd aU ue).map fun (b : Bool) ↦
+            (b, "uDecideCov on the parsed expression: on the " ++ cov ++ tail ++
+              "uDecideS (uDecideCov_spec)")
+      res.map fun (bt : Bool × String) ↦
+        ["integrand = " ++ pstr, ans bt.1, "[certified decision: the value of " ++ bt.2 ++ "]"]
+  | _ => none
+
 /-- `a = x · a₀` (the expression of `Uni.mulX`). -/
 def PE.mulX : PE → Option PE
   | .x => some (.num 1)
@@ -7504,7 +7666,11 @@ parsed expression, the certificate search of the tool being its search argument
 expression outside these is read first, and the reading is printed: exponentials of the integer
 multiples of one polynomial as powers of one exponential; sines and cosines of the integer
 multiples of one polynomial through `exp(i a)`, `i = root(−1, 2)`. -/
-def refText (s : String) (search : Bool := true) : List String :=
+def refText (s : String) (search : Bool := true) (cert : Bool := true) : List String :=
+  -- `cert = false` (`rtb --nocert`): no data proposed by unverified code either (covers of
+  -- `covCands`, `radCert`, the fixed tower certificates): the total deciders alone
+  let radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
+    if cert then radCert else fun _ ↦ none
   match parse s with
   | .error m => ["parse error: " ++ m]
   | .ok p =>
@@ -7514,6 +7680,12 @@ def refText (s : String) (search : Bool := true) : List String :=
       match p.toUE with
       | none => none
       | some ue =>
+        -- one radical of mixed multiplicities with a rational branch point: a cover on which
+        -- the radicand is squarefree of degree prime to the order, before the decision on the
+        -- curve itself, which has no squarefree model (`uDecideCov_spec`)
+        match (if cert && mixedRad ue then covDecide search p.str ue true else none) with
+        | some res => some res
+        | none =>
         -- a primitive over the conic `y² = 1 − x²` (`asin`, `acos`): cheap, tried first
         match Uni.conDecide ue with
         | some b => some ["integrand = " ++ p.str, ans b,
@@ -7522,9 +7694,15 @@ def refText (s : String) (search : Bool := true) : List String :=
         | none =>
         match Uni.uDecideS (if search then uSearch p else fun _ _ ↦ none) ue with
         | some b => some ["integrand = " ++ p.str, ans b,
-            "[certified decision: the value of uDecideS on the parsed expression, the tool's " ++
-              "certificate search being its search argument (uDecideS_spec, uDecideS_total: " ++
-              "correct and total on uClass for every search)]"]
+            if search then
+              "[certified decision: the value of uDecideS on the parsed expression, the tool's " ++
+                "certificate search being its search argument (uDecideS_spec, uDecideS_total: " ++
+                "correct and total on uClass for every search)]"
+            else
+              "[certified decision: the value of uDecideS on the parsed expression without " ++
+                "certificate search, that is of uDecide (uDecide_spec, uDecide_total: correct " ++
+                "and total on uClass; its compiled code runs the library's own search first, " ++
+                "kumDecideTotalS_eq)]"]
         | none =>
           -- the classes over number fields (algebraic constants): `uDecide0`
           -- (when `uAuto0` gives the certificate of `uAuto`, already run: only the reduction
@@ -7551,6 +7729,15 @@ def refText (s : String) (search : Bool := true) : List String :=
               "[certified decision: the value of ldDecide on the parsed expression: a sum of " ++
                 "terms q D'/D (q rational, D' the formal derivative of D) and of terms of " ++
                 "epDecide, an integral sum of q log D (ldDecide_spec)]"]
+            | none =>
+            -- an exact derivative `(q F)′` (`F′` the formal derivative, denominators in `x`
+            -- alone or `1 + a²` for a node `atan a`) plus terms of `ldDecide`: elementary
+            -- (`exDecide_spec`)
+            match Uni.exDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of exDecide on the parsed expression: (q F)' " ++
+                "(F' the formal derivative of F, checked by cross multiplication) plus a sum of " ++
+                "terms of ldDecide, an integral q F plus a sum of q log D (exDecide_spec)]"]
             | none =>
             -- a primitive `atan u` / `log u` and the exponential of `q t + p(x)`
             match Uni.hexpDecide ue with
@@ -7646,6 +7833,11 @@ def refText (s : String) (search : Bool := true) : List String :=
                   | _ => none) with
               | some res => some res
               | none =>
+              -- one radical with a rational branch point `r`, of any multiplicity: on the
+              -- cover `x = r + vᵏ` the radical is normalized (`uDecideCov_spec`)
+              match (if cert then covDecide search p.str ue false else none) with
+              | some res => some res
+              | none =>
               -- two radicals of one radicand with coprime orders: powers of the radical of
               -- the product order (`uDecideR2_spec`)
               match (match ue.nodes.eraseDups with
@@ -7667,7 +7859,7 @@ def refText (s : String) (search : Bool := true) : List String :=
               match (match ue.nodes.eraseDups with
                   | [.root n₁ a₁, .root n₂ a₂] =>
                     if n₁ = n₂ ∧ a₁ ≠ a₂ then
-                      (Uni.uDecideProd (uSearchU search) radCert n₁ a₁ a₂ ue).map
+                      (Uni.uDecideProd (uSearchU search) radC n₁ a₁ a₂ ue).map
                         fun (b : Bool) ↦
                           ["integrand = " ++ p.str, ans b,
                             "[certified decision: the value of uDecideProd on the parsed " ++
@@ -7687,7 +7879,7 @@ def refText (s : String) (search : Bool := true) : List String :=
                       match CPoly.trim pp with
                       | [c, 0, 1] =>
                         if c ≠ 0 ∧ ue.nodes.eraseDups.length ≥ 2 then
-                          (Uni.uDecideEuler (uSearchU search) radCert c a₀ ue).map fun (b : Bool) ↦
+                          (Uni.uDecideEuler (uSearchU search) radC c a₀ ue).map fun (b : Bool) ↦
                             ["integrand = " ++ p.str, ans b,
                               "[certified decision: the value of uDecideEuler on the parsed " ++
                                 s!"expression: Euler's substitution w = x + root(x^2 + ({qStr c}), 2) " ++
@@ -7733,6 +7925,7 @@ def refText (s : String) (search : Bool := true) : List String :=
       let ue := up.read bU
       -- with a root over the exponential: the certificates `sqrtTower`, `rootTower`
       let viaRoot : Unit → Option Bool := fun _ ↦
+        if !cert then Uni.uDecide ue else
         ue.nodes.findSome? fun (nd : Uni.UE) ↦
           match nd with
           | .root n aU =>
@@ -7834,15 +8027,16 @@ def refText (s : String) (search : Bool := true) : List String :=
       let ut ← PE.toUTrig bk.2 p
       -- with a denominator that mixes an exponential and a sine, `exp(i b)` is taken first
       -- (the certificate `expExpK` with this order; `runTrig_spec` holds for every
-      -- certificate)
-      let b0 : Option Bool := (if p.mixedDen then
+      -- certificate); without certificate data (`--nocert`), the library computes the same
+      -- certificate from the expression, then `tDecide` (`tDecideO_spec`)
+      let b0 : Option Bool := (if cert && p.mixedDen then
           match p.expArgs.dedup with
           | [eP] => do
             let eU ← eP.toUE
             Uni.runTrig (.expExpK [[1, 0, 1]] 1 2 (-1) (.mul Uni.UT.kap bU) eU) bU ut
           | _ => none
-        else ((Uni.tDecide bU ut).orElse fun _ ↦ Uni.tDecideEP bU ut).orElse fun _ ↦
-          Uni.tDecideKL bU ut)
+        else (((if p.mixedDen then Uni.tDecideO bU ut else Uni.tDecide bU ut).orElse fun _ ↦
+          Uni.tDecideEP bU ut).orElse fun _ ↦ Uni.tDecideKL bU ut))
       -- sums of logarithmic derivatives `q D′/D`, through `exp(i b)` (`tDecideLD_spec`)
       if b0.isNone then
         if let some b := Uni.tDecideLD bU ut then
@@ -7853,6 +8047,16 @@ def refText (s : String) (search : Bool := true) : List String :=
               "terms of epDecide (tDecideLD_spec: in every differential field with " ++
               "S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading through exp(i b) is inside the " ++
               "theorem)]"]
+      -- an exact derivative plus terms of `ldDecide`, through `exp(i b)` (`tDecideEX_spec`)
+      if b0.isNone then
+        if let some b := Uni.tDecideEX bU ut then
+          return [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+              s!"multiples of {bk.1.str}", ans b,
+            "[certified decision: the value of tDecideEX on the parsed expression: read " ++
+              "through exp(i b), (q F)' (F' the formal derivative of F, checked by cross " ++
+              "multiplication) plus a sum of terms of ldDecide (tDecideEX_spec: in every " ++
+              "differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading through " ++
+              "exp(i b) is inside the theorem)]"]
       -- with a root of `x`: the variable `w = root(x, k)` (`tDecideRt_spec`)
       if b0.isNone ∧ !p.mixedDen then
         let rts : List ℕ := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
@@ -7878,9 +8082,14 @@ def refText (s : String) (search : Bool := true) : List String :=
       let b ← b0
       pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
           s!"multiples of {bk.1.str}", ans b,
-        (if p.mixedDen then
+        (if p.mixedDen && cert then
           "[certified decision: the value of runTrig on the parsed expression, with the " ++
             "certificate expExpK (exp(i b) first) (runTrig_spec: "
+        else if p.mixedDen then
+          "[certified decision: the value of tDecideO (or tDecideEP, tDecideKL) on the parsed " ++
+            "expression: the certificate expExpK with exp(i b) first, computed from the " ++
+            "expression by the library, then tDecide (tDecideO_spec, tDecideEP_spec, " ++
+            "tDecideKL_spec: "
         else "[certified decision: the value of tDecide (or tDecideEP, tDecideKL) on the parsed " ++
           "expression (tDecide_spec, tDecideEP_spec, tDecideKL_spec: ")
           ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++
@@ -7890,8 +8099,17 @@ def refText (s : String) (search : Bool := true) : List String :=
     let half : Unit → Option (List String) := fun _ ↦ do
       if p.trigArgs.isEmpty then none
       let te ← p.toTE
+      -- `sin x`, `cos x` only through `tan x`, `sin² x`, `cos² x`, `sin x cos x`: the variable
+      -- `t = tan x` (`tDecTanX_spec`)
+      if let some b := Uni.tDecTanX (uSearchU search) radC te then
+        return [s!"integrand = {p.str}, read with t = tan(x): sin(x)/cos(x) = t, " ++
+            "cos(x)^2 = 1/(1+t^2), dx = dt/(1+t^2)", ans b,
+          "[certified decision: the value of tDecTanX on the parsed expression (tDecTanX_spec: " ++
+            "in every differential field with S' = C, C' = -S, S^2 + C^2 = 1; uDecideS in the " ++
+            "field of the expression in t, cos x a square root and x = atan(t) an arctangent " ++
+            "over it)]"]
       let e' ← Uni.TE.sig te
-      let b ← (Uni.hDecideX (uSearchU search) radCert te).orElse fun _ ↦ Uni.hDecide0 te
+      let b ← (Uni.hDecideX (uSearchU search) radC te).orElse fun _ ↦ Uni.hDecide0 te
       pure [s!"integrand = {p.str}, read with u = tan(x/2): sin x = 2u/(1+u^2), " ++
           "cos x = (1-u^2)/(1+u^2), x = 2 atan(u)", ans b,
         "[certified decision: the value of hDecideX (or hDecide0) on the parsed expression " ++
@@ -7903,7 +8121,7 @@ def refText (s : String) (search : Bool := true) : List String :=
     let sq : Unit → Option (List String) := fun _ ↦ do
       if p.trigArgs.isEmpty then none
       let te ← p.toTEsq
-      let b ← (Uni.sqDecideX (uSearchU search) radCert te).orElse fun _ ↦ Uni.sqDecide0 te
+      let b ← (Uni.sqDecideX (uSearchU search) radC te).orElse fun _ ↦ Uni.sqDecide0 te
       pure [s!"integrand = {p.str} = x g(x^2), read with w = x^2 (S = sin(x^2), " ++
           "C = cos(x^2)) and u = tan(w/2)", ans b,
         "[certified decision: the value of sqDecideX (or sqDecide0) on the parsed expression " ++

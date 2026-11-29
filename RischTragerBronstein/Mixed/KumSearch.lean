@@ -655,6 +655,54 @@ def binomSub (n : ℕ) (sp : CPoly ℚ) (v : RVec) : Option (PE × ℕ × ℕ ×
     (zpow X (pdiv D [a]) N)
   pure (.mul pre rad, r, s, .mul pre rad')
 
+/-- `Sup.extNth` with the irreducibility of the current field carried along: the same field,
+without testing again the irreducibility that `NFC.extStep` has just proved. -/
+def extNthP (n : ℕ) : List ℚ → (M : CPoly ℚ) → CPoly.Kron.irredQ M = true →
+    Σ' M : CPoly ℚ, CPoly.Kron.irredQ M = true
+  | [], M, hM => ⟨M, hM⟩
+  | c :: cs, M, hM =>
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    if ((NFC.rootsInZ M (Sup.xnMinus n (c : NFC.NF M))).getD []).isEmpty then
+      match NFC.extStep M (Sup.xnMinus n (c : NFC.NF M)) with
+      | some ⟨M', hM'⟩ => extNthP n cs M' hM'
+      | none => extNthP n cs M hM
+    else extNthP n cs M hM
+
+/-- `Sup.extField` with the irreducibility of the current field carried along. -/
+def extFieldP (n : ℕ) (f D : CPoly ℚ) : ℕ → (M : CPoly ℚ) → CPoly.Kron.irredQ M = true → CPoly ℚ
+  | 0, M, _ => M
+  | fuel + 1, M, hM =>
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    if 8 < CPoly.Kron.degC M then M else
+    let fK := EllQuad.liftK (K := NFC.NF M) f
+    let S := CPoly.sqfreePart (trim (Jac.nbPartK fK (EllQuad.liftK (K := NFC.NF M) D)))
+    let rs := (Sup.nfRoots M S).dedup
+    if rs.length + 1 < (trim S).length then
+      match NFC.extStep M (CPoly.divMod S (EllQuad.prodLin rs)).1 with
+      | some ⟨M', hM'⟩ => extFieldP n f D fuel M' hM'
+      | none => M
+    else
+      match rs.find? fun α ↦
+          ((NFC.rootsInZ M (Sup.xnMinus n (CPoly.Kron.evalC fK α))).getD []).isEmpty with
+      | some α =>
+        match NFC.extStep M (Sup.xnMinus n (CPoly.Kron.evalC fK α)) with
+        | some ⟨M', hM'⟩ => extFieldP n f D fuel M' hM'
+        | none => M
+      | none => M
+
+/-- `Sup.extNth s vals M0`, each irreducibility tested once. -/
+def cycNth (s : ℕ) (vals : List ℚ) (M0 : CPoly ℚ) : CPoly ℚ :=
+  if hM0 : CPoly.Kron.irredQ M0 = true then (extNthP s vals M0 hM0).1 else M0
+
+/-- The field `Sup.extField s f D 3 (if vals.length ≤ 2 then Sup.extNth s vals M0 else M0)` of the
+cyclotomic front ends (`Sup.extField` only when `D` is not constant), each irreducibility tested
+once. -/
+def cycField (s : ℕ) (vals : List ℚ) (f D M0 : CPoly ℚ) : CPoly ℚ :=
+  if hM0 : CPoly.Kron.irredQ M0 = true then
+    let M1 := if vals.length ≤ 2 then extNthP s vals M0 hM0 else ⟨M0, hM0⟩
+    if (CPoly.trim D).length ≤ 1 then M1.1 else extFieldP s f D 3 M1.1 M1.2
+  else M0
+
 /-- A root of `sp` in `ℚ[θ]/(M)` or in an extension of it of degree at most 8: the field and
 the root (untrusted: the front ends re-check the irreducibility and that it is a root). -/
 def rootField (M sp : CPoly ℚ) (cap : ℕ := 8) : Option (CPoly ℚ × CPoly ℚ) :=
@@ -664,8 +712,15 @@ def rootField (M sp : CPoly ℚ) (cap : ℕ := 8) : Option (CPoly ℚ × CPoly �
     match (if CPoly.Kron.degC M ≤ 2 then (NFC.rootsInZ M spK).getD [] else []) with
     | α :: _ => some (M, α.1)
     | [] =>
-      match NFC.firstGood M spK, NFC.extStep M spK with
-      | some t, some ⟨M', hM'⟩ =>
+      match NFC.firstGood M spK with
+      | none => none
+      | some t =>
+      -- the degree of the new field, from the factor found by the quick factor finder, before
+      -- the (long) proof of its irreducibility in `NFC.extStep`
+      if cap < CPoly.Kron.degC (CPoly.Kron.quickIrr (CPoly.Kron.degC (NFC.normPoly M spK t) + 1)
+          (NFC.normPoly M spK t)) then none else
+      match NFC.extStep M spK with
+      | some ⟨M', hM'⟩ =>
         if cap < CPoly.Kron.degC M' then none
         else
           haveI : Fact (Irreducible (CPoly.toPoly M')) := ⟨CPoly.Kron.irredQ_sound M' hM'⟩
@@ -679,8 +734,19 @@ def rootField (M sp : CPoly ℚ) (cap : ℕ := 8) : Option (CPoly ℚ × CPoly �
           let G := CPoly.trim (CPoly.egcd g1 g2).1
           if G.length = 2 then some (M', (-(G.getD 0 0) / G.getD 1 0).1)
           else ((NFC.rootsInZ M' g1).getD []).head?.map fun (α : NFC.NF M') ↦ (M', α.1)
-      | _, _ => none
+      | none => none
   else none
+
+/-- The field of a root `θ` of `Q` with a monic defining polynomial, and `θ` in it: `φ = lc θ` is a
+root of the monic `lcⁿ⁻¹ Q(x/lc)` (`lc` the leading coefficient; the front ends reduce the field
+modulo primes through its defining polynomial, which works best when it is monic). -/
+def monicField (Q : CPoly ℚ) : CPoly ℚ × CPoly ℚ :=
+  let Qt := trim Q
+  let lc := lead Qt
+  if lc = 1 ∨ lc = 0 ∨ Qt.length < 2 then (Qt, [0, 1])
+  else
+    let n := Qt.length - 1
+    ((List.range n).map (fun i ↦ Qt.getD i 0 * lc ^ (n - 1 - i)) ++ [1], [0, 1 / lc])
 
 /-- **The field of a root of `sp` and of `√c`, built directly**: `θ = α + √c` has the minimal
 polynomial `N(x) = sp(x − √c) sp(x + √c) = A² − c B²` (where `sp(x − y) = A + y B` modulo
@@ -738,28 +804,32 @@ def frontStages (s : ℕ) (p' D : CPoly ℚ) (heavy : ℕ := 0) :
             match M0?, ratRoot with
             | some M0, c :: _ =>
               let vals := (vals0 ++ [lc]).dedup
-              let M := if vals.length ≤ 2 then Sup.extNth s vals M0 else M0
+              let M := if vals.length ≤ 2 then cycNth s vals M0 else M0
               [Curves.MT.Front.FrontSel.supMob M [c] 80]
             | _, _ => []
           else []
         else if heavy = 3 then
           -- `s ∣ deg`, no rational branch point: the field of a root of `p'` itself
           if deg % s = 0 ∧ 3 ≤ s ∧ ratRoot.isEmpty then
-            [Curves.MT.Front.FrontSel.supMob
-              (CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p') [0, 1] 80]
+            let Me := monicField (CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p')
+            [Curves.MT.Front.FrontSel.supMob Me.1 Me.2 80]
           else []
         else if heavy = 4 then
           -- `s = 2`, even degree, no rational branch point: a root of `p'` and `√lc`
           if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 ∧ ratRoot.isEmpty then
-            ((sqrtRootField p' lc).map fun (Me : CPoly ℚ × CPoly ℚ) ↦
-              [Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30]).getD []
+            -- first with an irreducible factor of `p'` (a smaller field: `√lc` and a root of
+            -- the factor), then with `p'` itself
+            let Q := CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p'
+            (((sqrtRootField Q lc).orElse fun _ ↦
+                if (trim Q).length < (trim p').length then sqrtRootField p' lc else none).map
+              fun (Me : CPoly ℚ × CPoly ℚ) ↦ [Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30]).getD []
           else []
         else
           -- `s ∣ deg`, no rational branch point: a root of `p'` over the cyclotomic field
           if deg % s = 0 ∧ 3 ≤ s ∧ ratRoot.isEmpty then
             match M0? with
             | some M0 =>
-              let M := if vals0.length ≤ 2 then Sup.extNth s vals0 M0 else M0
+              let M := if vals0.length ≤ 2 then cycNth s vals0 M0 else M0
               match rootField M p' 8 with
               | some Me => [Curves.MT.Front.FrontSel.supMob Me.1 Me.2 80]
               | none => []
@@ -780,18 +850,20 @@ def frontStages (s : ℕ) (p' D : CPoly ℚ) (heavy : ℕ := 0) :
       match M0? with
       | none => []
       | some M0 =>
-        let M := if vals0.length ≤ 2 then Sup.extNth s vals0 M0 else M0
-        let M := if (CPoly.trim D).length ≤ 1 then M else Sup.extField s p' D 3 M
+        -- (the field is built only when a front end will use it)
+        let field : Unit → CPoly ℚ := fun _ ↦ cycField s vals0 p' D M0
         if Nat.Coprime s deg then
+          let M := field ()
           [Curves.MT.Front.FrontSel.supPts M 80, Curves.MT.Front.FrontSel.supPts M 140]
-        else if deg % s = 0 then
+        else if deg % s = 0 ∧ !ratRoot.isEmpty then
+          let M := field ()
           ratRoot.map fun c ↦ Curves.MT.Front.FrontSel.supMob M [c] 80
         else []),
     (fun _ ↦
       if s = 2 ∧ 5 ≤ len ∧ len % 2 = 1 then
         let rat : List (CPoly ℚ × CPoly ℚ) := ratRoot.map fun c ↦ ([0, 1], [c])
         let cands := if rat.isEmpty
-          then [(CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p', ([0, 1] : CPoly ℚ))] else rat
+          then [monicField (CPoly.Kron.quickIrr (CPoly.Kron.degC p' + 1) p')] else rat
         cands.map fun (Me : CPoly ℚ × CPoly ℚ) ↦ Curves.MT.Front.FrontSel.hypMob Me.1 Me.2 30
       else [])]
 

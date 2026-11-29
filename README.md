@@ -1916,6 +1916,17 @@ in `uClass` for `UE` inputs), `kumDecideTotal_spec` (one radical with a tower, c
    (poles, residue fields) computed by library code. Then
    `decideRT e h := (runRootTowerX … (Nat.find (ex e h)) e).get _` is total and correct by
    `runRootTowerX_spec`.
+   *Done without poles* (`Mixed/CompleteRoot.lean`): not through `runRootTowerX`, whose bound
+   reaches only `elM` (the components run `krDecide`/`kyDecide` with fixed primes, bound 30 and
+   residues 2, while the eventual-answer theorems are about `krDecideL`/`kyDecideL`), but through a
+   new runner whose search argument controls every bound: `frontRootNP_total`,
+   `runRootNP_total`, `decideNP` by `Nat.find` with `decideNP_spec`, and the class extended
+   (`Problem.clsR`, `Problem.decideClassR_spec`): 357 of 612 vectors (351 before), e.g.
+   `x√(eˣ+1)`, `∛(x+eˣ)`, `1/√(e²ˣ−1)`. *Remaining*: over an exponential with poles, the
+   completeness of `kyDecideL` in the Mordell–Weil case and a computable choice of the residue
+   fields `(M, zN, gs)`; over a logarithm with poles, a theorem `kv_decided` in the shape of
+   `kr_decided`; indices `n` with `gcd(j, n) ≠ 1` over an exponential (`krDecideC` answers
+   `none`).
 2. **Algebraic constants.** `uRun0_total : cls0 c e = true → (uRun0 c e).isSome = true` for
    `cls0` the conjunction of the checks of each run (an unfolding, as `uRun_total`), with `uAuto0`
    choosing the single factor `kⁿ − c` when `Kron.irredQ (powSubC n c)`; this brings `atan`, two
