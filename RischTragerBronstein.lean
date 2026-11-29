@@ -2032,4 +2032,6 @@ import RischTragerBronstein.Computable.BigPrime
 import RischTragerBronstein.Computable.KronFast
 import RischTragerBronstein.Computable.QuickFactor
 import RischTragerBronstein.Mixed.KumSearch
+import RischTragerBronstein.Mixed.FrontShapeFast
+import RischTragerBronstein.Mixed.TrigOrder
 import RischTragerBronstein.Mixed.Complete

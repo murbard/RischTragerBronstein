@@ -66,6 +66,7 @@ import RischTragerBronstein.Mixed.UnifiedConst
 import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
+import RischTragerBronstein.Mixed.TrigOrder
 
 /-!
 # Text input for the integrator
@@ -8026,15 +8027,16 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
       let ut ← PE.toUTrig bk.2 p
       -- with a denominator that mixes an exponential and a sine, `exp(i b)` is taken first
       -- (the certificate `expExpK` with this order; `runTrig_spec` holds for every
-      -- certificate)
+      -- certificate); without certificate data (`--nocert`), the library computes the same
+      -- certificate from the expression, then `tDecide` (`tDecideO_spec`)
       let b0 : Option Bool := (if cert && p.mixedDen then
           match p.expArgs.dedup with
           | [eP] => do
             let eU ← eP.toUE
             Uni.runTrig (.expExpK [[1, 0, 1]] 1 2 (-1) (.mul Uni.UT.kap bU) eU) bU ut
           | _ => none
-        else ((Uni.tDecide bU ut).orElse fun _ ↦ Uni.tDecideEP bU ut).orElse fun _ ↦
-          Uni.tDecideKL bU ut)
+        else (((if p.mixedDen then Uni.tDecideO bU ut else Uni.tDecide bU ut).orElse fun _ ↦
+          Uni.tDecideEP bU ut).orElse fun _ ↦ Uni.tDecideKL bU ut))
       -- sums of logarithmic derivatives `q D′/D`, through `exp(i b)` (`tDecideLD_spec`)
       if b0.isNone then
         if let some b := Uni.tDecideLD bU ut then
@@ -8080,9 +8082,14 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
       let b ← b0
       pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
           s!"multiples of {bk.1.str}", ans b,
-        (if p.mixedDen then
+        (if p.mixedDen && cert then
           "[certified decision: the value of runTrig on the parsed expression, with the " ++
             "certificate expExpK (exp(i b) first) (runTrig_spec: "
+        else if p.mixedDen then
+          "[certified decision: the value of tDecideO (or tDecideEP, tDecideKL) on the parsed " ++
+            "expression: the certificate expExpK with exp(i b) first, computed from the " ++
+            "expression by the library, then tDecide (tDecideO_spec, tDecideEP_spec, " ++
+            "tDecideKL_spec: "
         else "[certified decision: the value of tDecide (or tDecideEP, tDecideKL) on the parsed " ++
           "expression (tDecide_spec, tDecideEP_spec, tDecideKL_spec: ")
           ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++

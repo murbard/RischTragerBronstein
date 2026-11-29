@@ -1,6 +1,7 @@
 import RischTragerBronstein.Mixed.KumGen
 import RischTragerBronstein.Mixed.KumBiquad
 import RischTragerBronstein.Mixed.FrontTotalCurve
+import RischTragerBronstein.Mixed.FrontShapeFast
 import RischTragerBronstein.Algebraic.SupMobFront
 import RischTragerBronstein.Algebraic.NFSplit
 import RischTragerBronstein.Algebraic.NFRootsZ
