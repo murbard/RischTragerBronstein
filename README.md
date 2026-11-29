@@ -1924,9 +1924,18 @@ in `uClass` for `UE` inputs), `kumDecideTotal_spec` (one radical with a tower, c
    (`Problem.clsR`, `Problem.decideClassR_spec`): 357 of 612 vectors (351 before), e.g.
    `x√(eˣ+1)`, `∛(x+eˣ)`, `1/√(e²ˣ−1)`. *Remaining*: over an exponential with poles, the
    completeness of `kyDecideL` in the Mordell–Weil case and a computable choice of the residue
-   fields `(M, zN, gs)`; over a logarithm with poles, a theorem `kv_decided` in the shape of
-   `kr_decided`; indices `n` with `gcd(j, n) ≠ 1` over an exponential (`krDecideC` answers
-   `none`).
+   fields `(M, zN, gs)`. *Done since*: over a logarithm with poles, **`MTower.kv_decided`**
+   (`Mixed/KVDecides.lean`), and the class with simple poles (`Mixed/CompleteRootP.lean`,
+   `Problem.decideClassRP_spec`; over an exponential when `krZ` excludes the Mordell–Weil
+   case, the residue field chosen by the search and checked completely by `fieldOK`,
+   `fieldOK_of_monic`); components with `gcd(j, n) > 1` by restriction to `F_{m+1}(θ^g)`
+   (`MTower.exists_restrict`, `MTower.root_reduce`, `Mixed/RootRestrict.lean`; `kr_decidedG`,
+   `kv_decidedG`, `ky_decidedG`, `Problem.decideClassRG_spec` in `Mixed/CompleteRootG.lean`:
+   every composite index over an exponential, `x·⁴√(eˣ+1)²`, `⁶√(eˣ+1)³`). Dependent nodes
+   (missing lemma 3) under the function semantics `RealizesF` (`Realizes` plus `ExpRel`:
+   `m·a = n·b ⇒ (exp a)^m = (exp b)^n`, and `RootRel`: the roots of one radicand are powers of
+   one root, both true of the real functions on an interval): `normDep_spec`,
+   `Problem.decideClassD_spec` (`Mixed/CompleteDep.lean`), 390 of 634 vectors.
 2. **Algebraic constants.** `uRun0_total : cls0 c e = true → (uRun0 c e).isSome = true` for
    `cls0` the conjunction of the checks of each run (an unfolding, as `uRun_total`), with `uAuto0`
    choosing the single factor `kⁿ − c` when `Kron.irredQ (powSubC n c)`; this brings `atan`, two
