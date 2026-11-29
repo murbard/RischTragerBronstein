@@ -3,6 +3,7 @@ import RischTragerBronstein.Mixed.UnifiedSubst
 import RischTragerBronstein.Mixed.UnifiedRepl
 import RischTragerBronstein.Mixed.UnifiedHexp
 import RischTragerBronstein.Mixed.UnifiedSub
+import RischTragerBronstein.Mixed.UnifiedSubE
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7219,6 +7220,24 @@ def PE.radsSplit (p : PE) : Bool :=
           (CPoly.ratRootsF f).length == (CPoly.trim f).length - 1
     | none => false
 
+/-- The expression of the parser with the same tree. -/
+def ueToPE : Uni.UE → PE
+  | .x => .x
+  | .cst q => .num q
+  | .add a b => .add (ueToPE a) (ueToPE b)
+  | .mul a b => .mul (ueToPE a) (ueToPE b)
+  | .neg a => .neg (ueToPE a)
+  | .inv a => .inv (ueToPE a)
+  | .root n a => .root n (ueToPE a)
+  | .exp a => .exp (ueToPE a)
+  | .log a => .log (ueToPE a)
+  | .atan a => .atan (ueToPE a)
+
+/-- The certificate search of the tool for a unified expression (none when the parser's
+expression of the same tree is not read back as it). -/
+def uSearchU (search : Bool) (e : Uni.UE) : (α : Type) → (Uni.UCert → Option α) → Option α :=
+  if search && (ueToPE e).toUE == some e then uSearch (ueToPE e) else fun _ _ ↦ none
+
 /-- `a = x · a₀` (the expression of `Uni.mulX`). -/
 def PE.mulX : PE → Option PE
   | .x => some (.num 1)
@@ -7423,6 +7442,14 @@ def refText (s : String) (search : Bool := true) : List String :=
                 if search && pg.subLog.toUE == some (Uni.UE.sigL g) then uSearch pg.subLog
                 else fun _ _ ↦ none
               | _, _ => fun _ _ ↦ none
+            -- `e = g(exp x)`: `g(v)/v` in its own field, `x = log v` a logarithmic generator
+            -- over it (`uDecideE0_spec`)
+            match Uni.uDecideE0 (uSearchU search (Uni.expSubE ue)) ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of uDecideE0 on the parsed expression: g(exp x) " ++
+                "decided as g(v)/v by uDecideS in the field of g, of which the field of the " ++
+                "integrand is a logarithmic extension (uDecideE0_spec)]"]
+            | none =>
             match Uni.uDecideL0 sr0 ue with
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision: the value of uDecideL0 on the parsed expression: g(log x)/x " ++
@@ -7477,6 +7504,16 @@ def refText (s : String) (search : Bool := true) : List String :=
             else none).orElse fun _ ↦
               [3, 6].findSome? fun (N : ℕ) ↦ Uni.uRun (.rootTower n aU N) ue
           | _ => none
+      -- with a radical: `g(exp x)` as `g(v)/v` in the field of `g` (`uDecideE0_spec`)
+      match (if p.radicands.isEmpty then none
+          else Uni.uDecideE0 (uSearchU search (Uni.expSubE ue)) ue) with
+      | some b =>
+        pure [s!"integrand = {p.str}, an expression in the exponentials of the multiples of " ++
+            polyStr bE, ans b,
+          "[certified decision: the value of uDecideE0 on the expression with exp(k*b) the " ++
+            "k-th power of exp(b): g(exp x) decided as g(v)/v in the field of g (pRun_spec, " ++
+            "uDecideE0_spec)]"]
+      | none =>
       let b ← (if p.radicands.isEmpty then Uni.uDecide ue else viaRoot ())
       pure [s!"integrand = {p.str}, an expression in the exponentials of the multiples of " ++
           polyStr bE, ans b,
