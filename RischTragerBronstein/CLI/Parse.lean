@@ -17,6 +17,7 @@ import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.UnifiedSubA
 import RischTragerBronstein.Mixed.UnifiedExpPoly
 import RischTragerBronstein.Mixed.UnifiedLogDeriv
+import RischTragerBronstein.Mixed.UnifiedExact
 import RischTragerBronstein.Mixed.UnifiedProd
 import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
@@ -7646,6 +7647,15 @@ def refText (s : String) (search : Bool := true) : List String :=
                 "terms q D'/D (q rational, D' the formal derivative of D) and of terms of " ++
                 "epDecide, an integral sum of q log D (ldDecide_spec)]"]
             | none =>
+            -- an exact derivative `(q F)′` (`F′` the formal derivative, denominators in `x`
+            -- alone or `1 + a²` for a node `atan a`) plus terms of `ldDecide`: elementary
+            -- (`exDecide_spec`)
+            match Uni.exDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of exDecide on the parsed expression: (q F)' " ++
+                "(F' the formal derivative of F, checked by cross multiplication) plus a sum of " ++
+                "terms of ldDecide, an integral q F plus a sum of q log D (exDecide_spec)]"]
+            | none =>
             -- a primitive `atan u` / `log u` and the exponential of `q t + p(x)`
             match Uni.hexpDecide ue with
             | some b => some ["integrand = " ++ p.str, ans b,
@@ -7952,6 +7962,16 @@ def refText (s : String) (search : Bool := true) : List String :=
               "terms of epDecide (tDecideLD_spec: in every differential field with " ++
               "S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading through exp(i b) is inside the " ++
               "theorem)]"]
+      -- an exact derivative plus terms of `ldDecide`, through `exp(i b)` (`tDecideEX_spec`)
+      if b0.isNone then
+        if let some b := Uni.tDecideEX bU ut then
+          return [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+              s!"multiples of {bk.1.str}", ans b,
+            "[certified decision: the value of tDecideEX on the parsed expression: read " ++
+              "through exp(i b), (q F)' (F' the formal derivative of F, checked by cross " ++
+              "multiplication) plus a sum of terms of ldDecide (tDecideEX_spec: in every " ++
+              "differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading through " ++
+              "exp(i b) is inside the theorem)]"]
       -- with a root of `x`: the variable `w = root(x, k)` (`tDecideRt_spec`)
       if b0.isNone ∧ !p.mixedDen then
         let rts : List ℕ := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
