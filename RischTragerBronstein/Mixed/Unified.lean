@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.KumBiquad
 import RischTragerBronstein.Mixed.KumRatRad
+import RischTragerBronstein.Mixed.KumSearch
 import RischTragerBronstein.Rational.IntegrableIn
 import RischTragerBronstein.Mixed.FrontNatural
 import RischTragerBronstein.Mixed.NatCurve

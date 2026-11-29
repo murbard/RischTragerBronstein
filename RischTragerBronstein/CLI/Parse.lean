@@ -7665,7 +7665,11 @@ parsed expression, the certificate search of the tool being its search argument
 expression outside these is read first, and the reading is printed: exponentials of the integer
 multiples of one polynomial as powers of one exponential; sines and cosines of the integer
 multiples of one polynomial through `exp(i a)`, `i = root(−1, 2)`. -/
-def refText (s : String) (search : Bool := true) : List String :=
+def refText (s : String) (search : Bool := true) (cert : Bool := true) : List String :=
+  -- `cert = false` (`rtb --nocert`): no data proposed by unverified code either (covers of
+  -- `covCands`, `radCert`, the fixed tower certificates): the total deciders alone
+  let radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
+    if cert then radCert else fun _ ↦ none
   match parse s with
   | .error m => ["parse error: " ++ m]
   | .ok p =>
@@ -7678,7 +7682,7 @@ def refText (s : String) (search : Bool := true) : List String :=
         -- one radical of mixed multiplicities with a rational branch point: a cover on which
         -- the radicand is squarefree of degree prime to the order, before the decision on the
         -- curve itself, which has no squarefree model (`uDecideCov_spec`)
-        match (if mixedRad ue then covDecide search p.str ue true else none) with
+        match (if cert && mixedRad ue then covDecide search p.str ue true else none) with
         | some res => some res
         | none =>
         -- a primitive over the conic `y² = 1 − x²` (`asin`, `acos`): cheap, tried first
@@ -7689,9 +7693,15 @@ def refText (s : String) (search : Bool := true) : List String :=
         | none =>
         match Uni.uDecideS (if search then uSearch p else fun _ _ ↦ none) ue with
         | some b => some ["integrand = " ++ p.str, ans b,
-            "[certified decision: the value of uDecideS on the parsed expression, the tool's " ++
-              "certificate search being its search argument (uDecideS_spec, uDecideS_total: " ++
-              "correct and total on uClass for every search)]"]
+            if search then
+              "[certified decision: the value of uDecideS on the parsed expression, the tool's " ++
+                "certificate search being its search argument (uDecideS_spec, uDecideS_total: " ++
+                "correct and total on uClass for every search)]"
+            else
+              "[certified decision: the value of uDecideS on the parsed expression without " ++
+                "certificate search, that is of uDecide (uDecide_spec, uDecide_total: correct " ++
+                "and total on uClass; its compiled code runs the library's own search first, " ++
+                "kumDecideTotalS_eq)]"]
         | none =>
           -- the classes over number fields (algebraic constants): `uDecide0`
           -- (when `uAuto0` gives the certificate of `uAuto`, already run: only the reduction
@@ -7824,7 +7834,7 @@ def refText (s : String) (search : Bool := true) : List String :=
               | none =>
               -- one radical with a rational branch point `r`, of any multiplicity: on the
               -- cover `x = r + vᵏ` the radical is normalized (`uDecideCov_spec`)
-              match covDecide search p.str ue false with
+              match (if cert then covDecide search p.str ue false else none) with
               | some res => some res
               | none =>
               -- two radicals of one radicand with coprime orders: powers of the radical of
@@ -7848,7 +7858,7 @@ def refText (s : String) (search : Bool := true) : List String :=
               match (match ue.nodes.eraseDups with
                   | [.root n₁ a₁, .root n₂ a₂] =>
                     if n₁ = n₂ ∧ a₁ ≠ a₂ then
-                      (Uni.uDecideProd (uSearchU search) radCert n₁ a₁ a₂ ue).map
+                      (Uni.uDecideProd (uSearchU search) radC n₁ a₁ a₂ ue).map
                         fun (b : Bool) ↦
                           ["integrand = " ++ p.str, ans b,
                             "[certified decision: the value of uDecideProd on the parsed " ++
@@ -7868,7 +7878,7 @@ def refText (s : String) (search : Bool := true) : List String :=
                       match CPoly.trim pp with
                       | [c, 0, 1] =>
                         if c ≠ 0 ∧ ue.nodes.eraseDups.length ≥ 2 then
-                          (Uni.uDecideEuler (uSearchU search) radCert c a₀ ue).map fun (b : Bool) ↦
+                          (Uni.uDecideEuler (uSearchU search) radC c a₀ ue).map fun (b : Bool) ↦
                             ["integrand = " ++ p.str, ans b,
                               "[certified decision: the value of uDecideEuler on the parsed " ++
                                 s!"expression: Euler's substitution w = x + root(x^2 + ({qStr c}), 2) " ++
@@ -7914,6 +7924,7 @@ def refText (s : String) (search : Bool := true) : List String :=
       let ue := up.read bU
       -- with a root over the exponential: the certificates `sqrtTower`, `rootTower`
       let viaRoot : Unit → Option Bool := fun _ ↦
+        if !cert then Uni.uDecide ue else
         ue.nodes.findSome? fun (nd : Uni.UE) ↦
           match nd with
           | .root n aU =>
@@ -8016,7 +8027,7 @@ def refText (s : String) (search : Bool := true) : List String :=
       -- with a denominator that mixes an exponential and a sine, `exp(i b)` is taken first
       -- (the certificate `expExpK` with this order; `runTrig_spec` holds for every
       -- certificate)
-      let b0 : Option Bool := (if p.mixedDen then
+      let b0 : Option Bool := (if cert && p.mixedDen then
           match p.expArgs.dedup with
           | [eP] => do
             let eU ← eP.toUE
@@ -8083,7 +8094,7 @@ def refText (s : String) (search : Bool := true) : List String :=
       let te ← p.toTE
       -- `sin x`, `cos x` only through `tan x`, `sin² x`, `cos² x`, `sin x cos x`: the variable
       -- `t = tan x` (`tDecTanX_spec`)
-      if let some b := Uni.tDecTanX (uSearchU search) radCert te then
+      if let some b := Uni.tDecTanX (uSearchU search) radC te then
         return [s!"integrand = {p.str}, read with t = tan(x): sin(x)/cos(x) = t, " ++
             "cos(x)^2 = 1/(1+t^2), dx = dt/(1+t^2)", ans b,
           "[certified decision: the value of tDecTanX on the parsed expression (tDecTanX_spec: " ++
@@ -8091,7 +8102,7 @@ def refText (s : String) (search : Bool := true) : List String :=
             "field of the expression in t, cos x a square root and x = atan(t) an arctangent " ++
             "over it)]"]
       let e' ← Uni.TE.sig te
-      let b ← (Uni.hDecideX (uSearchU search) radCert te).orElse fun _ ↦ Uni.hDecide0 te
+      let b ← (Uni.hDecideX (uSearchU search) radC te).orElse fun _ ↦ Uni.hDecide0 te
       pure [s!"integrand = {p.str}, read with u = tan(x/2): sin x = 2u/(1+u^2), " ++
           "cos x = (1-u^2)/(1+u^2), x = 2 atan(u)", ans b,
         "[certified decision: the value of hDecideX (or hDecide0) on the parsed expression " ++
@@ -8103,7 +8114,7 @@ def refText (s : String) (search : Bool := true) : List String :=
     let sq : Unit → Option (List String) := fun _ ↦ do
       if p.trigArgs.isEmpty then none
       let te ← p.toTEsq
-      let b ← (Uni.sqDecideX (uSearchU search) radCert te).orElse fun _ ↦ Uni.sqDecide0 te
+      let b ← (Uni.sqDecideX (uSearchU search) radC te).orElse fun _ ↦ Uni.sqDecide0 te
       pure [s!"integrand = {p.str} = x g(x^2), read with w = x^2 (S = sin(x^2), " ++
           "C = cos(x^2)) and u = tan(w/2)", ans b,
         "[certified decision: the value of sqDecideX (or sqDecide0) on the parsed expression " ++

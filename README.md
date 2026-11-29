@@ -2653,6 +2653,20 @@ what it does not cover is listed there (dependent nodes, radicands that are not 
 except through `quotT`, several radicals, radicals of non-polynomial functions) — and the time:
 `integrateKum` is the slow path, so a query that no certificate answers can take minutes.
 
+*The search inside the total decision* (`Mixed/KumSearch.lean`). The certificate search of the
+tool (`kumCertsAux`: changes of variables onto quotient curves, the binomial and three-point
+substitutions, cubic and quartic models, then the number-field front ends) is copied into the
+library as a **total** function, `KS.kumCertsT` (structural recursion on its fuel, on a copy
+`KS.PE` of the tool's expression type), and `kumDecideTotalS cs n p hk e h` runs the
+certificates it proposes for `e` before `kumDecideTotal`. **`kumDecideTotalS_eq`**:
+`kumDecideTotalS = kumDecideTotal` — on a curve passing `kumOK` a realization generating its
+field exists (`MTower.exists_of_base`, `hasBase_of_kumOK`), and there both answers are the
+decision (`KumCert.sound`, `kumDecideTotal_spec`). Through the `@[csimp]` lemmas
+`totalRN_eq_totalRNS`, `totalR_eq_totalRS` (imported by `Mixed/Unified.lean`) the compiled code
+of `Uni.uDecide` runs the search first: the functions, theorems and answers are unchanged, and
+with no certificate from outside (`rtb --nocert`) `x/sqrt(x^4+1)`, `sqrt(x^4+x+2)`,
+`root(x^4+1, 4)` are decided in milliseconds instead of more than five minutes.
+
 *Changes of variables compose* (`Mixed/KumQuotTree.lean`). The certificate
 `quotT U V C RX RY kx ky n' p' e' c'` is a change of variables onto the curve `v^{n'} = p'(u)`
 followed by **any certificate `c'`** for the expression `e'` on the new curve. `quotCheckT`

@@ -2031,3 +2031,4 @@ import RischTragerBronstein.Computable.DegCert
 import RischTragerBronstein.Computable.BigPrime
 import RischTragerBronstein.Computable.KronFast
 import RischTragerBronstein.Computable.QuickFactor
+import RischTragerBronstein.Mixed.KumSearch

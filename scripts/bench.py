@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Portable version of scripts/bench.sh (no GNU timeout / date needed):
    usage: scripts/bench.py [time limit per formula in seconds, default 20] [test file]
-          [--total | --ref]
+          [--total | --ref | --nocert]
 Runs every vector of the test file through the `rtb` executable and reports the answer, whether
 it is the expected one, the wall time, and the counts of certified answers. `--total`: the
 strict mode; `--ref`: the value of the verified function `Uni.uDecide`, without certificates
-(the vectors outside its class are counted apart)."""
+(the vectors outside its class are counted apart); `--nocert`: the same without any certificate
+search or certificate data, the total deciders alone (`refText s false false`)."""
 import subprocess, sys, time, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 flags = [a for a in sys.argv[1:] if a.startswith("--")]

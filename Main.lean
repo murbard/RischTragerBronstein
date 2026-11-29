@@ -66,8 +66,8 @@ def refOr (s : String) (k : Unit → List String) : List String :=
 
 /-- Print the answer; `true` if a computation is left running in its thread. -/
 def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
-    (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false) :
-    IO Bool := do
+    (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
+    (nocert : Bool := false) : IO Bool := do
   IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
   let mut late := false
@@ -75,6 +75,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
     if let some r := algText s anti then pure r
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
+    -- (`--nocert`: no certificate search and no data proposed by unverified code: the time of
+    -- the total deciders alone)
+    else if nocert then pure (refText s false false)
     else if reference then pure (refText s (← IO.getEnv "RTB_NOSEARCH").isNone)
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
     else if anti || (total && !limit) then pure (totalText s anti)
@@ -103,7 +106,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let failed : Bool := lines.any fun (l : String) ↦
     l.startsWith "unsupported" || l.startsWith "outside the class"
   let lines :=
-    if !reference && failed then
+    if !reference && !nocert && failed then
       let r := refText s
       if r.any (fun (l : String) ↦ l.startsWith "outside the class" ||
           l.startsWith "parse error") then lines else r
@@ -114,15 +117,15 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   (← IO.getStdout).flush
   return late
 
-partial def repl (timing total anti limit quickOnly reference : Bool) (h : IO.FS.Stream) :
-    IO Unit := do
+partial def repl (timing total anti limit quickOnly reference nocert : Bool)
+    (h : IO.FS.Stream) : IO Unit := do
   let l ← h.getLine
   if l.isEmpty then return
   let t := l.trimAscii.toString
   if t = "quit" || t = "exit" then return
   if !t.isEmpty && !t.startsWith "#" then
-    let _ ← answer timing t total anti limit quickOnly reference
-  repl timing total anti limit quickOnly reference h
+    let _ ← answer timing t total anti limit quickOnly reference nocert
+  repl timing total anti limit quickOnly reference nocert h
 
 def main (args : List String) : IO UInt32 := do
   let timing := args.contains "--time"
@@ -133,15 +136,18 @@ def main (args : List String) : IO UInt32 := do
   let quickOnly := args.contains "--quick"
   -- `--ref`: the value of the verified function `Uni.uDecide`, without certificates
   let reference := args.contains "--ref"
+  -- `--nocert`: `refText` with no certificate search and no certificate data (the verified total
+  -- deciders alone; `uDecideS` falls back on `uDecide`)
+  let nocert := args.contains "--nocert"
   let args := args.filter fun a ↦
     a != "--time" && a != "--total" && a != "--witness" && a != "--no-limit" &&
-      a != "--quick" && a != "--ref"
+      a != "--quick" && a != "--ref" && a != "--nocert"
   if args.isEmpty then
-    repl timing total anti limit quickOnly reference (← IO.getStdin)
+    repl timing total anti limit quickOnly reference nocert (← IO.getStdin)
   else
     let mut late := false
     for a in args do
-      if ← answer timing a total anti limit quickOnly reference then late := true
+      if ← answer timing a total anti limit quickOnly reference nocert then late := true
     -- abandoned computations still run in their threads: leave without waiting for them
     if late then
       (← IO.getStdout).flush
