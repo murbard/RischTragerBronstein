@@ -13,6 +13,6 @@ N | cbrt(x^2+1) exp(x)
 E | x 2^x sin(x)
 N | 1/(2^x+3^x)
 N | root(2x^6+1, 6)
-# targets of the reference function (default and strict modes answer them by a checked antiderivative; --ref and --nocert: outside)
-E | exp(asin(x))/sqrt(1-x^2)
-E | 1/((1+x^2) sqrt(atan(x)))
+# default mode answers these in 2 s (towerText, Lev.spec); refText does not finish in minutes on them
+E | cos(x)/cbrt(sin(x))^2
+E | cbrt(2x+3)/(3 cbrt(x)^2) + 2 cbrt(x)/(3 cbrt(2x+3)^2)

@@ -11,7 +11,9 @@ runs the total integrator with its antiderivative witness on one radical, whatev
 **Time limit** (default mode): the full answer and the decision routes alone
 (`integrateTextQuick`, no antiderivative search) are computed side by side. The full answer is
 taken if it is ready within 8 s; otherwise the decision alone, as soon as it is ready and within
-16 s of the start; then `no answer within the time limit`. `--no-limit` removes the limit. The
+16 s of the start; then `no answer within the time limit`. A third computation, a certified
+antiderivative alone (`towerText`: `trigAnti`, `atanAnti`, `towerAnti`), runs beside them: when
+the full answer is not ready after 2 s, its answer is taken as soon as there is one. `--no-limit` removes the limit. The
 procedures are total functions; the limit is about patience, not termination.
 -/
 
@@ -58,6 +60,42 @@ def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
     if step < 20 then step := step + 1
   return (none, true)
 
+/-- As `withTwo`, with a third computation `h` (a certified antiderivative alone, `towerText`)
+started with the quick one: when the full answer is not ready, an answer of `h` is taken from
+`ms0` milliseconds after the start, before the quick answer (`(answer, false)`: it is complete). -/
+def withThree (ms0 ms1 ms2 : Nat) (f g : Unit → List String) (h : Unit → Option (List String)) :
+    IO (Option (List String × Bool) × Bool) := do
+  let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  let mut tg : Option (Task (List String)) := none
+  let mut th : Option (Task (Option (List String))) := none
+  repeat
+    if ← IO.hasFinished tf then
+      let lg ← match tg with
+        | some t => do pure !(← IO.hasFinished t)
+        | none => pure false
+      let lh ← match th with
+        | some t => do pure !(← IO.hasFinished t)
+        | none => pure false
+      return (some (tf.get, false), lg || lh)
+    let dt := (← IO.monoMsNow) - t0
+    -- the other computations start only when the full one is not immediate
+    if tg.isNone && dt > 300 then
+      tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
+      th := some (Task.spawn (prio := .dedicated) fun _ ↦ h ())
+    if dt > ms0 then
+      if let some t := th then
+        if ← IO.hasFinished t then
+          if let some ls := t.get then return (some (ls, false), true)
+    if dt > ms1 then
+      if let some t := tg then
+        if ← IO.hasFinished t then return (some (t.get, true), true)
+    if dt > ms2 then return (none, true)
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return (none, true)
+
 /-- The reference decision (a theorem about the input tree) when it answers, else `k`. -/
 def refOr (s : String) (k : Unit → List String) : List String :=
   let r := refText s
@@ -93,8 +131,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
     else if !limit then pure (integrateText s)
     else
-      let (r, left) ← withTwo 8000 16000 (fun _ ↦ integrateText s)
-        (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s)
+      let (r, left) ← withThree 2000 8000 16000 (fun _ ↦ integrateText s)
+        (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s)
       late := left
       match r with
       | some (ls, false) => pure ls

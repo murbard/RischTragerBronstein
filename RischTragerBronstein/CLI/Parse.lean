@@ -16,6 +16,7 @@ import RischTragerBronstein.Mixed.UnifiedCoverAuto
 import RischTragerBronstein.Mixed.UnifiedTan
 import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.UnifiedSubA
+import RischTragerBronstein.Mixed.UnifiedAsin
 import RischTragerBronstein.Mixed.UnifiedExpPoly
 import RischTragerBronstein.Mixed.UnifiedLogDeriv
 import RischTragerBronstein.Mixed.UnifiedExact
@@ -7287,6 +7288,48 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
           "[certified decision: the value of uDecideTw on the parsed expression, without the " ++
             "tool's certificate search: uDecideS with the library's search for a root over a " ++
             "tower of exponentials and logarithms (towerSearch), then uDecide (uDecideTw_spec)]"]
+    -- `g(atan x)/(1 + x²)` with the factor `1/(1 + x²)` anywhere in a product, as any polynomial
+    -- equal to `1 + x²` (`uDecideA1_spec`); `u = asin L`, `L` linear: the integrand read in
+    -- `u` as a trigonometric expression, without `sin u`, `cos u` a unified expression in its
+    -- own field (`aDecideX_spec`), with another square root of `1 − L²` for its two signs
+    -- (`aDecideSg_spec`); `u = atan L`, `L` linear (`uDecideAL_spec`); `x g(x²)` in `w = x²`
+    -- (`uDecideSqA_spec`)
+    let direct : Option (List String) := direct.orElse fun _ ↦
+      match p.toUE with
+      | none => none
+      | some ue =>
+        match (Uni.divBy Uni.isOnePlusX2 ue).bind fun (g : Uni.UE) ↦
+            Uni.uDecideA1 (uSearchU search (Uni.sigA g)) ue with
+        | some b => some ["integrand = " ++ p.str, ans b,
+          "[certified decision: the value of uDecideA1 on the parsed expression: the factor " ++
+            "1/(1 + x^2) found in a product, then g(atan x)/(1 + x^2) decided as g(u) by " ++
+            "uDecideS in the field of g (uDecideA1_spec, uDecideA0_spec)]"]
+        | none =>
+          match Uni.aDecideX (uSearchU search) radC ue with
+          | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of aDecideX on the parsed expression: read in " ++
+              "u = asin(L) (L linear, sin u = L, cos u = root(1 - L^2, 2), dx/du = cos u/L') " ++
+              "as a trigonometric expression; without sin u, cos u decided by uDecideX in its " ++
+              "own field, tan(u/2) a tangent generator over it (tNoTrig_spec), else hDecideX " ++
+              "(aDecideX_spec)]"]
+          | none =>
+          match Uni.aDecideSg (uSearchU search) radC ue with
+          | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of aDecideSg on the parsed expression: another " ++
+              "square root of 1 - L^2 is +/- root(1 - L^2, 2); aDecideX for the two signs, " ++
+              "which agree (aDecideSg_spec, aDecideX_spec)]"]
+          | none =>
+          match Uni.uDecideAL (uSearchU search) radC ue with
+          | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecideAL on the parsed expression: " ++
+              "p g(atan L)/(1 + L^2), L = q + p x, decided as g(u) by uDecideX in the field of " ++
+              "g, L = tan u a tangent generator over it (uDecideAL_spec)]"]
+          | none =>
+            (Uni.uDecideSqA (uSearchU search) radC ue).map fun (b : Bool) ↦
+              ["integrand = " ++ p.str, ans b,
+                "[certified decision: the value of uDecideSqA on the parsed expression: " ++
+                  "x g(x^2) read as g(w)/2 in w = x^2, decided in u = asin L, u = atan L or by " ++
+                  "uDecideX in the field of g, x = root(w, 2) a root over it (uDecideSqA_spec)]"]
     -- dependent exponentials (polynomial arguments proportional) and roots of one radicand,
     -- rewritten as powers of one node by library code, checked (`depDecide_spec`: every answer
     -- is the decision in the function semantics `RealizesF`, exp(m f) = exp(f)^m and the roots
@@ -7523,6 +7566,23 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
         trigLog).orElse sq with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
+
+/-- **A certified antiderivative alone** (`trigAnti`, `atanAnti`, `towerAnti`: a candidate
+checked by `trig_spec`, `mono1_spec`, `Lev.spec`), for `rtb`, which runs it beside the full
+answer: the full answer reaches `towerAnti` only after the decision routes, which can take long
+(`cos x/∛(sin x)²`, `∛(2x + 3)/(3 ∛x²) + 2 ∛x/(3 ∛(2x + 3)²)`). `none` without one. -/
+def towerText (s : String) : Option (List String) :=
+  match parse s with
+  | .error _ => none
+  | .ok p000 =>
+    let mr := p000.mergedRoots
+    let p00 := mr.1
+    let mb := p00.mergeBases
+    let p0 := (mb.map (·.1)).getD p00
+    (((trigAnti p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ towerAnti p0).map
+      fun (r : List String) ↦
+        List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
+          afterMerge mr.2 (("integrand = " ++ p0.str) :: r)
 
 /-- **The answer without the antiderivative searches** (`primRadAnti`, `expTrigAnti`,
 `torsAnti`, `paramAnti`, `towerAnti`): the decision routes only. Used by `rtb` when the full
