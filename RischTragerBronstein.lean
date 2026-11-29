@@ -2001,6 +2001,9 @@ import RischTragerBronstein.Mixed.UnifiedProd
 import RischTragerBronstein.Mixed.UnifiedLogK
 import RischTragerBronstein.Mixed.UnifiedLogProd
 import RischTragerBronstein.Mixed.UnifiedLogRatio
+import RischTragerBronstein.Mixed.LogLinTower
+import RischTragerBronstein.Mixed.LogLin
+import RischTragerBronstein.Mixed.LogLinProd
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTrigSub
@@ -2056,3 +2059,5 @@ import RischTragerBronstein.Mixed.Complete0K
 import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
+import RischTragerBronstein.Mixed.UnifiedMobRad
+import RischTragerBronstein.Mixed.UnifiedRadExact

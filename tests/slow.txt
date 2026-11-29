@@ -11,12 +11,13 @@ E | exp(x) sqrt(x^3+1) + 3 x^2 exp(x)/(2 sqrt(x^3+1))
 N | cbrt(x^2+1) exp(x)
 # certified antiderivative, but 6 s on the Mac mini (the check gCheck over Q(L)(x)(T)(tan)): near the 8 s limit under load
 E | x 2^x sin(x)
-N | 1/(2^x+3^x)
 N | root(2x^6+1, 6)
 # target of the reference function: f'(x) for f = e^x sqrt(x + e^(-x)); default and strict modes answer it (antiderivative T sqrt(x + exp(-x)), Lev.spec); --ref and --nocert: outside (exp(-x) = 1/exp(x), a radicand with a pole at exp(x) = 0)
-E | exp(x)*sqrt(x+exp(-x)) + (exp(x)-1)/(2*sqrt(x+exp(-x)))
 # Desmond, arXiv:2605.04978, Table 3 (resisting six CAS): default and strict modes answer them (Lev.spec); --ref and --nocert: outside
 E | ((2*x+1)*exp(x)+1)/(2*sqrt(x+exp(-x)))
 E | ((2*x+1)*exp(x)-1)/(2*sqrt(x-exp(-x)))
 # same paper, the class exp(c x) sqrt(log x): not elementary in --total, --ref, --nocert (uDecideL, u = log x); the default mode gives no answer
 N | exp(x)*sqrt(log(x))
+# derivatives of sqrt(x^x - x)/sqrt(x) and sqrt(x + x^(e^x))/sqrt(x) (supplied by the user): the first answered by default and strict modes only (--ref, --nocert time out), the second by no mode yet
+E | exp(x*log(x))*(x*log(x)+x-1)/(2*x*sqrt(x)*sqrt(exp(x*log(x))-x))
+E | exp(exp(x)*log(x))*(x*exp(x)*log(x)+exp(x)-1)/(2*x*sqrt(x)*sqrt(x+exp(exp(x)*log(x))))

@@ -31,6 +31,8 @@ import RischTragerBronstein.Mixed.CurveLin
 import RischTragerBronstein.Mixed.CurveEisSep
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.UnifiedKK
+import RischTragerBronstein.Mixed.UnifiedTrigN
+import RischTragerBronstein.Mixed.UnifiedTrigTT
 import RischTragerBronstein.Mixed.FrontFastW
 import RischTragerBronstein.Mixed.FrontSqrtAuto
 import RischTragerBronstein.Mixed.FrontRootAuto
@@ -75,6 +77,11 @@ import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
 import RischTragerBronstein.Mixed.TrigOrder
 import RischTragerBronstein.Mixed.UnifiedTrigSub
+import RischTragerBronstein.Mixed.UnifiedMobRad
+import RischTragerBronstein.Mixed.UnifiedRadExact
+import RischTragerBronstein.Mixed.UnifiedKumExact
+import RischTragerBronstein.Mixed.UnifiedSinSub
+import RischTragerBronstein.Mixed.UnifiedRtX
 
 /-!
 # Text input for the integrator
@@ -7092,6 +7099,83 @@ def PE.toTEb (b0 : PE) (bT : Uni.TE) : PE → Option Uni.TE
   | .log a => if PE.log a = b0 then some bT else do pure (.log (← PE.toTEb b0 bT a))
   | .atan a => if PE.atan a = b0 then some bT else do pure (.atan (← PE.toTEb b0 bT a))
 
+/-- The classes of proportional polynomial arguments: each polynomial joins the first class of
+whose first member it is a multiple (`polyRatio`), or starts a new class. -/
+def trigClasses (ps : List (CPoly ℚ)) : List (List (CPoly ℚ)) :=
+  ps.foldl (fun (cls : List (List (CPoly ℚ))) (p : CPoly ℚ) ↦
+    match cls.findIdx? (fun (c : List (CPoly ℚ)) ↦ (c.head?.bind fun b ↦ polyRatio b p).isSome) with
+    | some j => cls.modify j (fun (c : List (CPoly ℚ)) ↦ c ++ [p])
+    | none => cls ++ [[p]]) []
+
+/-- The expression with the sines and the cosines of the multiples `k bⱼ` of several arguments
+(`kT` gives `(j, k)`), as an expression of `Uni.UTN`: the parts without sine and cosine are
+expressions of `Uni.UE`; `sin(−k b) = −sin(k b)`, `cos(−k b) = cos(k b)`. -/
+def PE.toUTN (kT : PE → Option (ℕ × ℚ)) : PE → Option Uni.UTN
+  | .add a c =>
+    if (PE.add a c).trigArgs.isEmpty then (PE.add a c).toUE.map Uni.UTN.u
+    else do pure (.add (← PE.toUTN kT a) (← PE.toUTN kT c))
+  | .mul a c =>
+    if (PE.mul a c).trigArgs.isEmpty then (PE.mul a c).toUE.map Uni.UTN.u
+    else do pure (.mul (← PE.toUTN kT a) (← PE.toUTN kT c))
+  | .neg a =>
+    if a.trigArgs.isEmpty then (PE.neg a).toUE.map Uni.UTN.u
+    else do pure (.neg (← PE.toUTN kT a))
+  | .inv a =>
+    if a.trigArgs.isEmpty then (PE.inv a).toUE.map Uni.UTN.u
+    else do pure (.inv (← PE.toUTN kT a))
+  | .sin a => do
+    let (j, k) ← kT a
+    if k.den ≠ 1 ∨ k = 0 then none
+    else if 0 < k then pure (.sinK j k.num.toNat)
+    else pure (.neg (.sinK j (-k.num).toNat))
+  | .cos a => do
+    let (j, k) ← kT a
+    if k.den ≠ 1 ∨ k = 0 then none
+    else pure (.cosK j k.num.natAbs)
+  | q => if q.trigArgs.isEmpty then q.toUE.map Uni.UTN.u else none
+
+/-- The expression in `x`, the sines and the cosines of the multiples `k b` (`kB` gives `k`) and
+the sine and the cosine of `B`, as an expression of `Uni.TT`. -/
+def PE.toTT (kB : PE → Option ℚ) (B : PE) : PE → Option Uni.TT
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a c => do pure (.add (← PE.toTT kB B a) (← PE.toTT kB B c))
+  | .mul a c => do pure (.mul (← PE.toTT kB B a) (← PE.toTT kB B c))
+  | .neg a => do pure (.neg (← PE.toTT kB B a))
+  | .inv a => do pure (.inv (← PE.toTT kB B a))
+  | .sin a =>
+    if a = B then some (.s2 1) else do
+      let k ← kB a
+      if k.den ≠ 1 ∨ k = 0 then none
+      else if 0 < k then pure (.s1 k.num.toNat)
+      else pure (.neg (.s1 (-k.num).toNat))
+  | .cos a =>
+    if a = B then some (.c2 1) else do
+      let k ← kB a
+      if k.den ≠ 1 ∨ k = 0 then none
+      else pure (.c1 k.num.natAbs)
+  | _ => none
+
+/-- The factors of a product. -/
+def ttFactors : Uni.TT → List Uni.TT
+  | .mul a b => ttFactors a ++ ttFactors b
+  | t => [t]
+
+/-- The product of a list. -/
+def ttProd : List Uni.TT → Uni.TT
+  | [] => .cst 1
+  | [t] => t
+  | t :: ts => .mul t (ttProd ts)
+
+/-- In each term of a sum, the factor `f` (when present) moved to the right of the product, where
+`Uni.TT.uInt` cancels it against `B′`. -/
+def ttPull (f : Uni.TT) : Uni.TT → Uni.TT
+  | .add a b => .add (ttPull f a) (ttPull f b)
+  | .neg a => .neg (ttPull f a)
+  | t =>
+    let fs := ttFactors t
+    if fs.contains f then .mul (ttProd (fs.erase f)) f else t
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -7129,6 +7213,45 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of conDecide on the parsed expression " ++
               "(conDecide_spec: u = y/(1 + x) as the variable)]"]
+        | none =>
+        -- an exact derivative on the curve of the expression (`f(x) yʲ` components with
+        -- rational `f`, the rational part integrated), the candidate computed by the library and
+        -- checked: cheap, tried before the total decision on the curve, which can have to compute
+        -- in large number fields (`∛(2x+3)/(3∛x²) + 2∛x/(3∛(2x+3)²)`) (`uDecideKA_spec`)
+        match Uni.uDecideKA ue with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecideKA on the parsed expression: an " ++
+              "antiderivative on the curve read by uAuto, computed by the library (exactCand) " ++
+              "and checked as the certificate antiR (uDecideKA_spec)]"]
+        | none =>
+        -- a root `x^(1/k)` under exponentials, logarithms, arctangents: `w = x^(1/k)` as the
+        -- variable, the same field without the root over `ℚ(x)`, where the total decision of the
+        -- tower with the root can take minutes (`exp(x^(1/12))`, `log(√x + 1)`)
+        -- (`uDecideRtX_spec`)
+        match Uni.uDecideRtX (uSearchU search) radC ue with
+        | some b => some ["integrand = " ++ p.str ++ ", read with w = root(x, k), x = w^k", ans b,
+            "[certified decision: the value of uDecideRtX on the parsed expression: k w^(k-1) " ++
+              "e(w^k) decided by uDecideKA or uDecideX, the same field with the derivation " ++
+              "k w^(k-1) d/dx (uDecideRtX_spec)]"]
+        | none =>
+        -- one radical of a Möbius transformation of `x` with exponentials, logarithms or
+        -- arctangents: the radical as the variable, before the integrator over the curve, which
+        -- takes long on such inputs (`exp(root(x, 12))`, `log(√x + 1)`; `uDecideMob_spec`)
+        match (if Uni.mobEarly ue then Uni.uDecideMob (uSearchU search) radC ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecideMob on the parsed expression: the radical " ++
+              "w = root((a x + b)/(c x + d), k) as the variable, x = (d w^k - b)/(a - c w^k), " ++
+              "the derivation rescaled by dx/dw, then uDecideX, uDecide0, hexpDecide, epDecide, " ++
+              "ldDecide or exDecide (uDecideMob_spec)]"]
+        | none =>
+        -- with one radical of a non-constant function and exponentials, logarithms or
+        -- arctangents: an exact derivative modulo the radical relation first, elementary
+        -- (`rexDecide_spec`), before the integrator over the curve, which takes long
+        match (if Uni.rexEarly ue then Uni.rexDecide ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of rexDecide on the parsed expression: (q F)' plus " ++
+              "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
+              "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec)]"]
         | none =>
         -- (`--nocert`: for one radical with factors of different multiplicities, the covers of
         -- the library's candidates first, `uDecideSC`)
@@ -7630,6 +7753,21 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "expression (tDecide_spec, tDecideEP_spec, tDecideKL_spec, tDecideKK_spec: ")
           ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++
           "reading through exp(i b) is inside the theorem)]"]
+    -- `g(sin x) cos x` (`g(cos x) sin x`), `g` without `x` and the other function: `u = sin x`
+    -- (`u = cos x`), `g(u)` decided in its own field, `√(1 − u²)` a root and `x` an arctangent
+    -- over it (`vDecideX_spec`); before `trigV` and `half`, whose readings of a radical of
+    -- `sin x` can lead to a total decision on a curve over large number fields
+    -- (`cos x/∛(sin x)²`)
+    let vsub : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let te ← p.toTE
+      let b ← Uni.vDecideX (uSearchU search) radC te
+      pure [s!"integrand = {p.str}, read with u = sin(x) for g(sin x) cos x, or u = cos(x) " ++
+          "for g(cos x) sin x", ans b,
+        "[certified decision: the value of vDecideX on the parsed expression (vDecideX_spec: in " ++
+          "every differential field with S' = C, C' = -S, S^2 + C^2 = 1; +-g(u) decided by " ++
+          "uDecideKA or uDecideX in its own field, root(1 - u^2, 2) a root and x an arctangent " ++
+          "over it, with the derivation (+-1/C) d/dx)]"]
     -- sines and cosines of `x` under a radical, a logarithm, an exponential: `u = tan(x/2)`
     -- (`hDecide_spec`)
     let half : Unit → Option (List String) := fun _ ↦ do
@@ -7681,8 +7819,81 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "change of variable u = b with the derivation (b')^(-1) d/dx, x and the nodes read in " ++
           "u; then t = tan(u/2) and uDecideX, uDecide0, hexpDecide, epDecide, ldDecide or " ++
           "exDecide, the nodes of x put back by subG_spec)]"]
-    match (((((((direct.orElse dep).orElse pow).orElse trigV).orElse half).orElse trig).orElse
-        trigLog).orElse sq).orElse tsub with
+    -- sines and cosines of several independent polynomial arguments: one node `i` and the
+    -- exponentials `exp(i bⱼ)` (`tDecideN_spec`)
+    let trigN : Unit → Option (List String) := fun _ ↦ do
+      let ts ← p.trigArgs.mapM PE.polyArgC?
+      let cls := trigClasses ts
+      if cls.length < 2 then none
+      let bases ← cls.mapM polyBase
+      let kT : PE → Option (ℕ × ℚ) := fun (a : PE) ↦ do
+        let q ← PE.polyArgC? a
+        bases.zipIdx.findSome? fun (bj : CPoly ℚ × ℕ) ↦
+          (polyRatio bj.1 q).map fun (k : ℚ) ↦ (bj.2, k)
+      let bs ← bases.mapM fun (b : CPoly ℚ) ↦ (PE.ofPoly b).toUE
+      let e ← p.toUTN kT
+      let b ← Uni.tDecideN bs e
+      pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          "multiples of " ++ ", ".intercalate (bases.map polyStr) ++ ", read with " ++
+          "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+          "i = root(-1, 2)", ans b,
+        "[certified decision: the value of tDecideN on the parsed expression: the reading " ++
+          "through exp(i b_j) with one node i, then uDecide0 or the certificate expExpK with " ++
+          "the two orders of the exponentials (tDecideN_spec, runTrigN_spec: in every " ++
+          "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the " ++
+          "reading is inside the theorem)]"]
+    -- a sine or a cosine of `B = sin b` or `B = cos b`, `b = α x + β`: the change of variable
+    -- `u = B` (`ttDecide_spec`)
+    let trigTT : Unit → Option (List String) := fun _ ↦ do
+      let outer := p.trigArgs.filter fun (a : PE) ↦
+        match a with
+        | .sin _ => true
+        | .cos _ => true
+        | _ => false
+      let B ← (match outer with
+        | [B] => some B
+        | _ => none)
+      let (sg, b0) ← (match B with
+        | .sin b => some (true, b)
+        | .cos b => some (false, b)
+        | _ => none)
+      let bP ← PE.polyArgC? b0
+      if bP.length ≠ 2 then none
+      let α := bP.getD 1 0
+      let kB : PE → Option ℚ := fun (a : PE) ↦ do polyRatio bP (← PE.polyArgC? a)
+      let tt ← PE.toTT kB B p
+      let tt := ttPull (if sg then .c1 1 else .s1 1) tt
+      let b ← Uni.ttDecide (uSearchU search) radC sg α tt
+      pure [s!"integrand = {p.str}, read with u = {B.str}: S = sin u, C = cos u, " ++
+          s!"{if sg then "cos" else "sin"}({b0.str}) = root(1 - u^2, 2), " ++
+          s!"x = {if sg then "" else "-"}atan(u/root(1 - u^2, 2))/({qStr α}) + const", ans b,
+        "[certified decision: the value of ttDecide on the parsed expression (ttDecide_spec, " ++
+          "ttRun_spec: in every differential field with S1' = a C1, C1' = -a S1, " ++
+          "S1^2 + C1^2 = 1 for b = a x + c and S2' = B' C2, C2' = -B' S2, S2^2 + C2^2 = 1; the " ++
+          "change of variable u = B with the derivation (B')^(-1) d/dx, then the reading " ++
+          "through exp(i u), the term 0 * atan(u/root(1 - u^2, 2)) removed by stripG, and " ++
+          "uDecideX, uDecide0, hexpDecide, epDecide, ldDecide or exDecide)]"]
+    -- last: an exact derivative with a radical (`rexDecide_spec`), then the same after the
+    -- normalization of dependent nodes, `exp(-x)` as `1/exp(x)` (`rexDecideD_spec`, in the
+    -- function semantics): elementary
+    let rex : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      match Uni.rexDecide ue with
+      | some b => pure ["integrand = " ++ p.str, ans b,
+          "[certified decision: the value of rexDecide on the parsed expression: (q F)' plus " ++
+            "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
+            "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec)]"]
+      | none =>
+        let b ← Uni.rexDecideD ue
+        pure ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
+            "powers of one node (normDep)", ans b,
+          "[certified decision in the function semantics: the value of rexDecideD on the parsed " ++
+            "expression: normDep, checked by DepPlan.ok, then rexDecide on the normal form " ++
+            "(rexDecideD_spec: correct whenever exp(m a) = exp(a)^m for the exponential nodes " ++
+            "and the roots of one radicand are powers of one branch, RealizesF)]"]
+    match (((((((((((direct.orElse dep).orElse pow).orElse vsub).orElse trigV).orElse half).orElse
+        trig).orElse trigLog).orElse sq).orElse tsub).orElse trigN).orElse trigTT).orElse rex with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

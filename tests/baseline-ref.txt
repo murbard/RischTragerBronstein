@@ -1,738 +1,755 @@
-ok       E        0.027s  1/x
+ok       E        0.026s  1/x
 ok       E        0.026s  x^3 - 2x + 5
-ok       E        0.027s  1/(x^2+1)
+ok       E        0.026s  1/(x^2+1)
 ok       E        0.026s  1/(x^2-1)
-ok       E        0.027s  x/(x^2+1)
-ok       E        0.027s  1/(x^4+1)
-ok       E        0.027s  1/(x^3-2)
-ok       E        0.027s  (x+1)/(x^5+x+1)
+ok       E        0.026s  x/(x^2+1)
+ok       E        0.026s  1/(x^4+1)
+ok       E        0.026s  1/(x^3-2)
+ok       E        0.026s  (x+1)/(x^5+x+1)
 ok       E        0.026s  x^2/(x^6+x^3+1)
-ok       E        0.027s  2x/(x^2+1)^2
-ok       E        0.026s  1/(x^2+x+1)^3
+ok       E        0.026s  2x/(x^2+1)^2
+ok       E        0.027s  1/(x^2+x+1)^3
 ok       E        0.027s  (3x^2+2x+1)/(x^3+x^2+x+1)
 ok       E        0.031s  exp(x)
-ok       E        0.031s  x exp(x)
+ok       E        0.030s  x exp(x)
 ok       E        0.032s  x^5 exp(x)
-ok       E        0.034s  x exp(x^2)
+ok       E        0.030s  x exp(x^2)
 ok       N        0.029s  exp(x^2)
-ok       N        0.030s  exp(-x^2)
-ok       N        0.032s  exp(x)/x
-ok       E        0.033s  exp(x)/(exp(x)+1)
+ok       N        0.029s  exp(-x^2)
+ok       N        0.029s  exp(x)/x
+ok       E        0.032s  exp(x)/(exp(x)+1)
 ok       E        0.031s  1/(exp(x)+1)
 ok       E        0.032s  exp(x)/(exp(x)^2+1)
-ok       E        0.035s  exp(2x)/(exp(x)+1)
-ok       N        0.038s  exp(exp(x))
-ok       E        0.045s  exp(exp(x)) exp(x)
-ok       E        0.089s  exp(exp(exp(x))) exp(exp(x)) exp(x)
+ok       E        0.034s  exp(2x)/(exp(x)+1)
+ok       N        0.036s  exp(exp(x))
+ok       E        0.043s  exp(exp(x)) exp(x)
+ok       E        0.088s  exp(exp(exp(x))) exp(exp(x)) exp(x)
 ok       N        0.031s  1/(exp(x)+x)
 ok       E        0.032s  (x-1) exp(x)/x^2
-ok       E        0.033s  log(x)
-ok       E        0.036s  log(x)^3
-ok       E        0.035s  log(x)/x
-ok       E        0.035s  x log(x)
+ok       E        0.034s  log(x)
+ok       E        0.037s  log(x)^3
+ok       E        0.034s  log(x)/x
+ok       E        0.033s  x log(x)
 ok       E        0.033s  1/(x log(x))
-ok       N        0.032s  1/log(x)
+ok       N        0.031s  1/log(x)
 ok       N        0.056s  log(log(x))
-ok       E        0.059s  log(log(x))/x
+ok       E        0.061s  log(log(x))/x
 ok       E        0.035s  log(x)/x^2
-ok       N        0.033s  log(x)/(x+1)
-ok       E        0.036s  log(x+1)/x^2
+ok       N        0.034s  log(x)/(x+1)
+ok       E        0.035s  log(x+1)/x^2
 ok       E        0.036s  1/(x log(x)^2)
 ok       E        0.038s  log(x^2+1)
-ok       E        0.066s  log(x) exp(x) + exp(x)/x
-ok       N        0.049s  log(x) exp(x)
-ok       N        0.066s  exp(x) log(x)/x
-ok       E        0.097s  exp(x) (log(x) + 1/x) + 1/(x log(x))
+ok       E        0.064s  log(x) exp(x) + exp(x)/x
+ok       N        0.048s  log(x) exp(x)
+ok       N        0.064s  exp(x) log(x)/x
+ok       E        0.099s  exp(x) (log(x) + 1/x) + 1/(x log(x))
 ok       E        0.028s  sqrt(x)
-ok       E        0.027s  1/sqrt(x)
-ok       E        0.029s  x sqrt(x+1)
-ok       E        0.028s  1/(x sqrt(x+1))
-ok       E        0.032s  1/sqrt(x^2+1)
-ok       E        0.033s  sqrt(x^2+1)
+ok       E        0.028s  1/sqrt(x)
+ok       E        0.028s  x sqrt(x+1)
+ok       E        0.029s  1/(x sqrt(x+1))
+ok       E        0.034s  1/sqrt(x^2+1)
+ok       E        0.034s  sqrt(x^2+1)
 ok       E        0.033s  1/sqrt(1-x^2)
 ok       E        0.033s  sqrt(1-x^2)
-ok       E        0.028s  x/sqrt(3x^2+1)
-ok       E        0.033s  1/sqrt(x^2-2)
+ok       E        0.029s  x/sqrt(3x^2+1)
+ok       E        0.035s  1/sqrt(x^2-2)
 ok       E        0.034s  sqrt((x+1)/(x-1))
-ok       E        0.029s  1/(x sqrt(x^2+1))
-ok       E        0.030s  exp(sqrt(x))
-ok       E        0.618s  log(x+sqrt(x^2+1))
+ok       E        0.030s  1/(x sqrt(x^2+1))
+ok       E        0.031s  exp(sqrt(x))
+ok       E        0.629s  log(x+sqrt(x^2+1))
 ok       E        0.033s  1/sqrt(2x^2+3)
 ok       N        0.029s  1/sqrt(x^3+1)
 ok       E        0.028s  x^2/sqrt(x^3+1)
-ok       N        0.027s  sqrt(x^3+1)
-ok       N        0.138s  1/sqrt(x^4+1)
+ok       N        0.028s  sqrt(x^3+1)
+ok       N        0.147s  1/sqrt(x^4+1)
 ok       E        0.035s  x/sqrt(x^4+1)
 ok       E        0.029s  x^3/sqrt(x^4+1)
-ok       N        0.138s  1/sqrt(1-x^4)
+ok       N        0.141s  1/sqrt(1-x^4)
 ok       N        0.029s  x/sqrt(x^3+x+1)
-ok       E        0.029s  (3x^2+1)/sqrt(x^3+x+1)
+ok       E        0.030s  (3x^2+1)/sqrt(x^3+x+1)
 ok       N        0.029s  1/sqrt(x^5+1)
-ok       E        0.029s  x^4/sqrt(x^5+1)
-ok       E        0.063s  sqrt(exp(x)+1)
-ok       E        0.066s  1/sqrt(exp(x)+1)
-ok       E        0.064s  exp(x)/(sqrt(exp(x)+1)+1)
-ok       E        0.070s  exp(x) sqrt(exp(x)+1)
-ok       N        0.049s  sqrt(log(x))
-ok       N        0.058s  log(x)^(3/2)
-ok       E        0.048s  1/(x sqrt(log(x)))
-ok       E        0.048s  sqrt(log(x))/x
-ok       N        0.063s  x sqrt(exp(x)+1)
-ok       E        0.028s  x^(2/3)
-ok       E        0.097s  1/(1+cbrt(x))
-ok       E        2.532s  sqrt(x)/(1+x^(1/3))
-ok       E        0.037s  x/cbrt(x^2+1)
-ok       N        0.029s  1/cbrt(x^2+1)
-ok       N        0.027s  cbrt(x^2+1)
-ok       E        0.030s  x/(x^2+1)^(4/3)
+ok       E        0.030s  x^4/sqrt(x^5+1)
+ok       E        0.067s  sqrt(exp(x)+1)
+ok       E        0.064s  1/sqrt(exp(x)+1)
+ok       E        0.068s  exp(x)/(sqrt(exp(x)+1)+1)
+ok       E        0.027s  exp(x) sqrt(exp(x)+1)
+ok       N        0.050s  sqrt(log(x))
+ok       N        0.059s  log(x)^(3/2)
+ok       E        0.051s  1/(x sqrt(log(x)))
+ok       E        0.049s  sqrt(log(x))/x
+ok       N        0.068s  x sqrt(exp(x)+1)
+ok       E        0.027s  x^(2/3)
+ok       E        0.102s  1/(1+cbrt(x))
+ok       E        2.560s  sqrt(x)/(1+x^(1/3))
+ok       E        0.032s  x/cbrt(x^2+1)
+ok       N        0.028s  1/cbrt(x^2+1)
+ok       N        0.028s  cbrt(x^2+1)
+ok       E        0.031s  x/(x^2+1)^(4/3)
 ok       N        0.031s  1/(x^2+1)^(4/3)
-ok       N        0.026s  root(x^3+x, 5)
-ok       E        0.065s  cbrt(log(x))/x
-ok       E        0.043s  cbrt(exp(x)+1)
+ok       N        0.028s  root(x^3+x, 5)
+ok       E        0.069s  cbrt(log(x))/x
+ok       E        0.046s  cbrt(exp(x)+1)
 ok       E        0.029s  sqrt(1+sqrt(x))
 ok       E        0.029s  sqrt(x) + sqrt(x+1)
-ok       E        0.031s  sqrt(x+sqrt(x^2+1))
-ok       E        0.029s  (2x^3+1)/sqrt(x^4+2x+3)
-ok       N        0.188s  x^2/sqrt(x^4+x+1)
+ok       E        0.032s  sqrt(x+sqrt(x^2+1))
+ok       E        0.030s  (2x^3+1)/sqrt(x^4+2x+3)
+ok       N        0.203s  x^2/sqrt(x^4+x+1)
 ok       N        0.043s  1/sqrt((x^2+1)(x^2+2))
-ok       N        0.725s  1/sqrt(x^6+x+1)
-ok       N        0.039s  x/sqrt(x^6+1)
-ok       E        0.039s  x^2/sqrt(x^6+1)
-ok       E        0.035s  1/(x sqrt(x^4+1))
-ok       E        0.033s  (-x^3/2 + x/2 + 1)/sqrt(x^3+x+1)^3
-ok       E        0.033s  sqrt(2x^2+3)
+ok       N        0.743s  1/sqrt(x^6+x+1)
+ok       N        0.043s  x/sqrt(x^6+1)
+ok       E        0.041s  x^2/sqrt(x^6+1)
+ok       E        0.037s  1/(x sqrt(x^4+1))
+ok       E        0.034s  (-x^3/2 + x/2 + 1)/sqrt(x^3+x+1)^3
+ok       E        0.034s  sqrt(2x^2+3)
 ok       E        0.031s  1/((x^2+1) sqrt(2x^2+3))
-ok       E        0.043s  1/(1+cos(x))
-ok       E        0.044s  1/(2+sin(x))
-ok       E        0.027s  tan(x)
-ok       E        0.039s  cos(2x) sin(x)
+ok       E        0.044s  1/(1+cos(x))
+ok       E        0.045s  1/(2+sin(x))
+ok       E        0.026s  tan(x)
+ok       E        0.038s  cos(2x) sin(x)
 ok       E        0.028s  cosh(x)
-ok       E        0.028s  tanh(x)
-ok       E        0.028s  x sinh(x)
+ok       E        0.027s  tanh(x)
+ok       E        0.027s  x sinh(x)
 ok       N        0.031s  sinh(x)/x
-ok       N        0.041s  x^x
-ok       E        0.048s  x^x (log(x)+1)
+ok       N        0.042s  x^x
+ok       E        0.052s  x^x (log(x)+1)
 ok       N        0.052s  1/((x-2) sqrt(x^3+1))
 ok       E        0.051s  (x+1)/((x-2) sqrt(x^3+1))
 ok       E        0.033s  1/(x sqrt(x^3+1))
-ok       N        0.051s  1/((x-1) sqrt(x^3+x+1))
-ok       N        0.289s  1/((x-1) sqrt(x^4+1))
-ok       E        0.033s  2^x
-ok       E        0.051s  1/(2^x+1)
+ok       N        0.050s  1/((x-1) sqrt(x^3+x+1))
+ok       N        0.299s  1/((x-1) sqrt(x^4+1))
+ok       E        0.032s  2^x
+ok       E        0.050s  1/(2^x+1)
 ok       E        0.034s  x sin(x)
 ok       N        0.034s  sin(x)/x
-ok       E        0.034s  x^2 cos(x)
-ok       E        0.044s  x/(1+cos(x))
-ok       N        0.042s  x tan(x)
-ok       E        0.048s  x/sin(x)^2
-ok       E        0.038s  cos(x)/x^2 + sin(x)/x
+ok       E        0.033s  x^2 cos(x)
+ok       E        0.045s  x/(1+cos(x))
+ok       N        0.044s  x tan(x)
+ok       E        0.051s  x/sin(x)^2
+ok       E        0.040s  cos(x)/x^2 + sin(x)/x
 ok       E        0.029s  sqrt(tan(x))
-ok       E        0.093s  tan(x)^3
-ok       E        0.031s  1/(x cbrt(x^2+1))
-ok       E        0.038s  1/cbrt(x^3+1)
-ok       N        0.037s  1/cbrt(x^3-1)^2
-ok       N        0.037s  x/cbrt(x^3+1)
-ok       E        0.367s  cbrt(x^3+x)
+ok       E        0.096s  tan(x)^3
+ok       E        0.032s  1/(x cbrt(x^2+1))
+ok       E        0.037s  1/cbrt(x^3+1)
+ok       N        0.038s  1/cbrt(x^3-1)^2
+ok       N        0.038s  x/cbrt(x^3+1)
+ok       E        0.377s  cbrt(x^3+x)
 ok       E        0.034s  1/(x root(x^3+1,4))
 ok       E        0.042s  1/root(x^4-1,4)
-ok       N        0.075s  1/((x^2-1) sqrt(x^3+3))
+ok       N        0.076s  1/((x^2-1) sqrt(x^3+3))
 ok       N        0.038s  1/((x-1) sqrt(x^4-1))
 ok       E        0.033s  x 2^x
-ok       N        0.050s  x/(2^x+1)
-ok       N        0.027s  cbrt((x^2+1)^2)
+ok       N        0.054s  x/(2^x+1)
+ok       N        0.029s  cbrt((x^2+1)^2)
 ok       E        0.029s  x cbrt((x^2+1)^2)
 ok       N        0.046s  log(x) sin(x)
 ok       E        0.064s  log(x) cos(x) + sin(x)/x
-ok       E        0.064s  sin(x) log(x) - cos(x)/x
-ok       N        0.035s  2^x/x
-ok       E        0.043s  2^x/x - 2^x/(log(2) x^2)
+ok       E        0.067s  sin(x) log(x) - cos(x)/x
+ok       N        0.037s  2^x/x
+ok       E        0.044s  2^x/x - 2^x/(log(2) x^2)
 ok       E        0.034s  cbrt(x^2 (x+1))
-ok       E        0.035s  1/cbrt(x^2 (x+1))
-ok       E        0.042s  root(x (x-1)^3, 4)
-ok       N        0.234s  root(x^2+1, 4)
-ok       E        0.047s  exp(x) sin(x)
-ok       E        0.047s  x exp(2x) cos(3x)
-ok       E        0.089s  exp(-x) (sin(x)+cos(x))^2
-ok       E        0.058s  exp(x)/x - exp(x)/x^2 + sin(x)
-ok       N        0.039s  2^x/(x+1)
-ok       N        0.062s  1/(2^x + x)
-ok       E        0.065s  (2^x log(2) + 1)/(2^x + x)
-ok       E        0.068s  2^x/(x+1) - 2^x/(log(2) (x+1)^2)
+ok       E        0.036s  1/cbrt(x^2 (x+1))
+ok       E        0.041s  root(x (x-1)^3, 4)
+ok       N        0.231s  root(x^2+1, 4)
+ok       E        0.048s  exp(x) sin(x)
+ok       E        0.048s  x exp(2x) cos(3x)
+ok       E        0.093s  exp(-x) (sin(x)+cos(x))^2
+ok       E        0.061s  exp(x)/x - exp(x)/x^2 + sin(x)
+ok       N        0.041s  2^x/(x+1)
+ok       N        0.063s  1/(2^x + x)
+ok       E        0.064s  (2^x log(2) + 1)/(2^x + x)
+ok       E        0.065s  2^x/(x+1) - 2^x/(log(2) (x+1)^2)
 ok       N        0.049s  exp(x) sin(x)/x
-ok       E        0.095s  exp(x) sin(x)/x + exp(x) cos(x)/x - exp(x) sin(x)/x^2
-ok       N        0.061s  exp(x)/x sin(x)^2
-ok       N        0.056s  cbrt(x+exp(x))
-ok       E        0.083s  (exp(x)+1) cbrt(x+exp(x))^2/(x+exp(x))
-ok       N        0.050s  x cbrt(log(x))
-ok       N        0.061s  1/(1+sqrt(log(x)))
-ok       E        0.118s  1/(x (1+sqrt(log(x))))
-ok       N        0.068s  sqrt(log(x)+x)/(log(x)-1)
-ok       N        0.047s  sqrt(exp(x)+x)/(exp(x)-1)
-ok       N        1.818s  cbrt(log(x))/(log(x)-1)
-ok       N        0.170s  1/(1+cbrt(log(x)))
+ok       E        0.094s  exp(x) sin(x)/x + exp(x) cos(x)/x - exp(x) sin(x)/x^2
+ok       N        0.062s  exp(x)/x sin(x)^2
+ok       N        0.059s  cbrt(x+exp(x))
+ok       E        0.036s  (exp(x)+1) cbrt(x+exp(x))^2/(x+exp(x))
+ok       N        0.051s  x cbrt(log(x))
+ok       N        0.063s  1/(1+sqrt(log(x)))
+ok       E        0.124s  1/(x (1+sqrt(log(x))))
+ok       N        0.065s  sqrt(log(x)+x)/(log(x)-1)
+ok       N        0.051s  sqrt(exp(x)+x)/(exp(x)-1)
+ok       N        1.879s  cbrt(log(x))/(log(x)-1)
+ok       N        0.168s  1/(1+cbrt(log(x)))
 ok       N        0.034s  sin(x^2)
 ok       E        0.034s  x sin(x^2)
-ok       N        0.034s  x^2 sin(x^2)
-ok       E        0.037s  x^2 sin(x^2) - cos(x^2)/2
-ok       N        0.044s  exp(-x^2) cos(2x)
-ok       E        0.048s  exp(x^2) x sin(x^2)
+ok       N        0.033s  x^2 sin(x^2)
+ok       E        0.036s  x^2 sin(x^2) - cos(x^2)/2
+ok       N        0.043s  exp(-x^2) cos(2x)
+ok       E        0.049s  exp(x^2) x sin(x^2)
 ok       N        0.034s  sin(x^2)/x
 ok       E        0.027s  atan(x)
 ok       E        0.026s  x atan(x)
-ok       N        0.027s  atan(x)/x
+ok       N        0.026s  atan(x)/x
 ok       E        0.026s  atan(x)/x^2
 ok       N        0.026s  atan(x)^2
 ok       E        0.027s  atan(x)/(1+x^2)
-ok       E        0.028s  asin(x)
+ok       E        0.027s  asin(x)
 ok       E        0.028s  x asin(x)
-ok       N        0.027s  asin(x)/x
-ok       E        0.027s  asin(x)^2
+ok       N        0.029s  asin(x)/x
+ok       E        0.028s  asin(x)^2
 ok       E        0.028s  acos(x)
-ok       E        0.615s  asinh(x)
-ok       E        0.040s  atanh(x)
-ok       N        0.028s  log(x) atan(x)
+ok       E        0.625s  asinh(x)
+ok       E        0.039s  atanh(x)
+ok       N        0.029s  log(x) atan(x)
 ok       N        0.027s  exp(x) atan(x)
-ok       E        0.032s  atan(x) exp(x) + exp(x)/(1+x^2)
-ok       E        0.033s  log(atan(x))/(1+x^2)
-ok       E        0.041s  atan(x)/(x^2+1) + log(x)/x
+ok       E        0.033s  atan(x) exp(x) + exp(x)/(1+x^2)
+ok       E        0.035s  log(atan(x))/(1+x^2)
+ok       E        0.043s  atan(x)/(x^2+1) + log(x)/x
 ok       N        0.027s  atan(x) atan(2x)
 ok       E        0.031s  exp(sqrt(x))/sqrt(x)
-ok       N        0.030s  exp(sqrt(x))/x
-ok       N        0.389s  log(sqrt(x^2+1))/x
-ok       N        0.029s  sqrt(x) exp(x)
-ok       N        0.565s  acosh(x)/x
-ok       E        0.035s  exp(x/2)/(1+exp(x))
-ok       N        0.035s  exp(x/3) exp(x/2) / x
-ok       E        0.028s  exp(x/2) exp(x/3)
-ok       E        0.037s  exp(3 x/2)/(1+exp(x/2))
-ok       N        0.059s  exp(x)^2 exp(-2 x) / log(x)
+ok       N        0.029s  exp(sqrt(x))/x
+ok       N        0.385s  log(sqrt(x^2+1))/x
+ok       N        0.030s  sqrt(x) exp(x)
+ok       N        0.572s  acosh(x)/x
+ok       E        0.039s  exp(x/2)/(1+exp(x))
+ok       N        0.040s  exp(x/3) exp(x/2) / x
+ok       E        0.034s  exp(x/2) exp(x/3)
+ok       E        0.043s  exp(3 x/2)/(1+exp(x/2))
+ok       N        0.067s  exp(x)^2 exp(-2 x) / log(x)
 ok       N        0.031s  sinh(x)/x
-ok       N        0.392s  exp(x) sqrt(x^3+1)
-ok       N        1.130s  log(x)/sqrt(x^3+1)
-ok       N        0.613s  sqrt(x^3+x) log(x)
-ok       E        0.031s  x^2/sqrt(x^3+1) + 1/(x^2+1)
+ok       N        0.421s  exp(x) sqrt(x^3+1)
+ok       N        1.162s  log(x)/sqrt(x^3+1)
+ok       N        0.679s  sqrt(x^3+x) log(x)
+ok       E        0.032s  x^2/sqrt(x^3+1) + 1/(x^2+1)
 ok       E        0.028s  x/cbrt(x^2+1)^2
 ok       E        0.030s  (5 x^4+2 x)/sqrt(x^5+x^2+1)
-ok       N        0.050s  1/((x-1) sqrt(x^3+1))
+ok       N        0.049s  1/((x-1) sqrt(x^3+1))
 ok       E        0.030s  1/(x^2 sqrt(2x+1))
 ok       E        0.030s  x^5 sqrt(x^2+1)
 ok       E        0.029s  x^3/sqrt(x^2+4)
 ok       E        0.029s  1/(x^2 sqrt(x^2+1))
-ok       E        0.029s  sqrt(x^2+1)/x
+ok       E        0.028s  sqrt(x^2+1)/x
 ok       E        0.034s  x^7 sqrt(1-x)
 ok       E        0.035s  x/sqrt(x^4+4)
 ok       E        0.030s  x^5/sqrt(x^6+1)
-ok       E        0.038s  1/(x sqrt(x^6+1))
-ok       E        0.031s  1/((x^2+2) sqrt(x+1))
-ok       E        0.029s  sqrt(x)/(x+1)
+ok       E        0.037s  1/(x sqrt(x^6+1))
+ok       E        0.030s  1/((x^2+2) sqrt(x+1))
+ok       E        0.027s  sqrt(x)/(x+1)
 ok       E        0.032s  1/((x-2)(x-3)(x+5) sqrt(x+1))
-ok       E        0.031s  x^3 sqrt(1-x)/(x+1)^2
-ok       E        0.028s  1/((x-2) sqrt(x+1))
-ok       E        0.042s  x^3 sin(2x) + cos(3x)
+ok       E        0.032s  x^3 sqrt(1-x)/(x+1)^2
+ok       E        0.029s  1/((x-2) sqrt(x+1))
+ok       E        0.043s  x^3 sin(2x) + cos(3x)
 ok       E        0.045s  1/(3+2 cos(x))
 ok       E        0.044s  x/(1+sin(x))
-ok       E        0.049s  sin(x)^3 cos(x)^2
+ok       E        0.047s  sin(x)^3 cos(x)^2
 ok       E        0.036s  x cos(x)^2
-ok       E        0.028s  x^2 atan(x) + 1/(x^2+4)
-ok       E        0.064s  exp(x)/sqrt(exp(x)+4)
-ok       E        0.049s  1/(x sqrt(log(x)+1))
-ok       E        0.075s  exp(2x)/sqrt(exp(x)+1)
-ok       E        1.125s  asinh(x)^2
+ok       E        0.026s  x^2 atan(x) + 1/(x^2+4)
+ok       E        0.026s  exp(x)/sqrt(exp(x)+4)
+ok       E        0.050s  1/(x sqrt(log(x)+1))
+ok       E        0.079s  exp(2x)/sqrt(exp(x)+1)
+ok       E        1.169s  asinh(x)^2
 ok       E        0.030s  x^2 acos(x)
 ok       E        0.028s  asin(x)/sqrt(1-x^2)
-ok       E        0.768s  x^2 asinh(x)
-ok       E        0.794s  acosh(x)
+ok       E        0.780s  x^2 asinh(x)
+ok       E        0.833s  acosh(x)
 ok       E        0.037s  x cos(x)^2
-ok       E        0.077s  x^2 exp(x) sin(2x) cos(x)
-ok       E        0.047s  exp(3x) cos(2x)
+ok       E        0.080s  x^2 exp(x) sin(2x) cos(x)
+ok       E        0.048s  exp(3x) cos(2x)
 ok       E        0.033s  x 3^x
 ok       E        0.051s  1/(3^x+1)
 ok       E        0.032s  exp(x) atan(x) + exp(x)/(1+x^2) + cos(x)
-ok       E        0.071s  log(x) sin(x) - cos(x)/x + 1/x
+ok       E        0.075s  log(x) sin(x) - cos(x)/x + 1/x
 ok       E        0.069s  exp(x) log(x) + exp(x)/x
-ok       E        0.823s  x exp(sqrt(x^2+1))/sqrt(x^2+1)
+ok       E        0.849s  x exp(sqrt(x^2+1))/sqrt(x^2+1)
 ok       E        0.043s  x cos(x^2) exp(sin(x^2))
-ok       E        0.027s  sqrt(2+sqrt(x))
+ok       E        0.028s  sqrt(2+sqrt(x))
 ok       E        0.028s  sqrt(x) + cbrt(x+1)
 ok       E        0.033s  x^3 cos(x^2)
-ok       N        0.033s  cos(x)/x
-ok       N        0.053s  sin(2 x) exp(x)/x
+ok       N        0.034s  cos(x)/x
+ok       N        0.055s  sin(2 x) exp(x)/x
 ok       N        0.036s  x sin(x)/(x^2+1)
-ok       N        0.047s  exp(2 x) cos(x)/x^2
-ok       N        0.036s  cos(x)^2/x
-ok       N        0.035s  sin(x)/x^3
+ok       N        0.049s  exp(2 x) cos(x)/x^2
+ok       N        0.037s  cos(x)^2/x
+ok       N        0.034s  sin(x)/x^3
 ok       N        0.044s  exp(x^2) cos(x)
-ok       N        0.054s  sin(x) exp(x^2)/x
-ok       N        0.036s  3^x/x
-ok       N        0.041s  2^x/(x^2+1)
-ok       E        0.033s  5^x x^2
+ok       N        0.055s  sin(x) exp(x^2)/x
+ok       N        0.034s  3^x/x
+ok       N        0.045s  2^x/(x^2+1)
+ok       E        0.035s  5^x x^2
 ok       N        0.028s  atan(x)/x^2 + atan(x)/x
 ok       N        0.027s  atan(2 x)/x
 ok       E        0.027s  atan(2 x)/x^2
 ok       N        0.027s  x atan(x)/(x+1)
-ok       E        0.039s  log(x)/(1+x^2) + atan(x)/x
+ok       E        0.040s  log(x)/(1+x^2) + atan(x)/x
 ok       N        0.029s  exp(2 x) atan(x)/x
 ok       N        0.030s  atan(x) log(x)/x^2
-ok       N        0.028s  atan(x) log(x+1)
-ok       N        0.027s  exp(x^2) atan(x)
-ok       N        0.032s  log(x) atan(x)/(1+x^2)
-ok       N        0.029s  1/(sin(x)+x)
-ok       N        0.034s  sin(x+1)/x
-ok       N        0.043s  x tan(x)
-ok       N        0.039s  x/sin(x)
-ok       N        0.034s  1/(x cos(x)+1)
-ok       N        0.034s  cos(2 x+3)/x^2
-ok       E        0.026s  atan(x)^2/(1+x^2)
-ok       E        0.026s  atan(1/x)
+ok       N        0.027s  atan(x) log(x+1)
+ok       N        0.028s  exp(x^2) atan(x)
+ok       N        0.033s  log(x) atan(x)/(1+x^2)
+ok       N        0.034s  1/(sin(x)+x)
+ok       N        0.039s  sin(x+1)/x
+ok       N        0.049s  x tan(x)
+ok       N        0.046s  x/sin(x)
+ok       N        0.040s  1/(x cos(x)+1)
+ok       N        0.038s  cos(2 x+3)/x^2
+ok       E        0.032s  atan(x)^2/(1+x^2)
+ok       E        0.027s  atan(1/x)
 ok       E        0.027s  atan(x^2)
 ok       N        0.027s  atan(x)^3
-ok       N        0.048s  log(x) sin(x)/x
-ok       N        0.045s  atan(x) sin(x)
-ok       E        0.074s  atan(x) cos(x) + sin(x)/(1+x^2)
-ok       N        0.049s  sin(x) log(x+1)/x
-ok       N        0.058s  log(x) sin(x)^2
-ok       N        0.054s  sin(x)/log(x)
-ok       N        0.027s  exp(atan(x))
-ok       N        0.028s  x exp(atan(x))
+ok       N        0.049s  log(x) sin(x)/x
+ok       N        0.046s  atan(x) sin(x)
+ok       E        0.079s  atan(x) cos(x) + sin(x)/(1+x^2)
+ok       N        0.051s  sin(x) log(x+1)/x
+ok       N        0.059s  log(x) sin(x)^2
+ok       N        0.058s  sin(x)/log(x)
+ok       N        0.028s  exp(atan(x))
+ok       N        0.027s  x exp(atan(x))
 ok       N        0.029s  exp(2 atan(x))/x
-ok       N        0.028s  exp(x+atan(x))
-ok       E        0.030s  exp(atan(x)) (1+x+x^2)/(1+x^2)
-ok       N        0.031s  2^(x^2)
-ok       N        0.036s  2^(x^2)/x
-ok       N        0.035s  3^(x+1)/x
-ok       E        0.036s  2^(x^2) x^3
-ok       E        0.032s  1/(x sqrt(x^3+1))
+ok       N        0.027s  exp(x+atan(x))
+ok       E        0.031s  exp(atan(x)) (1+x+x^2)/(1+x^2)
+ok       N        0.032s  2^(x^2)
+ok       N        0.035s  2^(x^2)/x
+ok       N        0.034s  3^(x+1)/x
+ok       E        0.034s  2^(x^2) x^3
+ok       E        0.033s  1/(x sqrt(x^3+1))
 ok       E        0.037s  cbrt(x (x+1)^2)
-ok       E        0.043s  1/root(x^3 (x+1), 4)
-ok       E        4.871s  cbrt((x-1) (x+2)^2)/x
-ok       N        0.035s  sqrt(x) sin(x)
-ok       N        0.036s  sin(x)/sqrt(x)
+ok       E        0.040s  1/root(x^3 (x+1), 4)
+ok       E        5.024s  cbrt((x-1) (x+2)^2)/x
+ok       N        0.037s  sqrt(x) sin(x)
+ok       N        0.037s  sin(x)/sqrt(x)
 ok       N        0.037s  cos(sqrt(x))/x
 ok       E        0.035s  sin(sqrt(x))
-ok       E        0.052s  exp(sqrt(x)) sin(sqrt(x))
-ok       N        0.048s  log(sin(x))
+ok       E        0.054s  exp(sqrt(x)) sin(sqrt(x))
+ok       N        0.049s  log(sin(x))
 ok       N        0.033s  x log(sin(x))
-ok       N        0.070s  log(2+cos(x))
-ok       E        0.035s  cos(x)/sin(x) log(sin(x))
-ok       N        0.029s  acos(x)/x
+ok       N        0.075s  log(2+cos(x))
+ok       E        0.034s  cos(x)/sin(x) log(sin(x))
+ok       N        0.028s  acos(x)/x
 ok       E        0.029s  asin(x)/x^2
 ok       N        0.033s  exp(sin(x))
-ok       N        0.234s  1/root(x^2+1, 4)
+ok       N        0.238s  1/root(x^2+1, 4)
 ok       E        0.027s  2^x sin(x)
 ok       E        0.026s  2^x cos(2x)
-ok       N        1.063s  2^x sin(x)/x
-ok       N        1.155s  3^x cos(x)/x^2
-ok       N        0.769s  2^(x^2) sin(x)
-ok       N        0.294s  1/(exp(x)+sin(x))
-ok       N        1.074s  1/(exp(x) sin(x)+1)
-ok       N        0.134s  exp(x)/(sin(x)+x)
-ok       N        0.826s  sin(x)/(exp(x)+cos(x))
-ok       E        0.897s  (exp(x)+cos(x))/(exp(x)+sin(x))
-ok       E        0.028s  2^x 3^x
-ok       N        0.035s  2^x 3^x/x
+ok       N        1.081s  2^x sin(x)/x
+ok       N        1.174s  3^x cos(x)/x^2
+ok       N        0.772s  2^(x^2) sin(x)
+ok       N        0.298s  1/(exp(x)+sin(x))
+ok       N        1.112s  1/(exp(x) sin(x)+1)
+ok       N        0.138s  exp(x)/(sin(x)+x)
+ok       N        0.829s  sin(x)/(exp(x)+cos(x))
+ok       E        0.944s  (exp(x)+cos(x))/(exp(x)+sin(x))
+ok       E        0.029s  2^x 3^x
+ok       N        0.031s  2^x 3^x/x
 ok       E        0.028s  x 4^x/2^x
-ok       N        0.264s  root(x^4+1, 4)
-ok       N        0.935s  root(x^6+1, 6)
-ok       N        0.260s  root(x^4-1, 4)
-ok       E        0.043s  root(x^4-1, 4)/x^2
-ok       N        0.928s  root(x^6-1, 6)
-ok       N        0.263s  root(2x^4+3, 4)
-ok       N        0.266s  root(3-x^4, 4)
-ok       N        0.886s  root(x^6+2, 6)
-ok       N        1.409s  root(x^8+1, 8)
+ok       N        0.266s  root(x^4+1, 4)
+ok       N        0.940s  root(x^6+1, 6)
+ok       N        0.272s  root(x^4-1, 4)
+ok       E        0.044s  root(x^4-1, 4)/x^2
+ok       N        0.952s  root(x^6-1, 6)
+ok       N        0.277s  root(2x^4+3, 4)
+ok       N        0.259s  root(3-x^4, 4)
+ok       N        0.845s  root(x^6+2, 6)
+ok       N        1.454s  root(x^8+1, 8)
 ok       E        0.040s  root(x^4+1, 4)^3
-ok       N        0.273s  root(x^4+1, 4)/x^4
-ok       E        0.043s  x^4/root(x^4+1, 4)
-ok       N        0.135s  x^2/root(x^6+1, 6)
-ok       E        0.027s  2^x + 3^x
-ok       E        0.028s  2^x + 3^x + 5^x
+ok       N        0.279s  root(x^4+1, 4)/x^4
+ok       E        0.042s  x^4/root(x^4+1, 4)
+ok       N        0.137s  x^2/root(x^6+1, 6)
+ok       E        0.028s  2^x + 3^x
+ok       E        0.027s  2^x + 3^x + 5^x
 ok       E        0.028s  x 2^x + 3^x/9
-ok       N        0.125s  2^x/(3^x+1)
+ok       N        0.027s  2^x/(3^x+1)
 ok       N        0.032s  2^x 3^(x^2)
-ok       N        0.072s  (2^x + 3^x)/x
-ok       N        3.879s  exp(x)/(exp(2x)+sin(x))
+ok       N        0.074s  (2^x + 3^x)/x
+ok       N        3.925s  exp(x)/(exp(2x)+sin(x))
 ok       E        0.027s  (2exp(2x)+exp(x)+cos(x))/(exp(2x)+exp(x)+sin(x))
-ok       N        0.029s  cos(x) exp(1/sin(x))
-ok       N        0.035s  exp(cos(2x))
-ok       N        0.029s  sin(x) exp(cos(x))/(1+cos(x))
-ok       N        0.030s  exp(tan(x))
-ok       E        0.030s  exp(sin(x)) cos(x)
+ok       N        0.030s  cos(x) exp(1/sin(x))
+ok       N        0.036s  exp(cos(2x))
+ok       N        0.030s  sin(x) exp(cos(x))/(1+cos(x))
+ok       N        0.031s  exp(tan(x))
+ok       E        0.031s  exp(sin(x)) cos(x)
 ok       E        0.054s  1/(x sqrt(log(x)^2+1))
 ok       E        0.055s  1/(x sqrt(log(x)^2-1))
-ok       E        0.053s  sqrt(log(x)^2+1)/x
-ok       E        0.068s  1/(x log(x) sqrt(log(x)^2-1))
-ok       E        0.047s  exp(x)/sqrt(exp(2x)+1)
-ok       E        0.046s  exp(x) sqrt(exp(2x)+1)
-ok       E        0.064s  1/sqrt(exp(2x)-1)
-ok       N        0.039s  root(x^5+1, 5)
-ok       N        0.047s  1/root(x^5+1, 5)^4
+ok       E        0.054s  sqrt(log(x)^2+1)/x
+ok       E        0.070s  1/(x log(x) sqrt(log(x)^2-1))
+ok       E        0.048s  exp(x)/sqrt(exp(2x)+1)
+ok       E        0.045s  exp(x) sqrt(exp(2x)+1)
+ok       E        0.065s  1/sqrt(exp(2x)-1)
+ok       N        0.038s  root(x^5+1, 5)
+ok       N        0.045s  1/root(x^5+1, 5)^4
 ok       N        0.047s  x^3/root(x^5+1, 5)
-ok       N        0.320s  root(x^5+x, 5)
+ok       N        0.309s  root(x^5+x, 5)
 ok       N        0.035s  root(x^3+2, 3)
-ok       N        0.039s  root(x^3+2, 3)/x^3
+ok       N        0.040s  root(x^3+2, 3)/x^3
 ok       N        0.037s  1/root(x^3+2, 3)^2
-ok       N        0.630s  x^3 root(x^6+1, 6)
+ok       N        0.629s  x^3 root(x^6+1, 6)
 ok       N        0.030s  1/cbrt((x^2+1)^2)
-ok       N        0.028s  cbrt(2(x^2+1)^2)
+ok       N        0.027s  cbrt(2(x^2+1)^2)
 ok       E        0.036s  cbrt((x^3+1)^2)
-ok       E        0.039s  x/cbrt((x^3+1)^2)
-ok       N        0.030s  sqrt(sin(x))
-ok       N        0.030s  1/sqrt(sin(x))
+ok       E        0.040s  x/cbrt((x^3+1)^2)
+ok       N        0.032s  sqrt(sin(x))
+ok       N        0.032s  1/sqrt(sin(x))
 ok       N        0.047s  1/sqrt(1+cos(x)^2)
-ok       N        0.048s  sqrt(1+sin(x)^2)
-ok       E        0.033s  sin(x)/sqrt(1+cos(x)^2)
-ok       E        1.689s  cbrt(tan(x))
-ok       N        0.261s  root((x^2+1)^3, 4)
-ok       E        0.060s  x root(x^6+2, 6)^4
+ok       N        0.047s  sqrt(1+sin(x)^2)
+ok       E        0.032s  sin(x)/sqrt(1+cos(x)^2)
+ok       E        1.688s  cbrt(tan(x))
+ok       N        0.284s  root((x^2+1)^3, 4)
+ok       E        0.059s  x root(x^6+2, 6)^4
 ok       E        0.033s  1/x^3 1/root(2x^4+3, 4)^2
-ok       N        0.142s  x^2 root(x^6-1, 6)
-ok       N        0.132s  sqrt(2x^4+1)
-ok       N        0.144s  x^2/sqrt(2x^4+1)
-ok       N        0.088s  1/sqrt(3x^4+x+1)
-ok       N        0.153s  x^2 sqrt(3-x^4)
-ok       N        0.178s  sqrt(2x^6+1)
-ok       N        0.040s  root(x^8+1, 4)
-ok       N        0.288s  root(x^4+2, 4)^3/x^2
+ok       N        0.148s  x^2 root(x^6-1, 6)
+ok       N        0.141s  sqrt(2x^4+1)
+ok       N        0.152s  x^2/sqrt(2x^4+1)
+ok       N        0.091s  1/sqrt(3x^4+x+1)
+ok       N        0.161s  x^2 sqrt(3-x^4)
+ok       N        0.180s  sqrt(2x^6+1)
+ok       N        0.041s  root(x^8+1, 4)
+ok       N        0.295s  root(x^4+2, 4)^3/x^2
 ok       N        0.034s  cbrt(2x^3-2)
-ok       N        0.244s  root(2x^6+1, 6)^3
-ok       N        0.080s  1/root(2x^5+1, 5)^2
-ok       N        0.086s  x root(x^5+3, 5)
-ok       N        0.074s  1/x^3 root(2x^5-1, 5)
-ok       N        0.439s  x^3 root(x^6+2, 6)
-ok       N        0.370s  1/x^4 root(3-x^6, 6)
-ok       N        0.079s  root(x^2+1, 6)
-ok       N        0.110s  x^2 root(x^7+3, 7)
+ok       N        0.239s  root(2x^6+1, 6)^3
+ok       N        0.081s  1/root(2x^5+1, 5)^2
+ok       N        0.077s  x root(x^5+3, 5)
+ok       N        0.076s  1/x^3 root(2x^5-1, 5)
+ok       N        0.424s  x^3 root(x^6+2, 6)
+ok       N        0.373s  1/x^4 root(3-x^6, 6)
+ok       N        0.081s  root(x^2+1, 6)
+ok       N        0.109s  x^2 root(x^7+3, 7)
 ok       N        0.035s  root(x^3+7, 3)
-ok       N        0.398s  1/((x-1) cbrt(x^2+1))
-ok       N        1.760s  x/cbrt(x^3+3x+1)^2
-ok       N        0.136s  sqrt(x^4+x+2)
-ok       N        0.093s  1/sqrt(2x^4+x+1)
-ok       E        0.046s  sqrt(x/(x^3+1))
+ok       N        0.403s  1/((x-1) cbrt(x^2+1))
+ok       N        1.733s  x/cbrt(x^3+3x+1)^2
+ok       N        0.138s  sqrt(x^4+x+2)
+ok       N        0.088s  1/sqrt(2x^4+x+1)
+ok       E        0.045s  sqrt(x/(x^3+1))
 ok       N        0.032s  1/sqrt((x^2+1)/(x^3+2))
 ok       N        0.036s  sqrt((x^3+1)/x)/x
-ok       N        0.117s  1/((x+3) sqrt((x+2)/(x^3+1)))
-ok       N        0.055s  sqrt(x)+sqrt(x^3+1)
+ok       N        0.115s  1/((x+3) sqrt((x+2)/(x^3+1)))
+ok       N        0.054s  sqrt(x)+sqrt(x^3+1)
 ok       E        0.041s  sqrt(x) sqrt(x^3+1)
-ok       N        0.543s  sqrt(x+1)/sqrt(x^3+2)
-ok       N        0.146s  sqrt(x)/sqrt(x^2+1)
+ok       N        0.540s  sqrt(x+1)/sqrt(x^3+2)
+ok       N        0.151s  sqrt(x)/sqrt(x^2+1)
 ok       N        0.034s  cbrt(x) sqrt(x^2+1)
 ok       N        0.066s  sqrt(x-1) sqrt(x^2+x+1)
 ok       E        0.035s  sqrt(x+sqrt(x))
-ok       E        0.030s  sqrt(1+sqrt(x))/x
-ok       E        0.035s  cbrt(1+sqrt(x)^3)
+ok       E        0.029s  sqrt(1+sqrt(x))/x
+ok       E        0.034s  cbrt(1+sqrt(x)^3)
 ok       N        0.028s  sqrt(sqrt(x)^3+1)
-ok       N        0.029s  1/sqrt(x sqrt(x)+1)
-ok       E        0.032s  sqrt(1+cbrt(x+1))/x
-ok       N        0.209s  sqrt(x^2+1)*sqrt(x^2-1)
-ok       N        0.081s  1/(sqrt(x^2+1)+sqrt(x^3+1))
+ok       N        0.028s  1/sqrt(x sqrt(x)+1)
+ok       E        0.031s  sqrt(1+cbrt(x+1))/x
+ok       N        0.225s  sqrt(x^2+1)*sqrt(x^2-1)
+ok       N        0.080s  1/(sqrt(x^2+1)+sqrt(x^3+1))
 ok       N        0.060s  sqrt(x^2+1)/sqrt(x^2+2)
 ok       N        0.054s  (sqrt(x^2+1)+sqrt(x^2+2))^2
 ok       E        0.044s  1/(sqrt(x^2+x+1)+sqrt(x^2+1))
-ok       N        0.065s  1/(sqrt(x^2+1)*sqrt(x^2+2))
-ok       N        0.029s  sqrt(x^3+1)+sqrt(x^2+1)
-ok       E        0.071s  x/(sqrt(x^4+1)+sqrt(x^4+2))
+ok       N        0.062s  1/(sqrt(x^2+1)*sqrt(x^2+2))
+ok       N        0.028s  sqrt(x^3+1)+sqrt(x^2+1)
+ok       E        0.070s  x/(sqrt(x^4+1)+sqrt(x^4+2))
 ok       N        0.029s  1/(sqrt(x^3+1)+sqrt(x^3+2))
 ok       N        0.045s  1/(sqrt(x^3+x)*sqrt(x^2+2))
 ok       N        0.054s  (x+sqrt(x^2+1))/(x+sqrt(x^2+3))
-ok       N        0.202s  sqrt(x^4+1)/sqrt(x^4+x^2+1)
-ok       E        0.163s  1/(x*sqrt(x^4+1)*sqrt(x^4+3))
+ok       N        0.204s  sqrt(x^4+1)/sqrt(x^4+x^2+1)
+ok       E        0.165s  1/(x*sqrt(x^4+1)*sqrt(x^4+3))
 ok       E        0.041s  sqrt(x^2+1)+sqrt(x^2+2)+x*sqrt(x^2+1)*sqrt(x^2+2)
 ok       E        0.027s  sqrt(2)*x
 ok       E        0.027s  1/(x-sqrt(2))
 ok       E        0.028s  1/(x^2+sqrt(2))
 ok       E        0.028s  (x+sqrt(5))/(x^2-sqrt(5)*x+1)
 ok       E        0.035s  exp(sqrt(2)*x)
-ok       E        0.034s  x*exp(sqrt(2)*x)
+ok       E        0.035s  x*exp(sqrt(2)*x)
 ok       N        0.035s  exp(sqrt(2)*x)/x
-ok       E        0.040s  1/(exp(sqrt(3)*x)+1)
-ok       N        0.042s  exp(cbrt(2)*x^2)
-ok       E        0.043s  x*exp(cbrt(2)*x^2)
-ok       N        0.052s  exp(x)/(x+sqrt(2))
-ok       E        0.026s  sqrt(4)*x
-ok       N        0.043s  exp(sqrt(4)*x)/x
+ok       E        0.039s  1/(exp(sqrt(3)*x)+1)
+ok       N        0.043s  exp(cbrt(2)*x^2)
+ok       E        0.042s  x*exp(cbrt(2)*x^2)
+ok       N        0.051s  exp(x)/(x+sqrt(2))
+ok       E        0.027s  sqrt(4)*x
+ok       N        0.042s  exp(sqrt(4)*x)/x
 ok       E        0.029s  1/(x^2+cbrt(8))
-ok       E        0.048s  sin(log(x))
-ok       E        0.057s  cos(log(x))/x
-ok       E        0.050s  x*sin(log(x))
+ok       E        0.047s  sin(log(x))
+ok       E        0.056s  cos(log(x))/x
+ok       E        0.049s  x*sin(log(x))
 ok       N        0.048s  sin(log(x))/log(x)
 ok       E        0.061s  sin(log(x))^2
-ok       E        1.530s  1/(x*(1+sin(log(x))))
-ok       E        0.048s  (1+x^(1/4))^(1/3)/sqrt(x)
-ok       E        0.051s  sqrt(x)*root(x,4)
+ok       E        1.501s  1/(x*(1+sin(log(x))))
+ok       E        0.032s  (1+x^(1/4))^(1/3)/sqrt(x)
+ok       E        0.050s  sqrt(x)*root(x,4)
 ok       N        0.031s  cbrt(1+sqrt(x))/root(x,4)
-ok       N        0.498s  sqrt(x^2+1)*root(x^2+1,4)
-ok       N        0.188s  cbrt(x/(x^3+1))
-ok       N        0.254s  root((x^3+1)/x, 4)
-ok       N        0.704s  cbrt((x-1)/(x^2+x+1))
-ok       E        0.060s  cbrt(x/(x^3+1))*(1-2*x^3)/(x*(x^3+1))
-ok       E        0.030s  e^x
-ok       N        0.033s  e^(x^2)
-ok       E        0.034s  x*e^(-x)
+ok       N        0.494s  sqrt(x^2+1)*root(x^2+1,4)
+ok       N        0.193s  cbrt(x/(x^3+1))
+ok       N        0.260s  root((x^3+1)/x, 4)
+ok       N        0.701s  cbrt((x-1)/(x^2+x+1))
+ok       E        0.059s  cbrt(x/(x^3+1))*(1-2*x^3)/(x*(x^3+1))
+ok       E        0.031s  e^x
+ok       N        0.029s  e^(x^2)
+ok       E        0.031s  x*e^(-x)
 ok       N        0.030s  e^x/x
 ok       E        0.026s  sqrt(2)*sqrt(3)*x
 ok       E        0.026s  1/(x^2+sqrt(2)+cbrt(5))
-ok       E        0.025s  1/(x-sqrt(sqrt(2)+1))
-ok       N        0.152s  sqrt(x^2+1)*sqrt(x^2+2)*sqrt(x^2+3)
+ok       E        0.026s  1/(x-sqrt(sqrt(2)+1))
+ok       N        0.150s  sqrt(x^2+1)*sqrt(x^2+2)*sqrt(x^2+3)
 ok       N        0.030s  sqrt(x)*sqrt(x+1)*sqrt(x+2)
-ok       N        0.056s  sqrt(x^2+1)*sqrt(x^2+2)+sqrt(x^2+3)
-ok       E        0.138s  (sqrt(x^2+1)+sqrt(x^2+2))/(x*sqrt(x^2+3))
-ok       N        1.413s  1/(sqrt(x)+sqrt(x+1)+sqrt(x+2))
+ok       N        0.057s  sqrt(x^2+1)*sqrt(x^2+2)+sqrt(x^2+3)
+ok       E        0.141s  (sqrt(x^2+1)+sqrt(x^2+2))/(x*sqrt(x^2+3))
+ok       N        1.430s  1/(sqrt(x)+sqrt(x+1)+sqrt(x+2))
 ok       N        0.033s  sqrt(x^3+1)+sqrt(x^2+1)*sqrt(x^2+2)
-ok       E        0.606s  sqrt(x^2+1)*sqrt(x^2+2)*sqrt(x^2+3)*(x/(x^2+1)+x/(x^2+2)+x/(x^2+3))
-ok       N        0.063s  sqrt(exp(x)+1)/x
-ok       N        0.058s  log(x) sqrt(log(x))
-ok       N        0.051s  sqrt(log(x))/x^2
+ok       E        0.620s  sqrt(x^2+1)*sqrt(x^2+2)*sqrt(x^2+3)*(x/(x^2+1)+x/(x^2+2)+x/(x^2+3))
+ok       N        0.064s  sqrt(exp(x)+1)/x
+ok       N        0.059s  log(x) sqrt(log(x))
+ok       N        0.050s  sqrt(log(x))/x^2
 ok       E        0.065s  cbrt(log(x))^2/x
-ok       E        0.064s  sqrt(exp(x)+2)/(exp(x)+2)
-ok       N        0.050s  x/sqrt(log(x))
+ok       E        0.067s  sqrt(exp(x)+2)/(exp(x)+2)
+ok       N        0.049s  x/sqrt(log(x))
 ok       E        0.082s  exp(2x) sqrt(exp(x)+1)
-ok       E        0.027s  atan(3x)/x^2
+ok       E        0.028s  atan(3x)/x^2
 ok       N        0.028s  atan(x) atan(x+1)
-ok       N        0.028s  log(x+1) atan(x)/x
+ok       N        0.029s  log(x+1) atan(x)/x
 ok       N        0.028s  exp(-x) atan(x)
 ok       N        0.031s  exp(x) atan(x)/(x^2+1)
 ok       N        0.027s  atan(x)/(x+2)
-ok       N        0.045s  log(x) cos(2x)
-ok       N        0.046s  atan(x) cos(x)/x
+ok       N        0.044s  log(x) cos(2x)
+ok       N        0.048s  atan(x) cos(x)/x
 ok       N        0.037s  7^x/x^2
 ok       E        0.034s  x^2 3^x
-ok       N        0.032s  2^(x^2+x)
-ok       E        0.052s  1/(5^x+2)
+ok       N        0.033s  2^(x^2+x)
+ok       E        0.051s  1/(5^x+2)
 ok       N        0.038s  (x+1) 2^x/x
-ok       N        0.027s  atan(x)^2/x
-ok       N        0.032s  (atan(x)+x/(1+x^2)) exp(x)
-ok       E        0.041s  x^(sqrt(2))
+ok       N        0.028s  atan(x)^2/x
+ok       N        0.033s  (atan(x)+x/(1+x^2)) exp(x)
+ok       E        0.040s  x^(sqrt(2))
 ok       N        0.043s  x^(sqrt(2))/log(x)
-ok       E        0.042s  x^(sqrt(2)) log(x)
+ok       E        0.041s  x^(sqrt(2)) log(x)
 ok       N        0.060s  x^(sqrt(3))/(x+1)
-ok       E        0.027s  sqrt(2)*sqrt(x^2+1)
+ok       E        0.028s  sqrt(2)*sqrt(x^2+1)
 ok       N        0.028s  sqrt(2)*sqrt(x^3+1)
 ok       N        0.028s  sqrt(x^3+1)/sqrt(3)
-ok       N        1.179s  1/((x-1)(x-2) sqrt(x^3+x+1))
-ok       N        1.065s  1/((x^2-2) sqrt(x^3+1))
-ok       E        0.107s  cbrt(log(x))/(x(log(x)-1))
-ok       E        0.119s  1/(x (1+cbrt(log(x))))
+ok       N        1.144s  1/((x-1)(x-2) sqrt(x^3+x+1))
+ok       N        1.064s  1/((x^2-2) sqrt(x^3+1))
+ok       E        0.109s  cbrt(log(x))/(x(log(x)-1))
+ok       E        0.122s  1/(x (1+cbrt(log(x))))
 ok       E        0.029s  log(x+sqrt(1-x^2))
 ok       N        0.029s  log(x+sqrt(1-x^2))/x
-ok       N        0.028s  asin(x)/(1+x)
+ok       N        0.029s  asin(x)/(1+x)
 ok       E        0.029s  x asin(x)/sqrt(1-x^2)
-ok       N        0.029s  acos(x)^2/x
+ok       N        0.028s  acos(x)^2/x
 ok       E        0.026s  y where y^3 - 3*y = x
 ok       E        0.026s  1/(y^2-1) where y^3 - 3*y = x
 ok       E        0.027s  x*y^2 where y^3 - 3*y = x
 ok       E        0.026s  (x+y)/(y^2-1) where y^3 - 3*y = x
-ok       N        0.027s  y where y^2 + y = x^3
-ok       N        0.028s  1/(2*y+1) where y^2 + y = x^3
+ok       N        0.028s  y where y^2 + y = x^3
+ok       N        0.029s  1/(2*y+1) where y^2 + y = x^3
 ok       N        0.029s  x/(2*y+1) where y^2 + y = x^3
 ok       E        0.028s  3*x^2/(2*y+1) where y^2 + y = x^3
-ok       E        0.051s  cbrt(log(x)+1)/(x log(x))
-ok       E        0.117s  1/(x (log(x) - 1) cbrt(log(x)))
-ok       N        1.790s  cbrt(log(x))/(log(x)+1)
-ok       E        0.061s  sqrt(x) + root(x,4)^2
-ok       E        0.272s  sqrt(x)*root(x,6)^3/(x+1)
+ok       E        0.052s  cbrt(log(x)+1)/(x log(x))
+ok       E        0.116s  1/(x (log(x) - 1) cbrt(log(x)))
+ok       N        1.851s  cbrt(log(x))/(log(x)+1)
+ok       E        0.063s  sqrt(x) + root(x,4)^2
+ok       E        0.279s  sqrt(x)*root(x,6)^3/(x+1)
 ok       N        0.030s  sqrt(x^3+1)*root(x^3+1,4)
-ok       E        0.127s  1/(sqrt(x)+root(x,4))
+ok       E        0.126s  1/(sqrt(x)+root(x,4))
 ok       E        0.033s  exp(atan(x))/(1+x^2)
 ok       E        0.034s  atan(x) exp(atan(x))/(1+x^2)
 ok       N        0.028s  atan(x) exp(atan(x))
 ok       E        0.027s  exp(3 atan(x)) (3+2x)
 ok       N        0.028s  exp(atan(x)+x^2)
-ok       E        1.623s  cbrt(log(x)-1)/(x (log(x)+1))
-ok       E        0.055s  1/(x sqrt(log(x)^2+4))
+ok       E        1.620s  cbrt(log(x)-1)/(x (log(x)+1))
+ok       E        0.056s  1/(x sqrt(log(x)^2+4))
 ok       N        0.055s  1/(x sqrt(log(x)^3+1))
-ok       E        0.054s  log(x)/(x sqrt(log(x)^2-2))
-ok       E        0.055s  exp(x)/cbrt(exp(3x)+1)
-ok       N        0.157s  exp(x)/sqrt(exp(4x)+1)
-ok       E        0.063s  sqrt(exp(3x)+1)
-ok       E        6.657s  cbrt(x (x-1)^2)/(x+1)
-ok       E        0.035s  1/cbrt(x (x-2)^2)
-ok       E        0.039s  cbrt(x^2 (x+3))/x^2
-ok       E        0.063s  root(x^3 (x+1), 4)/(x+2)
-ok       E        0.035s  sqrt(x) cos(sqrt(x))
-ok       E        0.035s  sin(cbrt(x))
+ok       E        0.055s  log(x)/(x sqrt(log(x)^2-2))
+ok       E        0.060s  exp(x)/cbrt(exp(3x)+1)
+ok       N        0.158s  exp(x)/sqrt(exp(4x)+1)
+ok       E        0.065s  sqrt(exp(3x)+1)
+ok       E        6.685s  cbrt(x (x-1)^2)/(x+1)
+ok       E        0.037s  1/cbrt(x (x-2)^2)
+ok       E        0.036s  cbrt(x^2 (x+3))/x^2
+ok       E        0.064s  root(x^3 (x+1), 4)/(x+2)
+ok       E        0.036s  sqrt(x) cos(sqrt(x))
+ok       E        0.036s  sin(cbrt(x))
 ok       N        0.035s  cos(x)/cbrt(x)
 ok       E        0.036s  sin(sqrt(x))/sqrt(x)
-ok       N        0.798s  sqrt(x^3+1)*cbrt(x^3+1)
+ok       N        0.829s  sqrt(x^3+1)*cbrt(x^3+1)
 ok       E        0.075s  cbrt(x)+root(x,4)
-ok       E        0.406s  1/(cbrt(x)+root(x,4))
-ok       N        0.090s  cbrt(x^2+1)/sqrt(x^2+1)
-ok       E        0.034s  sin(x) log(cos(x))
-ok       E        0.097s  log(cos(x))/cos(x)^2
+ok       E        0.425s  1/(cbrt(x)+root(x,4))
+ok       N        0.098s  cbrt(x^2+1)/sqrt(x^2+1)
+ok       E        0.035s  sin(x) log(cos(x))
+ok       E        0.099s  log(cos(x))/cos(x)^2
 ok       E        0.031s  exp(cos(x)) sin(x)
-ok       N        0.145s  1/sqrt(cos(x))
-ok       E        0.032s  sin(x)/sqrt(1+cos(x)^2)
+ok       N        0.151s  1/sqrt(cos(x))
+ok       E        0.033s  sin(x)/sqrt(1+cos(x)^2)
 ok       E        0.032s  sqrt(x+sqrt(x^2+1))/sqrt(x^2+1)
 ok       E        0.032s  cbrt(x+sqrt(x^2-1))
 ok       E        0.032s  1/sqrt(x+sqrt(x^2+4))
-ok       E        0.034s  sqrt(x+sqrt(x^2+1))/x
-ok       E        0.026s  sqrt(atan(x))/(1+x^2)
-ok       N        0.030s  exp(atan(x)^2)/(1+x^2)
+ok       E        0.035s  sqrt(x+sqrt(x^2+1))/x
+ok       E        0.028s  sqrt(atan(x))/(1+x^2)
+ok       N        0.031s  exp(atan(x)^2)/(1+x^2)
 ok       E        0.032s  atan(x)*exp(atan(x)^2)/(1+x^2)
 ok       E        0.028s  2^x/3^x
 ok       E        0.026s  x 2^x sin(x)
-ok       E        0.060s  exp(x) sin(x)^2
-ok       N        0.619s  cbrt(x^3+1)*cbrt(x^3+2)
-ok       N        0.162s  root(x,4)*root(x+1,4)
-ok       E        0.055s  exp(cbrt(x)) sin(cbrt(x))
-ok       N        0.058s  exp(sqrt(x)) cos(sqrt(x))/x
-ok       N        0.034s  x exp(sin(x^2))
-ok       E        0.031s  x sqrt(1+sin(x^2))
+ok       E        0.061s  exp(x) sin(x)^2
+ok       N        0.631s  cbrt(x^3+1)*cbrt(x^3+2)
+ok       N        0.161s  root(x,4)*root(x+1,4)
+ok       E        0.054s  exp(cbrt(x)) sin(cbrt(x))
+ok       N        0.057s  exp(sqrt(x)) cos(sqrt(x))/x
+ok       N        0.035s  x exp(sin(x^2))
+ok       E        0.032s  x sqrt(1+sin(x^2))
 ok       E        0.033s  x cos(x^2) sqrt(sin(x^2))
-ok       E        0.027s  (x*cos(x)+sin(x))/(x*sin(x))
+ok       E        0.028s  (x*cos(x)+sin(x))/(x*sin(x))
 ok       E        0.027s  (4*exp(2*x)+2*exp(x)+2*cos(x))/(exp(2*x)+exp(x)+sin(x))
-ok       E        0.898s  (3*exp(3*x)-sin(x))/(exp(3*x)+cos(x))
-ok       N        4.944s  exp(x)/(exp(3x)+sin(x))
-ok       N        3.883s  exp(x)/(exp(2x)+sin(2x))
+ok       E        0.932s  (3*exp(3*x)-sin(x))/(exp(3*x)+cos(x))
+ok       N        5.047s  exp(x)/(exp(3x)+sin(x))
+ok       N        3.795s  exp(x)/(exp(2x)+sin(2x))
 ok       E        0.027s  exp(x)+(2exp(2x)+cos(x))/(exp(2x)+sin(x))
-ok       N        4.174s  exp(3x)/(exp(2x)+cos(x))
+ok       N        4.051s  exp(3x)/(exp(2x)+cos(x))
 ok       N        0.033s  2^(x^2) 3^(x^2)
 ok       N        0.032s  3^x 2^(x^2)
-ok       N        0.124s  3^x/(2^x+1)
-ok       N        0.075s  (2^x - 3^x)/x
-ok       N        1.042s  5^x sin(2x)/x
-ok       N        0.027s  cbrt(x^2 (x^2+1))
+ok       N        0.028s  3^x/(2^x+1)
+ok       N        0.074s  (2^x - 3^x)/x
+ok       N        1.034s  5^x sin(2x)/x
+ok       N        0.028s  cbrt(x^2 (x^2+1))
 ok       N        0.028s  1/cbrt(x^2 (x^2+1))
 ok       E        0.029s  (7x^2+5) cbrt(x^2 (x^2+1))/(x^2+1)
-ok       N        0.027s  cbrt((x^2+1)/(x-1))
+ok       N        0.028s  cbrt((x^2+1)/(x-1))
 ok       E        0.029s  (2x^2-x+1) cbrt((x^2+1)/(x-1))/(x^2+1)
 ok       N        0.032s  cbrt(x (x^2+1)^2)
-ok       N        0.033s  cbrt(x^2 (x^3+1))
+ok       N        0.032s  cbrt(x^2 (x^3+1))
 ok       N        0.040s  1/cbrt((x^2-1)^2 (x^2+2))
 ok       E        0.030s  sqrt(tan(x))/sin(x)^2
-ok       E        4.185s  1/(1+cbrt(tan(x)))
-ok       N        0.035s  log(tan(x))
-ok       E        0.033s  exp(x)*(atan(x) + 1/(1+x^2)) + sin(x)
+ok       E        4.162s  1/(1+cbrt(tan(x)))
+ok       N        0.036s  log(tan(x))
+ok       E        0.034s  exp(x)*(atan(x) + 1/(1+x^2)) + sin(x)
 ok       E        0.031s  atan(log(x)) + 1/(1+log(x)^2) + sin(x)
 ok       E        0.030s  atan(exp(x)) + x*exp(x)/(1+exp(x)^2) + cos(x)
 ok       E        0.027s  exp(x)*log(x) + exp(x)/x + sin(x)
-ok       E        0.035s  exp(2*x)*atan(x) + exp(2*x)/(2+2*x^2) + x*cos(x)
+ok       E        0.034s  exp(2*x)*atan(x) + exp(2*x)/(2+2*x^2) + x*cos(x)
 ok       E        0.032s  log(x) + 1 + exp(x)*atan(x) + exp(x)/(1+x^2)
-ok       N        7.351s  cbrt(x^3+x+1)
-ok       N        0.208s  1+1/sqrt(8x^6+1)
-ok       N        0.283s  root(2x^2+x,6)/x
-ok       E        0.042s  x^3/sqrt(x^8+1)
+ok       N        7.304s  cbrt(x^3+x+1)
+ok       N        0.211s  1+1/sqrt(8x^6+1)
+ok       N        0.282s  root(2x^2+x,6)/x
+ok       E        0.043s  x^3/sqrt(x^8+1)
 ok       N        0.225s  sqrt(x^4+3x+1)
-ok       N        0.264s  root(x^4+2, 4)
-ok       N        0.292s  x/root(x^4+1, 4)
-ok       E        0.039s  x^2/sqrt(x^6+2)
-ok       N        0.288s  1/(exp(x)+cos(x))
-ok       E        0.893s  (exp(x)-sin(x))/(exp(x)+cos(x))
-ok       N        2.009s  root(x^8+3, 8)
-ok       N        0.767s  x/root(x^8+1, 8)
-ok       E        0.028s  (4x^2+2) cbrt(x^2 (x^2+1))/(x (x^2+1))
-ok       E        0.029s  (7x^3+5x^2+5x+3) cbrt((x+1)^2 (x^2+1))/((x+1) (x^2+1))
-ok       N        0.027s  cbrt((x-1)^2 (x^2+2))
-ok       N        0.034s  1/cbrt(x (x^2+3)^2)
-ok       E        0.030s  sqrt(x+sqrt(x^2+9))
-ok       E        0.030s  1/sqrt(x-sqrt(x^2+1))
+ok       N        0.262s  root(x^4+2, 4)
+ok       N        0.290s  x/root(x^4+1, 4)
+ok       E        0.038s  x^2/sqrt(x^6+2)
+ok       N        0.284s  1/(exp(x)+cos(x))
+ok       E        0.894s  (exp(x)-sin(x))/(exp(x)+cos(x))
+ok       N        1.984s  root(x^8+3, 8)
+ok       N        0.764s  x/root(x^8+1, 8)
+ok       E        0.029s  (4x^2+2) cbrt(x^2 (x^2+1))/(x (x^2+1))
+ok       E        0.030s  (7x^3+5x^2+5x+3) cbrt((x+1)^2 (x^2+1))/((x+1) (x^2+1))
+ok       N        0.028s  cbrt((x-1)^2 (x^2+2))
+ok       N        0.033s  1/cbrt(x (x^2+3)^2)
+ok       E        0.031s  sqrt(x+sqrt(x^2+9))
+ok       E        0.031s  1/sqrt(x-sqrt(x^2+1))
 ok       E        0.062s  sqrt(exp(4*x)+1)
-ok       N        0.061s  sqrt(exp(x)+2)/x
-ok       E        0.036s  sqrt(x+sqrt(x^2+1))/(x^2+1)
-ok       N        0.041s  exp(x)/sqrt(exp(x)+x)
-ok       E        0.042s  (exp(x)+1)/sqrt(exp(x)+x)
-ok       N        0.049s  sqrt(log(x)+x)/x
-ok       E        0.049s  1/(x*sqrt(log(x)+1))
-ok       E        0.035s  exp(3x)/(exp(x)+1)
-ok       N        0.030s  (exp(2x)+exp(x))/x
-ok       N        0.031s  sinh(x)^2/x
+ok       N        0.062s  sqrt(exp(x)+2)/x
+ok       E        0.037s  sqrt(x+sqrt(x^2+1))/(x^2+1)
+ok       N        0.043s  exp(x)/sqrt(exp(x)+x)
+ok       E        0.028s  (exp(x)+1)/sqrt(exp(x)+x)
+ok       N        0.052s  sqrt(log(x)+x)/x
+ok       E        0.051s  1/(x*sqrt(log(x)+1))
+ok       E        0.036s  exp(3x)/(exp(x)+1)
+ok       N        0.031s  (exp(2x)+exp(x))/x
+ok       N        0.032s  sinh(x)^2/x
 ok       E        0.037s  1/(exp(x/2)+exp(x/3))
-ok       E        0.125s  sqrt(x)/(1+root(x,4))
-ok       N        4.833s  sqrt(x) root(x,4) exp(x)
+ok       E        0.124s  sqrt(x)/(1+root(x,4))
+ok       N        4.837s  sqrt(x) root(x,4) exp(x)
 ok       E        0.028s  cosh(x)^2
-ok       N        0.048s  sqrt(exp(x)+x)/(exp(x)+1)
-ok       N        0.061s  sqrt(log(x))/(log(x)^2-1)
-ok       E        0.027s  2x/(1+x^4) + 2x atan(x^2)
-ok       E        2.225s  exp(x) sqrt(x^3+1) + 3 x^2 exp(x)/(2 sqrt(x^3+1))
-ok       E        2.169s  3 x^2 log(x)/(2 sqrt(x^3+1)) + sqrt(x^3+1)/x
-ok       E        0.034s  sqrt(x) cos(x) + sin(x)/(2 sqrt(x))
+ok       N        0.051s  sqrt(exp(x)+x)/(exp(x)+1)
+ok       N        0.062s  sqrt(log(x))/(log(x)^2-1)
+ok       E        0.028s  2x/(1+x^4) + 2x atan(x^2)
+ok       E        0.028s  exp(x) sqrt(x^3+1) + 3 x^2 exp(x)/(2 sqrt(x^3+1))
+ok       E        0.029s  3 x^2 log(x)/(2 sqrt(x^3+1)) + sqrt(x^3+1)/x
+ok       E        0.028s  sqrt(x) cos(x) + sin(x)/(2 sqrt(x))
 ok       N        0.035s  sqrt(x) sin(x)
-ok       E        0.093s  exp(sqrt(3x))
-ok       E        0.030s  exp(asin(x))/sqrt(1-x^2)
+ok       E        0.032s  exp(sqrt(3x))
+ok       E        0.031s  exp(asin(x))/sqrt(1-x^2)
 ok       E        0.028s  1/((1+x^2) sqrt(atan(x)))
 ok       E        0.034s  3*exp(asin(3*x))/sqrt(1-9*x^2)
-ok       E        0.027s  1/(sqrt(1-x^2) sqrt(asin(x)))
+ok       E        0.028s  1/(sqrt(1-x^2) sqrt(asin(x)))
 ok       E        0.029s  x/(sqrt(1-x^4)*sqrt(asin(x^2)))
 ok       E        0.028s  2/(3*(1+4*x^2)*cbrt(atan(2*x))^2)
 ok       E        0.028s  1/(2*(1+(x-3)^2)*sqrt(atan(x-3)))
-ok       E        0.029s  2*x/((1+(1+x^2)^2)*sqrt(1-atan(1+x^2)^2))
-ok       E        0.034s  x*exp(asin(x^2))/sqrt(1-x^4)
+ok       E        0.030s  2*x/((1+(1+x^2)^2)*sqrt(1-atan(1+x^2)^2))
+ok       E        0.035s  x*exp(asin(x^2))/sqrt(1-x^4)
 ok       E        0.037s  exp(atan(2*x+1))/(1+(2*x+1)^2)
-ok       N        0.029s  exp(asin(x)^2)/sqrt(1-x^2)
-ok       N        0.032s  1/(sqrt(1-x^2)*log(asin(x)))
-ok       N        0.029s  exp(asin(x))/(sqrt(1-x^2)*asin(x))
-ok       N        0.031s  exp(atan(2*x+1)^2)/(1+(2*x+1)^2)
-ok       N        0.032s  x*exp(asin(x^2)^2)/sqrt(1-x^4)
+ok       N        0.030s  exp(asin(x)^2)/sqrt(1-x^2)
+ok       N        0.033s  1/(sqrt(1-x^2)*log(asin(x)))
+ok       N        0.031s  exp(asin(x))/(sqrt(1-x^2)*asin(x))
+ok       N        0.032s  exp(atan(2*x+1)^2)/(1+(2*x+1)^2)
+ok       N        0.033s  x*exp(asin(x^2)^2)/sqrt(1-x^4)
 ok       N        0.031s  1/((1+x^2)*log(atan(x)))
 ok       N        0.032s  2*exp(asin(2*x)^2)/sqrt(1-4*x^2)
 ok       N        0.035s  exp(sqrt(5)*x)/(x+1)
 ok       E        0.027s  atan(x)/(x+1)^2
-ok       E        0.026s  x^2 atan(x)
-ok       N        0.028s  exp(x) atan(2x)
+ok       E        0.027s  x^2 atan(x)
+ok       N        0.027s  exp(x) atan(2x)
 ok       E        0.039s  x cos(x)^3
 ok       N        0.037s  sin(x)^2/x
 ok       E        0.047s  exp(2x) sin(3x)
-ok       E        0.028s  1/(x^2+sqrt(3))^2
+ok       E        0.029s  1/(x^2+sqrt(3))^2
 ok       E        0.029s  x^3/y where y^2 = x^4+1
-ok       N        0.140s  1/y where y^2 = x^4+1
-ok       E        0.033s  x where y^2 = x^4+1
+ok       N        0.139s  1/y where y^2 = x^4+1
+ok       E        0.034s  x where y^2 = x^4+1
 ok       N        0.027s  y where y^3 = x^2+1
 ok       E        0.028s  x*y where y^3 = x^2+1
 ok       E        0.033s  1/(x*y) where y^4 = x^3+1
-ok       E        0.029s  x^2*y where y^3 = x^3+1
+ok       E        0.028s  x^2*y where y^3 = x^3+1
 ok       E        0.030s  (3*x^2+y)/(2*y-x) where y^2 - x*y = x^3+1
 ok       N        0.029s  1/(2*y-x) where y^2 - x*y = x^3+1
-ok       N        0.035s  1/y where y^2 + y = x^3
+ok       N        0.037s  1/y where y^2 + y = x^3
 ok       E        0.026s  1/y where y^3 - 3*y = x
-ok       E        0.025s  y/x where y^3 + x*y = 1
+ok       E        0.026s  y/x where y^3 + x*y = 1
 ok       E        0.026s  1/y where y^3 + x*y = 1
 ok       E        0.045s  sin(log(x+2))
 ok       E        0.045s  cos(log(1/x))
 ok       E        0.041s  exp(cos(log(3*x)))*sin(log(3*x))/x
 ok       E        0.031s  2^x*cos(2^x)
-ok       E        0.030s  2^x*cos(2^x)*log(2)
-ok       E        0.027s  sin(sqrt(x+2))/sqrt(x+2)
+ok       E        0.032s  2^x*cos(2^x)*log(2)
+ok       E        0.026s  sin(sqrt(x+2))/sqrt(x+2)
 ok       E        0.028s  cos(cbrt(x-1))
-ok       E        0.030s  sin(exp(x))*exp(x)
-ok       E        0.031s  exp(x)*sin(exp(x)) + exp(x)*exp(x)*cos(exp(x))
-ok       E        0.042s  x*cos(x^2-2)*exp(sin(x^2-2))
-ok       E        0.031s  sin(1/x)/x^2
-ok       E        1.631s  x*cos(2*x^2)/root(sin(2*x^2),4)^3
-ok       N        0.034s  sin(1/x)
-ok       N        0.033s  cos(1/x)
-ok       N        0.032s  cos(exp(x))
+ok       E        0.031s  sin(exp(x))*exp(x)
+ok       E        0.032s  exp(x)*sin(exp(x)) + exp(x)*exp(x)*cos(exp(x))
+ok       E        0.043s  x*cos(x^2-2)*exp(sin(x^2-2))
+ok       E        0.030s  sin(1/x)/x^2
+ok       E        1.649s  x*cos(2*x^2)/root(sin(2*x^2),4)^3
+ok       N        0.036s  sin(1/x)
+ok       N        0.034s  cos(1/x)
+ok       N        0.033s  cos(exp(x))
 ok       N        0.032s  sin(exp(x))
-ok       N        0.037s  sqrt(cos(x+1))
-ok       N        0.175s  sin(x)/(x^2+sqrt(2))
-ok       N        0.075s  exp(sqrt(2)*x)/(x+sqrt(3))
+ok       N        0.038s  sqrt(cos(x+1))
+ok       N        0.172s  sin(x)/(x^2+sqrt(2))
+ok       N        0.077s  exp(sqrt(2)*x)/(x+sqrt(3))
 ok       N        0.192s  exp(sqrt(2)*x)*sin(x)/x
-ok       N        0.169s  sin(sqrt(2)*x)/x
+ok       N        0.170s  sin(sqrt(2)*x)/x
 ok       N        0.106s  sin(x)/(x-cbrt(2))
-ok       N        0.075s  exp(sqrt(2)*x+sqrt(3)*x^2)
-ok       E        0.074s  exp(sqrt(2)*x+sqrt(3)*x^2)*(2*sqrt(3)*x+sqrt(2))
+ok       N        0.073s  exp(sqrt(2)*x+sqrt(3)*x^2)
+ok       E        0.076s  exp(sqrt(2)*x+sqrt(3)*x^2)*(2*sqrt(3)*x+sqrt(2))
 ok       N        0.076s  exp(x*sqrt(2))/(x^2-sqrt(3))
-ok       N        0.116s  cos(x)/(x^2+sqrt(3))
-ok       N        0.075s  x*exp(sqrt(2)*x+sqrt(3)*x^2)*(2*sqrt(3)*x+sqrt(2))
+ok       N        0.115s  cos(x)/(x^2+sqrt(3))
+ok       N        0.074s  x*exp(sqrt(2)*x+sqrt(3)*x^2)*(2*sqrt(3)*x+sqrt(2))
 ok       E        0.059s  x/cos(x)*(2+x*tan(x))
-ok       E        0.071s  ((x+1)*log(x)^2-1)*exp(x+1/log(x))/log(x)^2
-ok       E        0.050s  exp(-(2+1/x)*log(x))*(1-log(x))
-ok       E        0.027s  cos(x)/cbrt(sin(x))^2
-ok       E        0.029s  cbrt(2x+3)/(3 cbrt(x)^2) + 2 cbrt(x)/(3 cbrt(2x+3)^2)
+ok       E        0.073s  ((x+1)*log(x)^2-1)*exp(x+1/log(x))/log(x)^2
+ok       E        0.051s  exp(-(2+1/x)*log(x))*(1-log(x))
+ok       E        0.028s  cos(x)/cbrt(sin(x))^2
+ok       E        0.030s  cbrt(2x+3)/(3 cbrt(x)^2) + 2 cbrt(x)/(3 cbrt(2x+3)^2)
 ok       E        0.027s  sin(x) sqrt(cos(x))
 ok       N        0.027s  cos(x) sqrt(1+sin(x)^3)
-ok       E        0.037s  exp(root(x,12))
+ok       E        0.038s  exp(root(x,12))
 ok       E        0.034s  log(sqrt(x)+1)
 ok       N        0.029s  exp(sqrt(x))/x
-ok       E        0.043s  2(1+3x^2)/sqrt(1-4x^2(1+x^2)^2)
-ok       E        0.108s  2*x*cos(x^2)*cos(x^3) - 3*x^2*sin(x^2)*sin(x^3)
-ok       E        0.104s  cos(x)*cos(x^2) - 2*x*sin(x)*sin(x^2)
-ok       E        0.514s  (1+tan(x)^2)*sin(x^2) + 2*x*tan(x)*cos(x^2)
-ok       N        0.059s  sin(x)*cos(x^2)
-ok       N        0.105s  sin(x)*cos(2*x)*sin(x^2)
+ok       E        0.044s  2(1+3x^2)/sqrt(1-4x^2(1+x^2)^2)
+ok       E        0.109s  2*x*cos(x^2)*cos(x^3) - 3*x^2*sin(x^2)*sin(x^3)
+ok       E        0.109s  cos(x)*cos(x^2) - 2*x*sin(x)*sin(x^2)
+ok       E        0.508s  (1+tan(x)^2)*sin(x^2) + 2*x*tan(x)*cos(x^2)
+ok       N        0.060s  sin(x)*cos(x^2)
+ok       N        0.103s  sin(x)*cos(2*x)*sin(x^2)
 ok       E        0.034s  sin(x)*sin(cos(x))
-ok       E        0.033s  (-4)*cos(cos(4*x))*sin(4*x)
+ok       E        0.034s  (-4)*cos(cos(4*x))*sin(4*x)
 ok       E        0.034s  cos(2*x)*sin(sin(2*x))
-ok       N        0.034s  sin(x)*sin(cos(x))/cos(x)
+ok       N        0.035s  sin(x)*sin(cos(x))/cos(x)
 ok       N        0.034s  cos(x)*cos(sin(x))/sin(x)
-ok 735, wrong 0, timeout(20s) 0, no answer/rejected 0, outside the class 0
-complete certified answers: 333; elementary certified without its antiderivative: 402; certified after a change of variable made by the tool: 0
-total time of the correct answers 133.6s, slowest 7.35s (cbrt(x^3+x+1))
+ok       N        0.028s  1/(2^x+3^x)
+ok       N        0.027s  2^x/(3^x+2)
+ok       N        0.028s  1/(2^(x+1)+3^x)
+ok       E        0.027s  3^x/(2^x+3^x)
+ok       E        0.027s  2^x/(2^x+5*3^x)
+ok       E        0.027s  6*3^x/(3^x+2*2^x)
+ok       N        0.031s  2^x*5^x/x
+ok       N        0.031s  2^(x+1)*3^(x+1)/x
+ok       E        0.034s  2^x*3^x/(2^x*3^x+1)
+ok       E        0.069s  exp(x)*sqrt(x+exp(-x)) + (exp(x)-1)/(2*sqrt(x+exp(-x)))
+ok       E        0.027s  atan(sqrt(x))
+ok       E        0.034s  exp(sqrt(3)*sqrt(x))
+ok       E        0.036s  x^2*exp(x/2)/cbrt(x^3+1)^2 + cbrt(x^3+1)*exp(x/2)/2
+ok       E        0.028s  atan(cbrt((1/x)))
+ok       N        0.045s  2^(3*x)*sqrt(x-1)
+ok       N        0.059s  (sqrt((1/x))*log((2 + x))/((x^2 + ((-1)*x))))
+ok       N        0.031s  (root((1 + x),4)*atan((1 + x))/(((-3) + x^2 + (2*x))))
+ok 752, wrong 0, timeout(20s) 0, no answer/rejected 0, outside the class 0
+complete certified answers: 341; elementary certified without its antiderivative: 411; certified after a change of variable made by the tool: 0
+total time of the correct answers 130.6s, slowest 7.30s (cbrt(x^3+x+1))

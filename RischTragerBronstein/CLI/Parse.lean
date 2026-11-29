@@ -22,6 +22,7 @@ import RischTragerBronstein.Mixed.UnifiedLogDeriv
 import RischTragerBronstein.Mixed.UnifiedExact
 import RischTragerBronstein.Mixed.UnifiedProd
 import RischTragerBronstein.Mixed.UnifiedLogRatio
+import RischTragerBronstein.Mixed.LogLinProd
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
@@ -77,6 +78,8 @@ import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
 import RischTragerBronstein.Mixed.TrigOrder
 import RischTragerBronstein.Mixed.UnifiedTrigSub
+import RischTragerBronstein.Mixed.UnifiedMobRad
+import RischTragerBronstein.Mixed.UnifiedRadExact
 import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
@@ -7232,6 +7235,25 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "e(w^k) decided by uDecideKA or uDecideX, the same field with the derivation " ++
               "k w^(k-1) d/dx (uDecideRtX_spec)]"]
         | none =>
+        -- one radical of a Möbius transformation of `x` with exponentials, logarithms or
+        -- arctangents: the radical as the variable, before the integrator over the curve, which
+        -- takes long on such inputs (`exp(root(x, 12))`, `log(√x + 1)`; `uDecideMob_spec`)
+        match (if Uni.mobEarly ue then Uni.uDecideMob (uSearchU search) radC ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecideMob on the parsed expression: the radical " ++
+              "w = root((a x + b)/(c x + d), k) as the variable, x = (d w^k - b)/(a - c w^k), " ++
+              "the derivation rescaled by dx/dw, then uDecideX, uDecide0, hexpDecide, epDecide, " ++
+              "ldDecide or exDecide (uDecideMob_spec)]"]
+        | none =>
+        -- with one radical of a non-constant function and exponentials, logarithms or
+        -- arctangents: an exact derivative modulo the radical relation first, elementary
+        -- (`rexDecide_spec`), before the integrator over the curve, which takes long
+        match (if Uni.rexEarly ue then Uni.rexDecide ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of rexDecide on the parsed expression: (q F)' plus " ++
+              "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
+              "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec)]"]
+        | none =>
         -- (`--nocert`: for one radical with factors of different multiplicities, the covers of
         -- the library's candidates first, `uDecideSC`)
         let sC := cert || !Uni.mixedRadL ue
@@ -7313,6 +7335,34 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
                 "polynomial in a shifted variable, decided by uDecide0 in the field of the " ++
                 "product, of which the field of the integrand is an exponential extension " ++
                 "(prodDecideG_spec)]"]
+            | none =>
+            -- two exponentials `c^q₁`, `d^q₂` and a simple pole `κ Pⁱ Qʲ / (κ₁ Q + κ₂ Pᵏ)`:
+            -- decided by its residue, under `LogLin` only
+            -- (`logLinDecide_spec`)
+            match Uni.logLinDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision under LogLin (an integer relation sum k_i log c_i = 0 " ++
+                "between logarithms of positive rationals holds only if prod c_i^k_i = 1: true " ++
+                "of the real logarithms, no transcendence assumed): the value of logLinDecide " ++
+                "on the parsed expression: the residue of the simple pole of k P^i Q^j / " ++
+                "(k1 Q + k2 P^k) is a monomial in P: non-constant gives answer N " ++
+                "(Tower.not_hasElementaryIntegral_linRes), constant gives answer E " ++
+                "(hasElementaryIntegral_linRes), in every differential field where the " ++
+                "logarithmic derivatives of P and Q are Q-linearly independent constants " ++
+                "(logLinDecide_spec)]"]
+            | none =>
+            -- `c1^q c2^q` used through the product, `x` absent or a factor `1/x`: the
+            -- derivation rescaled by `1/(log c1 + log c2)`, under `LogLin` only
+            -- (`prodLLDecide_spec`)
+            match Uni.prodLLDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision under LogLin (an integer relation sum k_i log c_i = 0 " ++
+                "between logarithms of positive rationals holds only if prod c_i^k_i = 1: true " ++
+                "of the real logarithms, no transcendence assumed): the value of prodLLDecide " ++
+                "on the parsed expression: the product c1^q c2^q (q linear) is exp(m y) for " ++
+                "the variable y = (log c1 + log c2) x, the derivation rescaled by " ++
+                "1/(log c1 + log c2), and the expression in exp(m y) is decided by uDecide0 " ++
+                "in its field (prodLLDecide_spec)]"]
             | none =>
             match Uni.prodDecideL ue with
             | some b => some ["integrand = " ++ p.str, ans b,
@@ -7852,8 +7902,27 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "change of variable u = B with the derivation (B')^(-1) d/dx, then the reading " ++
           "through exp(i u), the term 0 * atan(u/root(1 - u^2, 2)) removed by stripG, and " ++
           "uDecideX, uDecide0, hexpDecide, epDecide, ldDecide or exDecide)]"]
-    match ((((((((((direct.orElse dep).orElse pow).orElse vsub).orElse trigV).orElse half).orElse trig).orElse
-        trigLog).orElse sq).orElse tsub).orElse trigN).orElse trigTT with
+    -- last: an exact derivative with a radical (`rexDecide_spec`), then the same after the
+    -- normalization of dependent nodes, `exp(-x)` as `1/exp(x)` (`rexDecideD_spec`, in the
+    -- function semantics): elementary
+    let rex : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      match Uni.rexDecide ue with
+      | some b => pure ["integrand = " ++ p.str, ans b,
+          "[certified decision: the value of rexDecide on the parsed expression: (q F)' plus " ++
+            "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
+            "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec)]"]
+      | none =>
+        let b ← Uni.rexDecideD ue
+        pure ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
+            "powers of one node (normDep)", ans b,
+          "[certified decision in the function semantics: the value of rexDecideD on the parsed " ++
+            "expression: normDep, checked by DepPlan.ok, then rexDecide on the normal form " ++
+            "(rexDecideD_spec: correct whenever exp(m a) = exp(a)^m for the exponential nodes " ++
+            "and the roots of one radicand are powers of one branch, RealizesF)]"]
+    match (((((((((((direct.orElse dep).orElse pow).orElse vsub).orElse trigV).orElse half).orElse
+        trig).orElse trigLog).orElse sq).orElse tsub).orElse trigN).orElse trigTT).orElse rex with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

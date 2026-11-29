@@ -33,10 +33,13 @@ for line in open(path, encoding="utf-8"):
         out, got = "", "TIMEOUT"
     dt = time.time() - t0
     if got is None:
-        if "outside the class" in out: got = "OUTSIDE"
-        elif "not elementary" in out: got = "N"
-        elif "elementary" in out: got = "E"
-        elif "no answer" in out: got = "NOANS"
+        # the answer lines, without the bracketed certificate tags (whose text may quote either
+        # answer, e.g. "non-constant gives N, constant gives E")
+        ans = "\n".join(l for l in out.splitlines() if not l.strip().startswith("["))
+        if "outside the class" in ans: got = "OUTSIDE"
+        elif "not elementary" in ans: got = "N"
+        elif "elementary" in ans: got = "E"
+        elif "no answer" in ans: got = "NOANS"
         else: got = "REJECT"
     if "[certified" in out:
         if got == "N" or "[certified: decision and antiderivative" in out \
