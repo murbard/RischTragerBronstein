@@ -803,3 +803,21 @@ N | 1/y where y^2 + y = x^3
 E | 1/y where y^3 - 3*y = x
 E | y/x where y^3 + x*y = 1
 E | 1/y where y^3 + x*y = 1
+# --- sines and cosines of b(x) read in u = b (Moebius maps, roots, logarithms, exponentials, c^x, powers) (subT_spec, subTX_spec)
+E | sin(log(x+2))
+E | cos(log(1/x))
+E | exp(cos(log(3*x)))*sin(log(3*x))/x
+E | 2^x*cos(2^x)
+E | 2^x*cos(2^x)*log(2)
+E | sin(sqrt(x+2))/sqrt(x+2)
+E | cos(cbrt(x-1))
+E | sin(exp(x))*exp(x)
+E | exp(x)*sin(exp(x)) + exp(x)*exp(x)*cos(exp(x))
+E | x*cos(x^2-2)*exp(sin(x^2-2))
+E | sin(1/x)/x^2
+E | x*cos(2*x^2)/root(sin(2*x^2),4)^3
+N | sin(1/x)
+N | cos(1/x)
+N | cos(exp(x))
+N | sin(exp(x))
+N | sqrt(cos(x+1))

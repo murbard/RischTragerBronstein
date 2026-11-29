@@ -73,6 +73,7 @@ import RischTragerBronstein.Algebraic.SupFrontOracleFirst
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Algebraic.NFInstances
 import RischTragerBronstein.Mixed.TrigOrder
+import RischTragerBronstein.Mixed.UnifiedTrigSub
 
 /-!
 # Text input for the integrator
@@ -7017,6 +7018,79 @@ def algText (s : String) (anti : Bool := false) : Option (List String) :=
     | _ => none
   | _ => none
 
+/-- The coefficients `(α, β, γ, δ)` of `(αx + β)/(γx + δ)` (determinant `≠ 0`). -/
+def mobOf? (a : PE) : Option (ℚ × ℚ × ℚ × ℚ) := do
+  let (pn, pd) ← a.rat?
+  let r := RF.mk' pn pd
+  let n := CPoly.trim r.num
+  let d := CPoly.trim r.den
+  if 2 < n.length ∨ 2 < d.length then none
+  let α := n.getD 1 0
+  let β := n.getD 0 0
+  let γ := d.getD 1 0
+  let δ := d.getD 0 0
+  if α * δ - β * γ = 0 then none
+  pure (α, β, γ, δ)
+
+/-- `(k, α, β, γ)` with `a = α (x + γ)ᵏ + β`, `k ≥ 2`. -/
+def pwOf? (a : PE) : Option (ℕ × ℚ × ℚ × ℚ) := do
+  let (pn, pd) ← a.rat?
+  let r := RF.mk' pn pd
+  if CPoly.trim r.den ≠ [1] then none
+  let n := CPoly.trim r.num
+  let k := n.length - 1
+  if k < 2 then none
+  let α := n.getD k 0
+  if α = 0 then none
+  let γ := n.getD (k - 1) 0 / ((k : ℚ) * α)
+  let β := n.getD 0 0 - α * γ ^ k
+  if CPoly.trim (CPoly.add (CPoly.smul α (Uni.cpowN [γ, 1] k)) [β]) ≠ n then none
+  pure (k, α, β, γ)
+
+/-- `(αt + β)/(γt + δ)` as text. -/
+def mobStr (α β γ δ : ℚ) (t : String) : String :=
+  s!"(({qStr α})*{t} + ({qStr β}))/(({qStr γ})*{t} + ({qStr δ}))"
+
+/-- **The argument of the sines and cosines, for the change of variable `u = b`** (`Uni.SubK`):
+the kind and `x` as an expression in `u`, as text. -/
+def subKOf? (b0 : PE) : Option (Uni.SubK × String) :=
+  match b0 with
+  | .log a => (mobOf? a).map fun (q : ℚ × ℚ × ℚ × ℚ) ↦
+      (.lg q.1 q.2.1 q.2.2.1 q.2.2.2, mobStr q.2.2.2 (-q.2.1) (-q.2.2.1) q.1 "exp(u)")
+  | .root n a => if n < 2 then none else (mobOf? a).map fun (q : ℚ × ℚ × ℚ × ℚ) ↦
+      (.rt n q.1 q.2.1 q.2.2.1 q.2.2.2, mobStr q.2.2.2 (-q.2.1) (-q.2.2.1) q.1 s!"u^{n}")
+  | .exp (.mul .x (.log (.num c))) =>
+      if c = 1 then none else some (.exL c, s!"log(u)/log({qStr c})")
+  | .exp a => do
+    let q ← mobOf? a
+    if q.2.2.1 ≠ 0 ∨ q.2.2.2 ≠ 1 then none
+    pure (.ex q.1 q.2.1, s!"(log(u) - ({qStr q.2.1}))/({qStr q.1})")
+  | _ =>
+    ((mobOf? b0).map fun (q : ℚ × ℚ × ℚ × ℚ) ↦
+      (.mob q.1 q.2.1 q.2.2.1 q.2.2.2, mobStr q.2.2.2 (-q.2.1) (-q.2.2.1) q.1 "u")).orElse
+    fun _ ↦ (pwOf? b0).map fun (q : ℕ × ℚ × ℚ × ℚ) ↦
+      (.pw q.1 q.2.1 q.2.2.1 q.2.2.2,
+        s!"root((u - ({qStr q.2.2.1}))/({qStr q.2.1}), {q.1}) - ({qStr q.2.2.2})")
+
+/-- **The expression with `sin b`, `cos b`** for one argument `b` (`b0` as parsed), its other
+occurrences written `bT`, as an expression of `Uni.TE` whose `sin`, `cos` stand for `sin b`,
+`cos b`. -/
+def PE.toTEb (b0 : PE) (bT : Uni.TE) : PE → Option Uni.TE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a c =>
+    if PE.add a c = b0 then some bT else do pure (.add (← PE.toTEb b0 bT a) (← PE.toTEb b0 bT c))
+  | .mul a c =>
+    if PE.mul a c = b0 then some bT else do pure (.mul (← PE.toTEb b0 bT a) (← PE.toTEb b0 bT c))
+  | .neg a => if PE.neg a = b0 then some bT else do pure (.neg (← PE.toTEb b0 bT a))
+  | .inv a => if PE.inv a = b0 then some bT else do pure (.inv (← PE.toTEb b0 bT a))
+  | .sin a => if a = b0 then some .sin else none
+  | .cos a => if a = b0 then some .cos else none
+  | .root n a => if PE.root n a = b0 then some bT else do pure (.root n (← PE.toTEb b0 bT a))
+  | .exp a => if PE.exp a = b0 then some bT else do pure (.exp (← PE.toTEb b0 bT a))
+  | .log a => if PE.log a = b0 then some bT else do pure (.log (← PE.toTEb b0 bT a))
+  | .atan a => if PE.atan a = b0 then some bT else do pure (.atan (← PE.toTEb b0 bT a))
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -7581,8 +7655,25 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "(sqDecideX_spec, sqDecide0_spec: in every differential field with S' = 2xC, " ++
           "C' = -2xS, S^2 + C^2 = 1; g(w)/2 decided by hDecideG with the derivation " ++
           "(2x)^(-1) d/dx, x = root(w, 2) a root over the field of g)]"]
-    match ((((((direct.orElse dep).orElse pow).orElse trigV).orElse half).orElse trig).orElse
-        trigLog).orElse sq with
+    -- the sine and the cosine of one argument `b` with `x` an expression in `u = b`
+    -- (`log`, `exp`, `cˣ`, a radical or a Möbius transformation of `x`, `α(x + γ)ᵏ + β`): the
+    -- change of variable `u = b`, then `u = tan(w/2)` (`subTX_spec`)
+    let tsub : Unit → Option (List String) := fun _ ↦ do
+      let b0 ← (match p.trigArgs with
+        | [b0] => some b0
+        | _ => none)
+      let (k, xs) ← subKOf? b0
+      let te ← PE.toTEb b0 k.b p
+      let b ← Uni.subTX (uSearchU search) radC k te
+      pure [s!"integrand = {p.str}, read with u = {b0.str}: x = {xs}, S = sin u, C = cos u, " ++
+          "then t = tan(u/2)", ans b,
+        "[certified decision: the value of subTX on the parsed expression (subTX_spec: in every " ++
+          "differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1, b the argument; the " ++
+          "change of variable u = b with the derivation (b')^(-1) d/dx, x and the nodes read in " ++
+          "u; then t = tan(u/2) and uDecideX, uDecide0, hexpDecide, epDecide, ldDecide or " ++
+          "exDecide, the nodes of x put back by subG_spec)]"]
+    match (((((((direct.orElse dep).orElse pow).orElse trigV).orElse half).orElse trig).orElse
+        trigLog).orElse sq).orElse tsub with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
