@@ -1,6 +1,7 @@
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedSubst
 import RischTragerBronstein.Mixed.UnifiedRepl
+import RischTragerBronstein.Mixed.UnifiedHexp
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7380,6 +7381,13 @@ def refText (s : String) (search : Bool := true) : List String :=
             "[certified decision: the value of uDecide0 on the parsed expression, without " ++
               "certificates (uDecide0_spec)]"]
           | none =>
+            -- a primitive `atan u` / `log u` and the exponential of `q t + p(x)`
+            match Uni.hexpDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of hexpDecide on the parsed expression: a " ++
+                "primitive and the exponential of a combination of it and a polynomial, a " ++
+                "hyperexponential over Q(x) (hexpDecide_spec)]"]
+            | none =>
             -- the change of variable `u = log x`: `x` is the node `exp u`, the derivation
             -- `x d/dx` (`uDecideL_spec`)
             let p' := PE.mul (.exp .x) p.subLog
