@@ -20,10 +20,10 @@ namespace Tower
 
 open Differential CPoly GenAnti
 
-universe u
+universe u v
 
 variable {R : Type u} [Field R] [DecidableEq R] [CharZero R] [Differential R]
-variable {L : Type u} [Field L] [dL : Differential L]
+variable {L : Type v} [Field L] [dL : Differential L]
 
 /-- **One exponential, after a change of variable** `dx = c du`. -/
 theorem decideExp_spec_subst (h0 : ∀ r : R, r′ = 0) (a : CPoly R) (ha : trim (deriv a) ≠ [])

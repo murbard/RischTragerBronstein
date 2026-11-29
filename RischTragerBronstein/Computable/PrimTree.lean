@@ -24,10 +24,10 @@ namespace Tower
 
 open Differential CPoly GenAnti
 
-universe u
+universe u v
 
 variable {R : Type u} [Field R] [DecidableEq R] [CharZero R] [Differential R]
-variable {L : Type u} [Field L] [Differential L]
+variable {L : Type v} [Field L] [Differential L]
 
 set_option maxHeartbeats 1600000 in
 /-- **From codes to trees, two levels.** -/

@@ -91,10 +91,10 @@ end Lift
 
 section Tower
 
-universe u
+universe u v
 
 variable (R : Type u) [Field R] (w₂ : (RatFunc R)[X]) (w₃ : (RatFunc (RatFunc R))[X])
-variable (L : Type u) [Field L] [Differential L]
+variable (L : Type v) [Field L] [Differential L]
 
 /-- **A realization of the canonical tower** `R(x)(t₁)(t₂)`, `x′ = 1`, `t₁′ = w₂(t₁)`,
 `t₂′ = w₃(t₂)`, in a differential field `L`: the constants `ι r`, the elements `x`, `t₁`, `t₂`
@@ -184,10 +184,10 @@ end Tower
 
 section Tower2
 
-universe u
+universe u v
 
 variable (R : Type u) [Field R] (w₁ : R[X]) (w₂ : (RatFunc R)[X])
-variable (L : Type u) [Field L] [Differential L]
+variable (L : Type v) [Field L] [Differential L]
 
 /-- **A realization of the canonical tower** `R(x)(t₁)`, `x′ = w₁(x)`, `t₁′ = w₂(t₁)`, in a
 differential field `L`. -/

@@ -19,6 +19,8 @@ open Polynomial Differential IntermediateField
 
 set_option linter.unusedSectionVars false
 
+universe u
+
 namespace Uni
 
 open Curves Curves.LT Curves.MT CPoly Curves.MT.Front GenAnti Biquad UE
@@ -249,7 +251,7 @@ def runTrigG (D : UE → Option Bool) (b : UE) (e : UT) : Option Bool :=
 /-- `runTrigG` with a certificate of `uRun0`. -/
 def runTrig (c : UCert0) (b : UE) (e : UT) : Option Bool := runTrigG (uRun0 c) b e
 
-variable {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
+variable {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
   [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
 
 set_option maxHeartbeats 3200000 in
@@ -260,7 +262,7 @@ and of the cosine of `b` (`S′ = b′ C`, `C′ = −b′ S`, `S² + C² = 1`) 
 nodes. -/
 theorem runTrigG_spec (D : UE → Option Bool)
     (hD : ∀ (e₀ : UE) (ans : Bool), D e₀ = some ans →
-      ∀ (K' F' : Type) [Field K'] [Field F'] [Algebra K' F'] [Differential K']
+      ∀ (K' F' : Type u) [Field K'] [Field F'] [Algebra K' F'] [Differential K']
       [Differential F'] [DifferentialAlgebra K' F'] [CharZero K'] [CharZero F'],
       (∀ c : K', c′ = 0) → (∀ z : F', z′ = 0 → z ∈ Set.range (algebraMap K' F')) →
       ∀ (x : F') (ρ : UE → F'), x′ = 1 → Realizes x ρ e₀ → Gen K' x ρ e₀ →

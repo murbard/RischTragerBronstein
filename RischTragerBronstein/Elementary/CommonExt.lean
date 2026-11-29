@@ -31,7 +31,7 @@ open scoped nonZeroDivisors
 
 namespace Differential
 
-universe u
+universe u v
 
 section Step
 
@@ -106,9 +106,9 @@ variable [CharZero A]
 /-- **Adjoining a constant simultaneously.** If `s ∈ K` is a constant and `M` is any differential
 field over `A`, some elementary extension `M₁` of `M` receives `A(s)` compatibly with the
 derivations. -/
-theorem exists_ext_adjoin_const {M : Type u} [Field M] [Differential M] [Algebra A M]
+theorem exists_ext_adjoin_const {M : Type v} [Field M] [Differential M] [Algebra A M]
     [DifferentialAlgebra A M] (s : K) (hs : s′ = 0) (hc : DerivClosed A⟮s⟯) :
-    ∃ (M₁ : Type u) (_ : Field M₁) (_ : Differential M₁) (_ : Algebra M M₁)
+    ∃ (M₁ : Type v) (_ : Field M₁) (_ : Differential M₁) (_ : Algebra M M₁)
       (_ : DifferentialAlgebra M M₁),
       IsElementaryExtension M M₁ ∧ ∃ ψ : A⟮s⟯ →+* M₁,
         (∀ z : A⟮s⟯, (ψ z)′ = ψ ⟨(z : K)′, hc z z.2⟩) ∧
@@ -194,11 +194,12 @@ end Step
 /-- **Adjoining finitely many constants simultaneously.** If `K` is generated over `A` by
 finitely many constants and `M` is any differential field over `A`, some elementary extension
 `M₁` of `M` receives `K` compatibly with the derivations. -/
-theorem exists_ext_adjoin_consts (n : ℕ) : ∀ (A K M : Type u) [Field A] [Field K] [Field M]
+theorem exists_ext_adjoin_consts (n : ℕ) : ∀ (A K : Type u) (M : Type v) [Field A] [Field K]
+    [Field M]
     [Differential A] [Differential K] [Differential M] [Algebra A K] [DifferentialAlgebra A K]
     [Algebra A M] [DifferentialAlgebra A M] [CharZero A] (l : List K), l.length = n →
     (∀ s ∈ l, s′ = 0) → IntermediateField.adjoin A {x | x ∈ l} = ⊤ →
-    ∃ (M₁ : Type u) (_ : Field M₁) (_ : Differential M₁) (_ : Algebra M M₁)
+    ∃ (M₁ : Type v) (_ : Field M₁) (_ : Differential M₁) (_ : Algebra M M₁)
       (_ : DifferentialAlgebra M M₁),
       IsElementaryExtension M M₁ ∧ ∃ ψ : K →+* M₁,
         (∀ z : K, (ψ z)′ = ψ z′) ∧
@@ -361,7 +362,7 @@ theorem exists_const_gen_liouville {K : Type u} [Field K] [Differential K] [Alge
 
 /-- **An elementary integral persists over every differential extension field** of the base:
 if `∫ f` is elementary over `F`, it is elementary over `E`. -/
-theorem HasElementaryIntegral.over_ext {f : F} (h : HasElementaryIntegral f) (E : Type u)
+theorem HasElementaryIntegral.over_ext {f : F} (h : HasElementaryIntegral f) (E : Type v)
     [Field E] [Differential E] [Algebra F E] [DifferentialAlgebra F E] :
     HasElementaryIntegral (algebraMap F E f) := by
   classical

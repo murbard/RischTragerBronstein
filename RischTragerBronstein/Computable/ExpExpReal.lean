@@ -26,10 +26,10 @@ namespace Tower
 
 open Differential CPoly
 
-universe u
+universe u v
 
 variable {R : Type u} [Field R] [DecidableEq R] [CharZero R] [Differential R]
-variable {L : Type u} [Field L] [Differential L]
+variable {L : Type v} [Field L] [Differential L]
 
 /-- **`x` is transcendental over the constants**: from `x′ = 1` alone. -/
 theorem transc_x (h0 : ∀ r : R, r′ = 0) (ι : R →+* L) (hι : ∀ r, (ι r)′ = 0) (x : L)

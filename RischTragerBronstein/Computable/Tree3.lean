@@ -21,10 +21,10 @@ namespace Tower
 
 open Differential CPoly GenAnti
 
-universe u
+universe u v
 
 variable {R : Type u} [Field R] [DecidableEq R] [CharZero R] [Differential R]
-variable {L : Type u} [Field L] [Differential L]
+variable {L : Type v} [Field L] [Differential L]
 
 /-- The codes of the atoms of a three-level tower: `x`, `t₁`, `t₂`, then the constants. -/
 def atom3 (O₂ : COps (GFrac (GFrac R))) (cs : ℕ → R) : ℕ → GFrac (GFrac (GFrac R))

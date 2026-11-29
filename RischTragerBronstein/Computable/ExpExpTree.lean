@@ -38,10 +38,10 @@ namespace Tower
 
 open Differential CPoly GenAnti
 
-universe u
+universe u v
 
 variable {R : Type u} [Field R] [DecidableEq R] [CharZero R] [Differential R]
-variable {L : Type u} [Field L] [Differential L]
+variable {L : Type v} [Field L] [Differential L]
 
 /-- The code of an element of the level below. -/
 def liftC {α : Type*} (O : COps α) (c : α) : GFrac α := ([c], [O.one])

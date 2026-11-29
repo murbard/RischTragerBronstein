@@ -23,14 +23,16 @@ given factorisation and answers when the answers agree.
 With `κ = √−1` and `τ = exp(κ a)` this is the class of the rational expressions in `x`,
 `sin a`, `cos a` read as `(τ − 1/τ)/(2κ)`, `(τ + 1/τ)/2`.
 
-**`uRun0_spec`**: the one statement with these classes added. It is stated for fields in the
-universe of the number fields (`decideExp_spec` compares fields of one universe).
+**`uRun0_spec`**: the one statement with these classes added, for fields in every universe
+(`decideExp_spec` relates the number field and the model only by a ring hom).
 **`uDecide0`**: the decision as a function of the expression alone (`uDecide0_spec`).
 -/
 
 open Polynomial Differential IntermediateField
 
 set_option linter.unusedSectionVars false
+
+universe u
 
 namespace Uni
 
@@ -337,7 +339,7 @@ lemma toPoly_powSubC (n : ℕ) (hn : 0 < n) (c : ℚ) :
 
 section Spec
 
-variable {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
+variable {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
   [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
 
 /-- A root of a rational number is a constant. -/
@@ -597,8 +599,6 @@ end UE
 
 section RatK
 
-universe u
-
 variable {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
   [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
 
@@ -729,7 +729,7 @@ def runAtan (u : UE) (En Ed : CPoly ℚ) (e : UE) : Option Bool :=
 
 set_option maxHeartbeats 800000 in
 -- the derivative of the arctangent as a quotient of polynomials
-theorem runAtan_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem runAtan_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (u : UE) (En Ed : CPoly ℚ) (e : UE) (ans : Bool) (h : runAtan u En Ed e = some ans)
     (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
@@ -884,7 +884,7 @@ def primChk (isA : Bool) (u : UE) (En Ed : CPoly ℚ) : Bool :=
 
 set_option maxHeartbeats 800000 in
 -- the derivative of a primitive node as a quotient of polynomials
-theorem prim_deriv {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem prim_deriv {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (h : primChk isA u En Ed = true)
     (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (e : UE) (hR : Realizes x ρ e)
@@ -984,7 +984,7 @@ def runPrim2 (isA₁ : Bool) (u₁ : UE) (isA₂ : Bool) (u₂ : UE) (En₁ Ed�
         (CPoly.integrateRational En₂ Ed₂)) (fun _ ↦ 0) t
   else none
 
-theorem runPrim2_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem runPrim2_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (isA₁ : Bool) (u₁ : UE) (isA₂ : Bool) (u₂ : UE) (En₁ Ed₁ En₂ Ed₂ : CPoly ℚ) (e : UE)
     (ans : Bool) (h : runPrim2 isA₁ u₁ isA₂ u₂ En₁ Ed₁ En₂ Ed₂ e = some ans)
@@ -1019,7 +1019,7 @@ def runExpPrim (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (a : UE) (e : UE) : Opt
       else none
   else none
 
-theorem runExpPrim_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem runExpPrim_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (a : UE) (e : UE)
     (ans : Bool) (h : runExpPrim isA u En Ed a e = some ans)
@@ -1157,7 +1157,7 @@ def runExpPrimK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (isA : Boo
 
 set_option maxHeartbeats 800000 in
 -- the number field as a field of constants
-theorem expPrimKFor_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem expPrimKFor_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (f : CPoly ℚ) (n : ℕ) (c : ℚ) (isA : Bool) (u : UE) (En Ed : CPoly ℚ) (arg : UE) (e : UE)
     (ans : Bool) (h : expPrimKFor f n c isA u En Ed arg e = some ans)
@@ -1211,7 +1211,7 @@ theorem expPrimKFor_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Diff
   rw [hv] at key
   exact ⟨fun h1 ↦ key.mpr h1, fun h1 ↦ key.mp h1⟩
 
-theorem runExpPrimK_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem runExpPrimK_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (isA : Bool) (u : UE) (En Ed : CPoly ℚ)
     (arg : UE) (e : UE) (ans : Bool) (h : runExpPrimK fs s n c isA u En Ed arg e = some ans)
@@ -1337,7 +1337,7 @@ def runExpL (c : ℚ) (arg : UE) (e : UE) : Option Bool :=
 
 set_option maxHeartbeats 800000 in
 -- the field ℚ(λ) as a field of constants
-theorem runExpL_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem runExpL_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (c : ℚ) (arg : UE) (e : UE) (ans : Bool) (h : runExpL c arg e = some ans)
     (hC : ∀ c : Kc, c′ = 0) (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
@@ -1574,7 +1574,7 @@ def runLogExpK (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE) 
 
 set_option maxHeartbeats 800000 in
 -- the number field as a field of constants
-theorem logExpKFor_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem logExpKFor_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (f : CPoly ℚ) (n : ℕ) (c : ℚ) (arg : UE) (e : UE) (ans : Bool)
     (h : logExpKFor f n c arg e = some ans)
@@ -1645,7 +1645,7 @@ theorem logExpKFor_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Diffe
   rw [hv] at key
   exact ⟨fun h1 ↦ key.mpr h1, fun h1 ↦ key.mp h1⟩
 
-theorem runLogExpK_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem runLogExpK_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (fs : List (CPoly ℚ)) (s : ℚ) (n : ℕ) (c : ℚ) (arg : UE) (e : UE) (ans : Bool)
     (h : runLogExpK fs s n c arg e = some ans)
@@ -1771,7 +1771,7 @@ lemma hei_const_mul_iff {E : Type*} [Field E] [Differential E] (k f : E) (hk : k
 
 set_option maxHeartbeats 800000 in
 -- the nodes of the constant factor are constants of the field
-theorem runConstMul_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem runConstMul_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (c : UCert) (e : UE) (ans : Bool) (h : runConstMul c e = some ans)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
@@ -1855,9 +1855,9 @@ def uRun0 : UCert0 → UE → Option Bool
   | .expPrimK fs s n c isA u En Ed arg, e => runExpPrimK fs s n c isA u En Ed arg e
 
 /-- **One statement**, with the classes over number fields: an answer of `uRun0 c e` is the
-decision for the value of `e` in every differential field (of the lowest universe) in which the
+decision for the value of `e` in every differential field (in every universe) in which the
 nodes of `e` are realized and which is generated over its constants by `x` and their values. -/
-theorem uRun0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem uRun0_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (c : UCert0) (e : UE) (ans : Bool) (h : uRun0 c e = some ans)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
@@ -1966,7 +1966,7 @@ def uDecide0 (e : UE) : Option Bool :=
   ((uAuto0 e).bind fun c ↦ uRun0 c e).orElse fun _ ↦ (autoConstMul e).bind fun c ↦ uRun0 c e
 
 /-- **`uDecide0` is correct.** -/
-theorem uDecide0_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+theorem uDecide0_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (e : UE) (ans : Bool) (h : uDecide0 e = some ans)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))

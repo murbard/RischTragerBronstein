@@ -22,10 +22,10 @@ argument `b`, read through `exp(i b)`, `i = root(−1, 2)`):
 * `tClass0 b e` — the checks of `runTrigG` and `uClass0` on the reading; **`tDecide_total`**.
 * `Problem0` — `Problem` plus the expressions with the sines and cosines of the multiples of
   one argument; **`Problem0.decideClass_spec`**: on `Problem0.cls`, the total decision is the
-  decision in every model **whose fields lie in `Type`** (the universe of `uDecide0_spec` and
-  `tDecide_spec`: `Tower.decideExp_spec` and the other decisions over a number field compare
-  fields of one universe); **`Problem0.decideClass_spec_univ`**: on the old class `Problem.cls`
-  the new decision is the old one, so the statement there holds in every universe.
+  decision in every model, in every universe (`uDecide0_spec`, `tDecide_spec`: the decisions
+  over a number field `R : Type` hold in a model `L : Type v` linked to `R` by a ring hom only);
+  `Problem0.decideClass_spec_univ`: on the old class `Problem.cls` the new decision is the old
+  one.
 -/
 
 open Polynomial Differential IntermediateField
@@ -538,10 +538,9 @@ def Model (Kc E : Type u) [Field Kc] [Field E] [Algebra Kc E] [Differential E] [
       (∀ z : E, z ∈ adjoin Kc (({x, S, C} : Set E) ∪ ρ '' {s | s ∈ (e.shadow b).nodes})) ∧
       v = e.val x ρ S C
 
-/-- **The completeness theorem on the class, in universe `Type`**: in every model whose fields
-lie in `Type`, the total decision is `true` exactly when the value has an elementary integral.
-(The universe is that of `uDecide0_spec` and `tDecide_spec`.) -/
-theorem decideClass_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
+/-- **The completeness theorem on the class**: in every model, in every universe, the total
+decision is `true` exactly when the value has an elementary integral. -/
+theorem decideClass_spec {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
     [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (p : Problem0) (h : p.cls = true)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
@@ -563,8 +562,9 @@ theorem decideClass_spec {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Diff
     obtain ⟨x, S, C, ρ, hx, hR, hS, hCd, hSC, hG, rfl⟩ := hv
     exact tDecide_spec b e _ hs hC x ρ S C hx hR hS hCd hSC hG
 
-/-- **On the class of `Problem`, in every universe**: there the decision of `Problem0` is that of
-`Problem`, and it is the decision in every model whose fields lie in any universe. -/
+/-- **On the class of `Problem`**: there the decision of `Problem0` is that of `Problem`, and it is
+the decision in every model (a direct proof, by `Problem.run_spec`; `decideClass_spec` covers it
+too). -/
 theorem decideClass_spec_univ {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E]
     [Differential Kc] [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
     (p : Problem) (hp : p.cls = true) (h : (Problem0.of p).cls = true)

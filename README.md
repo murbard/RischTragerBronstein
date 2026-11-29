@@ -1886,7 +1886,7 @@ in `uClass` for `UE` inputs), `kumDecideTotal_spec` (one radical with a tower, c
 
 | class | decider (theorem) | example | what is missing for totality |
 |---|---|---|---|
-| algebraic constants (`√2`, `i`, `ⁿ√c` as nodes) | `uDecide0` (`uDecide0_spec`, universe `Type` only) | `1/(x²+√2)`, `√2·exp(x²)`, `exp(√2 x)/x` | a class `cls0` with `(uRun0 c e).isSome` on it: by unfolding for `expK`/`expExpK` when `kⁿ − c` is irreducible (`Kron.irredQ`), the tower certificates `Tower3Spec.certs`, `expIndZNF` and `polyK` being decidable checks. When `kⁿ − c` is reducible the answers on the factors may differ — then the answer genuinely depends on which root realizes the node, and `none` is the right answer |
+| algebraic constants (`√2`, `i`, `ⁿ√c` as nodes) | `uDecide0` (`uDecide0_spec`, every universe) | `1/(x²+√2)`, `√2·exp(x²)`, `exp(√2 x)/x` | a class `cls0` with `(uRun0 c e).isSome` on it: by unfolding for `expK`/`expExpK` when `kⁿ − c` is irreducible (`Kron.irredQ`), the tower certificates `Tower3Spec.certs`, `expIndZNF` and `polyK` being decidable checks. When `kⁿ − c` is reducible the answers on the factors may differ — then the answer genuinely depends on which root realizes the node, and `none` is the right answer |
 | `atan` other than `g(atan x)/(1+x²)` | `uDecide0` (`atanPrim`, `prim2`, `expPrim`) | `atan x`, `x atan x`, `atan² x`, `eˣ atan x`, `log x atan x` | as above (`runAtan`, `runPrim2`, `runExpPrim` are total when their certificates pass) |
 | `sin`, `cos` with `x` or `exp`, or of a polynomial | `tDecide`, `tDecideEP`, `tDecideKL`, `runTrig` (through `exp(i b)`, `i` an algebraic constant) | `x sin x`, `sin x/x`, `eˣ sin x`, `sin(x²)`, `sin(log x)` | totality of `uDecide0` on the read expression (item above) |
 | asin/acos (primitive over the conic `y² = 1 − x²`) | `conDecide` | `asin x`, `log(x + √(1−x²))` | a class for `runCon` |
@@ -1939,18 +1939,16 @@ in `uClass` for `UE` inputs), `kumDecideTotal_spec` (one radical with a tower, c
 2. **Algebraic constants.** `uRun0_total : cls0 c e = true → (uRun0 c e).isSome = true` for
    `cls0` the conjunction of the checks of each run (an unfolding, as `uRun_total`), with `uAuto0`
    choosing the single factor `kⁿ − c` when `Kron.irredQ (powSubC n c)`; this brings `atan`, two
-   primitives, and all of `tDecide` (sines and cosines through `exp(i b)`) into the class, in
-   universe `Type` (the universe of `uDecide0_spec`).
+   primitives, and all of `tDecide` (sines and cosines through `exp(i b)`) into the class.
    *Done* (`Mixed/Complete0.lean`): `cls0`, the conjunction of one check per run (each stops
    before the `Bool` decision; `…_isSome`), **`uRun0_total`**, `uDecide0_total`, `tDecide_total`
    (with `trigChk`, the check of `runTrigG`), the type `Problem0` (`.of p`, and `.trigB b e` for
-   sines and cosines of `b`), **`Problem0.decideClass_spec`** in `Type`, and
-   `Problem0.decideClass_spec_univ` (on the old class, every universe). 498 of 617 vectors in the
+   sines and cosines of `b`), **`Problem0.decideClass_spec`** in every universe, and
+   `Problem0.decideClass_spec_univ` (on the old class). 498 of 617 vectors in the
    class (351 before; 79 by `uClass0`: `atan x`, `2ˣ/x`, `1/(x²+√2)`, `x^√2`; 68 by `tClass0`:
    `x sin x`, `sin(log x)`, `1/(eˣ + sin x)`). Left: `kⁿ − c` reducible (excluded by design: the
    answer can depend on the root), several algebraic constants (`2ˣ sin x`: a field
-   `ℚ(λ, i)`), lifting `Tower.decideExp_spec` and its relatives from `{R L : Type u}` to
-   independent universes, and a theorem identifying `Problem.Model (.trig e)` with the model of
+   `ℚ(λ, i)`), and a theorem identifying `Problem.Model (.trig e)` with the model of
    `.trigB x e`.
 3. **Dependent nodes.** A verified normalization in the `Realizes` semantics: either restrict
    `Realizes` to the function semantics (`exp(a + b) = exp a · exp b`, as `FrontSem.ExpLog`), or
@@ -2625,8 +2623,10 @@ roots being constants of the field (`constE_deriv`, `ratKE_mem`), so its integra
 number field (`decideExp_spec`); `runExpK` decides for each factor of a factorisation and
 answers when the answers agree (`√4`, `∛8`). `exp(√2 x)`, `x exp(∛2 x²)` (elementary),
 `exp(√2 x)/x`, `exp(∛2 x²)`, `exp(x)/(x + √2)` (not elementary). `uRun0_spec` is the one
-statement with these classes; it is stated for fields of the lowest universe, as
-`decideExp_spec` compares fields of one universe. The antiderivative is not displayed. Not
+statement with these classes, for fields in every universe (`decideExp_spec` and its relatives
+take `{R : Type u} {L : Type v}`: the number field and the model are linked by a ring hom only;
+`HasElementaryIntegral.over_ext` and `hasElementaryIntegral_map_iff` cross universes). The
+antiderivative is not displayed. Not
 covered: several exponentials with a constant (decided by the tool on the tree in `x`, `t`,
 `k`, not on the input), a constant with a radical of a function of `x` (`√2 √(x²+1)`), with
 a logarithm.

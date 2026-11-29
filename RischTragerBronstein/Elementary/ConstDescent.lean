@@ -608,7 +608,8 @@ end Descent
 
 section Final
 
-variable {K E : Type u} [Field K] [Field E] [Differential K] [Differential E] [CharZero K]
+variable {K : Type u} {E : Type v} [Field K] [Field E] [Differential K] [Differential E]
+variable [CharZero K]
 variable [Algebra K E] [DifferentialAlgebra K E]
 
 set_option maxHeartbeats 800000 in
@@ -690,7 +691,7 @@ theorem hasElementaryIntegral_const_ext_iff
 /-- **The same along a morphism of differential fields**: if `j : K → L` commutes with the
 derivations and `L` is generated, as a field, by the image of `j` and constants, then `f ∈ K` has
 an elementary integral over `K` if and only if `j f` has one over `L`. -/
-theorem hasElementaryIntegral_map_iff {L : Type u} [Field L] [Differential L] (j : K →+* L)
+theorem hasElementaryIntegral_map_iff {L : Type v} [Field L] [Differential L] (j : K →+* L)
     (hj : ∀ a : K, (j a)′ = j a′)
     (hgen : ∀ z : L, z ∈ Subfield.closure (Set.range j ∪ {c : L | c′ = 0})) (f : K) :
     HasElementaryIntegral (j f) ↔ HasElementaryIntegral f := by

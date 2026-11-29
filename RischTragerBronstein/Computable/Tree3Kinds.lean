@@ -18,10 +18,10 @@ namespace Tower
 
 open Differential CPoly GenAnti
 
-universe u
+universe u v
 
 variable {R : Type u} [Field R] [DecidableEq R] [CharZero R] [Differential R]
-variable {L : Type u} [Field L] [Differential L]
+variable {L : Type v} [Field L] [Differential L]
 
 /-- `η = En/Ed` is not a derivative in `R(x)` when its rational integral has a logarithmic
 part. -/

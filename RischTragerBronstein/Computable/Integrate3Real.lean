@@ -22,10 +22,10 @@ namespace Tower
 
 open Differential CPoly
 
-universe u
+universe u v
 
 variable {R : Type u} [Field R] [DecidableEq R] [CharZero R] [HasNatTest R] [HasRatRoots R]
-variable [Differential R] {L : Type u} [Field L] [Differential L]
+variable [Differential R] {L : Type v} [Field L] [Differential L]
 
 /-- **Every decided height-three tower, in every realization.** -/
 theorem integrate3_decides_real (h0 : ∀ r : R, r′ = 0) (s : Tower3Spec R)
@@ -42,10 +42,10 @@ namespace Tower
 
 open Differential CPoly
 
-universe u
+universe u v
 
 variable {R : Type u} [Field R] [DecidableEq R] [CharZero R] [Differential R]
-variable {L : Type u} [Field L] [Differential L]
+variable {L : Type v} [Field L] [Differential L]
 
 set_option maxHeartbeats 1000000 in
 /-- **Two exponentials with exponents independent over `ℤ`, canonical tower**: the concrete form
