@@ -680,3 +680,7 @@ N | exp(sqrt(x)) cos(sqrt(x))/x
 N | x exp(sin(x^2))
 E | x sqrt(1+sin(x^2))
 E | x cos(x^2) sqrt(sin(x^2))
+# --- sums of q D'/D with D' the formal derivative of D, and of terms of epDecide (ldDecide_spec, tDecideLD_spec)
+E | (x*cos(x)+sin(x))/(x*sin(x))
+E | (4*exp(2*x)+2*exp(x)+2*cos(x))/(exp(2*x)+exp(x)+sin(x))
+E | (3*exp(3*x)-sin(x))/(exp(3*x)+cos(x))
