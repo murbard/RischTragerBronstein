@@ -2051,7 +2051,7 @@ displayed (five on a curve that is not a radical, where it is printed with `--wi
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **563 of 563** correctly, none outside the class (166 s, the slowest 8.7 s; on the workstation, on 8 cores at low priority, the three modes took 211 s, 205 s and 142 s on the 554 vectors before the last nine, the slowest vector 10.4 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **563 of 563** correctly, none outside the class (166 s, the slowest 8.7 s; on the workstation, on 8 cores at low priority, the three modes take 240 s, 242 s and 157 s, the slowest vector 11.5 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -4384,3 +4384,12 @@ Some example files check large certificates in the kernel (`decide +kernel`) and
 than ~40 GB of memory, build them one at a time before the full build, e.g.
 `lake build RischTragerBronstein.Torsion.TriExample`, then
 `lake build RischTragerBronstein.Torsion.TriAutoExample`, then `lake build`.
+
+Last full check (2026-11-29, Mac mini, 25 GB, one module at a time with a limit of 15 minutes
+each, after the changes to `Computable/KronFast.lean` and the total integrators): 1268 modules
+built or checked, no error; skipped on the time limit, eight generated `decide +kernel` result
+files of the `Mixed/NKInf*` examples (`NKInf2ExpExRes`, `NKInf2KExpExRes`, `NKInf2NExpExRes`,
+`NKInfREExRes`, `NKInfRExRes`, `NKInfRNEExRes`, `NKInfRNExRes`, `NKInfRVExpExRes`) and the eight
+`…ExThm` files that import them. Four of them (`NKInf2KExpExRes`, `NKInfREExRes`,
+`NKInfRNEExRes`, `NKInfRNExRes`) were built on the workstation on 2026-11-26; none is imported
+by the tool `rtb`.
