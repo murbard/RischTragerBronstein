@@ -109,9 +109,12 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
   let mut late := false
+  -- the curve front end: the certificate search as in the mode (`--nocert`: none; `--ref`: none
+  -- with `RTB_NOSEARCH=1`), the certificate data unless `--nocert`
+  let srch := !nocert && (!reference || (← IO.getEnv "RTB_NOSEARCH").isNone)
   let lines ←
     -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
-    if let some r := algText s anti then pure r
+    if let some r := algTextR s anti srch (!nocert) then pure r
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
     -- (`--nocert`: no certificate search and no data proposed by unverified code: the time of
     -- the total deciders alone)

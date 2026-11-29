@@ -27,6 +27,8 @@ import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
 import RischTragerBronstein.Mixed.CompleteDep
 import RischTragerBronstein.Mixed.CurveGeneral
+import RischTragerBronstein.Mixed.CurveLin
+import RischTragerBronstein.Mixed.CurveEisSep
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
 import RischTragerBronstein.Mixed.FrontSqrtAuto
@@ -6988,8 +6990,23 @@ def algText (s : String) (anti : Bool := false) : Option (List String) :=
                     s!"geometrically irreducible: {why}): algDecide_spec]"]
               | none => ["unsupported: the integrand is outside the class of the curve front end"]
             | none =>
-              ["unsupported: the curve is not certified geometrically irreducible " ++
-                "(Eisenstein's criterion at an integer point, or one place at infinity)"]
+              -- Eisenstein's criterion at the roots of a separable factor (`eisSepChk`); only
+              -- with `--witness`: the general integrator `algTotal` can take minutes on such
+              -- curves (`-(2xy+2x)/(3y²+x²+1) where y³+(x²+1)y+x²+1 = 0`: over 150 s)
+              match (if anti then eisSepFind Fq else none) with
+              | some c =>
+                match algDecideE Fq c e with
+                | some b =>
+                  [if b then "elementary" else "not elementary",
+                    s!"[certified decision on the curve (degree {Fq.length - 1} in y, " ++
+                      "geometrically irreducible: Eisenstein's criterion at the roots of the " ++
+                      s!"separable factor {polyStr c.1}): algDecideE_spec]"]
+                | none =>
+                  ["unsupported: the integrand is outside the class of the curve front end"]
+              | none =>
+                ["unsupported: the curve is not certified geometrically irreducible " ++
+                  "(Eisenstein's criterion at an integer point, or one place at infinity; at " ++
+                  "the roots of a separable factor with --witness, which may take minutes)"]
           | none, _ =>
             ["unsupported: the equation must be a polynomial in x and y, monic in y up to a " ++
               "constant"]
@@ -7006,8 +7023,10 @@ parsed expression, the certificate search of the tool being its search argument
 `uClass`, for every search); with algebraic constants, the value of `Uni.uDecide0`. An
 expression outside these is read first, and the reading is printed: exponentials of the integer
 multiples of one polynomial as powers of one exponential; sines and cosines of the integer
-multiples of one polynomial through `exp(i a)`, `i = root(−1, 2)`. -/
-def refText (s : String) (search : Bool := true) (cert : Bool := true) : List String :=
+multiples of one polynomial through `exp(i a)`, `i = root(−1, 2)`. `refTextE` takes the
+parsed expression (`refText` below parses the string). -/
+def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := true) :
+    List String :=
   -- `cert = false` (`rtb --nocert`): no data proposed by unverified code either (covers of
   -- `covDecide`, `radCert`, the fixed tower certificates): the total deciders alone (the covers
   -- of a radical with factors of different multiplicities: `Uni.uDecideSC`, its candidates
@@ -7015,7 +7034,7 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true) : List St
   -- checked by `uDecideRN` like the tool's)
   let radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
     if cert then radCert else Uni.radCertL
-  match parse s with
+  match pp with
   | .error m => ["parse error: " ++ m]
   | .ok p =>
     let ans (b : Bool) : String := if b then "elementary" else "not elementary"
@@ -7583,6 +7602,110 @@ def towerText (s : String) : Option (List String) :=
       fun (r : List String) ↦
         List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
           afterMerge mr.2 (("integrand = " ++ p0.str) :: r)
+
+/-- **The reference decision** on a string (`refTextE` on its parse). -/
+def refText (s : String) (search : Bool := true) (cert : Bool := true) : List String :=
+  refTextE (parse s) search cert
+
+/-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the
+integrand as a rational expression in `x`, `y`; `none` unless all are well formed. -/
+def whereParts (s : String) : Option (PE × Sup.BPoly ℚ × EE) :=
+  match s.splitOn " where " with
+  | [es, cs] =>
+    match cs.splitOn "=" with
+    | [ls, rs] =>
+      match parseXY es, parseXY ls, parseXY rs with
+      | .ok pe, .ok pl, .ok pr =>
+        match curveOf pl pr, pe.toEExy with
+        | some Fq, some e => some (pe, Fq, e)
+        | _, _ => none
+      | _, _, _ => none
+    | _ => none
+  | _ => none
+
+/-- **A curve of degree one in `x`** (`y³ − 3y = x`, `y³ + x y = 1`): `F = a(y) x + b(y)` with
+`a`, `b` coprime (`Uni.linChk`, Bézout coefficients by the extended Euclidean algorithm): the
+curve is rational in `y`, and every integrand is elementary (`Uni.linDecide_spec`,
+`Uni.linCurve_elem`: in every differential field generated over its constants by `x` and a root
+`y` of `F(x, ·)`). -/
+def linCurveText (s : String) : Option (List String) :=
+  match whereParts s with
+  | some (_, Fq, _) =>
+    match Uni.linDecide Fq with
+    | some b =>
+      some [if b then "elementary" else "not elementary",
+        "[certified decision on the curve (degree one in x: F = a(y) x + b(y), a and b coprime; " ++
+          "the field is Kc(y), y' ≠ 0, and every element has an elementary integral after the " ++
+          "change of derivation (1/y') d/dx): linDecide_spec, linCurve_elem]"]
+    | none => none
+  | none => none
+
+/-- **A curve `(y + s(x))ⁿ = p(x)`** (a radical curve; `y² + b(x) y = c(x)` after completing the
+square; any curve whose Tschirnhaus shift is a binomial): the integrand read with
+`y = root(p, n) + t`, `t = −s`, and that expression decided by the reference function
+`refTextE`. The reading is `Uni.radRead` (`radChk`: `F = (y + s)ⁿ − p` by the zero test), and
+`Uni.radRead_real`: every model of the curve realizes the expression with the value of the
+integrand; so the decision of any decider correct for every realization of the expression
+(`uDecideS_spec` and the other deciders of `refTextE`, `Uni.UCorrect`) holds in every
+differential field generated over its constants by `x` and a root `y` of `F(x, ·)`
+(`Uni.radDecideD_spec`, the shape of `algDecide_spec`). The expression handed to `refTextE` is
+checked to be the reading itself. `none` when the input is not of this form or the reference
+function gives no decision. -/
+def radCurveText (s : String) (search : Bool := true) (cert : Bool := true) :
+    Option (List String) :=
+  match whereParts s with
+  | some (pe, Fq, e) =>
+    match Uni.radFind Fq with
+    | some (n, sh, p) =>
+      let pP := PE.ofPoly p
+      let t := CPoly.trim (CPoly.neg sh)
+      let tP : Option PE := if t = [] then none else some (PE.ofPoly t)
+      let σ : PE := match tP with
+        | none => .root n pP
+        | some b => .add (.root n pP) b
+      -- (an integrand without `y`: `0 · root(p, n)` is added, `Uni.padNode`)
+      let pe' := if pe.hasY then PE.subst .x σ pe
+        else .add (PE.subst .x σ pe) (.mul (.num 0) (.root n pP))
+      let bU : Option (Option Uni.UE) := match tP with
+        | none => some none
+        | some b => b.toUE.map some
+      match pP.toUE, bU with
+      | some aU, some bU =>
+        match Uni.radRead Fq n aU bU e, pe'.toUE with
+        | some ue, some ue' =>
+          if ue = ue' then
+            let r := refTextE (.ok pe') search cert
+            if r.any (fun l ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
+              let crv := if sh = [] then s!"y^{n} = {polyStr p}"
+                else s!"(y + ({polyStr sh}))^{n} = {polyStr p}"
+              some ((s!"read as y = {σ.str}: the curve is {crv} (radRead_real: every model " ++
+                "of the curve realizes this expression, with the value of the integrand; the " ++
+                "decision below holds on the curve by radDecideD_spec)") :: r)
+            else none
+          else none
+        | _, _ => none
+      | _, _ => none
+    | none => none
+  | none => none
+
+/-- The curve front end: the curves of degree one in `x` (`linCurveText`), the radical curves
+(`radCurveText`), then `algText`. With `anti` (`--witness`, the antiderivative of the total
+integrator on the curve), `algText` first, the two others when it gives no answer. -/
+def algTextR (s : String) (anti : Bool := false) (search : Bool := true) (cert : Bool := true) :
+    Option (List String) :=
+  let quick : Unit → Option (List String) := fun _ ↦
+    match linCurveText s with
+    | some r => some r
+    | none => radCurveText s search cert
+  if anti then
+    match algText s anti with
+    | some r =>
+      if r.any (fun l ↦ l.startsWith "unsupported") then (quick ()).getD r else some r
+    | none => none
+  else
+    match quick () with
+    | some r => some r
+    | none => algText s anti
 
 /-- **The answer without the antiderivative searches** (`primRadAnti`, `expTrigAnti`,
 `torsAnti`, `paramAnti`, `towerAnti`): the decision routes only. Used by `rtb` when the full

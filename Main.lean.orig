@@ -1,0 +1,193 @@
+import RischTragerBronstein.CLI.Parse
+
+/-!
+# `rtb`: integrate formulas from the command line
+
+`rtb 'x*exp(x^2)' '1/(x^2+1)'` answers each argument; without arguments it reads one formula per
+line from standard input. `--time` prints the time taken by each formula; `--total` uses only
+the routes whose theorem speaks of the input tree (`totalPE`); `--witness`
+runs the total integrator with its antiderivative witness on one radical, whatever the time.
+
+**Time limit** (default mode): the full answer and the decision routes alone
+(`integrateTextQuick`, no antiderivative search) are computed side by side. The full answer is
+taken if it is ready within 8 s; otherwise the decision alone, as soon as it is ready and within
+16 s of the start; then `no answer within the time limit`. A third computation, a certified
+antiderivative alone (`towerText`: `trigAnti`, `atanAnti`, `towerAnti`), runs beside them: when
+the full answer is not ready after 2 s, its answer is taken as soon as there is one. `--no-limit` removes the limit. The
+procedures are total functions; the limit is about patience, not termination.
+-/
+
+open RTB.CLI
+
+/-- Evaluate `f ()` in a dedicated thread for at most `ms` milliseconds: `none` if it has not
+finished (the thread is not interrupted; `rtb` exits after printing). -/
+def withLimit (ms : Nat) (f : Unit → List String) : IO (Option (List String)) := do
+  let task := Task.spawn (prio := .dedicated) fun _ ↦ f ()
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  repeat
+    if ← IO.hasFinished task then return some task.get
+    if (← IO.monoMsNow) - t0 > ms then return none
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return none
+
+/-- The full answer `f` if it is ready within `ms1` milliseconds; otherwise the quick answer `g`
+(started at the same time, in its own thread) if it is ready within `ms2` milliseconds of the
+start — or the full one, if it finishes first after all. `(answer, was it the quick one)`, and
+whether a computation is left running in its thread. -/
+def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
+    IO (Option (List String × Bool) × Bool) := do
+  let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  let mut tg : Option (Task (List String)) := none
+  repeat
+    if ← IO.hasFinished tf then
+      let left ← match tg with
+        | some t => do pure !(← IO.hasFinished t)
+        | none => pure false
+      return (some (tf.get, false), left)
+    let dt := (← IO.monoMsNow) - t0
+    -- the quick computation starts only when the full one is not immediate
+    if tg.isNone && dt > 300 then tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
+    if dt > ms1 then
+      match tg with
+      | some t => if ← IO.hasFinished t then return (some (t.get, true), true)
+      | none => pure ()
+    if dt > ms2 then return (none, true)
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return (none, true)
+
+/-- As `withTwo`, with a third computation `h` (a certified antiderivative alone, `towerText`)
+started with the quick one: when the full answer is not ready, an answer of `h` is taken from
+`ms0` milliseconds after the start, before the quick answer (`(answer, false)`: it is complete). -/
+def withThree (ms0 ms1 ms2 : Nat) (f g : Unit → List String) (h : Unit → Option (List String)) :
+    IO (Option (List String × Bool) × Bool) := do
+  let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  let mut tg : Option (Task (List String)) := none
+  let mut th : Option (Task (Option (List String))) := none
+  repeat
+    if ← IO.hasFinished tf then
+      let lg ← match tg with
+        | some t => do pure !(← IO.hasFinished t)
+        | none => pure false
+      let lh ← match th with
+        | some t => do pure !(← IO.hasFinished t)
+        | none => pure false
+      return (some (tf.get, false), lg || lh)
+    let dt := (← IO.monoMsNow) - t0
+    -- the other computations start only when the full one is not immediate
+    if tg.isNone && dt > 300 then
+      tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
+      th := some (Task.spawn (prio := .dedicated) fun _ ↦ h ())
+    if dt > ms0 then
+      if let some t := th then
+        if ← IO.hasFinished t then
+          if let some ls := t.get then return (some (ls, false), true)
+    if dt > ms1 then
+      if let some t := tg then
+        if ← IO.hasFinished t then return (some (t.get, true), true)
+    if dt > ms2 then return (none, true)
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return (none, true)
+
+/-- The reference decision (a theorem about the input tree) when it answers, else `k`. -/
+def refOr (s : String) (k : Unit → List String) : List String :=
+  let r := refText s
+  if r.any (fun (l : String) ↦ l.startsWith "outside the class" || l.startsWith "parse error")
+  then k () else r
+
+/-- Print the answer; `true` if a computation is left running in its thread. -/
+def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
+    (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
+    (nocert : Bool := false) : IO Bool := do
+  IO.println ("∫ " ++ s ++ " dx")
+  let t0 ← IO.monoMsNow
+  let mut late := false
+  let lines ←
+    -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
+    if let some r := algText s anti then pure r
+    -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
+    -- (`--nocert`: no certificate search and no data proposed by unverified code: the time of
+    -- the total deciders alone)
+    else if nocert then pure (refText s false false)
+    else if reference then pure (refText s (← IO.getEnv "RTB_NOSEARCH").isNone)
+    else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
+    else if anti || (total && !limit) then pure (totalText s anti)
+    else if total then
+      -- strict mode: the full answer and the decision by certificates, side by side
+      let (r, left) ← withTwo 8000 16000 (fun _ ↦ totalText s)
+        (fun _ ↦ refOr s fun _ ↦ totalText s false true)
+      late := left
+      match r with
+      | some (ls, false) => pure ls
+      | some (ls, true) =>
+        pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
+      | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
+    else if !limit then pure (integrateText s)
+    else
+      let (r, left) ← withThree 2000 8000 16000 (fun _ ↦ integrateText s)
+        (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s)
+      late := left
+      match r with
+      | some (ls, false) => pure ls
+      | some (ls, true) =>
+        pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
+      | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
+  -- an input that these routes do not answer: the value of the one function `uDecideS`
+  -- (`uDecide0` with algebraic constants), as `--ref` prints it
+  let failed : Bool := lines.any fun (l : String) ↦
+    l.startsWith "unsupported" || l.startsWith "outside the class"
+  let lines :=
+    if !reference && !nocert && failed then
+      let r := refText s
+      if r.any (fun (l : String) ↦ l.startsWith "outside the class" ||
+          l.startsWith "parse error") then lines else r
+    else lines
+  for l in lines do
+    IO.println ("  " ++ l)
+  if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
+  (← IO.getStdout).flush
+  return late
+
+partial def repl (timing total anti limit quickOnly reference nocert : Bool)
+    (h : IO.FS.Stream) : IO Unit := do
+  let l ← h.getLine
+  if l.isEmpty then return
+  let t := l.trimAscii.toString
+  if t = "quit" || t = "exit" then return
+  if !t.isEmpty && !t.startsWith "#" then
+    let _ ← answer timing t total anti limit quickOnly reference nocert
+  repl timing total anti limit quickOnly reference nocert h
+
+def main (args : List String) : IO UInt32 := do
+  let timing := args.contains "--time"
+  let total := args.contains "--total"
+  let anti := args.contains "--witness"
+  let limit := !args.contains "--no-limit"
+  -- `--quick`: the decision pass alone (certificates first), without a time limit
+  let quickOnly := args.contains "--quick"
+  -- `--ref`: the value of the verified function `Uni.uDecide`, without certificates
+  let reference := args.contains "--ref"
+  -- `--nocert`: `refText` with no certificate search and no certificate data (the verified total
+  -- deciders alone; `uDecideS` falls back on `uDecide`)
+  let nocert := args.contains "--nocert"
+  let args := args.filter fun a ↦
+    a != "--time" && a != "--total" && a != "--witness" && a != "--no-limit" &&
+      a != "--quick" && a != "--ref" && a != "--nocert"
+  if args.isEmpty then
+    repl timing total anti limit quickOnly reference nocert (← IO.getStdin)
+  else
+    let mut late := false
+    for a in args do
+      if ← answer timing a total anti limit quickOnly reference nocert then late := true
+    -- abandoned computations still run in their threads: leave without waiting for them
+    if late then
+      (← IO.getStdout).flush
+      IO.Process.exit 0
+  return 0
