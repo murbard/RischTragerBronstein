@@ -667,3 +667,7 @@ E | sqrt(x+sqrt(x^2+1))/x
 E | sqrt(atan(x))/(1+x^2)
 N | exp(atan(x)^2)/(1+x^2)
 E | atan(x)*exp(atan(x)^2)/(1+x^2)
+# --- sums of a x^k u with u' = c u, a and c constants: elementary for every value of the constants (epDecide_spec, tDecideEP_spec)
+E | 2^x/3^x
+E | x 2^x sin(x)
+E | exp(x) sin(x)^2

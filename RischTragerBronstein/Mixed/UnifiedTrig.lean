@@ -241,10 +241,13 @@ lemma val_map {E M : Type*} [Field E] [Field M] (φ : E →+* M) (x : E) (ρ : U
 /-- **The run for an expression with the sine and the cosine of `b`**: a certificate of
 `uRun0` on the reading. The nodes `i` and `exp(i b)` of the reading must not be nodes of the
 expression itself, and `exp(i b)` must occur. -/
-def runTrig (c : UCert0) (b : UE) (e : UT) : Option Bool :=
+def runTrigG (D : UE → Option Bool) (b : UE) (e : UT) : Option Bool :=
   if decide (UT.kap ∉ (e.shadow b).nodes) && decide (UT.tau b ∉ (e.shadow b).nodes) &&
-      decide (UT.tau b ∈ (e.read b).nodes) then uRun0 c (e.read b)
+      decide (UT.tau b ∈ (e.read b).nodes) then D (e.read b)
   else none
+
+/-- `runTrigG` with a certificate of `uRun0`. -/
+def runTrig (c : UCert0) (b : UE) (e : UT) : Option Bool := runTrigG (uRun0 c) b e
 
 variable {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
   [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
@@ -255,15 +258,22 @@ set_option maxHeartbeats 3200000 in
 every differential field generated over its constants by `x`, the values `S`, `C` of the sine
 and of the cosine of `b` (`S′ = b′ C`, `C′ = −b′ S`, `S² + C² = 1`) and the values of the other
 nodes. -/
-theorem runTrig_spec (c : UCert0) (b : UE) (e : UT) (ans : Bool)
-    (h : runTrig c b e = some ans) (hC : ∀ c : Kc, c′ = 0)
+theorem runTrigG_spec (D : UE → Option Bool)
+    (hD : ∀ (e₀ : UE) (ans : Bool), D e₀ = some ans →
+      ∀ (K' F' : Type) [Field K'] [Field F'] [Algebra K' F'] [Differential K']
+      [Differential F'] [DifferentialAlgebra K' F'] [CharZero K'] [CharZero F'],
+      (∀ c : K', c′ = 0) → (∀ z : F', z′ = 0 → z ∈ Set.range (algebraMap K' F')) →
+      ∀ (x : F') (ρ : UE → F'), x′ = 1 → Realizes x ρ e₀ → Gen K' x ρ e₀ →
+      (ans = true ↔ HasElementaryIntegral (UE.val x ρ e₀)))
+    (b : UE) (e : UT) (ans : Bool)
+    (h : runTrigG D b e = some ans) (hC : ∀ c : Kc, c′ = 0)
     (x : E) (ρ : UE → E) (S C : E) (hx : x′ = 1) (hR : Realizes x ρ (e.shadow b))
     (hS : S′ = (UE.val x ρ b)′ * C) (hCd : C′ = -((UE.val x ρ b)′ * S))
     (hSC : S ^ 2 + C ^ 2 = 1)
     (hG : ∀ z : E, z ∈ adjoin Kc (({x, S, C} : Set E) ∪ ρ '' {s | s ∈ (e.shadow b).nodes})) :
     ans = true ↔ HasElementaryIntegral (e.val x ρ S C) := by
   classical
-  unfold runTrig at h
+  unfold runTrigG at h
   split_ifs at h with hchk
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hchk
   obtain ⟨⟨hκn, hτn⟩, hτm⟩ := hchk
@@ -491,7 +501,7 @@ theorem runTrig_spec (c : UCert0) (b : UE) (e : UT) (ans : Bool)
     have hzz : z' = ⟨zv, hzv⟩ := Subtype.ext hz'
     rw [hzz, hTs] at hz'T
     exact hz'T
-  have key := uRun0_spec c (e.read b) ans h hC' hconst' (φ x) ρ' hx' hR' hG'
+  have key := hD (e.read b) ans h _ _ hC' hconst' (φ x) ρ' hx' hR' hG'
   -- the multiples of the argument
   have hcs1 : ∀ k : ℕ, (UT.csK S C k).2 ^ 2 + (UT.csK S C k).1 ^ 2 = 1 := by
     intro k
@@ -556,6 +566,17 @@ theorem runTrig_spec (c : UCert0) (b : UE) (e : UT) (ans : Bool)
   rw [hφ] at key
   exact key.trans
     (hasElementaryIntegral_elementary_iff isElementaryExtension_of_finiteDimensional _)
+
+/-- **Sines and cosines** with a certificate of `uRun0` (`runTrigG_spec`). -/
+theorem runTrig_spec (c : UCert0) (b : UE) (e : UT) (ans : Bool)
+    (h : runTrig c b e = some ans) (hC : ∀ c : Kc, c′ = 0)
+    (x : E) (ρ : UE → E) (S C : E) (hx : x′ = 1) (hR : Realizes x ρ (e.shadow b))
+    (hS : S′ = (UE.val x ρ b)′ * C) (hCd : C′ = -((UE.val x ρ b)′ * S))
+    (hSC : S ^ 2 + C ^ 2 = 1)
+    (hG : ∀ z : E, z ∈ adjoin Kc (({x, S, C} : Set E) ∪ ρ '' {s | s ∈ (e.shadow b).nodes})) :
+    ans = true ↔ HasElementaryIntegral (e.val x ρ S C) :=
+  runTrigG_spec (uRun0 c) (fun e₀ ans h _ _ _ _ _ _ _ _ _ _ hC' hc' x' ρ' hx' hR' hG' ↦
+    uRun0_spec c e₀ ans h hC' hc' x' ρ' hx' hR' hG') b e ans h hC x ρ S C hx hR hS hCd hSC hG
 
 /-- **The decision of an expression with the sine and the cosine of `b`**, a function of the
 expression alone: the certificate that `uAuto0` reads from the reading, then the reduction of a

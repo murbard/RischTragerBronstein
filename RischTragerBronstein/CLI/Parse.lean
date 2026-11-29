@@ -11,6 +11,7 @@ import RischTragerBronstein.Mixed.UnifiedHalf
 import RischTragerBronstein.Mixed.UnifiedRadNorm
 import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.UnifiedSubA
+import RischTragerBronstein.Mixed.UnifiedExpPoly
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7482,6 +7483,12 @@ def refText (s : String) (search : Bool := true) : List String :=
             "[certified decision: the value of uDecide0 on the parsed expression, without " ++
               "certificates (uDecide0_spec)]"]
           | none =>
+            -- sums of `a xᵏ u`, `u′ = c u` with constant `a`, `c`: elementary (`epDecide_spec`)
+            match Uni.epDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of epDecide on the parsed expression: a sum of " ++
+                "terms a x^k u with a, c constants and u' = c u (epDecide_spec)]"]
+            | none =>
             -- a primitive `atan u` / `log u` and the exponential of `q t + p(x)`
             match Uni.hexpDecide ue with
             | some b => some ["integrand = " ++ p.str, ans b,
@@ -7725,7 +7732,7 @@ def refText (s : String) (search : Bool := true) : List String :=
             let eU ← eP.toUE
             Uni.runTrig (.expExpK [[1, 0, 1]] 1 2 (-1) (.mul Uni.UT.kap bU) eU) bU ut
           | _ => none
-        else Uni.tDecide bU ut)
+        else (Uni.tDecide bU ut).orElse fun _ ↦ Uni.tDecideEP bU ut)
       -- with a root of `x`: the variable `w = root(x, k)` (`tDecideRt_spec`)
       if b0.isNone ∧ !p.mixedDen then
         let b ← (Uni.UT.shadow bU ut).nodes.findSome? fun (nd : Uni.UE) ↦
@@ -7743,7 +7750,8 @@ def refText (s : String) (search : Bool := true) : List String :=
         (if p.mixedDen then
           "[certified decision: the value of runTrig on the parsed expression, with the " ++
             "certificate expExpK (exp(i b) first) (runTrig_spec: "
-        else "[certified decision: the value of tDecide on the parsed expression (tDecide_spec: ")
+        else "[certified decision: the value of tDecide (or tDecideEP) on the parsed expression " ++
+          "(tDecide_spec, tDecideEP_spec: ")
           ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++
           "reading through exp(i b) is inside the theorem)]"]
     -- sines and cosines of `x` under a radical, a logarithm, an exponential: `u = tan(x/2)`

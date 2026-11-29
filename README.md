@@ -2039,11 +2039,11 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 570 vectors, all answered correctly, none over 20 s; about
-174 s in total on an idle machine, the slowest 8.5 s — an integrand on the curve `y² + y = x³`;
+**Counts** (`tests/integrals.txt`, 573 vectors, all answered correctly, none over 20 s; about
+181 s in total on an idle machine, the slowest 8.5 s — an integrand on the curve `y² + y = x³`;
 a sum with two square roots whose antiderivative search is abandoned at the 8 s limit, the
 decision being there after 0.2 s, takes 8 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **519 complete certified answers** (three more after a change of variable made by the tool) —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **522 complete certified answers** (three more after a change of variable made by the tool) —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 48
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2051,7 +2051,7 @@ displayed (five on a curve that is not a radical, where it is printed with `--wi
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **570 of 570** correctly, none outside the class (167 s, the slowest 8.7 s; on the workstation, on 8 cores at low priority, the three modes took 240 s, 242 s and 157 s on the 563 vectors before the last seven, the slowest vector 11.5 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **573 of 573** correctly, none outside the class (172 s, the slowest 8.6 s; on the workstation, on 8 cores at low priority, the three modes took 240 s, 242 s and 157 s on the 563 vectors before the last ten, the slowest vector 11.5 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -2324,6 +2324,16 @@ may remain), the derivation `(1 + x²) d/dx`, and `x` is a tangent of `u` over t
 `(1 + iθ)/(1 − iθ)` is the exponential of `2ia` (`hei_iff_of_tan`; `subG_spec` takes it as a
 fourth kind of generator). `log(atan x)/(1 + x²)` (outside before), `√(atan x)/(1 + x²)`,
 `exp(atan² x)/(1 + x²)` (not elementary), `atan x · exp(atan² x)/(1 + x²)`.
+*Exponential polynomials with constant coefficients* (`Mixed/UnifiedExpPoly.lean`,
+`hei_term`, `epDecide_spec`, `tDecideEP_spec`). A term `a xᵏ u` with `a′ = 0`, `c′ = 0`,
+`u′ = c u` has an elementary integral whatever the constants are: for `c = 0` it is a
+derivative, for `c ≠ 0` `a xᵏ u = (a xᵏ u/c)′ − (a k/c) xᵏ⁻¹ u` and induction on `k`. `termL`
+recognizes the sums of such terms (constants: rationals, `ⁿ√c`, `log c`; exponentials of
+arguments of degree `≤ 1` with constant coefficients, and inverses of products of them), so
+*elementary* is certified without any relation between `log 2`, `log 3`, …: `2ˣ 3ˣ`,
+`x 4ˣ/2ˣ`, `2ˣ + 3ˣ + 5ˣ`, `x 2ˣ + 3ˣ/9`, `2ˣ/3ˣ`, and through `exp(i x)` (`runTrigG_spec`:
+`runTrig` for any decider with a correctness theorem) `2ˣ sin x`, `2ˣ cos 2x`, `x 2ˣ sin x`,
+`eˣ sin² x`.
 *One evaluation per search bound* (`Mixed/FirstSome.lean`). The total integrators
 `integrateT`, `integrateTF`, `integrateTc` are `(f (Nat.find h)).get _`: the compiled code
 evaluated `f` at each bound and once more at the bound found. `firstSome` makes a single pass
@@ -2412,13 +2422,15 @@ primitive with the exponential of a combination of it and a polynomial is decide
 `s = 1/(x − r)` by `uDecideInv`, sines and cosines with a root of `x` by `tDecideRt`, two
 radicals of one radicand with coprime orders by `uDecideR2`, `sin x`, `cos x` under a radical,
 a logarithm or an exponential in `u = tan(x/2)` by `hDecideX`, `hDecide0` (below).
-Euler's substitution by `uDecideEuler`, `g(atan x)/(1 + x²)` in `u = atan x` by `uDecideA0`
-(below).
-On the 570 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **550 answered, all correctly, none over 20 s** (115 s in total, the
-slowest 8.7 s, on a curve; 5 s otherwise), 20 outside: powers with two bases or with a sine
-(15), `exp(√x) sin √x`, `x cos(x²) exp(sin x²)`, `exp(x)/(exp(2x) + sin x)` and its relative,
-`∛(tan x)`, and a sum of three generators (exponentials of arctangents, logarithms of sines,
+Euler's substitution by `uDecideEuler`, `g(atan x)/(1 + x²)` in `u = atan x` by `uDecideA0`,
+sums of `a xᵏ u` with `u′ = c u` by `epDecide`, `tDecideEP` (below).
+On the 573 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
+`tests/baseline-ref.txt`): **560 answered, all correctly, none over 20 s** (115 s in total, the
+slowest 8.6 s, on a curve; 5 s otherwise), 13 outside: seven powers whose answer *not
+elementary* depends on the relations between the logarithms of the bases or needs a sine with
+a transcendental constant (`2ˣ 3ˣ/x`, `2ˣ/(3ˣ + 1)`, `(2ˣ + 3ˣ)/x`, `2ˣ 3^{x²}`,
+`2ˣ sin(x)/x`, `3ˣ cos(x)/x²`, `2^{x²} sin x`), `exp(√x) sin √x`, `x cos(x²) exp(sin x²)`,
+`exp(x)/(exp(2x) + sin x)` and its relative, `∛(tan x)`, and a sum of three generators (exponentials of arctangents, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on
