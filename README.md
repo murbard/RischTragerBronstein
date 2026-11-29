@@ -1815,6 +1815,128 @@ a function field: specialization) are open. Examples (`Mixed/SysPrimExamples`, `
 `Y′ + Y/(x log x) = 2/x` (solution `log x`, homogeneous `1/log x`), and the coupled system
 `Y₁′ + Y₂/(x log x) = 1/x`, `Y₂′ = 1/x` (solution `(0, log x)`).
 
+## Where completeness stands
+
+**The target** (section "The completeness theorem"): one total function on all elementary
+expressions, answering *not elementary* or *elementary, and here it is*, with one theorem. Every
+Lean function terminates, so "total" means here: **no `none`** — the function returns a `Bool`
+and the theorem is an iff in every realization.
+
+**What is proved today, in one statement** (`Mixed/Complete.lean`, 2026-11-29). The input type
+
+    inductive Uni.Problem
+      | uni (e : UE)                       -- x, ℚ, +, ·, −, ⁻¹, root, exp, log, atan
+      | trig (e : TE)                      -- the same with sin x, cos x
+      | curve (F : BPoly ℚ) (e : EE)       -- rational in x, y with F(x, y) = 0
+
+has a decidable class `Problem.cls : Problem → Bool` and a total decision
+
+    Problem.decideClass : (p : Problem) → p.cls = true → Bool
+
+with **`Problem.decideClass_spec`**: for every differential field `E` over its constants `Kc`
+(any universe, characteristic zero) and every value `v` of `p` in `E` (`Problem.Model`: `x′ = 1`,
+the nodes realized by their equations — `θⁿ = a`, `θ′ = a′θ`, `θ′ = a′/a`, `θ′ = a′/(1 + a²)` —,
+`S′ = C`, `C′ = −S`, `S² + C² = 1` for `sin x`, `cos x`, `y` a root of `F(x, ·)`, and `E` generated
+over `Kc` by `x` and these values),
+
+    p.decideClass h = true ↔ HasElementaryIntegral v.
+
+Standard axioms only. No bound, no certificate, no search argument (`Problem.run_total`: the
+underlying `Option Bool` function answers on the class). Nothing new about integration is proved
+there: it is the assembly of the total pieces below, each class being *"the reading checks pass and
+the read expression is in `uClass`"* — a check on the input, not a run of the integrator.
+
+| sub-class (`Problem.cls`) | reading | theorems assembled | example |
+|---|---|---|---|
+| `uClass e` | none | `uDecide_spec`, `uDecide_total` (`Mixed/Unified.lean`) | `exp(x²)`, `x^x`, `log log x`, `1/√(x³+1)`, `eˣ/√(x³+1)`, `√(x²+1) √(x²+2)` |
+| `clsE0 e` | `e = g(eˣ)`, decided as `g(v)/v` | `uDecideE0_spec` | `√(eˣ+1)`, `∛(eˣ+1)` |
+| `clsL0 e` | `e = g(log x)/x`, decided as `g(u)` | `uDecideL0_spec` | `√(log x)/x`, `1/(x √(log³ x + 1))` |
+| `clsA0 e` | `e = g(atan x)/(1+x²)` | `uDecideA0_spec` | `log(atan x)/(1+x²)`, `exp(atan x)/(1+x²)` |
+| `clsL e` | `u = log x` (derivation `x d/dx`) | `uDecideL_spec` | `√(log x)`, `x ∛(log x)`, `1/(1 + ∛(log x))` |
+| `clsInv e` | `s = 1/(x − r)`, `r` a rational root of the radicand | `uDecideInv_spec` | `∛(x²(x+1))`, `⁴√(x(x−1)³)` |
+| `clsR2 e` | `ʲ¹√a`, `ʲ²√a` as powers of `ʲ¹ʲ²√a` | `uDecideR2_spec` | `∛x + ⁴√x`, `√(x³+1) ∛(x³+1)` |
+| `clsHalf e` (trig) | `u = tan(x/2)` | `hDecideG_spec` with `uDecide` | `1/(2 + cos x)`, `log(2 + cos x)`, `√(sin x)`, `exp(sin x)` |
+| `clsTan e` (trig) | `t = tan x` | `tDecTanG_spec` with `uDecide` | `√(tan x)`, `√(1 + sin² x)`, `1/(1 + ∛(tan x))` |
+| `clsCurve F e` | none; `F` certified geometrically irreducible (`curveCertC`) | `algDecide_spec`, `algTotal` (`Mixed/CurveGeneral.lean`) | `1/y` on `y² = x³ + 1`, `y` on `y³ − 3y = x` |
+
+`uClass` itself (`uAuto` reads the certificate from the nodes) is: rational functions; towers of
+`exp`/`log` over `ℚ(x)` with algebraically independent nodes (`frontOK`, the total integrator
+`integrateTF`); one root of a squarefree polynomial, of `c qᵏ`, or of a rational function; one
+root of a squarefree polynomial with an independent `exp`/`log` tower over it (`radTower`,
+`integrateKum`); two roots, one of a linear polynomial; two square roots of polynomials
+(`biquadT`); three or more square roots of polynomials (`multiT`).
+
+**Measured** on `tests/integrals.txt` (612 vectors; `Problem.cls` evaluated on the parsed input,
+`ClassEval.lean`): **351 in the class** (`uClass` 256, `clsHalf` 23, `clsL0` 18, `clsL` 10,
+`clsInv` 10, `clsCurve` 8, `clsA0` 8, `clsE0` 7, `clsTan` 6, `clsR2` 5); 261 outside it. `rtb --nocert` answers 580: 348 of them inside the class, the other 232 come from
+deciders that are correct whenever they answer but have no totality theorem (below); 21 are
+outside every decider and 8 time out at 60 s (three of these are *inside* the class —
+`⁸√(x⁸+1)`, `∛((x²+1)/(x−1))` and a multiple — where the total integrator `integrateKum` is
+correct but too slow without a certificate).
+
+### The map of the input language of `rtb`
+
+**Total (Bool, iff in every realization):** the class above. Over its own types also the tower
+deciders `Tower.integrate3_decides`, `MixN.mixN_decides`, `NestX.nestX_decides` (reached from
+expressions through `integrateTF`), `exprDecide_spec` (`Mixed/FrontDecideTotal.lean`, contained
+in `uClass` for `UE` inputs), `kumDecideTotal_spec` (one radical with a tower, contained in
+`radTower`).
+
+**Partial (`Option Bool`, every answer correct, no totality theorem):**
+
+| class | decider (theorem) | example | what is missing for totality |
+|---|---|---|---|
+| algebraic constants (`√2`, `i`, `ⁿ√c` as nodes) | `uDecide0` (`uDecide0_spec`, universe `Type` only) | `1/(x²+√2)`, `√2·exp(x²)`, `exp(√2 x)/x` | a class `cls0` with `(uRun0 c e).isSome` on it: by unfolding for `expK`/`expExpK` when `kⁿ − c` is irreducible (`Kron.irredQ`), the tower certificates `Tower3Spec.certs`, `expIndZNF` and `polyK` being decidable checks. When `kⁿ − c` is reducible the answers on the factors may differ — then the answer genuinely depends on which root realizes the node, and `none` is the right answer |
+| `atan` other than `g(atan x)/(1+x²)` | `uDecide0` (`atanPrim`, `prim2`, `expPrim`) | `atan x`, `x atan x`, `atan² x`, `eˣ atan x`, `log x atan x` | as above (`runAtan`, `runPrim2`, `runExpPrim` are total when their certificates pass) |
+| `sin`, `cos` with `x` or `exp`, or of a polynomial | `tDecide`, `tDecideEP`, `tDecideKL`, `runTrig` (through `exp(i b)`, `i` an algebraic constant) | `x sin x`, `sin x/x`, `eˣ sin x`, `sin(x²)`, `sin(log x)` | totality of `uDecide0` on the read expression (item above) |
+| asin/acos (primitive over the conic `y² = 1 − x²`) | `conDecide` | `asin x`, `log(x + √(1−x²))` | a class for `runCon` |
+| exact derivatives, sums of logarithmic derivatives, `a xᵏ u` | `epDecide`, `ldDecide`, `exDecide`, `tDecideLD`, `tDecideEX` | `eˣ·e^{x+1}`, `√x + ∛(x+1) + ⁵√(x+2)` | these answer *elementary* only; their complement is not decided |
+| hyperexponential `exp(q t + p(x))` over a primitive `t` | `hexpDecide` | | a class for its run |
+| constants `cˣ` | `ratioDecide`, `prodDecideL` (conditional on `LogRel`, `LogRelGS` — Hermite–Lindemann, Gelfond–Schneider, not proved), `prodDecideG` | `2ˣ 3ˣ/x` | the transcendence hypotheses |
+| dependent exponentials `exp(k b)` | the `pow` route (`pRun_spec`, `uRun_spec`): the tool reads `exp(k b)` as `exp(b)ᵏ` | `exp(2x)/(eˣ+1)`, `sinh x/x` | a theorem relating the realizations: in the `Realizes` semantics `exp(2x)` is any solution of `θ′ = 2θ`, i.e. `c·exp(x)²` for a constant `c`, and the answer can depend on `c` (`(exp(2x) − exp(x)²)/x` is `0` under the reading, not elementary for `c ≠ 1`); the function semantics `FrontSem` (`ExpLog`, `normalizeS`) is the right one and is not yet the semantics of `UE` |
+| several radicals through a substitution | `uDecideSg`, `uDecideProd`, `uDecideEuler`, `covDecide` (cover data from tool code), `tDecideRt`, `tDecideRtN`, `sqDecideX` | `√(x²+1) + ⁴√(x²+1)`, `cbrt(x²(x²+1))` with a certificate | classes as for `clsInv`; for `covDecide`, the cover must be computed by library code |
+| roots over a transcendental level | the certificates `rootTower`, `sqrtTower`, `sqrtTowerP`, `rootTowerX` (`UCert.cls = false`) | `x √(eˣ+1)`, `√(eˣ+x)`, `∛(x+eˣ)`, `√(log x + x)/(log x − 1)` | **eventual answers**: `∀ e, clsRT e → ∃ N, (uRun (.rootTower n a N) e).isSome` (proved in the library for the underlying deciders on their tower types — `kr_decided`, `kx_decided`, `kxDecideNC_decides`, `frontSqrtPAuto_decides` — but not stated for `uRun` on `UE`); with it `Nat.find` gives the total function as `front_terminates` did for `integrateTF` |
+
+**No decider:**
+
+| class | example |
+|---|---|
+| nested radicals | `√(x + √(x²+1))`, `log x √(x + √x)` |
+| several radicals of different radicands, not all square roots, not one linear | `√(x³+1) ∛(x²+1)` |
+| radicands with factors of different multiplicities and no rational branch point (without tool certificates) | `∛(x²(x²+1))`, `∛(x(x²+1)²)` |
+| `atan` of a non-rational argument, nested | `atan(eˣ)`, `atan(atan x)` |
+| exponentials or logarithms on a curve given by its equation | `eˣ y where y² = x³+1` (the library has `integrateTc` over such towers; `algTotal` requires no node) |
+| `sin`, `cos` under a radical with `x`, mixed exp/sin denominators (time) | `x √(1 + sin(x²))`, `1/(eˣ + sin x)` (60 s) |
+
+### The missing lemmas, as statements
+
+1. **Roots over a tower, total.** For the class `clsRT` of `uRun (.rootTowerX …)` without the
+   search bound (`a` compiling to a squarefree polynomial of degree prime to `n` in the top
+   generator): `∃ N, (runRootTowerX useP n a pls gss N e).isSome = true`, with `pls`, `gss`
+   (poles, residue fields) computed by library code. Then
+   `decideRT e h := (runRootTowerX … (Nat.find (ex e h)) e).get _` is total and correct by
+   `runRootTowerX_spec`.
+2. **Algebraic constants.** `uRun0_total : cls0 c e = true → (uRun0 c e).isSome = true` for
+   `cls0` the conjunction of the checks of each run (an unfolding, as `uRun_total`), with `uAuto0`
+   choosing the single factor `kⁿ − c` when `Kron.irredQ (powSubC n c)`; this brings `atan`, two
+   primitives, and all of `tDecide` (sines and cosines through `exp(i b)`) into the class, in
+   universe `Type` (the universe of `uDecide0_spec`).
+3. **Dependent nodes.** A verified normalization in the `Realizes` semantics: either restrict
+   `Realizes` to the function semantics (`exp(a + b) = exp a · exp b`, as `FrontSem.ExpLog`), or
+   state the answer for every value of the new constants (`exp(2x) = c · exp(x)²`).
+4. **Algebraic functions in general.** A verified reading of an expression with several
+   algebraic nodes as one curve `F(x, y) = 0` plus `e'(x, y)` (primitive element, minimal
+   polynomial by elimination, checked), so that `clsCurve` applies; then nested and mixed
+   radicals reduce to `algDecide` — and to `elM` over the curve once `algTotal` accepts
+   `exp`/`log` nodes (a raw-to-`MTower` realization theorem over a `HasBase` curve, the
+   analogue of `integrateKum_none_nat`).
+
+**So, today:** the Lean program that the user asked for exists on the class `Problem.cls`: it
+terminates with *elementary* or *not elementary*, and `decideClass_spec` certifies the answer in
+every realization. Outside the class it answers `none` (or a partial decider answers, correctly).
+The claim "the implementation of RLB is 100 % complete" is not a theorem of the library: items 1–4
+are the distance, item 4 being the largest.
+
 ## The completeness theorem: target and distance
 
 **Target.** One total Lean function `integrate` on a Lean type of elementary expressions, and one
