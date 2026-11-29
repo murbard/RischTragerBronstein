@@ -41,6 +41,7 @@ import RischTragerBronstein.Algebraic.SuperFront
 import RischTragerBronstein.Algebraic.SupMobFront
 import RischTragerBronstein.Algebraic.NFRatTest
 import RischTragerBronstein.Mixed.FrontRootAutoX
+import RischTragerBronstein.Mixed.FrontRootSumXR
 import RischTragerBronstein.Mixed.KRIrr
 import RischTragerBronstein.Mixed.FrontSqrtSumP
 import RischTragerBronstein.Mixed.FrontSqrtPoleNC
@@ -1462,6 +1463,27 @@ def rootSum (useP : Bool) (n : ℕ) (a : EE) (es : List EE) (pls : List (List EE
   else if n = 6 then
     if useP then frontRootSumP Fl [1, -1, 1] 6 [0, 1] a es pls gss p3 30 (fun _ ↦ 2) N
     else frontRootSumX Fl [1, -1, 1] 6 [0, 1] a es pls gss p3 30 (fun _ ↦ 2) N
+  else none
+
+/-- Relation candidates `(N, a)` for the Mordell–Weil relation branch (`kyDecideR`): `N ∈ {1, 2}`,
+orders `a` over `t = 0` with entries `≤ 2` (`n = 3`) or `≤ 1` (`n = 4, 6`), one of them `0`. -/
+def relCandsCLI (n : ℕ) : List (ℕ × List ℕ) :=
+  let vs := (Curves.MT.natVecs (if n = 3 then 2 else 1) n).filter fun a ↦ a.contains 0
+  (vs.map fun a ↦ (1, a)) ++ (vs.map fun a ↦ (2, a))
+
+/-- `frontRootSumXR` over `ℚ(ζₙ)` (`n = 3, 4, 6`): `frontRootSumX` below an exponential, then the
+Mordell–Weil relation branch (`kyDecideR`, `frontRootSumXR_sound`), with the candidates `g0s` for
+an `n`-th root of `κ = zⁿ A(0)`. -/
+def rootSumR (n : ℕ) (a : EE) (es : List EE) (pls : List (List EE))
+    (gss : List (List (CPoly ℚ))) (g0s : List (CPoly ℚ)) (N : ℕ) : Option Bool :=
+  let p3 := [7, 13, 19, 31, 37, 43]
+  let p4 := [5, 13, 17, 29, 37, 41]
+  if n = 3 then frontRootSumXR Fl [1, 1, 1] 3 [0, 1] a es pls gss p3 30 (fun _ ↦ 2) g0s
+    (relCandsCLI 3) N
+  else if n = 4 then frontRootSumXR Fl [1, 0, 1] 4 [0, 1] a es pls gss p4 30 (fun _ ↦ 2) g0s
+    (relCandsCLI 4) N
+  else if n = 6 then frontRootSumXR Fl [1, -1, 1] 6 [0, 1] a es pls gss p3 30 (fun _ ↦ 2) g0s
+    (relCandsCLI 6) N
   else none
 
 /-- Primes for the torsion tests of the radical front ends. -/
@@ -5571,8 +5593,9 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                       ", ".intercalate (pls.flatten.dedup.map EE.toStr)
                     (gcands.findSome? fun g ↦
                       let gss := pls.map fun l ↦ l.map fun _ ↦ g
-                      (if isExp then none else rootSum true n ae comps pls gss 8).orElse fun _ ↦
-                        rootSum false n ae comps pls gss 8).map fun b ↦
+                      (if isExp then rootSumR n ae comps pls gss gcands 8
+                        else (rootSum true n ae comps pls gss 8).orElse fun _ ↦
+                          rootSum false n ae comps pls gss 8)).map fun b ↦
                       [echo, if b then "elementary (decided by the n-th root front ends with " ++
                         "poles; the antiderivative is not displayed)" else "not elementary"]
                 | none => none
@@ -5580,7 +5603,7 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
           | _ => none
         match poleRoute with
         | some ls => ls ++ certT (if n = 2 then "frontSqrtSumP_sound / frontSqrtPAuto_sound"
-            else "frontRootSumP_sound / frontRootSumX_sound")
+            else "frontRootSumP_sound / frontRootSumX_sound / frontRootSumXR_sound")
         | none =>
         if r.any (fun (l : String) ↦ l.startsWith "no answer") then
           -- `n`-th roots over an exponential (or a logarithm): `frontRootAutoX` over `ℚ(ζₙ)`
