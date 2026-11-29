@@ -300,7 +300,7 @@ theorem uDecideE0_spec (search : (α : Type) → (UCert → Option α) → Optio
   have key := @sub_spec Kc E _ _ _ _ (rescale dE (ρ (.exp .x))⁻¹) hDA _ _ search (expSubE e)
     ans h hroots0 hC hconst' (ρ (.exp .x)) (fun n ↦ UE.val x ρ (tauE n)) hu hR0 x (ρ (.exp .x))
     (subset_adjoin Kc _ (Or.inl rfl))
-    (Or.inr ⟨by
+    (Or.inr <| Or.inl ⟨by
       show (ρ (.exp .x))⁻¹ * dE.deriv x =
         (rescale dE (ρ (.exp .x))⁻¹).deriv (ρ (.exp .x)) / ρ (.exp .x)
       rw [hu]
