@@ -1981,6 +1981,10 @@ import RischTragerBronstein.Mixed.UnifiedRoot2
 import RischTragerBronstein.Mixed.AtanExt
 import RischTragerBronstein.Mixed.UnifiedHalf
 import RischTragerBronstein.Mixed.UnifiedRadNorm
+import RischTragerBronstein.Mixed.UnifiedCover
+import RischTragerBronstein.Mixed.UnifiedCoverMob
+import RischTragerBronstein.Mixed.UnifiedCoverFast
+import RischTragerBronstein.Mixed.UnifiedTan
 import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.TanExt
 import RischTragerBronstein.Mixed.UnifiedSubA

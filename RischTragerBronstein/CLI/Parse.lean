@@ -9,6 +9,10 @@ import RischTragerBronstein.Mixed.UnifiedTrigRt
 import RischTragerBronstein.Mixed.UnifiedRoot2
 import RischTragerBronstein.Mixed.UnifiedHalf
 import RischTragerBronstein.Mixed.UnifiedRadNorm
+import RischTragerBronstein.Mixed.UnifiedCover
+import RischTragerBronstein.Mixed.UnifiedCoverMob
+import RischTragerBronstein.Mixed.UnifiedCoverFast
+import RischTragerBronstein.Mixed.UnifiedTan
 import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.UnifiedSubA
 import RischTragerBronstein.Mixed.UnifiedExpPoly
@@ -7354,6 +7358,90 @@ def radCert (e : Uni.UE) : Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ ×
         some (n, CPoly.trim sr.1, CPoly.trim sr.2, CPoly.trim ND.2, a)
   | _ => none
 
+/-- **The covers of one radical `root(a, n)`** (`uDecideCov`, `uDecideCovM`): `x = r + vᵏ` with
+`r` a rational root of the numerator or the denominator of `a`, and `x = (r₁ − r₂ vᵏ)/(1 − vᵏ)`
+(the cover branched at `r₁`, `r₂`) for two of them, `2 ≤ k ≤ n`, coded as
+`x = (α + β vᵏ)/(γ + δ vᵏ)`; with the certificate of the normalization of the radical on the
+cover (`rootSplit`: `N Dⁿ⁻¹ = r₀ snⁿ` over `ℚ(v)`), and a score: `0` when `r₀` is squarefree of
+degree prime to `n` (the residue-free decider applies), `1` when it is squarefree, `2`
+otherwise; sorted by the score. Not verified: `uDecideCov`, `uDecideCovM` check the data. -/
+def covCands (n : ℕ) (a : Uni.UE) :
+    List (ℕ × (ℚ × ℚ × ℚ × ℚ) × ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ) :=
+  match Uni.UE.ratOf a with
+  | none => []
+  | some ND =>
+    let F := CPoly.trim (CPoly.mul ND.1 ND.2)
+    let rs := CPoly.ratRootsF F
+    let maps : List (ℚ × ℚ × ℚ × ℚ) := rs.map (fun (r : ℚ) ↦ (r, 1, 1, 0)) ++
+      rs.flatMap fun (r₁ : ℚ) ↦ (rs.filter fun (r₂ : ℚ) ↦ r₁ < r₂).map
+        fun (r₂ : ℚ) ↦ (r₁, -r₂, 1, -1)
+    let cands := maps.flatMap fun (m : ℚ × ℚ × ℚ × ℚ) ↦
+      (List.range (n - 1)).filterMap fun (i : ℕ) ↦
+        let k := i + 2
+        let a' := if m.2.2.2 = 0 ∧ m.2.1 = 1 ∧ m.2.2.1 = 1 then Uni.covSig m.1 k a
+          else Uni.covSigX (Uni.mobU m.1 m.2.1 m.2.2.1 m.2.2.2 k) a
+        (Uni.UE.ratOf a').bind fun (ND' : CPoly ℚ × CPoly ℚ) ↦
+          let F' := CPoly.trim (CPoly.mul ND'.1 (Uni.cpowN ND'.2 (n - 1)))
+          let sr := rootSplit n F'
+          let r₀ := CPoly.trim sr.1
+          let score : ℕ := if CPoly.squarefreeCheck r₀ then
+              (if Nat.Coprime n (r₀.length - 1) then 0 else 1) else 2
+          if r₀.length < 2 then none
+          else some (score, m, k, r₀, CPoly.trim sr.2, CPoly.trim ND'.2)
+    cands.mergeSort (fun a b ↦ a.1 ≤ b.1)
+
+/-- The radicand of the one radical of `e`, normalized (`rootSplit`), is not squarefree: the
+multiplicities of its factors differ, and `uDecideS` has no squarefree model of the curve. -/
+def mixedRad (e : Uni.UE) : Bool :=
+  match e.nodes.eraseDups with
+  | [.root n a] =>
+    match Uni.UE.ratOf a with
+    | some ND =>
+      let F := CPoly.trim (CPoly.mul ND.1 (Uni.cpowN ND.2 (n - 1)))
+      2 ≤ n && !CPoly.squarefreeCheck (CPoly.trim (rootSplit n F).1)
+    | none => false
+  | _ => false
+
+/-- **The decision on a cover** (`uDecideCov_spec`, `uDecideCovC_spec`, `uDecideCovMC_spec`).
+With `fast`: the candidates of `covCands` of score `0` (affine and Möbius covers), each with the
+one certificate of the residue-free decider (`KumCert.fast`) for the normalized integrand — no
+search and no total decision, so no long run. Without `fast`: the first four affine candidates,
+with `uDecideS` and the tool's search for the normalized integrand. -/
+def covDecide (search : Bool) (pstr : String) (ue : Uni.UE) (fast : Bool) :
+    Option (List String) :=
+  match ue.nodes.eraseDups with
+  | [.root n aU] =>
+    let cs := (covCands n aU).filter
+      fun (c : ℕ × (ℚ × ℚ × ℚ × ℚ) × ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ) ↦
+        if fast then c.1 == 0 else c.2.1.2.2.2 == 0 && c.2.1.2.1 == 1 && c.2.1.2.2.1 == 1
+    let cs := if fast then cs else cs.take 4
+    cs.findSome? fun (c : ℕ × (ℚ × ℚ × ℚ × ℚ) × ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ) ↦
+      let (_, (α, β, γ, δ), k, r₀, sn, sd) := c
+      let cert : Uni.UCert := .single (.rad n (Uni.ofPolyU r₀)) (.cert .fast)
+      let affine := decide (δ = 0 ∧ β = 1 ∧ γ = 1)
+      let tail := s!" the radical is w*({polyStr sn})/({polyStr sd}), w^{n} = {polyStr r₀} " ++
+        "(v written x), decided by "
+      let ans (b : Bool) : String := if b then "elementary" else "not elementary"
+      let cov := if affine then s!"cover x = ({qStr α}) + v^{k}"
+        else s!"cover x = (({qStr α}) + ({qStr β}) v^{k})/(({qStr γ}) + ({qStr δ}) v^{k})"
+      let res : Option (Bool × String) :=
+        if fast then
+          if affine then
+            (Uni.uDecideCovC cert α k n r₀ sn sd aU ue).map fun (b : Bool) ↦
+              (b, "uDecideCovC on the parsed expression: on the " ++ cov ++ tail ++
+                "the residue-free certificate (uDecideCovC_spec)")
+          else
+            (Uni.uDecideCovMC cert α β γ δ k n r₀ sn sd aU ue).map fun (b : Bool) ↦
+              (b, "uDecideCovMC on the parsed expression: on the " ++ cov ++ tail ++
+                "the residue-free certificate (uDecideCovMC_spec)")
+        else
+          (Uni.uDecideCov (uSearchU search) α k n r₀ sn sd aU ue).map fun (b : Bool) ↦
+            (b, "uDecideCov on the parsed expression: on the " ++ cov ++ tail ++
+              "uDecideS (uDecideCov_spec)")
+      res.map fun (bt : Bool × String) ↦
+        ["integrand = " ++ pstr, ans bt.1, "[certified decision: the value of " ++ bt.2 ++ "]"]
+  | _ => none
+
 /-- `a = x · a₀` (the expression of `Uni.mulX`). -/
 def PE.mulX : PE → Option PE
   | .x => some (.num 1)
@@ -7514,6 +7602,12 @@ def refText (s : String) (search : Bool := true) : List String :=
       match p.toUE with
       | none => none
       | some ue =>
+        -- one radical of mixed multiplicities with a rational branch point: a cover on which
+        -- the radicand is squarefree of degree prime to the order, before the decision on the
+        -- curve itself, which has no squarefree model (`uDecideCov_spec`)
+        match (if mixedRad ue then covDecide search p.str ue true else none) with
+        | some res => some res
+        | none =>
         -- a primitive over the conic `y² = 1 − x²` (`asin`, `acos`): cheap, tried first
         match Uni.conDecide ue with
         | some b => some ["integrand = " ++ p.str, ans b,
@@ -7644,6 +7738,11 @@ def refText (s : String) (search : Bool := true) : List String :=
                                     "uDecideS (uDecideInv_spec)]"]
                       else none
                   | _ => none) with
+              | some res => some res
+              | none =>
+              -- one radical with a rational branch point `r`, of any multiplicity: on the
+              -- cover `x = r + vᵏ` the radical is normalized (`uDecideCov_spec`)
+              match covDecide search p.str ue false with
               | some res => some res
               | none =>
               -- two radicals of one radicand with coprime orders: powers of the radical of
@@ -7890,6 +7989,15 @@ def refText (s : String) (search : Bool := true) : List String :=
     let half : Unit → Option (List String) := fun _ ↦ do
       if p.trigArgs.isEmpty then none
       let te ← p.toTE
+      -- `sin x`, `cos x` only through `tan x`, `sin² x`, `cos² x`, `sin x cos x`: the variable
+      -- `t = tan x` (`tDecTanX_spec`)
+      if let some b := Uni.tDecTanX (uSearchU search) radCert te then
+        return [s!"integrand = {p.str}, read with t = tan(x): sin(x)/cos(x) = t, " ++
+            "cos(x)^2 = 1/(1+t^2), dx = dt/(1+t^2)", ans b,
+          "[certified decision: the value of tDecTanX on the parsed expression (tDecTanX_spec: " ++
+            "in every differential field with S' = C, C' = -S, S^2 + C^2 = 1; uDecideS in the " ++
+            "field of the expression in t, cos x a square root and x = atan(t) an arctangent " ++
+            "over it)]"]
       let e' ← Uni.TE.sig te
       let b ← (Uni.hDecideX (uSearchU search) radCert te).orElse fun _ ↦ Uni.hDecide0 te
       pure [s!"integrand = {p.str}, read with u = tan(x/2): sin x = 2u/(1+u^2), " ++

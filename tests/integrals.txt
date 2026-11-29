@@ -695,3 +695,15 @@ N | 3^x 2^(x^2)
 N | 3^x/(2^x+1)
 N | (2^x - 3^x)/x
 N | 5^x sin(2x)/x
+# --- radicands with factors of different multiplicities: cyclic and Moebius covers x = r + v^k (uDecideCov_spec, uDecideCovC_spec, uDecideCovMC_spec); t = tan x (tDecTanX_spec)
+N | cbrt(x^2 (x^2+1))
+N | 1/cbrt(x^2 (x^2+1))
+E | (7x^2+5) cbrt(x^2 (x^2+1))/(x^2+1)
+N | cbrt((x^2+1)/(x-1))
+E | (2x^2-x+1) cbrt((x^2+1)/(x-1))/(x^2+1)
+N | cbrt(x (x^2+1)^2)
+N | cbrt(x^2 (x^3+1))
+N | 1/cbrt((x^2-1)^2 (x^2+2))
+E | sqrt(tan(x))/sin(x)^2
+E | 1/(1+cbrt(tan(x)))
+N | log(tan(x))
