@@ -2590,8 +2590,12 @@ On the 634 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
 slowest 8.4 s, on a curve), none outside. Three answers *not elementary* use a hypothesis on the
 logarithms of the bases, named in the theorem and in the output: `2ˣ 3ˣ/x` (`LogRel`, true by
 Hermite–Lindemann; `prodDecideL_spec`), `2ˣ/(3ˣ + 1)` and `(2ˣ + 3ˣ)/x` (`LogRelGS`, true by
-Gelfond–Schneider; `ratioDecide_spec`); `1/(2ˣ + 3ˣ)` stays in `tests/slow.txt`, its answer
-depending on the algebraic independence of `log 2`, `log 3`. **Without any certificate proposed
+Gelfond–Schneider; `ratioDecide_spec`); `1/(2ˣ + 3ˣ)` stays in `tests/slow.txt`: its answer, *not
+elementary*, is unconditional — it needs only the algebraic independence of the functions `2ˣ`,
+`3ˣ` over `ℂ(x)`, i.e. the ℚ-linear independence of `log 2`, `log 3` (unique factorization), the
+residue at `3ˣ = −2ˣ` being `1/((log 2 − log 3) 2ˣ)`, not a constant — but the semantics
+`Realizes` does not yet record that linear independence, and the deciders compute over a field
+of constants containing `log 3/log 2`. **Without any certificate proposed
 by tool code** (`rtb --nocert`: the searches that the reference function uses are library code —
 `KS.kumCertsT`, `Uni.towerSearch`, `Uni.covCandsL`, `Uni.radCertL`, `tDecideO` — and the tool
 contributes nothing but the parse; `tests/baseline-nocert.txt`, `scripts/bench.py 60 --nocert`):
@@ -2751,7 +2755,12 @@ one if it is ready within 8 s and otherwise the decision if it comes within 16 s
 (`Tower.expIndZ_lam`), and `Tower.decideExpExp` decides on the tree (`decideExpExp_spec`),
 1–4 s. The theorem speaks of any differential field into which `ℚ(M)(L)` maps: for the
 functions `2ˣ`, `3ˣ` themselves that is the algebraic independence of `log 2` and `log 3`,
-which is expected (Schanuel) but **not known** — the answer line says so. With one base the
+which is expected (Schanuel) but **not known** — the answer line says so. This is a limit of the
+method (the transfer from the generic constants), not of the answers: those that only rely on
+the non-vanishing of integer linear forms in the logarithms, such as *not elementary* for
+`1/(2ˣ + 3ˣ)` (a non-constant residue `1/((log 2 − log 3) 2ˣ)`), hold for the real functions
+unconditionally, the ℚ-linear independence of logarithms of multiplicatively independent
+rationals following from unique factorization. With one base the
 corresponding fact is the transcendence of `log c` (Lindemann). Independently of this, a sum
 whose terms all have certified antiderivatives is answered term by term
 (`HasElementaryIntegral.add`): `2ˣ + 3ˣ + 5ˣ`.
