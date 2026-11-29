@@ -12,6 +12,7 @@ import RischTragerBronstein.Mixed.UnifiedRadNorm
 import RischTragerBronstein.Mixed.UnifiedEuler
 import RischTragerBronstein.Mixed.UnifiedSubA
 import RischTragerBronstein.Mixed.UnifiedExpPoly
+import RischTragerBronstein.Mixed.UnifiedProd
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7570,6 +7571,21 @@ def refText (s : String) (search : Bool := true) : List String :=
                                 s!"expression: the radicals of orders {j₁} and {j₂} are powers " ++
                                 s!"of the radical of order {j₁ * j₂} of the same radicand, " ++
                                 "decided by uDecideS (uDecideR2_spec)]"]
+                    else none
+                  | _ => none) with
+              | some res => some res
+              | none =>
+              -- two radicals of one order used through their product (`uDecideProd_spec`)
+              match (match ue.nodes.eraseDups with
+                  | [.root n₁ a₁, .root n₂ a₂] =>
+                    if n₁ = n₂ ∧ a₁ ≠ a₂ then
+                      (Uni.uDecideProd (uSearchU search) radCert n₁ a₁ a₂ ue).map
+                        fun (b : Bool) ↦
+                          ["integrand = " ++ p.str, ans b,
+                            "[certified decision: the value of uDecideProd on the parsed " ++
+                              "expression: the two radicals occur through their product, a " ++
+                              s!"radical of order {n₁} of the product of the radicands; the " ++
+                              "field is a finite extension of its field (uDecideProd_spec)]"]
                     else none
                   | _ => none) with
               | some res => some res

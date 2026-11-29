@@ -304,7 +304,7 @@ theorem uDecideA0_spec (search : (α : Type) → (UCert → Option α) → Optio
     (fun _ _ _ _ _ _ _ _ _ _ hC' hc' x' ρ' hx' hR'' hG'' ↦
       uDecideS_spec search (sigA g) ans h hC' hc' x' ρ' hx' hR'' hG'') hroots hC hconst'
     u0 _ hDu hR' x u0 (subset_adjoin Kc _ (Or.inl rfl))
-    (Or.inr <| Or.inr <| Or.inr (by
+    (Or.inr <| Or.inr <| Or.inr <| Or.inl (by
       show c * x′ = c * u0′ * (1 + x ^ 2)
       rw [hx, hu0', mul_inv_cancel₀ h1x, hc, sq]
       ring))

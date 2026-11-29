@@ -671,3 +671,6 @@ E | atan(x)*exp(atan(x)^2)/(1+x^2)
 E | 2^x/3^x
 E | x 2^x sin(x)
 E | exp(x) sin(x)^2
+# --- two radicals of different radicands through their product: a radical of the product, the field a finite extension (uDecideProd_spec)
+N | cbrt(x^3+1)*cbrt(x^3+2)
+N | root(x,4)*root(x+1,4)

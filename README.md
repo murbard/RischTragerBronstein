@@ -2039,11 +2039,11 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 573 vectors, all answered correctly, none over 20 s; about
-181 s in total on an idle machine, the slowest 8.5 s — an integrand on the curve `y² + y = x³`;
+**Counts** (`tests/integrals.txt`, 575 vectors, all answered correctly, none over 20 s; about
+182 s in total on an idle machine, the slowest 8.5 s — an integrand on the curve `y² + y = x³`;
 a sum with two square roots whose antiderivative search is abandoned at the 8 s limit, the
 decision being there after 0.2 s, takes 8 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **522 complete certified answers** (three more after a change of variable made by the tool) —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **524 complete certified answers** (three more after a change of variable made by the tool) —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 48
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2051,7 +2051,7 @@ displayed (five on a curve that is not a radical, where it is printed with `--wi
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **573 of 573** correctly, none outside the class (172 s, the slowest 8.6 s; on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **575 of 575** correctly, none outside the class (175 s, the slowest 8.7 s; on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -2334,6 +2334,13 @@ arguments of degree `≤ 1` with constant coefficients, and inverses of products
 `x 4ˣ/2ˣ`, `2ˣ + 3ˣ + 5ˣ`, `x 2ˣ + 3ˣ/9`, `2ˣ/3ˣ`, and through `exp(i x)` (`runTrigG_spec`:
 `runTrig` for any decider with a correctness theorem) `2ˣ sin x`, `2ˣ cos 2x`, `x 2ˣ sin x`,
 `eˣ sin² x`.
+*Two radicals of different radicands through their product* (`Mixed/UnifiedProd.lean`,
+`uDecideProd_spec`). When `root(a₁, n)` and `root(a₂, n)` occur only through their product,
+`w = r₁ r₂` is an `n`-th root of `a₁ a₂` whatever roots `r₁`, `r₂` are; the expression in `w`
+is decided in `ℚ(x, w)`, and the whole field `ℚ(x, w)(r₁)` (with `r₂ = w/r₁`) is a finite
+extension of it. `subG_spec` now also takes a generator `θ` with `θᵏ ∈ N` (a finite extension:
+`isElementaryExtension_of_finiteDimensional`). `∛(x³+1) ∛(x³+2)`, `⁴√x · ⁴√(x+1)` (not
+elementary).
 *One evaluation per search bound* (`Mixed/FirstSome.lean`). The total integrators
 `integrateT`, `integrateTF`, `integrateTc` are `(f (Nat.find h)).get _`: the compiled code
 evaluated `f` at each bound and once more at the bound found. `firstSome` makes a single pass
@@ -2423,9 +2430,10 @@ primitive with the exponential of a combination of it and a polynomial is decide
 radicals of one radicand with coprime orders by `uDecideR2`, `sin x`, `cos x` under a radical,
 a logarithm or an exponential in `u = tan(x/2)` by `hDecideX`, `hDecide0` (below).
 Euler's substitution by `uDecideEuler`, `g(atan x)/(1 + x²)` in `u = atan x` by `uDecideA0`,
-sums of `a xᵏ u` with `u′ = c u` by `epDecide`, `tDecideEP` (below).
-On the 573 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **560 answered, all correctly, none over 20 s** (115 s in total, the
+sums of `a xᵏ u` with `u′ = c u` by `epDecide`, `tDecideEP`, two radicals of different
+radicands used through their product by `uDecideProd` (below).
+On the 575 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
+`tests/baseline-ref.txt`): **562 answered, all correctly, none over 20 s** (115 s in total, the
 slowest 8.6 s, on a curve; 5 s otherwise), 13 outside: seven powers whose answer *not
 elementary* depends on the relations between the logarithms of the bases or needs a sine with
 a transcendental constant (`2ˣ 3ˣ/x`, `2ˣ/(3ˣ + 1)`, `(2ˣ + 3ˣ)/x`, `2ˣ 3^{x²}`,
