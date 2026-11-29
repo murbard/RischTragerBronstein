@@ -6,6 +6,7 @@ import RischTragerBronstein.Mixed.UnifiedSub
 import RischTragerBronstein.Mixed.UnifiedSubE
 import RischTragerBronstein.Mixed.UnifiedInv
 import RischTragerBronstein.Mixed.UnifiedTrigRt
+import RischTragerBronstein.Mixed.UnifiedRoot2
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7480,6 +7481,23 @@ def refText (s : String) (search : Bool := true) : List String :=
                                     "z/s, z a root of the reversed polynomial, decided by " ++
                                     "uDecideS (uDecideInv_spec)]"]
                       else none
+                  | _ => none) with
+              | some res => some res
+              | none =>
+              -- two radicals of one radicand with coprime orders: powers of the radical of
+              -- the product order (`uDecideR2_spec`)
+              match (match ue.nodes.eraseDups with
+                  | [.root j₁ a₁, .root j₂ a₂] =>
+                    if a₁ = a₂ ∧ Nat.gcd j₁ j₂ = 1 ∧ 1 < j₁ ∧ 1 < j₂ then
+                      (Uni.r2Sig j₁ j₂ a₁ ue).bind fun (e' : Uni.UE) ↦
+                        (Uni.uDecideR2 (uSearchU search e') j₁ j₂ (Nat.gcdA j₁ j₂)
+                          (Nat.gcdB j₁ j₂) a₁ ue).map fun (b : Bool) ↦
+                            ["integrand = " ++ p.str, ans b,
+                              "[certified decision: the value of uDecideR2 on the parsed " ++
+                                s!"expression: the radicals of orders {j₁} and {j₂} are powers " ++
+                                s!"of the radical of order {j₁ * j₂} of the same radicand, " ++
+                                "decided by uDecideS (uDecideR2_spec)]"]
+                    else none
                   | _ => none) with
               | some res => some res
               | none =>
