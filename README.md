@@ -2172,8 +2172,8 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 575 vectors, all answered correctly, none over 20 s; about
-182 s in total on an idle machine, the slowest 8.5 s — an integrand on the curve `y² + y = x³`;
+**Counts** (`tests/integrals.txt`, 634 vectors, all answered correctly, none over 20 s; about
+321 s in total on the Mac mini under load from other jobs, the slowest 8.5 s — an integrand on the curve `y² + y = x³`;
 a sum with two square roots whose antiderivative search is abandoned at the 8 s limit, the
 decision being there after 0.2 s, takes 8 s).
 `scripts/bench.sh` (or the portable `scripts/bench.py`): **524 complete certified answers** (three more after a change of variable made by the tool) —
@@ -2184,7 +2184,7 @@ displayed (five on a curve that is not a radical, where it is printed with `--wi
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **575 of 575** correctly, none outside the class (175 s, the slowest 8.7 s; on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **634 of 634** correctly, none outside the class (303 s, the slowest 8.4 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -2565,13 +2565,17 @@ a logarithm or an exponential in `u = tan(x/2)` by `hDecideX`, `hDecide0` (below
 Euler's substitution by `uDecideEuler`, `g(atan x)/(1 + x²)` in `u = atan x` by `uDecideA0`,
 sums of `a xᵏ u` with `u′ = c u` by `epDecide`, `tDecideEP`, two radicals of different
 radicands used through their product by `uDecideProd` (below).
-On the 575 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
-`tests/baseline-ref.txt`): **562 answered, all correctly, none over 20 s** (115 s in total, the
-slowest 8.6 s, on a curve; 5 s otherwise), 13 outside: seven powers whose answer *not
-elementary* depends on the relations between the logarithms of the bases or needs a sine with
-a transcendental constant (`2ˣ 3ˣ/x`, `2ˣ/(3ˣ + 1)`, `(2ˣ + 3ˣ)/x`, `2ˣ 3^{x²}`,
-`2ˣ sin(x)/x`, `3ˣ cos(x)/x²`, `2^{x²} sin x`), `exp(√x) sin √x`, `x cos(x²) exp(sin x²)`,
-`exp(x)/(exp(2x) + sin x)` and its relative, `∛(tan x)`, and a sum of three generators (exponentials of arctangents, logarithms of sines,
+On the 634 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
+`tests/baseline-ref.txt`): **634 answered, all correctly, none over 20 s** (153 s in total, the
+slowest 8.4 s, on a curve), none outside. Three answers *not elementary* use a hypothesis on the
+logarithms of the bases, named in the theorem and in the output: `2ˣ 3ˣ/x` (`LogRel`, true by
+Hermite–Lindemann; `prodDecideL_spec`), `2ˣ/(3ˣ + 1)` and `(2ˣ + 3ˣ)/x` (`LogRelGS`, true by
+Gelfond–Schneider; `ratioDecide_spec`); `1/(2ˣ + 3ˣ)` stays in `tests/slow.txt`, its answer
+depending on the algebraic independence of `log 2`, `log 3`. **Without any certificate proposed
+by tool code** (`rtb --nocert`: the searches that the reference function uses are library code —
+`KS.kumCertsT`, `Uni.towerSearch`, `Uni.covCandsL`, `Uni.radCertL`, `tDecideO` — and the tool
+contributes nothing but the parse; `tests/baseline-nocert.txt`, `scripts/bench.py 60 --nocert`):
+**634 of 634**, none outside, none over 20 s (152 s, the slowest 8.9 s). Formerly outside (``exponentials of arctangents, logarithms of sines,
 `aˣ` with a sine or with a second base, radicals over a tower with poles, sines of logarithms, radicands with several different
 multiplicities, the classes decided only by a checked antiderivative). Of the 345 answered
 before the arctangent class, 241 are in `uClass` — the decidable class on
