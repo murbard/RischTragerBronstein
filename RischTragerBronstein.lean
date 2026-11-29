@@ -1970,6 +1970,7 @@ import RischTragerBronstein.Mixed.KumPowRad
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.CurveGeneral
+import RischTragerBronstein.Mixed.UnifiedSubst
 import RischTragerBronstein.Mixed.FirstSome
 import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen

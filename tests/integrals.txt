@@ -613,3 +613,7 @@ N | y where y^2 + y = x^3
 N | 1/(2*y+1) where y^2 + y = x^3
 N | x/(2*y+1) where y^2 + y = x^3
 E | 3*x^2/(2*y+1) where y^2 + y = x^3
+# --- the change of variable u = log x in the reference function (uDecideL_spec): x is the node exp(u), the derivation x d/dx
+E | cbrt(log(x)+1)/(x log(x))
+E | 1/(x (log(x) - 1) cbrt(log(x)))
+N | cbrt(log(x))/(log(x)+1)

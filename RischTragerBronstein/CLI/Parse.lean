@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.UnifiedConic
+import RischTragerBronstein.Mixed.UnifiedSubst
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7185,6 +7186,36 @@ def PE.logXMult? : PE → Option ℚ
   | .neg a => a.logXMult?.map fun (k : ℚ) ↦ -k
   | _ => none
 
+/-- `x ↦ exp(x)`, `log(x) ↦ x`: the expression after the change of variable `u = log x`
+(without the factor `dx/du`). -/
+def PE.subLog : PE → PE
+  | .x => .exp .x
+  | .num q => .num q
+  | .add a b => .add a.subLog b.subLog
+  | .mul a b => .mul a.subLog b.subLog
+  | .neg a => .neg a.subLog
+  | .inv a => .inv a.subLog
+  | .exp a => .exp a.subLog
+  | .log a => if a = .x then .x else .log a.subLog
+  | .root n a => .root n a.subLog
+  | .sin a => .sin a.subLog
+  | .cos a => .cos a.subLog
+  | .atan a => .atan a.subLog
+
+/-- A guard for the change of variable `u = log x`: every radicand is a rational function of
+the variable whose numerator and denominator split over `ℚ`, of degree prime to the order of
+the root (rational branch points and one place at infinity: the tower route over the radical
+curve is then fast; `1/(x √(log² x − 1))` does not finish there in 20 s). -/
+def PE.radsSplit (p : PE) : Bool :=
+  p.radicands.all fun (r : ℕ × PE) ↦
+    match r.2.rat? with
+    | some (nu, de) =>
+      Nat.gcd r.1 (((CPoly.trim nu).length : ℤ) - ((CPoly.trim de).length : ℤ)).natAbs == 1 &&
+      [nu, de].all fun (q : CPoly ℚ) ↦
+        (yun q).all fun (f : CPoly ℚ) ↦
+          (CPoly.ratRootsF f).length == (CPoly.trim f).length - 1
+    | none => false
+
 /-! ### Algebraic functions given by a curve: `<integrand in x, y> where <F(x, y)> = <G(x, y)>` -/
 
 /-- Rational expressions in `x` and the curve variable `y`. -/
@@ -7321,9 +7352,20 @@ def refText (s : String) (search : Bool := true) : List String :=
             match Uni.uAuto0 ue with
             | some (.base _) | none => (Uni.autoConstMul ue).bind fun (c : Uni.UCert0) ↦ Uni.uRun0 c ue
             | some _ => Uni.uDecide0 ue
-          (r0.map fun (b : Bool) ↦ ["integrand = " ++ p.str, ans b,
+          match r0 with
+          | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of uDecide0 on the parsed expression, without " ++
-              "certificates (uDecide0_spec)]"])
+              "certificates (uDecide0_spec)]"]
+          | none =>
+            -- the change of variable `u = log x`: `x` is the node `exp u`, the derivation
+            -- `x d/dx` (`uDecideL_spec`)
+            let p' := PE.mul (.exp .x) p.subLog
+            let sr : (α : Type) → (Uni.UCert → Option α) → Option α :=
+              if search && p'.toUE == some (Uni.logSubE ue) then uSearch p' else fun _ _ ↦ none
+            (if p'.radsSplit then Uni.uDecideL sr ue else none).map fun (b : Bool) ↦
+              ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of uDecideL on the parsed expression, uDecideS " ++
+                "after the change of variable u = log x (uDecideL_spec)]"]
     -- dependent exponentials: `exp(k b) = exp(b)ᵏ`
     let pow : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
