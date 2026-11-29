@@ -637,3 +637,8 @@ E | log(x)/(x sqrt(log(x)^2-2))
 E | exp(x)/cbrt(exp(3x)+1)
 N | exp(x)/sqrt(exp(4x)+1)
 E | sqrt(exp(3x)+1)
+# --- a radical of a polynomial of degree at most its order, after s = 1/(x - r): the factor (x - r)^k leaves the radicand (uDecideInv_spec)
+E | cbrt(x (x-1)^2)/(x+1)
+E | 1/cbrt(x (x-2)^2)
+E | cbrt(x^2 (x+3))/x^2
+E | root(x^3 (x+1), 4)/(x+2)

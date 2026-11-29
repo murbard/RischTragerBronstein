@@ -1975,6 +1975,7 @@ import RischTragerBronstein.Mixed.UnifiedRepl
 import RischTragerBronstein.Mixed.UnifiedHexp
 import RischTragerBronstein.Mixed.UnifiedSub
 import RischTragerBronstein.Mixed.UnifiedSubE
+import RischTragerBronstein.Mixed.UnifiedInv
 import RischTragerBronstein.Mixed.FirstSome
 import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen

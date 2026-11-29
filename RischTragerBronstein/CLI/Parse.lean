@@ -4,6 +4,7 @@ import RischTragerBronstein.Mixed.UnifiedRepl
 import RischTragerBronstein.Mixed.UnifiedHexp
 import RischTragerBronstein.Mixed.UnifiedSub
 import RischTragerBronstein.Mixed.UnifiedSubE
+import RischTragerBronstein.Mixed.UnifiedInv
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7461,6 +7462,26 @@ def refText (s : String) (search : Bool := true) : List String :=
               "[certified decision: the value of uDecideL on the parsed expression, uDecideS " ++
                 "after the change of variable u = log x (uDecideL_spec)]"]
             | none =>
+              -- one radical of a polynomial of degree at most its order with a rational root
+              -- `r`: `s = 1/(x − r)`, the factor `(x − r)ᵏ` leaves the radicand
+              -- (`uDecideInv_spec`)
+              match (match ue.nodes.eraseDups with
+                  | [.root n aU] =>
+                    (Uni.UE.polyOf aU).bind fun (pp : CPoly ℚ) ↦
+                      if (CPoly.trim pp).length ≤ n + 1 then
+                        (CPoly.ratRootsF pp).findSome? fun (r : ℚ) ↦
+                          (Uni.invRadE r n aU pp ue).bind fun (ze : Uni.UE × Uni.UE) ↦
+                            (Uni.uDecideInv (uSearchU search ze.2) r n aU ue).map
+                              fun (b : Bool) ↦
+                                ["integrand = " ++ p.str, ans b,
+                                  "[certified decision: the value of uDecideInv on the parsed " ++
+                                    s!"expression: with s = 1/(x - ({qStr r})) the radical is " ++
+                                    "z/s, z a root of the reversed polynomial, decided by " ++
+                                    "uDecideS (uDecideInv_spec)]"]
+                      else none
+                  | _ => none) with
+              | some res => some res
+              | none =>
               -- a square root and an even root of the same radicand: `√a = ± (root(a, 2k))ᵏ`,
               -- the two signs decided (`uDecideSg_spec`)
               ue.nodes.findSome? fun (nd : Uni.UE) ↦
