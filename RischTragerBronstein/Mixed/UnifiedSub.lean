@@ -1,7 +1,7 @@
 import RischTragerBronstein.Mixed.UnifiedRepl
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Elementary.Closed
-import RischTragerBronstein.Mixed.AtanExt
+import RischTragerBronstein.Mixed.TanExt
 
 /-!
 # A decision in the subfield of the expression, under an exponential generator of the field
@@ -293,7 +293,7 @@ theorem subG_spec (e₀ : UE) (ans : Bool)
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e₀)
     (θ a : E) (ha : a ∈ adjoin Kc (insert x (ρ '' {s | s ∈ e₀.nodes})))
     (hθ : (θ′ = a′ * θ ∧ θ ≠ 0) ∨ (θ′ = a′ / a ∧ a ≠ 0) ∨
-      (θ′ = a′ / (1 + a ^ 2) ∧ 1 + a ^ 2 ≠ 0))
+      (θ′ = a′ / (1 + a ^ 2) ∧ 1 + a ^ 2 ≠ 0) ∨ θ′ = a′ * (1 + θ ^ 2))
     (hgen : ∀ z : E, z ∈ adjoin Kc (insert θ (insert x (ρ '' {s | s ∈ e₀.nodes})))) :
     ans = true ↔ HasElementaryIntegral (UE.val x ρ e₀) := by
   classical
@@ -413,7 +413,7 @@ theorem subG_spec (e₀ : UE) (ans : Bool)
   have hab : a ∈ (⊥ : IntermediateField N E) :=
     (⊥ : IntermediateField N E).algebraMap_mem ⟨a, haN⟩
   rw [key, ← hvalN e₀ fun _ hs ↦ hs]
-  rcases hθ with ⟨hθ, hθ0⟩ | ⟨hθ, ha0⟩ | ⟨hθ, ha1⟩
+  rcases hθ with ⟨hθ, hθ0⟩ | ⟨hθ, ha0⟩ | ⟨hθ, ha1⟩ | hθ
   · have hel : IsElementaryExtension N E := by
       unfold IsElementaryExtension
       rw [← htop]
@@ -428,6 +428,7 @@ theorem subG_spec (e₀ : UE) (ans : Bool)
         (Or.inr (Or.inl ⟨a, hab, ha0, by rw [logDeriv, hθ]⟩))
     exact (hasElementaryIntegral_elementary_iff hel (UE.val x' ρN e₀)).symm
   · exact (hei_iff_of_atan N hNc θ a haN hθ ha1 htopE (UE.val x' ρN e₀)).symm
+  · exact (hei_iff_of_tan N hNc θ a haN hθ htopE (UE.val x' ρN e₀)).symm
 
 /-- **`subG_spec` for `uDecideS`.** -/
 theorem sub_spec (search : (α : Type) → (UCert → Option α) → Option α) (e₀ : UE) (ans : Bool)
@@ -436,7 +437,7 @@ theorem sub_spec (search : (α : Type) → (UCert → Option α) → Option α) 
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e₀)
     (θ a : E) (ha : a ∈ adjoin Kc (insert x (ρ '' {s | s ∈ e₀.nodes})))
     (hθ : (θ′ = a′ * θ ∧ θ ≠ 0) ∨ (θ′ = a′ / a ∧ a ≠ 0) ∨
-      (θ′ = a′ / (1 + a ^ 2) ∧ 1 + a ^ 2 ≠ 0))
+      (θ′ = a′ / (1 + a ^ 2) ∧ 1 + a ^ 2 ≠ 0) ∨ θ′ = a′ * (1 + θ ^ 2))
     (hgen : ∀ z : E, z ∈ adjoin Kc (insert θ (insert x (ρ '' {s | s ∈ e₀.nodes})))) :
     ans = true ↔ HasElementaryIntegral (UE.val x ρ e₀) :=
   subG_spec e₀ ans (fun _ _ _ _ _ _ _ _ _ _ hC' hc' x' ρ' hx' hR' hG' ↦

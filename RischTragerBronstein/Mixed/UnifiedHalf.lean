@@ -759,7 +759,7 @@ theorem hDecideG_spec (D : UE → Option Bool)
   have key := @subG_spec Kc E _ _ _ _ (rescale dE c) hDA _ _ e'' ans (hDs e'' ans h) hroots hC
     hconst'
     u ρ' hDu hR' (x / 2) u (subset_adjoin Kc _ (Or.inl rfl))
-    (Or.inr <| Or.inr ⟨hatanD, by rw [sq]; exact h1u0⟩)
+    (Or.inr <| Or.inr <| Or.inl ⟨hatanD, by rw [sq]; exact h1u0⟩)
     (fun z ↦ by
       refine (adjoin_le_iff.mpr ?_) (hG z)
       have huM : u ∈ adjoin Kc (insert (x / 2) (insert u (ρ' '' {s | s ∈ e''.nodes}))) :=

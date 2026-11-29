@@ -10,6 +10,7 @@ import RischTragerBronstein.Mixed.UnifiedRoot2
 import RischTragerBronstein.Mixed.UnifiedHalf
 import RischTragerBronstein.Mixed.UnifiedRadNorm
 import RischTragerBronstein.Mixed.UnifiedEuler
+import RischTragerBronstein.Mixed.UnifiedSubA
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7508,6 +7509,15 @@ def refText (s : String) (search : Bool := true) : List String :=
               "[certified decision: the value of uDecideE0 on the parsed expression: g(exp x) " ++
                 "decided as g(v)/v by uDecideS in the field of g, of which the field of the " ++
                 "integrand is a logarithmic extension (uDecideE0_spec)]"]
+            | none =>
+            -- `e = g(atan x)/(1 + x²)`: `g(u)` in its own field, `x = tan u` a tangent
+            -- generator over it (`uDecideA0_spec`)
+            match (Uni.divX2 ue).bind fun (g : Uni.UE) ↦
+                Uni.uDecideA0 (uSearchU search (Uni.sigA g)) ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision: the value of uDecideA0 on the parsed expression: " ++
+                "g(atan x)/(1 + x^2) decided as g(u) by uDecideS in the field of g, of which " ++
+                "the field of the integrand is a tangent extension (uDecideA0_spec)]"]
             | none =>
             match Uni.uDecideL0 sr0 ue with
             | some b => some ["integrand = " ++ p.str, ans b,

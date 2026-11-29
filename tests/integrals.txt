@@ -663,3 +663,7 @@ E | sqrt(x+sqrt(x^2+1))/sqrt(x^2+1)
 E | cbrt(x+sqrt(x^2-1))
 E | 1/sqrt(x+sqrt(x^2+4))
 E | sqrt(x+sqrt(x^2+1))/x
+# --- g(atan x)/(1+x^2) read in u = atan x; x = tan u a tangent generator (uDecideA0_spec, hei_iff_of_tan)
+E | sqrt(atan(x))/(1+x^2)
+N | exp(atan(x)^2)/(1+x^2)
+E | atan(x)*exp(atan(x)^2)/(1+x^2)
