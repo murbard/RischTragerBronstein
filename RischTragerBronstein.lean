@@ -2004,6 +2004,8 @@ import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTrigSub
+import RischTragerBronstein.Mixed.UnifiedTrigN
+import RischTragerBronstein.Mixed.UnifiedTrigTT
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
 import RischTragerBronstein.Mixed.FirstSome
 import RischTragerBronstein.Mixed.NatCurve
@@ -2051,3 +2053,6 @@ import RischTragerBronstein.Mixed.CompleteRootG
 import RischTragerBronstein.Mixed.Complete0
 import RischTragerBronstein.Mixed.UnifiedKK
 import RischTragerBronstein.Mixed.Complete0K
+import RischTragerBronstein.Mixed.UnifiedKumExact
+import RischTragerBronstein.Mixed.UnifiedSinSub
+import RischTragerBronstein.Mixed.UnifiedRtX

@@ -836,3 +836,23 @@ N | x*exp(sqrt(2)*x+sqrt(3)*x^2)*(2*sqrt(3)*x+sqrt(2))
 E | x/cos(x)*(2+x*tan(x))
 E | ((x+1)*log(x)^2-1)*exp(x+1/log(x))/log(x)^2
 E | exp(-(2+1/x)*log(x))*(1-log(x))
+# --- exact derivatives on a radical curve (uDecideKA_spec), u = sin x / cos x (vDecideX_spec), a root of x under exp/log/atan (uDecideRtX_spec): formerly hung refText for 27 min
+E | cos(x)/cbrt(sin(x))^2
+E | cbrt(2x+3)/(3 cbrt(x)^2) + 2 cbrt(x)/(3 cbrt(2x+3)^2)
+E | sin(x) sqrt(cos(x))
+N | cos(x) sqrt(1+sin(x)^3)
+E | exp(root(x,12))
+E | log(sqrt(x)+1)
+N | exp(sqrt(x))/x
+E | 2(1+3x^2)/sqrt(1-4x^2(1+x^2)^2)
+# --- several independent trig arguments (tDecideN_spec), trig of trig through u = sin b, cos b (ttDecide_spec)
+E | 2*x*cos(x^2)*cos(x^3) - 3*x^2*sin(x^2)*sin(x^3)
+E | cos(x)*cos(x^2) - 2*x*sin(x)*sin(x^2)
+E | (1+tan(x)^2)*sin(x^2) + 2*x*tan(x)*cos(x^2)
+N | sin(x)*cos(x^2)
+N | sin(x)*cos(2*x)*sin(x^2)
+E | sin(x)*sin(cos(x))
+E | (-4)*cos(cos(4*x))*sin(4*x)
+E | cos(2*x)*sin(sin(2*x))
+N | sin(x)*sin(cos(x))/cos(x)
+N | cos(x)*cos(sin(x))/sin(x)
