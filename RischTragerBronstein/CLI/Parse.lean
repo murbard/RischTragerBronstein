@@ -5,6 +5,7 @@ import RischTragerBronstein.Mixed.UnifiedHexp
 import RischTragerBronstein.Mixed.UnifiedSub
 import RischTragerBronstein.Mixed.UnifiedSubE
 import RischTragerBronstein.Mixed.UnifiedInv
+import RischTragerBronstein.Mixed.UnifiedTrigRt
 import RischTragerBronstein.Mixed.CurveGeneral
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.FrontFastW
@@ -7614,13 +7615,25 @@ def refText (s : String) (search : Bool := true) : List String :=
       -- with a denominator that mixes an exponential and a sine, `exp(i b)` is taken first
       -- (the certificate `expExpK` with this order; `runTrig_spec` holds for every
       -- certificate)
-      let b ← (if p.mixedDen then
+      let b0 : Option Bool := (if p.mixedDen then
           match p.expArgs.dedup with
           | [eP] => do
             let eU ← eP.toUE
             Uni.runTrig (.expExpK [[1, 0, 1]] 1 2 (-1) (.mul Uni.UT.kap bU) eU) bU ut
           | _ => none
         else Uni.tDecide bU ut)
+      -- with a root of `x`: the variable `w = root(x, k)` (`tDecideRt_spec`)
+      if b0.isNone ∧ !p.mixedDen then
+        let b ← (Uni.UT.shadow bU ut).nodes.findSome? fun (nd : Uni.UE) ↦
+          match nd with
+          | .root k .x => Uni.tDecideRt k bU ut
+          | _ => none
+        return [s!"integrand = {p.str}, an expression in a root of x and the sines and the " ++
+            s!"cosines of the multiples of {bk.1.str}", ans b,
+          "[certified decision: the value of tDecideRt on the parsed expression: the root of " ++
+            "x as the variable, then tDecide (tDecideRt_spec, in every differential field " ++
+            "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
+      let b ← b0
       pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
           s!"multiples of {bk.1.str}", ans b,
         (if p.mixedDen then

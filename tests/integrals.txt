@@ -642,3 +642,8 @@ E | cbrt(x (x-1)^2)/(x+1)
 E | 1/cbrt(x (x-2)^2)
 E | cbrt(x^2 (x+3))/x^2
 E | root(x^3 (x+1), 4)/(x+2)
+# --- sines and cosines with a root of x: the root as the variable, then tDecide (tDecideRt_spec)
+E | sqrt(x) cos(sqrt(x))
+E | sin(cbrt(x))
+N | cos(x)/cbrt(x)
+E | sin(sqrt(x))/sqrt(x)
