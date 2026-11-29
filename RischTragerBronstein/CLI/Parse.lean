@@ -3295,6 +3295,8 @@ def radTrigDecide (p0 : PE) : Option (List String × Bool) := do
     let spd ← a.rat?
     if CPoly.trim spd.2 ≠ [1] then none
     let sp := CPoly.trim spd.1
+    -- `toEEy` would read a remaining sine, cosine or arctangent as `y`
+    if q.hasTrig || !q.atanArgs.isEmpty || qe.hasTrig || !qe.atanArgs.isEmpty then none
     let e' := q.toEEy
     let e := qe.toEEy
     let ec := cPE.toEEy
@@ -5129,6 +5131,13 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             disp.filter fun (l : String) ↦ !l.startsWith "elementary" && !l.startsWith "[")
         | none => disp
       | none =>
+        -- the curve front ends below read the tree through `toEEy`, which knows only `x`, `y`,
+        -- `exp`, `log`: a sine, a cosine or an arctangent (`asin`, `acos`) would be read as `y`
+        -- and another integrand decided (`2 asin(x²) + 4x²/√(1−x⁴)` read as `2y + 4x²/y`)
+        if p.hasTrig || !p.atanArgs.isEmpty then
+          ["unsupported: sines, cosines or arctangents together with the radical " ++
+            s!"y^{n} = " ++ polyStr sp ++ " (a curve that is not a conic)"]
+        else
         let general : Unit → List String := fun _ ↦
           if skip then ["no answer at this bound"] else
           let Fc : Sup.BPoly ℚ := (CPoly.neg sp :: List.replicate (n - 1) []) ++ [[1]]

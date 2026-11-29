@@ -755,3 +755,10 @@ E | cosh(x)^2
 # --- radicals over a tower with poles (kv_decided, decideP_spec, Problem.decideClassRP_spec)
 N | sqrt(exp(x)+x)/(exp(x)+1)
 N | sqrt(log(x))/(log(x)^2-1)
+# --- regression: an arcsine next to a radical of a curve of positive genus was read as that radical by the default mode (PE.toEEy); now refused there, decided elsewhere or outside
+E | 2x/(1+x^4) + 2x atan(x^2)
+E | exp(x) sqrt(x^3+1) + 3 x^2 exp(x)/(2 sqrt(x^3+1))
+E | 3 x^2 log(x)/(2 sqrt(x^3+1)) + sqrt(x^3+1)/x
+E | sqrt(x) cos(x) + sin(x)/(2 sqrt(x))
+N | sqrt(x) sin(x)
+E | exp(sqrt(3x))
