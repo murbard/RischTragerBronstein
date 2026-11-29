@@ -43,9 +43,16 @@ def stepDegs (F : CPoly ℚ) (p : ℕ) (es : List ℕ) : List ℕ :=
 
 /-- The degrees of `es` that no prime of the list excludes: the primes are tried one at a time,
 and none after the list of degrees is empty. -/
-def remDegs (F : CPoly ℚ) : List ℕ → List ℕ → List ℕ
-  | [], es => es
-  | p :: ps, es => if es.isEmpty then [] else remDegs F ps (stepDegs F p es)
+def remDegsS (F : CPoly ℚ) : ℕ → List ℕ → List ℕ → List ℕ
+  | _, [], es => es
+  | 0, _ :: _, es => es
+  | s + 1, p :: ps, es =>
+    if es.isEmpty then []
+    else remDegsS F (if (stepDegs F p es).length < es.length then 3 else s) ps (stepDegs F p es)
+
+/-- The degrees that the primes do not exclude; the search stops after three primes in a row
+that exclude nothing (the remaining degrees go to the large prime, then to Kronecker). -/
+def remDegs (F : CPoly ℚ) (ps es : List ℕ) : List ℕ := remDegsS F 3 ps es
 
 lemma stepDegs_subset (F : CPoly ℚ) (p : ℕ) (es : List ℕ) : stepDegs F p es ⊆ es := by
   unfold stepDegs
@@ -66,26 +73,36 @@ lemma stepDegs_sound (F : CPoly ℚ) (hint : ∀ q ∈ F, q.den = 1) (p : ℕ) (
     exact List.mem_filter.mpr ⟨he, by simpa using hmem⟩
   · exact absurd he hn
 
-lemma remDegs_subset (F : CPoly ℚ) : ∀ (ps es : List ℕ), remDegs F ps es ⊆ es
-  | [], es => List.Subset.refl _
-  | p :: ps, es => by
-    unfold remDegs
+lemma remDegsS_subset (F : CPoly ℚ) : ∀ (s : ℕ) (ps es : List ℕ), remDegsS F s ps es ⊆ es
+  | _, [], es => by simp [remDegsS]
+  | 0, _ :: _, es => by simp [remDegsS]
+  | s + 1, p :: ps, es => by
+    unfold remDegsS
     split_ifs
     · exact List.nil_subset _
-    · exact fun x hx ↦ stepDegs_subset F p es (remDegs_subset F ps _ hx)
+    all_goals exact fun x hx ↦ stepDegs_subset F p es (remDegsS_subset F _ ps _ hx)
 
-lemma remDegs_sound (F : CPoly ℚ) (hint : ∀ q ∈ F, q.den = 1) : ∀ (ps es : List ℕ) (e : ℕ),
-    e ∈ es → e ∉ remDegs F ps es → ∀ g : ℚ[X], g ∣ toPoly F → g.natDegree ≠ e
-  | [], es, e, he, hn => absurd he hn
-  | p :: ps, es, e, he, hn => by
-    unfold remDegs at hn
+lemma remDegs_subset (F : CPoly ℚ) (ps es : List ℕ) : remDegs F ps es ⊆ es :=
+  remDegsS_subset F 3 ps es
+
+lemma remDegsS_sound (F : CPoly ℚ) (hint : ∀ q ∈ F, q.den = 1) :
+    ∀ (s : ℕ) (ps es : List ℕ) (e : ℕ),
+    e ∈ es → e ∉ remDegsS F s ps es → ∀ g : ℚ[X], g ∣ toPoly F → g.natDegree ≠ e
+  | _, [], es, e, he, hn => by simp [remDegsS] at hn; exact absurd he hn
+  | 0, _ :: _, es, e, he, hn => by simp [remDegsS] at hn; exact absurd he hn
+  | s + 1, p :: ps, es, e, he, hn => by
+    unfold remDegsS at hn
     by_cases hm : e ∈ stepDegs F p es
     · split_ifs at hn with hemp
       · rw [List.isEmpty_iff] at hemp
         rw [hemp] at he
         cases he
-      · exact remDegs_sound F hint ps _ e hm hn
+      all_goals exact remDegsS_sound F hint _ ps _ e hm hn
     · exact stepDegs_sound F hint p es e he hm
+
+lemma remDegs_sound (F : CPoly ℚ) (hint : ∀ q ∈ F, q.den = 1) (ps es : List ℕ) (e : ℕ)
+    (he : e ∈ es) (hn : e ∉ remDegs F ps es) : ∀ g : ℚ[X], g ∣ toPoly F → g.natDegree ≠ e :=
+  remDegsS_sound F hint 3 ps es e he hn
 
 /-- `irredQ`, trying the degree certificates first (one prime at a time), then the factorisation
 modulo a large prime. -/
