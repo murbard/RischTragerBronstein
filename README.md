@@ -2051,7 +2051,7 @@ displayed (five on a curve that is not a radical, where it is printed with `--wi
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **554 of 554** correctly, none outside the class (156 s, the slowest 8.6 s; on the workstation, on 8 cores at low priority, the three modes took 213 s, 205 s and 144 s on the 550 vectors before the last four, the slowest vector 10.8 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **554 of 554** correctly, none outside the class (156 s, the slowest 8.6 s; on the workstation, on 8 cores at low priority, the three modes take 211 s, 205 s and 142 s, the slowest vector 10.4 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
