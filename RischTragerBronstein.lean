@@ -2101,3 +2101,8 @@ import RischTragerBronstein.Mixed.UnifiedRootPoleF
 import RischTragerBronstein.Mixed.CurveSwap
 import RischTragerBronstein.Mixed.CurveMonic
 import RischTragerBronstein.Mixed.CurveSwapU
+import RischTragerBronstein.Mixed.UnifiedHexpR
+import RischTragerBronstein.Mixed.UnifiedConicSub
+import RischTragerBronstein.Mixed.UnifiedHexpK
+import RischTragerBronstein.Mixed.UnifiedConicTrig
+import RischTragerBronstein.Mixed.UnifiedTrigTN

@@ -93,6 +93,8 @@ import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
 import RischTragerBronstein.Mixed.ConstBaseSpec
+import RischTragerBronstein.Mixed.UnifiedConicTrig
+import RischTragerBronstein.Mixed.UnifiedTrigTN
 import RischTragerBronstein.Mixed.CurveSwapU
 
 /-!
@@ -8135,16 +8137,32 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let kB : PE → Option ℚ := fun (a : PE) ↦ do polyRatio bP (← PE.polyArgC? a)
       let tt ← PE.toTT kB B p
       let tt := ttPull (if sg then .c1 1 else .s1 1) tt
-      let b ← Uni.ttDecide (uSearchU search) radC sg α tt
-      pure [s!"integrand = {p.str}, read with u = {B.str}: S = sin u, C = cos u, " ++
+      let rd := s!"integrand = {p.str}, read with u = {B.str}: S = sin u, C = cos u, " ++
           s!"{if sg then "cos" else "sin"}({b0.str}) = root(1 - u^2, 2), " ++
-          s!"x = {if sg then "" else "-"}atan(u/root(1 - u^2, 2))/({qStr α}) + const", ans b,
+          s!"x = {if sg then "" else "-"}atan(u/root(1 - u^2, 2))/({qStr α}) + const"
+      match Uni.ttDecide (uSearchU search) radC sg α tt with
+      | some b =>
+        pure [rd, ans b,
         "[certified decision: the value of ttDecide on the parsed expression (ttDecide_spec, " ++
           "ttRun_spec: in every differential field with S1' = a C1, C1' = -a S1, " ++
           "S1^2 + C1^2 = 1 for b = a x + c and S2' = B' C2, C2' = -B' S2, S2^2 + C2^2 = 1; the " ++
           "change of variable u = B with the derivation (B')^(-1) d/dx, then the reading " ++
           "through exp(i u), the term 0 * atan(u/root(1 - u^2, 2)) removed by stripG, and " ++
           "uDecideX, uDecide0, hexpDecide, epDecide, ldDecide or exDecide)]"]
+      | none =>
+        -- the same with the conic `v = root(1 - u^2, 2)/(1 + u)` and the exponential of
+        -- `i` times a rational function over `Q(i)` (`ttDecideC_spec`: `sin(sin x)`)
+        let b ← Uni.ttDecideC (uSearchU search) radC sg α tt
+        pure [rd, ans b,
+          "[certified decision: the value of ttDecideC on the parsed expression (ttDecideC_spec, " ++
+            "ttRun_spec: in every differential field with S1' = a C1, C1' = -a S1, " ++
+            "S1^2 + C1^2 = 1 for b = a x + c and S2' = B' C2, C2' = -B' S2, S2^2 + C2^2 = 1; the " ++
+            "change of variable u = B with the derivation (B')^(-1) d/dx, then the reading " ++
+            "through exp(i u), the term 0 * atan(u/root(1 - u^2, 2)) removed by stripG, and " ++
+            "chainC: hexpDecideR, hexpKDecide (exp(i R(v)) over Q(i), hyperexponential, " ++
+            "Tower.decideHexp_spec), conDecide, then uDecideX, uDecide0, hexpDecide, epDecide, " ++
+            "ldDecide or exDecide, also after the change of variable v = root(1 - u^2, 2)/(1 + u) " ++
+            "(uDecideConG_spec))]"]
     -- last: an exact derivative with a radical (`rexDecide_spec`), then the same after the
     -- normalization of dependent nodes, `exp(-x)` as `1/exp(x)` (`rexDecideD_spec`, in the
     -- function semantics): elementary
@@ -8186,9 +8204,70 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           " on the rewritten expression (cbDecideT_spec, cbNorm_spec: the rewritten " ++
           "expression is realized with the same value, generates the same field and " ++
           "satisfies LogLin)]"]
-    match ((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse trigV).orElse
+    -- arcsines and arccosines with exponentials, logarithms, other radicals (`exp(x) acos(x)`,
+    -- `exp(acos(2x))/(1 + x^2)`, `x^3/acos(x^2)`): a square root of a quadratic polynomial with a
+    -- rational root as a line, then the deciders in turn (`asinCDecide_spec`)
+    let conA : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      -- (the tool's choice, no part of the theorem: one class of square roots of proportional
+      -- non-constant polynomials, `acos(x) acos(2x)` is left out)
+      let sqs := ue.nodes.eraseDups.filter fun (n : Uni.UE) ↦ match n with
+        | .root 2 a => match Uni.radPoly? a with
+          | some pa => decide (2 ≤ (CPoly.trim pa).length)
+          | none => false
+        | _ => false
+      if sqs.isEmpty ∨ !(sqs.all fun (r : Uni.UE) ↦ sqs.all fun (y : Uni.UE) ↦
+          decide (r = y) || (Uni.sqFactor? r y).isSome) then none
+      -- (and at most one arctangent, one exponential, one logarithm: the searches over larger
+      -- towers in u take long, `asin(x/3) atan(x^2 - 2x)`)
+      let ns := ue.nodes.eraseDups
+      let cnt (f : Uni.UE → Bool) : ℕ := (ns.filter f).length
+      if 1 < cnt (fun (n : Uni.UE) ↦ match n with | .atan _ => true | _ => false) ∨
+          1 < cnt (fun (n : Uni.UE) ↦ match n with | .exp _ => true | _ => false) ∨
+          1 < cnt (fun (n : Uni.UE) ↦ match n with | .log _ => true | _ => false) then none
+      let b ← Uni.asinCDecide (uSearchU search) radC ue
+      pure ["integrand = " ++ p.str ++ ", read with u = root(a, 2)/(x - r) for a square root of " ++
+          "a quadratic polynomial a with a rational root r", ans b,
+        "[certified decision: the value of asinCDecide on the parsed expression " ++
+          "(asinCDecide_spec: in every differential field generated over its constants by x " ++
+          "and the values of the nodes; uDecideConG_spec: the change of variable " ++
+          "u = root(a, 2)/(x - r), x and the radical rational in u, with the derivation " ++
+          "(dx/du)^(-1) d/dx, then chainK: hexpDecideR (a primitive and the exponential of " ++
+          "q t + R(x), Tower.decide3_hexpPrim_spec), hexpKDecide, conDecide, then uDecideX, " ++
+          "uDecide0, hexpDecide, epDecide, ldDecide or exDecide; rootSgnQ_spec: two square " ++
+          "roots of proportional radicands, both signs; aDecideG_spec: the reading in " ++
+          "u = asin L; uDecideSqG_spec: x g(x^2) in w = x^2)]"]
+    -- a sine or a cosine of `B = tan b`, `b = α x + β` (`-(tan(x)^2 + 3) cos(tan x)`): the change
+    -- of variable `u = tan b` (`tnDecide_spec`)
+    let trigTN : Unit → Option (List String) := fun _ ↦ do
+      let outer := p.trigArgs.filter fun (a : PE) ↦ match a with
+        | .mul (.sin _) (.inv (.cos _)) => true
+        | _ => false
+      let B ← (match outer.dedup with
+        | [B] => some B
+        | _ => none)
+      let b0 ← (match B with
+        | .mul (.sin b) (.inv (.cos b')) => if b = b' then some b else none
+        | _ => none)
+      let bP ← PE.polyArgC? b0
+      if bP.length ≠ 2 then none
+      let α := bP.getD 1 0
+      let kB : PE → Option ℚ := fun (a : PE) ↦ do polyRatio bP (← PE.polyArgC? a)
+      let tt ← PE.toTT kB B p
+      let b ← Uni.tnDecide (uSearchU search) radC α tt
+      pure [s!"integrand = {p.str}, read with u = tan({b0.str}): S = sin u, C = cos u, " ++
+          s!"cos({b0.str}) = 1/root(1 + u^2, 2), sin({b0.str}) = u/root(1 + u^2, 2), " ++
+          s!"x = atan(u)/({qStr α}) + const", ans b,
+        "[certified decision: the value of tnDecide on the parsed expression (tnDecide_spec, " ++
+          "tnRun_spec: in every differential field with S1' = a C1, C1' = -a S1, " ++
+          "S1^2 + C1^2 = 1 for b = a x + c and S2' = B' C2, C2' = -B' S2, S2^2 + C2^2 = 1 for " ++
+          "B = S1/C1; the change of variable u = B with the derivation (B')^(-1) d/dx, then the " ++
+          "reading through exp(i u), the term 0 * (atan(u) + root(1 + u^2, 2)) removed by " ++
+          "stripG, and chainC)]"]
+    match ((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse trigV).orElse
         half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse trigN).orElse
-        trigTT).orElse trigS).orElse rex).orElse cb with
+        trigTT).orElse trigS).orElse rex).orElse cb).orElse conA).orElse trigTN with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
