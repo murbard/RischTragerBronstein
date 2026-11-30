@@ -2197,19 +2197,23 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1088 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs: default mode 722 s in total, `--total` 703 s, `--ref` 236 s,
-`--nocert` 235 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 928 vectors the default
-mode took 563 s, at 773 vectors 398 s, at 634 vectors 321 s). `tests/slow.txt` holds only regression inputs of wrong answers that were removed (the default and
-strict modes now refuse them; the reference decision does not decide them yet). Those wrong
-answers all came from translations made by the tool before a certified step (a constant read as a
-generator, a radical sign, dependent bases): the default and strict modes now compare the input and
-its translation numerically at real points before about 30 routes and refuse on a mismatch
-(`CLI/NumEval.lean`); `--ref` and `--nocert`, whose theorems speak of the input tree, never gave
+**Counts** (`tests/integrals.txt`, 1187 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs: default mode 829 s in total, `--total` 812 s, `--ref` 240 s,
+`--nocert` 237 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1088 vectors the default
+mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` holds four integrands
+that no mode decides yet: `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
+`√(4x³+4)/(x sin²x)`, all expected not elementary; they need an exponential or primitive tower over
+the elliptic curve `y² = x³ + 1`, which the library does not have. Several wrong answers of the
+default and strict modes were found by sweeps and removed; all came from translations made by the
+tool before a certified step (a constant read as a generator, a radical sign, bases that are
+powers of each other, `log(1)` read as `log 2`, a sine read as a radical): these modes now compare
+the input and its translation numerically at real points before about 30 routes and refuse on a
+mismatch (`CLI/NumEval.lean`); `--ref` and `--nocert`, whose theorems speak of the input tree,
+never gave
 one. Answers that rest on a named
 hypothesis say so in their certificate line: `LogLin` (proved for the real logarithms), `LogQ`
 (the logarithm of a positive rational other than 1 is transcendental: Hermite–Lindemann),
-`LogRelGS` (Gelfond–Schneider), and, for trigonometric functions of arguments that differ by a
+`LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
 `scripts/bench.sh` (or the portable `scripts/bench.py`): **741 complete certified answers** (14 more after a change of variable made by the tool) —
@@ -2220,7 +2224,7 @@ displayed (at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1088 of 1088** correctly, none outside the class (703 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1187 of 1187** correctly, none outside the class (812 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
