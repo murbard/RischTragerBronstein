@@ -921,3 +921,39 @@ E | (5^x log(5) - 2^x log(2))/(5^x - 2^x)
 E | (2^x log(2) - 3^x log(3))/(2^x - 3^x)
 E | (2^x log(2) + 3^x log(3))/x - (2^x + 3^x)/x^2
 E | (x 2^x log(2) + 2^x + x 3^x log(3) + 3^x)/(x 2^x + x 3^x)
+# --- from the a33 sweep (1607 generated integrands): new shapes decided in all four modes, at most 3 s (E by differentiation or substitution, N by Chebyshev, Liouville, the Risch equation)
+E | -sin(x)/((cos(x)^2 + 1)*(atan(cos(x))^2 + 1))
+E | 2^sqrt(x)
+E | x^exp(x)*(exp(x)*log(x)+exp(x)/x)
+E | (1+log(x))*x^x*exp(x^x)
+E | x^(x^2)*(x+2*x*log(x))
+E | x^(1/x)*(1-log(x))/x^2
+E | x^log(x)*log(x)/x
+E | exp(x)*cos(exp(x))/(2*sqrt(sin(exp(x))))
+E | 2^x*(-3*x*log(2)*sin(2*x) - 6*x*cos(2*x) - sin(2*x))/(3*x^(2/3))
+E | exp(1/x)/x^3
+E | x*log(x^2 + 1)/sqrt(x^2 + 1)
+E | x^2*atan(1/x)
+E | atan(x)^2/(x^2 + 1)
+E | x^2*acos(x)^2
+E | 1/(x*y) where y^3 + x*y + 1 = 0
+E | (4*x^4 + x + 3*y^3)/(3*y^2) where y^3 = x^4+x
+E | sqrt(x)/(1+cbrt(x))
+E | 1/(x*sqrt(1+sqrt(x)))
+E | log(1+sqrt(x))
+E | exp(x)*sqrt(1+exp(2*x))
+E | exp(2*x)*cos(x/2)^3
+E | 1/(x*log(x)*log(log(x)))
+E | (5)^(-x)*exp(x)
+E | x^-1*(2+1*x^4)^(3/4)
+N | log(x + exp(x))
+N | x*exp(1/x)
+N | exp(1/x)/x
+N | 1/sqrt(log(x))
+N | (2*x^2+1)*exp(x^2)/x^2
+N | cbrt(1+x^3)
+N | x^-3*(1+1*x^5)^(1/2)
+N | x/sqrt(-3*x^6 + 2*x^5 - 2*x^4 - 2*x^3 + 3*x^2 - 3)
+N | exp(x^2 + x - 2)/(x + 1)
+N | log(x)/(x + 3)
+N | sin(x^3)^3
