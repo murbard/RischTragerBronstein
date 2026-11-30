@@ -103,6 +103,7 @@ import RischTragerBronstein.Mixed.RealBranch
 import RischTragerBronstein.Mixed.TrigConic
 import RischTragerBronstein.Mixed.UnifiedConicTrig
 import RischTragerBronstein.Mixed.UnifiedTrigTN
+import RischTragerBronstein.Mixed.UnifiedNest
 import RischTragerBronstein.Mixed.CurveSwapU
 import RischTragerBronstein.CLI.NumEval
 
@@ -7152,6 +7153,52 @@ def ueToPE : Uni.UE → PE
   | .log a => .log (ueToPE a)
   | .atan a => .atan (ueToPE a)
 
+/-- The expression of `Uni.NE` (sines, cosines and tangents of any argument): `sin b · (1/cos b)`
+(the parser's `tan b`) is the node `tan b`. -/
+def neMul (a b : Uni.NE) : Uni.NE :=
+  match a, b with
+  | .sin u, .inv (.cos v) => if u = v then .tan u else .mul a b
+  | _, _ => .mul a b
+
+def PE.toNE : PE → Uni.NE
+  | .x => .x
+  | .num q => .cst q
+  | .add a b => .add a.toNE b.toNE
+  | .mul a b => neMul a.toNE b.toNE
+  | .neg a => .neg a.toNE
+  | .inv a => .inv a.toNE
+  | .exp a => .exp a.toNE
+  | .log a => .log a.toNE
+  | .root n a => .root n a.toNE
+  | .atan a => .atan a.toNE
+  | .sin a => .sin a.toNE
+  | .cos a => .cos a.toNE
+
+/-- The expression of the parser of an expression of `Uni.NE`. -/
+def neToPE : Uni.NE → PE
+  | .x => .x
+  | .cst q => .num q
+  | .add a b => .add (neToPE a) (neToPE b)
+  | .mul a b => .mul (neToPE a) (neToPE b)
+  | .neg a => .neg (neToPE a)
+  | .inv a => .inv (neToPE a)
+  | .root n a => .root n (neToPE a)
+  | .exp a => .exp (neToPE a)
+  | .log a => .log (neToPE a)
+  | .atan a => .atan (neToPE a)
+  | .sin a => .sin (neToPE a)
+  | .cos a => .cos (neToPE a)
+  | .tan a => .mul (.sin (neToPE a)) (.inv (.cos (neToPE a)))
+
+/-- The steps of a certificate of `Uni.nestCert`, for the answer. -/
+def scStr : Uni.NE.SC → String
+  | .baseU => "decided without trigonometric nodes"
+  | .baseT b => s!"decided through exp(i*({(neToPE b).str}))"
+  | .add c₁ c₂ => s!"[{scStr c₁}] + [{scStr c₂}]"
+  | .neg c => scStr c
+  | .sub g H c => s!"u = {(neToPE g).str}, H(u) = {(neToPE H).str}: {scStr c}"
+  | .eq f' c => s!"rewritten as {(neToPE f').str}: {scStr c}"
+
 /-- The certificate search of the tool for a unified expression (on the parser's expression of
 the same tree; the certificates found are checked by `uRun` on the unified expression itself).
 Without it (`search = false`): the library's own search for a root over a tower
@@ -8818,10 +8865,26 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "line through a rational point of its conic (uDecideConP), then chainK " ++
             "(trigConDecide_spec: in every differential field with S' = b'C, C' = -b'S, " ++
             "S^2 + C^2 = 1)]"]
-    match (((((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+    -- sines, cosines and tangents of transcendental or nested arguments (`cos(sin(1/(x + 3)))`,
+    -- `tan(exp(-x^2))`, `exp(tan(cos(2x + 1)))`): substitutions `u = g` with `f = q H(g) g′`,
+    -- checked in a normal form, down to leaves decided through `exp(i b)` or without
+    -- trigonometric nodes, all found by the library (`nestCert`) and checked as they are found;
+    -- answers elementary only (`nestDecide_spec`). Last, and only for a non-polynomial argument
+    let nest : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.any (fun (a : PE) ↦ (PE.polyArgC? a).isNone) then none
+      let c ← Uni.nestCert (uSearchU search) radC p.toNE
+      pure ["integrand = " ++ p.str ++ ", read with " ++ scStr c, ans true,
+        "[certified decision: the value of nestDecide on the parsed expression (nestDecide_spec: " ++
+          "in every differential field with x' = 1 and values of the nodes realizing them, " ++
+          "S' = a'C, C' = -a'S, S^2 + C^2 = 1 for sin a, cos a, tan a = S/C with C nonzero; " ++
+          "f = q H(g) g' checked in the normal form EX.nf3 (idCheck_val), the derivation " ++
+          "(g')^(-1) d/dx with u = g (hasElementaryIntegral_rescale_iff, clause_subst; f = 0 " ++
+          "when g' = 0), the leaves decided by stripG/chainC in the subfield of their nodes, " ++
+          "through exp(i b) (runTrigG_spec, utE) or without trigonometric nodes (uokE)]"]
+    match ((((((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse conA).orElse
-        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC with
+        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC).orElse nest with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
