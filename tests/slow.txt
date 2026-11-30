@@ -8,5 +8,4 @@
 N | sqrt(x^3+1)/(x*sin(x)^2)
 N | sqrt(x^3+1)/(x*cos(x)^2)
 N | sqrt(x^3+1)/(x*atan(x)^2)
-N | sqrt(x^3+1)/(x*sin(1)^2)
 N | sqrt(4*x^3+4)/(x*sin(x)^2)

@@ -2113,3 +2113,8 @@ import RischTragerBronstein.Mixed.ConstFactor
 import RischTragerBronstein.Mixed.FunSem
 import RischTragerBronstein.Mixed.SqrtSquare
 import RischTragerBronstein.Mixed.RealBranch
+import RischTragerBronstein.Mixed.UnifiedHypLog
+import RischTragerBronstein.Mixed.UnifiedAsinSc
+import RischTragerBronstein.Mixed.UnifiedCstFold
+import RischTragerBronstein.Mixed.ConicAtan
+import RischTragerBronstein.Mixed.TrigConic

@@ -1,5 +1,8 @@
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedConicPt
+import RischTragerBronstein.Mixed.UnifiedHypLog
+import RischTragerBronstein.Mixed.UnifiedAsinSc
+import RischTragerBronstein.Mixed.UnifiedCstFold
 import RischTragerBronstein.Mixed.UnifiedIbp
 import RischTragerBronstein.Mixed.UnifiedRootPole
 import RischTragerBronstein.Mixed.UnifiedRootPoleF
@@ -97,6 +100,7 @@ import RischTragerBronstein.Mixed.UnifiedRtX
 import RischTragerBronstein.Mixed.ConstBaseSpec
 import RischTragerBronstein.Mixed.SqrtSquare
 import RischTragerBronstein.Mixed.RealBranch
+import RischTragerBronstein.Mixed.TrigConic
 import RischTragerBronstein.Mixed.UnifiedConicTrig
 import RischTragerBronstein.Mixed.UnifiedTrigTN
 import RischTragerBronstein.Mixed.CurveSwapU
@@ -7661,6 +7665,20 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "antiderivative on the curve read by uAuto, computed by the library (exactCand) " ++
               "and checked as the certificate antiR (uDecideKA_spec)]"]
         | none =>
+        -- one square root of a polynomial, a logarithmic part with rational residues at rational
+        -- places (or at the places of an irreducible factor of the denominator, or at infinity):
+        -- the torsion divisor found by linear algebra over `ℚ`, the candidate computed by the
+        -- library and checked (`uDecideHL_spec`); with a negative leading coefficient (residues in
+        -- `ℚ(i)`, an integral of arctangent type) first `w = i y` (`uDecideNeg_spec`). Before the
+        -- number-field front ends, which compute over the field of a root of the radicand
+        match (Uni.uDecideHL ue).orElse fun _ ↦ Uni.uDecideNeg ue with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecideHL / uDecideNeg on the parsed expression: " ++
+              "a logarithm log((U + V y)/(U - V y)) of a principal divisor supported on the poles " ++
+              "of the integrand, found by linear algebra over Q (hypLogCand), and the rest, run as " ++
+              "the certificate antiR (rawSoundN_hypLogRN); with w = i y on w^2 = -p for a negative " ++
+              "leading coefficient (rawSoundN_negRN) (uDecideHL_spec, uDecideNeg_spec)]"]
+        | none =>
         -- a radical whose radicand has an exponential, a logarithm or an arctangent
         -- (`√(x^x - x)`): an exact derivative modulo the radical relation, the radicand known
         -- nonzero by elimination, elementary (`rexDecideN_spec`); before the readings in a root
@@ -8103,6 +8121,18 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "[certified decision: the value of aDecideSg on the parsed expression: another " ++
               "square root of 1 - L^2 is +/- root(1 - L^2, 2); aDecideX for the two signs, " ++
               "which agree (aDecideSg_spec, aDecideX_spec)]"]
+          | none =>
+          match Uni.aDecideSgC (uSearchU search) radC ue with
+          | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of aDecideSgC on the parsed expression: another " ++
+              "square root of c^2 (1 - L^2) is +/- c root(1 - L^2, 2); aDecideX for the two " ++
+              "signs, which agree (aDecideSgC_spec, rootSgnCG_spec, aDecideX_spec)]"]
+          | none =>
+          match Uni.aDecideCF (uSearchU search) radC ue with
+          | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of aDecideCF on the parsed expression: the inverses " ++
+              "of rational constants folded (x/3 read as (1/3) x, cfold_core), then aDecideX, " ++
+              "aDecideSg or aDecideSgC in u = asin(L) (aDecideCF_spec, cfoldRun_spec)]"]
           | none =>
           match Uni.uDecideAL (uSearchU search) radC ue with
           | some b => some ["integrand = " ++ p.str, ans b,
@@ -8744,10 +8774,54 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "(brDecideD_spec, brRunD_spec, depRun_spec: correct whenever RealBranch holds, " ++
             "exp(m a) = exp(a)^m for the exponential nodes and the roots of one radicand are " ++
             "powers of one branch, RealizesF)]"]
-    match (((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+    -- last: arctangents with one square root of a quadratic polynomial (or two square roots of
+    -- linear polynomials), the conic read on a line through a rational point, the arctangents
+    -- carried along as primitives over the line (`atan(x)/(x² + 1)^(3/2)`; `conPEarly` leaves
+    -- arctangents to the arcsine routes) (`conAtDecide_spec`)
+    let conAt : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      let b ← Uni.conAtDecide (uSearchU search) radC ue
+      pure ["integrand = " ++ p.str, ans b,
+        "[certified decision: the value of conAtDecide on the parsed expression: an " ++
+          "arctangent and the square root of a quadratic read on a line through a rational " ++
+          "point (x0, y0) of its conic, w = (y - y0)/(x - x0), or w = y + s x when the " ++
+          "leading coefficient is s^2 (after w = root((a x + b)/(c x + d), k) for two square " ++
+          "roots of linear polynomials), the derivation rescaled by dx/dw, then chainK " ++
+          "(conAtDecide_spec, conPDecide_spec, mobConPDecide_spec)]"]
+    -- last: the sine and the cosine of one argument with one square root of a quadratic
+    -- polynomial: through `exp(i b)`, then the conic read on a line (`√(x² + 1) sin x`,
+    -- `trigConDecide_spec`); the sines and cosines of a rational constant in a constant factor
+    -- (`√(x³ + 1)/(x sin(1)²)`): elementary when the other factor is (`trigCEc_spec`)
+    let trigC : Unit → Option (List String) := fun _ ↦ do
+      let b0 ← p.trigArgs.head?
+      if !(p.trigArgs.all fun (a : PE) ↦ decide (a = b0)) then none
+      let bU ← b0.toUE
+      let ut ← PE.toUTrig (fun (e : PE) ↦ if e = b0 then some 1 else none) p
+      match bU with
+      | .cst _ =>
+        let b ← Uni.trigCEc (uSearchU search) radC bU ut
+        pure [s!"integrand = {p.str}, the sines and the cosines of {b0.str} in a constant factor",
+          ans b,
+          "[certified decision: the value of trigCEc on the parsed expression: e = a f, a " ++
+            "built from rationals and the sine and the cosine of the rational constant b " ++
+            "(a constant: S' = C' = 0), f decided elementary by chebDecide or cfChain in the " ++
+            "same field (trigCEc_spec, trigCE_spec: in every differential field with " ++
+            "S' = b'C, C' = -b'S; only the answer elementary)]"]
+      | _ =>
+        if !Uni.trigConGate bU ut then none
+        let b ← Uni.trigConDecide (uSearchU search) radC bU ut
+        pure [s!"integrand = {p.str}, an expression in a square root of a quadratic and the " ++
+            s!"sine and the cosine of {b0.str}", ans b,
+          "[certified decision: the value of trigConDecide on the parsed expression: read " ++
+            "through exp(i b) (runTrigG_spec), then the square root of a quadratic read on a " ++
+            "line through a rational point of its conic (uDecideConP), then chainK " ++
+            "(trigConDecide_spec: in every differential field with S' = b'C, C' = -b'S, " ++
+            "S^2 + C^2 = 1)]"]
+    match (((((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse conA).orElse
-        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr with
+        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
