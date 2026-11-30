@@ -24,6 +24,7 @@ import RischTragerBronstein.Mixed.UnifiedExact
 import RischTragerBronstein.Mixed.UnifiedProd
 import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.LogLinProd
+import RischTragerBronstein.Mixed.ExpLaurentPole
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
@@ -3237,6 +3238,10 @@ def lam2Decide (p : PE) : Option (String × Bool × String) :=
   match p.constLogs with
   | [c₁, c₂] => do
     if !p.trigArgs.isEmpty ∨ !p.atanArgs.isEmpty ∨ !p.radicands.isEmpty then none
+    -- the bases must be multiplicatively independent (each with a prime of its own,
+    -- `Uni.baseOK`): for `2, 4` or `1/2, 2` the logarithms are proportional and the assumption
+    -- below is false (`∫ 2^x/(1+4^x)` is elementary)
+    if !Uni.baseOK [c₁, c₂] then none
     let qs ← p.expArgs.mapM fun a ↦ a.lam2Poly? c₁ c₂
     let b₁ ← polyBase ((qs.map (·.1)).filter (· ≠ []))
     let b₂ ← polyBase ((qs.map (·.2)).filter (· ≠ []))
@@ -3253,6 +3258,51 @@ def lam2Decide (p : PE) : Option (String × Bool × String) :=
         "for the functions themselves it assumes log(" ++ qStr c₁ ++ "), log(" ++ qStr c₂ ++
         ") algebraically independent")
   | _ => none
+
+/-- **Constant bases, the weakest hypothesis first**: the deciders whose only hypothesis on the
+constants is `LogLin` (an integer relation `∑ kᵢ log cᵢ = 0` holds only if `∏ cᵢ^kᵢ = 1`: true
+of the real logarithms by unique factorisation), on the expression itself (`logLinDecide_spec`,
+`lpDecide_spec`, `poleDecide_spec`, `prodLLDecide_spec`); `lam2Better` tries `lam2Decide` (which
+takes `log c₁`, `log c₂` algebraically independent, not known) only when none of them applies. -/
+def llDecide (p : PE) : Option (String × Bool × String) :=
+    match p.toUE with
+    | none => none
+    | some ue =>
+      match Uni.logLinDecide ue with
+      | some b => some ("read with t1, t2 the two exponentials, a simple pole k P^i Q^j / " ++
+          "(k1 Q + k2 P^k)", b, "logLinDecide_spec, under LogLin only (an integer relation " ++
+          "sum k_i log c_i = 0 holds only if prod c_i^k_i = 1: true of the real logarithms, " ++
+          "no transcendence assumed): the residue of the simple pole is a monomial in P, " ++
+          "non-constant: not elementary (Tower.not_hasElementaryIntegral_linRes), constant: " ++
+          "elementary (hasElementaryIntegral_linRes)")
+      | none =>
+      match Uni.lpDecide ue with
+      | some b => some ("read as a Laurent polynomial sum (P_k/Q_k)(x) t^e_k in the " ++
+          "exponentials t_i = c_i^q_i (multiplicatively independent positive rational bases)", b,
+          "lpDecide_spec, under LogLin only (an integer relation sum k_i log c_i = 0 holds " ++
+          "only if prod c_i^k_i = 1: true of the real logarithms, no transcendence assumed): " ++
+          "a term with a non-zero exponent vector has a simple pole in x " ++
+          "(Differential.not_hasElementaryIntegral_laurent)")
+      | none =>
+      match Uni.poleDecide ue with
+      | some b => some ("read as k t^a / (t0 + sum b_i t^e_i) in the exponentials t_i = c_i^q_i " ++
+          "(multiplicatively independent positive rational bases), a simple pole at " ++
+          "t0 = -(sum b_i t^e_i)", b,
+          "poleDecide_spec, under LogLin only (an integer relation sum k_i log c_i = 0 holds " ++
+          "only if prod c_i^k_i = 1: true of the real logarithms, no transcendence assumed): " ++
+          "the residue k t^a / (c' - l0 c) is not a constant, some e_i differing from a " ++
+          "(Differential.not_hasElementaryIntegral_pole)")
+      | none =>
+      match Uni.prodLLDecide ue with
+      | some b => some ("the product c1^q c2^q read as exp(m y), y = (log c1 + log c2) x", b,
+          "prodLLDecide_spec, under LogLin only (an integer relation sum k_i log c_i = 0 " ++
+          "holds only if prod c_i^k_i = 1: true of the real logarithms, no transcendence " ++
+          "assumed), decided by uDecide0 with the derivation rescaled")
+      | none => none
+
+/-- `llDecide`, then `lam2Decide` (which takes the logarithms algebraically independent). -/
+def lam2Better (p : PE) : Option (String × Bool × String) :=
+  (llDecide p).orElse fun _ ↦ lam2Decide p
 
 /-! ### One hyperexponential over `ℚ(x)`: `exp(g)` with `g′ ∈ ℚ(x)`
 
@@ -6070,6 +6120,12 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
   | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
       if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
   | none =>
+  -- two or more constant bases: the deciders under `LogLin` only, before the readings that
+  -- assume more of the logarithms
+  match (if 2 ≤ p0.constLogs.length then llDecide p0 else none) with
+  | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+      if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
+  | none =>
   if !p0.trigArgs.isEmpty || !p0.atanArgs.isEmpty then
     -- a checked antiderivative of the input tree in `ℚ(x)(tan(x/2))` (`trig_spec`)
     -- the decision on the tree in `x`, `exp b`, `exp(i a)`, `i` (`decideExpExp_spec`)
@@ -6160,7 +6216,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
               ([s!"integrand = {e.toStr}, in Q(L)(x)(t) with the constant L = log({qStr c}) " ++
                 s!"and t = exp(L*({db.1}))", if db.2 then "elementary" else "not elementary",
                 "[certified decision: decideExp_spec over Q(L), on the tree in x, t, L]"], db.2)
-            | [_, _] => (lam2Decide p0).map fun (r : String × Bool × String) ↦
+            | _ :: _ :: _ => (lam2Better p0).map fun (r : String × Bool × String) ↦
               ([s!"integrand = {e.toStr}, " ++ r.1, if r.2.1 then "elementary"
                 else "not elementary", "[certified decision: " ++ r.2.2 ++ "]"], r.2.1)
             | _ => none
@@ -6435,7 +6491,8 @@ def totalText (s : String) (anti : Bool := false) (quick : Bool := false) : List
   | .ok p000 =>
     let mr := p000.mergedRoots
     let p00 := mr.1
-    let mb := p00.mergeBases
+    -- (no reading of the bases as one when a decision under `LogLin` alone applies)
+    let mb := if (llDecide p00).isSome then none else p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
     List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <| afterMerge mr.2 <|
     let r := totalPE p0 anti quick
@@ -6496,6 +6553,12 @@ def integrateCore (p0 : PE) : List String :=
     | none =>
     -- an algebraic constant in the integrand: the tower over the number field it generates
     match algConstDecide p0 with
+    | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
+        if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
+    | none =>
+    -- two or more constant bases: the deciders under `LogLin` only, before the readings that
+    -- assume more of the logarithms
+    match (if 2 ≤ p0.constLogs.length then llDecide p0 else none) with
     | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
         if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]
     | none =>
@@ -6571,7 +6634,7 @@ def integrateCore (p0 : PE) : List String :=
             match rootTrigDecide p0 with
             | some ls => ls
             | none =>
-              match (lamTrigDecide p0).orElse fun _ ↦ lam2Decide p0 with
+              match (lamTrigDecide p0).orElse fun _ ↦ lam2Better p0 with
               | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
                   if b then "elementary" else "not elementary",
                   "[certified decision: " ++ tg ++ "]"]
@@ -6633,7 +6696,8 @@ def integrateText (s : String) : List String :=
   | .ok p000 =>
     let mr := p000.mergedRoots
     let p00 := mr.1
-    let mb := p00.mergeBases
+    -- (no reading of the bases as one when a decision under `LogLin` alone applies)
+    let mb := if (llDecide p00).isSome then none else p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
     List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <| afterMerge mr.2 <|
     let r0 := integrateCore p0
@@ -7389,6 +7453,36 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
                 "logarithmic derivatives of P and Q are Q-linearly independent constants " ++
                 "(logLinDecide_spec)]"]
             | none =>
+            -- a Laurent polynomial in exponentials of pairwise coprime integer bases with a
+            -- simple pole in `x` at a non-zero exponent, under `LogLin` only (`lpDecide_spec`)
+            match Uni.lpDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision under LogLin (an integer relation sum k_i log c_i = 0 " ++
+                "between logarithms of positive rationals holds only if prod c_i^k_i = 1: true " ++
+                "of the real logarithms, no transcendence assumed): the value of lpDecide on " ++
+                "the parsed expression: a Laurent polynomial sum (P_k/Q_k)(x) t^e_k in the " ++
+                "exponentials t_i = c_i^q_i (multiplicatively independent positive rational " ++
+                "bases, integer slopes) " ++
+                "with a term of non-zero exponent vector having a simple pole in x, in every " ++
+                "differential field where the logarithmic derivatives of the t_i are Q-linearly " ++
+                "independent constants (Differential.not_hasElementaryIntegral_laurent, " ++
+                "lpDecide_spec)]"]
+            | none =>
+            -- `κ t^a / (t₀ + ∑ βᵢ t^{eᵢ})` with some `eᵢ ≠ a`: a simple pole with a non-constant
+            -- residue, under `LogLin` only (`poleDecide_spec`)
+            match Uni.poleDecide ue with
+            | some b => some ["integrand = " ++ p.str, ans b,
+              "[certified decision under LogLin (an integer relation sum k_i log c_i = 0 " ++
+                "between logarithms of positive rationals holds only if prod c_i^k_i = 1: true " ++
+                "of the real logarithms, no transcendence assumed): the value of poleDecide on " ++
+                "the parsed expression: k t^a / (t0 + sum b_i t^e_i) in the exponentials " ++
+                "t_i = c_i^q_i (multiplicatively independent positive rational bases, integer " ++
+                "slopes), the residue " ++
+                "at the simple pole t0 = -(sum b_i t^e_i) is not a constant, in every " ++
+                "differential field where the logarithmic derivatives of the t_i are Q-linearly " ++
+                "independent constants (Differential.not_hasElementaryIntegral_pole, " ++
+                "poleDecide_spec)]"]
+            | none =>
             -- `c1^q c2^q` used through the product, `x` absent or a factor `1/x`: the
             -- derivation rescaled by `1/(log c1 + log c2)`, under `LogLin` only
             -- (`prodLLDecide_spec`)
@@ -8127,7 +8221,8 @@ def integrateTextQuick (s : String) : List String :=
   | .ok p000 =>
     let mr := p000.mergedRoots
     let p00 := mr.1
-    let mb := p00.mergeBases
+    -- (no reading of the bases as one when a decision under `LogLin` alone applies)
+    let mb := if (llDecide p00).isSome then none else p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
     List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <| afterMerge mr.2 <|
     -- one radical of a polynomial: the certificates first (`kumDecide_spec`)
@@ -8156,7 +8251,7 @@ def integrateTextQuick (s : String) : List String :=
         match rootTrigDecide p0 with
         | some ls => ls
         | none =>
-          match (lam2Decide p0).orElse fun _ ↦
+          match (lam2Better p0).orElse fun _ ↦
               if p0.mixedDen then expTrigDecide p0 true else none with
           | some (tw, b, tg) => [s!"integrand = {p0.str}, " ++ tw,
               if b then "elementary" else "not elementary", "[certified decision: " ++ tg ++ "]"]

@@ -2022,6 +2022,9 @@ import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.LogLinTower
 import RischTragerBronstein.Mixed.LogLin
 import RischTragerBronstein.Mixed.LogLinProd
+import RischTragerBronstein.Mixed.ExpLaurent
+import RischTragerBronstein.Mixed.ExpLaurentDecide
+import RischTragerBronstein.Mixed.ExpLaurentPole
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTrigSub

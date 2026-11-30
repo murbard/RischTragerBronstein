@@ -13,3 +13,6 @@ E | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+
 N | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1)) + cbrt(5exp(2x)+2exp(x)+1)
 # independent classes, cube root of a quadratic over exp (Y^2 = X^3 + 17, P0 = (2,5), e = (-1,4)): not elementary by kyIndep3 (KYIndep3Examples #guard, 20 s), but the kyDecideC stage before it does not finish in 60 min in the CLI
 N | cbrt(exp(2x)+8exp(x)-1)/(exp(x)-1)
+# bases that are powers of each other (sweep a33, W1): default and strict answered N from lam2Decide, which took log 2, log 4 algebraically independent; now refused (Uni.baseOK guard); elementary by u = 2^x (atan(2^x)/log 2)
+E | 2^x/(1+4^x)
+E | (1/2)^x/(1+2^x)
