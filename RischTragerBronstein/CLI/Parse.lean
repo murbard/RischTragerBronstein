@@ -93,6 +93,7 @@ import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
 import RischTragerBronstein.Mixed.ConstBaseSpec
+import RischTragerBronstein.Mixed.CurveSwapU
 
 /-!
 # Text input for the integrator
@@ -7383,6 +7384,19 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
               "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec)]"]
         | none =>
+        -- one radical `root(q, 4)` of a quadratic with irrational roots: the curve `y⁴ = q(x)`
+        -- read in the variable `y`, `x = −b/(2a) + √p(y)` (an elliptic integrand), before the
+        -- decision on the superelliptic curve, which computes over the field of the roots
+        -- (`uSwapDecide_spec`)
+        match (if Uni.swapEarly ue then Uni.uSwapDecide (uSearchU search) radC ue else none) with
+        | some b => some ["integrand = " ++ p.str ++ ", read on the curve y^n = q(x) in the " ++
+            "variable y", ans b,
+            "[certified decision: the value of uSwapDecide on the parsed expression: the curve " ++
+              "y^n - q(x) = c ((x + s(y))^m - p(y)) (swapChk), the variable y with " ++
+              "x = root(p, m) - s(y), the derivation rescaled by dx/dy (swapDecideD_spec), " ++
+              "then uDecideX, uDecide0, hexpDecide, epDecide, ldDecide or exDecide " ++
+              "(uSwapDecide_spec)]"]
+        | none =>
         -- (`--nocert`: for one radical with factors of different multiplicities, the covers of
         -- the library's candidates first, `uDecideSC`)
         let sC := cert || !Uni.mixedRadL ue
@@ -8243,10 +8257,8 @@ differential field generated over its constants by `x` and a root `y` of `F(x, �
 (`Uni.radDecideD_spec`, the shape of `algDecide_spec`). The expression handed to `refTextE` is
 checked to be the reading itself. `none` when the input is not of this form or the reference
 function gives no decision. -/
-def radCurveText (s : String) (search : Bool := true) (cert : Bool := true) :
-    Option (List String) :=
-  match whereParts s with
-  | some (pe, Fq, e) =>
+def radCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true)
+    (cert : Bool := true) : Option (List String) :=
     match Uni.radFind Fq with
     | some (n, sh, p) =>
       let pP := PE.ofPoly p
@@ -8278,6 +8290,127 @@ def radCurveText (s : String) (search : Bool := true) (cert : Bool := true) :
         | _, _ => none
       | _, _ => none
     | none => none
+
+/-- `radCurveParts` on the parts of the input (`whereParts`). -/
+def radCurveText (s : String) (search : Bool := true) (cert : Bool := true) :
+    Option (List String) :=
+  match whereParts s with
+  | some (pe, Fq, e) => radCurveParts pe Fq e search cert
+  | none => none
+
+/-- **A curve `c ((x + s(y))ᵐ − p(y))`** (`y³ − y = x²`, `y⁵ − 1 = x²`; a radical curve in `x`):
+the roles of `x` and `y` exchanged, the integrand read in the variable `y` (renamed `x` in the
+reading) with `x = root(p, m) + t(y)` (`t = −s`) and multiplied by
+`dx/dy = p′(y) root(p, m)/(m p(y)) + t′(y)`, and that expression decided by the reference
+function `refTextE`. The reading is `Uni.swapRead` (`swapChk`: `F = c · swap((X + s)ᵐ − p)` by
+the zero test), and `Uni.swapDecideD_spec`: the decision of any decider correct for every
+realization of the expression (`Uni.UCorrect`), for the derivation `(dx/dy) d/dx`, holds in every
+differential field generated over its constants by `x` and a root `y` of `F(x, ·)`. The
+expression handed to `refTextE` is checked to be the reading itself. `none` when the input is
+not of this form or the reference function gives no decision. -/
+def swapCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true)
+    (cert : Bool := true) : Option (List String) :=
+  match Uni.swapFind Fq with
+  | some (m, c, sh, p) =>
+    let t := CPoly.trim (CPoly.neg sh)
+    let dp := CPoly.trim (CPoly.deriv p)
+    let dt := CPoly.trim (CPoly.deriv t)
+    let pP := PE.ofPoly p
+    let tP : Option PE := if t = [] then none else some (PE.ofPoly t)
+    let dtP : Option PE := if dt = [] then none else some (PE.ofPoly dt)
+    let σ : PE := match tP with
+      | none => .root m pP
+      | some b => .add (.root m pP) b
+    let core : PE :=
+      .mul (.num (1 / (m : ℚ))) (.mul (PE.ofPoly dp) (.mul (.root m pP) (.inv pP)))
+    let φ : PE := match dtP with
+      | none => core
+      | some d => .add core d
+    let pe' : PE := .mul (PE.subst σ .x pe) φ
+    let oU (o : Option PE) : Option (Option Uni.UE) := match o with
+      | none => some none
+      | some b => b.toUE.map some
+    match pP.toUE, (PE.ofPoly dp).toUE, oU tP, oU dtP with
+    | some aU, some a'U, some bU, some b'U =>
+      match Uni.swapRead Fq m c aU bU a'U b'U e, pe'.toUE with
+      | some ue, some ue' =>
+        if ue = ue' then
+          let r := refTextE (.ok pe') search cert
+          if r.any (fun l ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
+            some ((s!"read in the variable y (written x below), with x = {σ.str} and the " ++
+              s!"factor dx/dy = {φ.str}: the curve is {c} ((x + ({polyStr sh}))^{m} - " ++
+              s!"({polyStr p})) in y (swapRead_real: every model of the curve realizes this " ++
+              "expression for the derivation (dx/dy) d/dx, with the value dx/dy times the " ++
+              "integrand; the decision below holds on the curve by swapDecideD_spec)") :: r)
+          else none
+        else none
+      | _, _ => none
+    | _, _, _, _ => none
+  | none => none
+
+/-- `swapCurveParts` on the parts of the input (`whereParts`). -/
+def swapCurveText (s : String) (search : Bool := true) (cert : Bool := true) :
+    Option (List String) :=
+  match whereParts s with
+  | some (pe, Fq, e) => swapCurveParts pe Fq e search cert
+  | none => none
+
+/-- The parts of `<integrand> where <F> = <G>` without the condition on the leading
+coefficient in `y`: the integrand, `F − G` (trimmed), the integrand as an expression in `x`,
+`y`. -/
+def whereRaw (s : String) : Option (PE × Sup.BPoly ℚ × EE) :=
+  match s.splitOn " where " with
+  | [es, cs] =>
+    match cs.splitOn "=" with
+    | [ls, rs] =>
+      match parseXY es, parseXY ls, parseXY rs with
+      | .ok pe, .ok pl, .ok pr =>
+        match pl.toBP, pr.toBP, pe.toEExy with
+        | some bl, some br, some e => some (pe, bpTrim (Sup.addB bl (Sup.smulB [-1] br)), e)
+        | _, _, _ => none
+      | _, _, _ => none
+    | _ => none
+  | _ => none
+
+/-- **A curve whose leading coefficient in `y` is not constant** (`x y² = x³ + 1`): `z = a(x) y`
+is a root of the monic curve `Uni.monicB init a` (`G(x, a y) = a^{n−1} F(x, y)`), the integrand
+`e(x, z/a(x))` (`Uni.monicE`, checked against the substituted input); that curve decided by
+`linDecide`, `radCurveParts` or `swapCurveParts`, and `Uni.monicTransfer`: a decision on the
+monic curve in the shape of `algDecide_spec` is a decision on the original curve. -/
+def monicCurveText (s : String) (search : Bool := true) (cert : Bool := true) :
+    Option (List String) :=
+  match whereRaw s with
+  | some (pe, W, e) =>
+    match W.getLast? with
+    | some a =>
+      if a.length ≤ 1 then none
+      else
+        let init := W.dropLast
+        let G := Uni.monicB init a
+        let aP := PE.ofPoly a
+        match aP.toEExy with
+        | some aE =>
+          let pe' := PE.subst .x (.mul (.root 0 .x) (.inv aP)) pe
+          match pe'.toEExy with
+          | some e' =>
+            if Uni.monicOK W init a aE && decide (e' = Uni.monicE aE e) then
+              let tag := s!"read with z = ({polyStr a}) y, a root of a curve monic in z " ++
+                "(monicB), the integrand e(x, z/a(x)) (monicE); a decision on that curve is " ++
+                "a decision on the given curve (monicTransfer)"
+              let sub : Option (List String) :=
+                match Uni.linDecide G with
+                | some b =>
+                  some [if b then "elementary" else "not elementary",
+                    "[certified decision on the curve in z (degree one in x: linDecide_spec, " ++
+                      "linCurve_elem)]"]
+                | none =>
+                  (radCurveParts pe' G e' search cert).orElse fun _ ↦
+                    swapCurveParts pe' G e' search cert
+              sub.map (tag :: ·)
+            else none
+          | none => none
+        | none => none
+    | none => none
   | none => none
 
 /-- The curve front end: the curves of degree one in `x` (`linCurveText`), the radical curves
@@ -8288,7 +8421,15 @@ def algTextR (s : String) (anti : Bool := false) (search : Bool := true) (cert :
   let quick : Unit → Option (List String) := fun _ ↦
     match linCurveText s with
     | some r => some r
-    | none => radCurveText s search cert
+    | none =>
+      match radCurveText s search cert with
+      | some r => some r
+      | none =>
+        -- (a radical curve in `x`: `swapCurveText`; a leading coefficient in `y` that is not
+        -- constant: `monicCurveText`)
+        match swapCurveText s search cert with
+        | some r => some r
+        | none => monicCurveText s search cert
   if anti then
     match algText s anti with
     | some r =>

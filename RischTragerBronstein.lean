@@ -2098,3 +2098,6 @@ import RischTragerBronstein.Mixed.KYColFast
 import RischTragerBronstein.Mixed.KYFastMain
 import RischTragerBronstein.Mixed.FrontRootSumXF
 import RischTragerBronstein.Mixed.UnifiedRootPoleF
+import RischTragerBronstein.Mixed.CurveSwap
+import RischTragerBronstein.Mixed.CurveMonic
+import RischTragerBronstein.Mixed.CurveSwapU

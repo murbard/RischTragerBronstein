@@ -1029,3 +1029,24 @@ N | 12^x/(4^x+3^x)
 E | exp(-1)*exp(x)/(exp(-2)*exp(2*x)+1)
 N | exp(2)*exp(x)/x
 E | 3*exp(-3)*x^2*exp(x^3)
+# --- curves that are radicals in x (swapDecideD_spec: y as the variable), non-monic curves (monicTransfer: z = a(x) y), fourth roots of quadratics with irrational roots by the swap (uSwapDecide_spec)
+N | y where y^3 - y = x^2
+N | 1/y where y^3 - y = x^2
+E | x*y where y^3 - y = x^2
+N | (x+1)/y^2 where y^3 - y = x^2
+E | x*y where y^3 + y = x^2
+N | y where y^3 + y = x^2
+E | x*y^2 where y^4 + y = x^2
+E | y where y^4 + y = x^2
+E | (2*x+1)*y where y^3 - y = x^2 + x
+N | y where y^3 - y = x^2 + x
+N | x/y where x*y^2 = x^3+1
+N | y/x where x*y^2 = x^3+1
+E | x*y where x*y^2 = x^3+1
+E | (x+1)/y^2 where x*y^2 = x^3+1
+N | y/(x+1) where x*y^2 = x^3 + 1
+E | y where x*y = x^2+1
+E | y where (x+1)*y^2 = x
+N | root(x^2+x+2,4)/x
+N | 1/(x*root(x^2-x-1,4))
+N | 1/(x^2*root(x^2+x+1,4))
