@@ -2106,3 +2106,8 @@ import RischTragerBronstein.Mixed.UnifiedConicSub
 import RischTragerBronstein.Mixed.UnifiedHexpK
 import RischTragerBronstein.Mixed.UnifiedConicTrig
 import RischTragerBronstein.Mixed.UnifiedTrigTN
+import RischTragerBronstein.Mixed.UnifiedConicPt
+import RischTragerBronstein.Mixed.UnifiedIbp
+import RischTragerBronstein.Mixed.ConstFactor
+import RischTragerBronstein.Mixed.FunSem
+import RischTragerBronstein.Mixed.SqrtSquare

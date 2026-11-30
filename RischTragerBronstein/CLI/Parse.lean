@@ -1,4 +1,6 @@
 import RischTragerBronstein.Mixed.UnifiedConic
+import RischTragerBronstein.Mixed.UnifiedConicPt
+import RischTragerBronstein.Mixed.UnifiedIbp
 import RischTragerBronstein.Mixed.UnifiedRootPole
 import RischTragerBronstein.Mixed.UnifiedRootPoleF
 import RischTragerBronstein.Mixed.UnifiedSubst
@@ -93,6 +95,7 @@ import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
 import RischTragerBronstein.Mixed.ConstBaseSpec
+import RischTragerBronstein.Mixed.SqrtSquare
 import RischTragerBronstein.Mixed.UnifiedConicTrig
 import RischTragerBronstein.Mixed.UnifiedTrigTN
 import RischTragerBronstein.Mixed.CurveSwapU
@@ -7364,6 +7367,34 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "radical y = root(p/M, n), y inverted as a nonzero atom, p known nonzero by " ++
               "elimination (K p' + L p nonzero, nzRec_ne) (rexDecideN_spec)]"]
         | none =>
+        -- two square roots of linear polynomials with logarithms (and exponentials, no arctangent)
+        -- (`log(√x + √(x + 1))`): the first as the variable, the second then a square root of a
+        -- quadratic, read on a line through a rational point of its conic; before the reading in
+        -- a root of `x`, which leaves the conic to the integrator over the curve
+        -- (`mobConPDecide_spec`)
+        match (if Uni.mobConEarly ue then Uni.mobConPDecide (uSearchU search) radC ue
+            else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of mobConPDecide on the parsed expression: the " ++
+              "radical w = root((a x + b)/(c x + d), k) as the variable (uDecideMobG_spec), " ++
+              "then the square root of a quadratic read on a line through a rational point of " ++
+              "its " ++
+              "conic (uDecideConPG_spec), then chainK (mobConPDecide_spec)]"]
+        | none =>
+        -- a logarithm of an algebraic function, the integrand linear in it: integration by parts,
+        -- `e = (R θ)′ + e₂` with `R′` the coefficient of `θ` (`R` from the library's searches,
+        -- checked), `e₂` without `θ` decided in its own field (`log(x² + √(x⁴ + 3))`,
+        -- `log(x + √(x² + 4))/√x`), before the readings in a root of `x` and the integrator of
+        -- the tower with `θ`, which compute logarithmic parts over number fields for minutes on
+        -- such inputs (`ibpDecide_spec`)
+        match (if Uni.ibpEarly ue then Uni.ibpDecide (uSearchU search) radC ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of ibpDecide on the parsed expression: e = r t + s " ++
+              "for a logarithm t = log a (linTh_val), R' = r checked modulo the relation of a " ++
+              "radical (eqCheck_val), e - (R t)' = s - R a'/a decided without t by chainK, " ++
+              "uDecideRtX or uDecideMob in its own field, of which the field of e is a " ++
+              "logarithmic extension (subG_spec, ibpTry_spec, ibpDecide_spec)]"]
+        | none =>
         -- a root `x^(1/k)` under exponentials, logarithms, arctangents: `w = x^(1/k)` as the
         -- variable, the same field without the root over `ℚ(x)`, where the total decision of the
         -- tower with the root can take minutes (`exp(x^(1/12))`, `log(√x + 1)`)
@@ -7405,6 +7436,20 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "x = root(p, m) - s(y), the derivation rescaled by dx/dy (swapDecideD_spec), " ++
               "then uDecideX, uDecide0, hexpDecide, epDecide, ldDecide or exDecide " ++
               "(uSwapDecide_spec)]"]
+        | none =>
+        -- one square root of a quadratic polynomial with logarithms (and exponentials, no
+        -- arctangent) (`x log(x + √(x² + 1))`, `log(x)/(x² √(1 − x²))`): the conic read on a
+        -- line through a rational point (the point at infinity when the leading coefficient is a
+        -- square), a
+        -- tower over `ℚ(w)`, before the integrator over the conic, which computes the logarithmic
+        -- part in number fields for minutes on such inputs (`conPDecide_spec`)
+        match (if Uni.conPEarly ue then Uni.conPDecide (uSearchU search) radC ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of conPDecide on the parsed expression: the square " ++
+              "root of a quadratic read on a line through a rational point (x0, y0) of its " ++
+              "conic, w = (y - y0)/(x - x0), or w = y + s x when the leading coefficient is " ++
+              "s^2, the " ++
+              "derivation rescaled by dx/dw (uDecideConPG_spec), then chainK (conPDecide_spec)]"]
         | none =>
         -- (`--nocert`: for one radical with factors of different multiplicities, the covers of
         -- the library's candidates first, `uDecideSC`)
@@ -8272,9 +8317,91 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "B = S1/C1; the change of variable u = B with the derivation (B')^(-1) d/dx, then the " ++
           "reading through exp(i u), the term 0 * (atan(u) + root(1 + u^2, 2)) removed by " ++
           "stripG, and chainC)]"]
-    match ((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse trigV).orElse
-        half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse trigN).orElse
-        trigTT).orElse trigS).orElse rex).orElse cb).orElse conA).orElse trigTN with
+    -- constants written as nodes (`exp(1)`, `exp(-1/2)`, `log 2`, `√3`): non-zero constants of the
+    -- field under `Realizes`, taken out as a factor `m` of `m f`, exponentials rescaled by them
+    -- (`exp(e eˣ)`: `u = e eˣ` is an exponential of `x`), then the deciders of `cfChain` on `f`
+    -- (`cfDecide_spec`: no relation between the constants assumed)
+    let cf : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      let b ← Uni.cfDecide (uSearchU search) radC ue
+      let fs := match Uni.cfNorm ue with
+        | some f => (ueToPE f).str
+        | none => "?"
+      pure ["integrand = " ++ p.str ++ ", read as m f with m a product of powers of the constant " ++
+          "nodes and exponentials rescaled by them: f = " ++ fs, ans b,
+        "[certified decision: the value of cfDecide on the parsed expression: the constant " ++
+          "nodes (exp of a rational, log c, root of a rational: non-zero constants of the field " ++
+          "under Realizes) taken out as a factor m, an exponential node exp(a) rescaled to " ++
+          "m exp(a) (again a solution of y' = a' y), checked by CFPlan.ok; then cfChain on f: " ++
+          "uDecideX, uDecide0, hexpDecide, epDecide, ldDecide, exDecide, uDecideE0, uDecideMob, " ++
+          "uDecideRtX, uDecideTw (cfDecide_spec, cfRun_ok: correct in every differential field " ++
+          "generated by x and values realizing the nodes; no relation between the constants " ++
+          "assumed; int m f is elementary iff int f is, m a non-zero constant)]"]
+    -- a sum whose terms have different constant factors (`log(2) x + log x`,
+    -- `2 log(x)/x + 2 log(3)/x`): elementary when every term `fᵢ` is (`cfDecideL_spec`)
+    let cfl : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      let b ← Uni.cfDecideL (uSearchU search) radC ue
+      pure ["integrand = " ++ p.str ++ ", a sum of terms m_i f_i with different constant factors",
+        ans b,
+        "[certified decision: the value of cfDecideL on the parsed expression: each term of the " ++
+          "sum written as m_i f_i (m_i a product of powers of the constant nodes, checked by " ++
+          "CFPlan.ok), every f_i decided elementary by cfChain in the field of all the images " ++
+          "(the other images put back as 0 * n, zsum_spec); a sum of constant multiples of " ++
+          "elementary integrals is elementary (cfDecideL_spec, cfLin_ok: correct in every " ++
+          "differential field generated by x and values realizing the nodes, no relation " ++
+          "between the constants assumed; it answers only elementary)]"]
+    -- exponentials of multiples of logarithms (`exp(log(x)/3)`, `exp(2 log x)`), logarithms of
+    -- exponentials (`log(exp(x²))`) and logarithms of powers of one polynomial (`log x`,
+    -- `log(x³)`): rewritten in the function semantics, then `cfChain`, `cfDecide`, `cfDecideL`
+    -- (`fsDecide_spec`, under `ExpLogRel`, `LogHomRel`, `LogExpRel`)
+    let fsr : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      let b ← Uni.fsDecide (uSearchU search) radC ue
+      pure ["integrand = " ++ p.str ++ ", read in the function semantics as " ++
+          (ueToPE (Uni.fsNorm ue)).str, ans b,
+        "[certified decision under ExpLogRel, LogHomRel and LogExpRel (d a = n log b gives " ++
+          "exp(a)^d = b^n; a^m = b^n gives m log a = n log b; log(exp g) = g: true of the real " ++
+          "exp and log on an interval where the arguments of the logarithms are positive): the " ++
+          "value of fsDecide on the parsed expression: exp(q log b) (b without nodes, q = n/d) " ++
+          "rewritten as root(d, b)^n with the value exp(q log b)^u b^w (u n + w d = 1), " ++
+          "log(exp g) as g, log(c B^k) as k log B (fsPlan, checked by FSPlan.ok: P = c B^k as " ++
+          "polynomials, c^k0 = c0^k in a group), the nodes that disappear put back as 0 * n " ++
+          "(zsum_spec); then cfChain, cfDecide or cfDecideL on the rewritten expression " ++
+          "(fsDecide_spec, fsRun_spec: in every differential field generated by x and values " ++
+          "realizing the nodes with these relations)]"]
+    -- the square root of the square of a polynomial in one node (`√(x² + 2x + 1) eˣ`, after
+    -- `normDep` `√(e^{2x} + 2eˣ + 1)`): the root is `± b`, the two signs decided and agreeing
+    -- (`sqDecide_spec`; `sqDecideD_spec` in the function semantics)
+    let sqr : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      match Uni.sqDecide (uSearchU search) radC ue with
+      | some b =>
+        pure ["integrand = " ++ p.str ++ ", with the square root of a square b^2 read as +/- b",
+          ans b,
+          "[certified decision: the value of sqDecide on the parsed expression: root(2, a) with " ++
+            "a = b^2 for a polynomial b in one node or in x (checked: b^2 = a as polynomials) " ++
+            "replaced by b and by -b (repl_core: in every realization the root is one of them), " ++
+            "both decided by cfChain with the same answer (sqDecide_spec, sqRun_ok)]"]
+      | none =>
+        let b ← Uni.sqDecideD (uSearchU search) radC ue
+        pure ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
+            "powers of one node (normDep) and the square root of a square b^2 read as +/- b",
+          ans b,
+          "[certified decision in the function semantics: the value of sqDecideD on the parsed " ++
+            "expression: normDep, checked by DepPlan.ok, then sqDecide on the normal form: " ++
+            "root(2, a) with a = b^2 (checked as polynomials) replaced by b and by -b, both " ++
+            "decided by cfChain with the same answer (sqDecideD_spec, depRun_spec, sqRun_ok: " ++
+            "correct whenever exp(m a) = exp(a)^m for the exponential nodes and the roots of one " ++
+            "radicand are powers of one branch, RealizesF)]"]
+    match ((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+        trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
+        trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse conA).orElse
+        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

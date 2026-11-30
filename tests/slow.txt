@@ -4,17 +4,3 @@
 # 36fe5be). Also outside, without an entry: curves that are not radicals, such as
 # `y where y^3 + y = x` and `y where y^2 + x*y = x^3 + 1` (sweep a33: genus-1 curves not of the
 # form y^n = p(x) time out).
-# exp(x) only inside another exponential, with a constant exp(q) (sweep a40): default and strict answered E with a wrong antiderivative (towerOf read exp(x) as the constant exp(1)); fixed: now no answer (N) or the right antiderivative (E: exp(exp(1)*exp(x))/exp(1)); --ref and --nocert: outside
-N | exp(exp(1)*exp(x))
-N | 2*exp(-1)*exp(exp(1)*exp(x))
-N | exp(-2)*exp(exp(1)*exp(x))/3
-N | exp(1)*exp(exp(x))
-N | exp(2)*exp(exp(2*x))
-N | exp(1)*exp(-exp(x))
-N | exp(1)/(exp(exp(x))+1)
-N | exp(exp(-1)*exp(x))
-N | exp(exp(1)*exp(-2*x))
-N | exp(exp(1)*exp(x))*x
-E | exp(exp(1)*exp(x)+x)
-E | exp(1)*exp(exp(x)+x)
-E | exp(exp(1)*exp(x))*exp(x)
