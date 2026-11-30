@@ -1227,3 +1227,5 @@ E | 2*log(2)*x*exp(x^2)
 N | exp(exp(-2)*exp(2*x))
 E | exp(2*x)*exp(exp(-2)*exp(2*x))*exp(-2)
 E | log(5)*log(x) + exp(1)*x
+# --- a43 (numeric round-trip guards of the translations): towerOf read log(1) as the atom L = log 2 (default and strict printed the wrong certified antiderivative x*2^x under Lev.spec); now epDecide_spec, E without antiderivative
+E | 2^x*(1+log(1)*x)

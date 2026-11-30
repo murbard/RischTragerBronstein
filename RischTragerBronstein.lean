@@ -2065,6 +2065,7 @@ import RischTragerBronstein.Mixed.MonoModels
 import RischTragerBronstein.Mixed.MonoRescale
 import RischTragerBronstein.Mixed.TowerAnti
 import RischTragerBronstein.Algebraic.Genus0Front
+import RischTragerBronstein.CLI.NumEval
 import RischTragerBronstein.CLI.Parse
 import RischTragerBronstein.Computable.DegCount
 import RischTragerBronstein.Computable.DegCert

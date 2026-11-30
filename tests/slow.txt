@@ -4,3 +4,19 @@
 # 36fe5be). Also outside, without an entry: curves that are not radicals, such as
 # `y where y^3 + y = x` and `y where y^2 + x*y = x^3 + 1` (sweep a33: genus-1 curves not of the
 # form y^n = p(x) time out).
+# a43: torsAnti read sin, cos, atan (PE.toEEy) as the radical y: default and strict answered E with the antiderivative of 1/(x*sqrt(x^3+1)) under antiCheck_spec; now refused by the guard (eeGuard); --ref and --nocert: outside. Expected N (not proved)
+N | sqrt(x^3+1)/(x*sin(x)^2)
+N | sqrt(x^3+1)/(x*cos(x)^2)
+N | sqrt(x^3+1)/(x*atan(x)^2)
+N | sqrt(x^3+1)/(x*sin(1)^2)
+N | sqrt(4*x^3+4)/(x*sin(x)^2)
+# a43: identically 0 on the real domain (sqrt((x-5)^2*s) = (5-x)*sqrt(s) where s >= 0): simpRad read the radical as (x-5)*sqrt(s), and the default mode answered N (superFront_spec, hypPtsFront_spec, supPtsFrontC_spec, conicDecide1_spec, hypPtsFront_spec after u = exp(x)); now refused by the guard (signGuard in integratePE); strict: several radicals; --ref and --nocert: outside
+E | sqrt((x-5)^2*(1-x^3)) + (x-5)*sqrt(1-x^3)
+E | sqrt((x-5)^2*(1-x^3))/(x-5) + sqrt(1-x^3)
+E | sqrt((1-x^3)/(x-5)^2) + sqrt(1-x^3)/(x-5)
+E | root((x-5)^4*(1-x^3),4) + (x-5)*root(1-x^3,4)
+E | (root((x-5)^4*(1-x^3),4) + (x-5)*root(1-x^3,4))/x
+E | (sqrt((x-5)^2*(1-x^3)) + (x-5)*sqrt(1-x^3))/x
+E | sqrt((x-5)^2*(1-x^5)) + (x-5)*sqrt(1-x^5)
+E | log(x)*(sqrt((x-5)^2*(1-x^2)) + (x-5)*sqrt(1-x^2))
+E | sqrt((exp(x)-5)^2*(1-exp(3*x))) + (exp(x)-5)*sqrt(1-exp(3*x))

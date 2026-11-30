@@ -99,6 +99,7 @@ import RischTragerBronstein.Mixed.SqrtSquare
 import RischTragerBronstein.Mixed.UnifiedConicTrig
 import RischTragerBronstein.Mixed.UnifiedTrigTN
 import RischTragerBronstein.Mixed.CurveSwapU
+import RischTragerBronstein.CLI.NumEval
 
 /-!
 # Text input for the integrator
@@ -127,6 +128,7 @@ angle `q x`, through `u = tan(q x / 2)`) and parentheses. A constant exponent is
 namespace RTB.CLI
 
 open Curves Curves.MT Curves.MT.Front
+open RTB.NumEval (CF evME evUE evEE evPoly agree)
 
 /-- Parsed expressions. -/
 inductive PE where
@@ -344,6 +346,81 @@ def parse (s : String) : Except String PE := do
   if e.hasY then
     throw "the name 'y' is the variable of a curve: <integrand in x, y> where <F(x, y)> = 0"
   else pure e
+
+/-! ### Numeric round-trip guards of the translations (untrusted; see `CLI/NumEval.lean`)
+
+A route that translates the parsed integrand into another representation and certifies the
+translation is refused when the translation, with its generators at their real values, does
+not have the value of the input at a few real points.
+
+Guarded (the translation and the values of its atoms): `towerOf` (the tree and the arguments
+of the generators), `lamDecide`, `lam2Decide`, `lamTrigDecide`, `expTrigDecide` (the three
+trees), `uniExpExp`, `expPowUni`, the reading of sines in `expTrigDecide`'s `uRun0` run,
+`algConstFor`, `atanDecide`, `atanShow`, `twoGenDecide` (the tree and the arguments of the
+second generator over the first), `trigPrimDecide`, `trigLogDecide`, `hexpDecide`,
+`conicTower1`, `trigAnti`, `atanAnti`, `expTrigAnti`, `radTAnti`, `primRadAnti`, `torsAnti`,
+`paramAnti` (`toEEy` reads sines, cosines and arctangents as `y`); the changes of variable of
+`logTrigDecide`, `hexpTrigDecide`, `radTrigDecide`, `rootTrigDecide`; the readings
+`mergeBases`, `normalize2` (`lineShow`).
+
+Compared up to the signs of the radicals at each point (`signGuard`): `PE.simpRad` (and the
+merge of the roots of one radicand) at the top of `integratePE` and in `radTrigDecide`, which
+choose the branches of the radicals by design.
+
+Not guarded: the theorems that speak of the input tree (`uRun` on `toUE`, `llDecide`,
+`ratKDecide`, the `kum…` routes on `toEEy` with one radical and no trigonometric function, the
+front ends on `toEE`/`toSE`), the verified rewriting `normalizeS` (`evF_normalizeS`), and the
+substitutions of the chain of `integratePE` (`sub`: the parametrisations of the curves read `y`
+up to a sign; their formulas were checked by hand, and each level guards its own reading of
+the radicals). Points where a logarithm or an even root of the input has no positive real
+argument are not used; a guard checks the first three usable points, and does not object when
+there is none. -/
+
+/-- The value of the parsed expression at the real point `t`: `none` where a logarithm or a
+root of even degree has an argument that is not a positive real (no branch choice is made
+there), where a denominator vanishes, or where a value is not finite. -/
+def PE.evR (t : Float) : PE → Option CF
+  | .x => some (CF.ofF t)
+  | .num q => some (CF.ofQ q)
+  | .add a b => do pure (CF.add (← a.evR t) (← b.evR t))
+  | .mul a b => do pure (CF.mul (← a.evR t) (← b.evR t))
+  | .neg a => do pure (CF.neg (← a.evR t))
+  | .inv a => do
+    let v ← a.evR t
+    if v.abs < 1e-9 then none else pure (CF.inv v)
+  | .exp a => do
+    let v ← a.evR t
+    let r := CF.exp v
+    if r.isFin ∧ r.abs < 1e100 then pure r else none
+  | .log a => do
+    let v ← a.evR t
+    if v.isReal ∧ v.re > 1e-12 then pure (CF.log ⟨v.re, 0⟩) else none
+  | .root n a => do
+    let v ← a.evR t
+    if n = 0 ∨ !v.isReal then none
+    else if v.re > 1e-12 ∨ (n % 2 = 1 ∧ v.re < -1e-12) then pure (CF.root n ⟨v.re, 0⟩)
+    else none
+  | .sin a => do pure (CF.sin (← a.evR t))
+  | .cos a => do pure (CF.cos (← a.evR t))
+  | .atan a => do pure (CF.atan (← a.evR t))
+
+/-- **The guard of a translation into an expression over atoms**: the input `p` and its
+translation `m`, with the atom values `atoms t` at the point `t` (`none`: the point is not
+used), agree at the candidate points (`NumEval.agree`). -/
+def meGuard (p : PE) (atoms : Float → Option (List CF)) (m : GenAnti.ME) : Bool :=
+  agree (fun t ↦ do let v ← p.evR t; let _ ← atoms t; pure v)
+    (fun t ↦ do let g ← atoms t; pure (evME (fun i ↦ g.getD i ⟨0.0 / 0.0, 0⟩) m))
+
+/-- The guard of a translation into a unified expression (principal branches). -/
+def ueGuard (p : PE) (u : Uni.UE) : Bool :=
+  agree (fun t ↦ p.evR t) (fun t ↦ some (evUE (CF.ofF t) u))
+
+/-- The value at `t` of a polynomial with rational coefficients. -/
+def polyAt (b : List ℚ) (t : Float) : CF := evPoly b (CF.ofF t)
+
+/-- `exp(b(t))` and `exp(i b(t))` for a polynomial `b`. -/
+def expAt (b : List ℚ) (t : Float) : CF := CF.exp (polyAt b t)
+def eiAt (b : List ℚ) (t : Float) : CF := CF.exp (CF.mul CF.I (polyAt b t))
 
 /-- Radical-free expressions. -/
 def PE.toEE : PE → Option EE
@@ -1604,6 +1681,12 @@ def lineShow (e : EE) (top : Bool := false) : List String :=
     | none =>
     let e' := e.normalize2
     if e' = e then ["integrand = " ++ e.toStr, "no answer at this bound"]
+    -- the guard of the normalization (`log(a b) = log a + log b`, …: compared where both sides
+    -- have real values)
+    else if !agree
+        (fun t ↦ do let v ← RTB.NumEval.evEER t e; let _ ← RTB.NumEval.evEER t e'; pure v)
+        (fun t ↦ RTB.NumEval.evEER t e') then
+      ["integrand = " ++ e.toStr, "no answer at this bound"]
     else ("integrand = " ++ e.toStr) :: ("normalized: " ++ e'.toStr) ::
       ((lineTotal e' top 2).getD (withBounds (fun N ↦ integrateShowF Fl e' N) [3, 6, 12]))
   | r => ("integrand = " ++ e.toStr) :: r
@@ -1670,6 +1753,83 @@ def PE.tanSubst (q : ℚ) (W : PE) : PE → Option PE
 
 /-- Polynomials in `t` with coefficients in `ℚ(u)`. -/
 abbrev TP := List RF
+
+/-- The value at `t` of a rational function of `x` (for the guards). -/
+def evRF (r : RF) (t : CF) : CF := CF.mul (evPoly r.num t) (CF.inv (evPoly r.den t))
+
+/-- The value of `∑ cⱼ(x) gʲ`. -/
+def evTP (a : TP) (t g : CF) : CF :=
+  a.zipIdx.foldl (fun (acc : CF) (cj : RF × ℕ) ↦ CF.add acc (CF.mul (evRF cj.1 t) (CF.npow g cj.2)))
+    (CF.ofF 0)
+
+/-- The guard of a translation into a quotient of polynomials in a generator `g` (its value
+`gv t`) over `ℚ(x)`. -/
+def tpGuard (p : PE) (gv : Float → Option CF) (nd : TP × TP) : Bool :=
+  agree (fun t ↦ do let v ← p.evR t; let _ ← gv t; pure v)
+    (fun t ↦ do
+      let g ← gv t
+      pure (CF.mul (evTP nd.1 (CF.ofF t) g) (CF.inv (evTP nd.2 (CF.ofF t) g))))
+
+/-- The guard of a rewriting of the input: `p` and `q` have the same values. -/
+def peGuard (p q : PE) : Bool := agree (fun t ↦ p.evR t) (fun t ↦ q.evR t)
+
+/-- The value of `p` at `t` with the roots of even degree of the radicals `rs` (by radicand)
+taken with the signs of the bits of `σ`. -/
+def PE.evRσ (t : Float) (rs : List (ℕ × PE)) (σ : ℕ) : PE → Option CF
+  | .x => some (CF.ofF t)
+  | .num q => some (CF.ofQ q)
+  | .add a b => do pure (CF.add (← a.evRσ t rs σ) (← b.evRσ t rs σ))
+  | .mul a b => do pure (CF.mul (← a.evRσ t rs σ) (← b.evRσ t rs σ))
+  | .neg a => do pure (CF.neg (← a.evRσ t rs σ))
+  | .inv a => do
+    let v ← a.evRσ t rs σ
+    if v.abs < 1e-9 then none else pure (CF.inv v)
+  | .exp a => do
+    let r := CF.exp (← a.evRσ t rs σ)
+    if r.isFin ∧ r.abs < 1e100 then pure r else none
+  | .log a => do
+    let v ← a.evRσ t rs σ
+    if v.isReal ∧ v.re > 1e-12 then pure (CF.log ⟨v.re, 0⟩) else none
+  | .root n a => do
+    let v ← a.evRσ t rs σ
+    if n = 0 ∨ !v.isReal then none
+    else if v.re > 1e-12 ∨ (n % 2 = 1 ∧ v.re < -1e-12) then
+      let r := CF.root n ⟨v.re, 0⟩
+      let j := rs.idxOf (n, a)
+      pure (if n % 2 = 0 ∧ j < rs.length ∧ σ.testBit j then CF.neg r else r)
+    else none
+  | .sin a => do pure (CF.sin (← a.evRσ t rs σ))
+  | .cos a => do pure (CF.cos (← a.evRσ t rs σ))
+  | .atan a => do pure (CF.atan (← a.evRσ t rs σ))
+
+/-- The guard of a reading of the radicals that chooses their branches (`PE.simpRad`:
+`ⁿ√(s rⁿ/q) = r ⁿ√s/q`, true up to a sign where `r/q < 0`): at each point, `q` with some
+choice of the signs of its roots of even degree has the value of `p`. A choice of signs is a
+conjugation (`y ↦ −y`, an automorphism of the differential field over `ℚ(x)`), and on each
+interval it is constant: the decision is the same. A reading that mixes a radical with its
+opposite (`√((x−5)²(1−x³)) + (x−5)√(1−x³)`, zero on its real domain, read as
+`2(x−5)√(1−x³)`) has no such choice and is refused. With more than four radicals of even
+degree, the moduli are compared. -/
+def signGuard (p q : PE) : Bool :=
+  let rs := q.radicands.filter fun (na : ℕ × PE) ↦ na.1 % 2 = 0
+  if rs.length > 4 then
+    agree (fun t ↦ do pure (CF.ofF (← p.evR t).abs)) (fun t ↦ do pure (CF.ofF (← q.evR t).abs))
+  else
+    agree (fun t ↦ p.evR t) (fun t ↦ do
+      let v ← p.evR t
+      let vs := (List.range (2 ^ rs.length)).filterMap fun (σ : ℕ) ↦ q.evRσ t rs σ
+      pure ((vs.find? (RTB.NumEval.CF.near 1e-6 v)).getD (vs.headD ⟨0.0 / 0.0, 0⟩)))
+
+/-- The guard of a change of variable `x = X(u)`, `dx = X′(u) du` read as the integrand `q` in `u`
+(the variable `x` of `q`) with the factor `c` (`dx = c du`, `c = 1` when `q` contains it): at
+points `u`, `q(u) = c(u) p(X(u))`. -/
+def substGuard (p q : PE) (X c : Float → Float) : Bool :=
+  agree (fun u ↦ do let v ← p.evR (X u); pure (CF.mul (CF.ofF (c u)) v)) (fun u ↦ q.evR u)
+
+/-- The guard of a reading over the curve `yⁿ = a`: `e` with `y` the root `ⁿ√a` of the input. -/
+def eeGuard (p : PE) (n : ℕ) (a : PE) (e : EE) : Bool :=
+  agree (fun t ↦ do let v ← p.evR t; let _ ← (PE.root n a).evR t; pure v)
+    (fun t ↦ do let y ← (PE.root n a).evR t; pure (evEE (CF.ofF t) y e))
 
 def tpAdd (a b : TP) : TP :=
   (List.range (max a.length b.length)).map fun i ↦ RF.add (rvGet a i) (rvGet b i)
@@ -2088,6 +2248,9 @@ def lamDecide (c : ℚ) (p : PE) : Option (String × Bool) := do
   let a : CPoly QL := b.map fun q ↦ lamC * ((q : ℚ) : QL)
   if (CPoly.trim (CPoly.deriv a)).isEmpty then none
   let e ← PE.toMElam c b p
+  -- the guard: atoms `x`, `t = exp(λ b(x))`, `λ = log c`
+  if !meGuard p (fun t ↦ some [CF.ofF t, CF.exp (CF.mul (CF.log (CF.ofQ c)) (polyAt b t)),
+      CF.log (CF.ofQ c)]) e then none
   some (polyStr b, Tower.decideExp a (fun _ ↦ lamC) e)
 
 open GenAnti in
@@ -2277,6 +2440,13 @@ def algConstFor (M : CPoly ℚ) (r p : PE) : Option Bool :=
             if k.den = 1 then some k.num else none))
       if (CPoly.trim (CPoly.deriv a)).isEmpty then none
       let e ← PE.toMEk r kE p
+      -- the guard: atoms `x`, `t = exp(a(x))`, `κ = r` (the real root: one of the factors has
+      -- it, and the answer is given only when it is the same for all)
+      if !meGuard p (fun t ↦ do
+          let k ← r.evR t
+          let av := a.zipIdx.foldl (fun (acc : CF) (cj : NFC.NF M × ℕ) ↦
+            CF.add acc (CF.mul (evPoly cj.1.1 k) (CF.npow (CF.ofF t) cj.2))) (CF.ofF 0)
+          pure [CF.ofF t, CF.exp av, k]) e then none
       pure (Tower.decideExp a (fun _ ↦ NFC.mk M [0, 1]) e)
   else none
 
@@ -2411,6 +2581,7 @@ def expPowUni (p0 : PE) : Option Bool := do
   let kE : PE → Option ℚ := fun e ↦ do polyRatio bE (← e.polyArg?)
   let bU ← (PE.ofPoly bE).toUE
   let ue ← p0.toUEpow (.exp bU) kE
+  if !ueGuard p0 ue then none
   Uni.uRun .line ue
 
 /-- The value of `Uni.uRun0` (two exponentials over `ℚ(i)`) on the expression in which the
@@ -2422,6 +2593,7 @@ def uniExpExp (bE bT : CPoly ℚ) (kE kT : PE → Option ℚ) (swap : Bool) (p :
   | some bEU, some bTU =>
     let argT : Uni.UE := .mul κU bTU
     (PE.toUEee (.exp bEU) (.exp argT) κU kE kT p).bind fun (ue : Uni.UE) ↦
+      if !ueGuard p ue then none else
       if swap then Uni.uRun0 (.expExpK [[1, 0, 1]] 1 2 (-1) argT bEU) ue
       else Uni.uRun0 (.expExpK [[1, 0, 1]] 1 2 (-1) bEU argT) ue
   | _, _ => none
@@ -2477,6 +2649,8 @@ def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × St
       match (if es.isEmpty then PE.toMEe1 kT p else none) with
       | some e =>
         if (CPoly.trim (CPoly.deriv a)).isEmpty then none
+        -- the guard: atoms `x`, `exp(i bT)`, `i`
+        else if !meGuard p (fun t ↦ some [CF.ofF t, eiAt bT t, CF.I]) e then none
         else
           -- the same decision as the value of `Uni.uRun0` on the expression in which
           -- `sin a`, `cos a` are read as `(t − 1/t)/(2i)`, `(t + 1/t)/2`, `t = exp(i a)`,
@@ -2487,6 +2661,7 @@ def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × St
             | some bU =>
               let argU : Uni.UE := .mul κU bU
               (PE.toUEtrig (.exp argU) κU kT p).bind fun (ue : Uni.UE) ↦
+                if !ueGuard p ue then none else
                 Uni.uRun0 (.expK [[1, 0, 1]] 1 2 (-1) argU) ue
             | none => none
           match uni with
@@ -2510,6 +2685,8 @@ def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × St
             none
           if !Tower.expIndZNF M a aE then none
           let e ← PE.toMEeeS kE kT p
+          -- the guard: atoms `x`, `exp(i bT)`, `exp bE`, `i`
+          if !meGuard p (fun t ↦ some [CF.ofF t, eiAt bT t, expAt bE t, CF.I]) e then none
           let hd := s!"in Q(i)(x)(t1)(t2) with t1 = exp(i*({polyStr bT})), t2 = exp({polyStr bE})"
           match uniExpExp bE bT kE kT true p with
           | some b => pure (hd, b, uniExpExpTag)
@@ -2527,12 +2704,15 @@ def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × St
       if Tower.expIndZNF M a₁ a && !GPoly.isZero O2 nd.2 then
         match PE.toMEee kE kT p with
         | some e =>
+          -- the guard: atoms `x`, `exp bE`, `exp(i bT)`, `i`
+          if !meGuard p (fun t ↦ some [CF.ofF t, expAt bE t, eiAt bT t, CF.I]) e then none
+          else
           match (if es.isEmpty then none else uniExpExp bE bT kE kT false p) with
           | some b => some (hd, b, uniExpExpTag)
           | none => some (hd, Tower.decideExpExp a₁ a (fun _ ↦ im) e,
               "decideExpExp_spec, on the tree in x, t1, t2, i")
-        | none => some (hd, Tower.integrateExpExp a₁ a nd.1 nd.2,
-            "integrateExpExp_decidesZ_field")
+        -- (`PE.toET` has the shape of `PE.toMEee`: no guarded tree, no answer)
+        | none => none
       else none
   else none
 
@@ -2767,6 +2947,8 @@ def atanDecide (p : PE) : Option (String × Bool) :=
         (CPoly.mul r.num (CPoly.deriv r.den)))
       (CPoly.add (CPoly.mul r.num r.num) (CPoly.mul r.den r.den))
     let e ← PE.toMEat u p
+    -- the guard: atoms `x`, `atan u`
+    if !meGuard p (fun t ↦ do pure [CF.ofF t, ← (PE.atan u).evR t]) e then none
     let Iη := CPoly.integrateRational eta.num eta.den
     if CPoly.rationalCheck eta.num eta.den Iη && !CPoly.isZero Iη.r then
       some (s!"integrand = {p.str}, with t = atan({u.str}), t' = {rfStr eta}",
@@ -2785,6 +2967,10 @@ def atanShow (lineOf : RF → List String) (p : PE) : Option (List String) :=
         (CPoly.mul r.num (CPoly.deriv r.den)))
       (CPoly.add (CPoly.mul r.num r.num) (CPoly.mul r.den r.den))
     let nd ← PE.toAT u p
+    -- the guards: `t = atan u`
+    if !tpGuard p (fun t ↦ (PE.atan u).evR t) nd then none
+    if !((PE.toMEat u p).all fun (e : GenAnti.ME) ↦
+        meGuard p (fun t ↦ do pure [CF.ofF t, ← (PE.atan u).evR t]) e) then none
     let Iη := CPoly.integrateRational eta.num eta.den
     let A : List (CPoly ℚ × CPoly ℚ) := nd.1.map fun (c : RF) ↦ (c.num, c.den)
     let D : List (CPoly ℚ × CPoly ℚ) := nd.2.map fun (c : RF) ↦ (c.num, c.den)
@@ -2920,6 +3106,7 @@ def twoGenDecide (g1 g2 p : PE) : Option (String × Bool × String) := do
       | some bp => some (Tower3Spec.expPrim En Ed I bp)
       | none => do
         let nd ← PE.toG1 g1 b
+        if !tpGuard b (fun t ↦ g1.evR t) nd then none
         -- a polynomial in `t₁` over `ℚ(x)`: the denominator must be free of `t₁`
         match nd.2 with
         | [d] => some (Tower3Spec.expArgPrim En Ed I
@@ -2930,6 +3117,7 @@ def twoGenDecide (g1 g2 p : PE) : Option (String × Bool × String) := do
       | some bp => some (Tower3Spec.expExp a₁ bp)
       | none => do
         let nd ← PE.toG1 g1 b
+        if !tpGuard b (fun t ↦ g1.evR t) nd then none
         match nd.2 with
         | [d] => some (Tower3Spec.expArgExp a₁
             (nd.1.map fun (c : RF) ↦ let c' := RF.mul c d.inv; (c'.num, c'.den)))
@@ -2940,11 +3128,15 @@ def twoGenDecide (g1 g2 p : PE) : Option (String × Bool × String) := do
           (CPoly.integrateRational eta2.num eta2.den))
       | none => match g with
         | .log v => do
-          let U := tpToL2 (← PE.toG1 g1 v)
+          let nv ← PE.toG1 g1 v
+          if !tpGuard v (fun t ↦ g1.evR t) nv then none
+          let U := tpToL2 nv
           some (Tower3Spec.nestedLog En Ed I (O.mul (O.deriv U) (O.inv U)) U)
         | _ => none
     | .log v, none, some a₁ => do
-      let U := tpToL2 (← PE.toG1 g1 v)
+      let nv ← PE.toG1 g1 v
+      if !tpGuard v (fun t ↦ g1.evR t) nv then none
+      let U := tpToL2 nv
       some (Tower3Spec.primExp a₁ (O.mul (O.deriv U) (O.inv U)) U)
     | _, _, _ => none
   let nd ← PE.toG2 g1 g2 spec.ops₂ p
@@ -2952,13 +3144,16 @@ def twoGenDecide (g1 g2 p : PE) : Option (String × Bool × String) := do
     let tw := s!"t1 = {g1.str}, t2 = {g2.str}"
     match PE.toME2 g1 g2 p with
     | some e =>
+      -- the guard: atoms `x`, `g₁`, `g₂`
+      if !meGuard p (fun t ↦ do pure [CF.ofF t, ← g1.evR t, ← g2.evR t]) e then none else
       let tag := match spec with
         | .prim2 .. => "decide3_prim2_spec, on the tree in x, t1, t2"
         | .expPrim .. => "decide3_expPrim_spec, on the tree in x, t1, t2"
         | .expExp .. => "decide3_expExp_spec, on the tree in x, t1, t2"
         | _ => "decide3_spec, on the tree in x, t1, t2"
       some (tw, Tower.decide3 spec (fun _ ↦ 0) e, tag)
-    | none => some (tw, spec.integrate3 nd.1 nd.2, "integrate3_decides")
+    -- (`PE.toG2` has the shape of `PE.toME2`: no guarded tree, no answer)
+    | none => none
   else none
 
 /-! ### Sines and cosines with one logarithm or arctangent: `ℚ(i)(x)(t₁)(exp(i a))`
@@ -3020,6 +3215,8 @@ def trigPrimDecide (p : PE) : Option (String × Bool × String) :=
       let a : CPoly (NFC.NF M) := bT.map fun q ↦ NFC.mk M [0, q]
       let spec := Tower.Tower3Spec.expPrim En Ed (CPoly.integrateRational En Ed) a
       let e ← PE.toMEtl g1 kT p
+      -- the guard: atoms `x`, `g₁`, `exp(i bT)`, `i`
+      if !meGuard p (fun t ↦ do pure [CF.ofF t, ← g1.evR t, eiAt bT t, CF.I]) e then none
       if spec.certs then
         some (s!"in Q(i)(x)(t1)(t2) with t1 = {g1.str}, t2 = exp(i*({polyStr bT}))",
           Tower.decide3 spec (fun _ ↦ im) e,
@@ -3084,6 +3281,9 @@ def trigLogDecide (p : PE) : Option (String × Bool × String) :=
       let W := GPoly.redFrac O1 (O.mul (O.deriv U) (O.inv U))
       let spec := Tower.Tower3Spec.primExp a₁ W U
       let e ← PE.toMElt (.log v) kT p
+      -- the guards: atoms `x`, `exp(i bT)`, `log v`, `i`; `v` itself over `x`, `exp(i bT)`, `i`
+      if !meGuard p (fun t ↦ do pure [CF.ofF t, eiAt bT t, ← (PE.log v).evR t, CF.I]) e ∨
+          !meGuard v (fun t ↦ some [CF.ofF t, eiAt bT t, CF.I]) ev then none
       if spec.certs then
         some (s!"in Q(i)(x)(t1)(t2) with t1 = exp(i*({polyStr bT})), t2 = log({v.str})",
           Tower.decide3 spec (fun _ ↦ im) e,
@@ -3153,6 +3353,8 @@ def logTrigDecide (p0 : PE) : Option (String × Bool × String) :=
   if p0.trigArgs.isEmpty ∨ !p0.radicands.isEmpty then none
   else
     let p' := p0.logSubst
+    -- the guard of the change of variable `x = exp u`, `dx = exp(u) du`
+    if !substGuard p0 (.mul (.exp .x) p') Float.exp Float.exp then none else
     match expTrigDecide (.mul (.exp .x) p') with
     | some (tw, b, tg) =>
       if tg.startsWith "decideExpExp_spec" then
@@ -3183,6 +3385,10 @@ def lamTrigDecide (p : PE) : Option (String × Bool × String) :=
       let a : CPoly (RFC.RatFuncC (NFC.NF M)) :=
         bT.map fun q ↦ ((q : ℚ) : RFC.RatFuncC (NFC.NF M)) * iR
       let e ← PE.toMElamT c bE kT p
+      -- the guard: atoms `x`, `exp(λ bE)`, `exp(i bT)`, `i`, `λ = log c`
+      let lc := CF.log (CF.ofQ c)
+      if !meGuard p (fun t ↦ some [CF.ofF t, CF.exp (CF.mul lc (polyAt bE t)), eiAt bT t, CF.I,
+          lc]) e then none
       some (s!"in Q(i)(L)(x)(t1)(t2) with the constant L = log({qStr c}), " ++
           s!"t1 = exp(L*({polyStr bE})), t2 = exp(i*({polyStr bT}))",
         Tower.decideExpExp a₁ a (fun n ↦ if n = 0 then iR else RFC.tvar) e,
@@ -3261,6 +3467,11 @@ def lam2Decide (p : PE) : Option (String × Bool × String) :=
     let a₁ : CPoly QLL := b₁.map fun q ↦ ((q : ℚ) : QLL) * RFC.tvar
     let a : CPoly QLL := b₂.map fun q ↦ ((q : ℚ) : QLL) * mu
     let e ← PE.toMElam2 c₁ c₂ b₁ b₂ p
+    -- the guard: atoms `x`, `exp(L b₁)`, `exp(M b₂)`, `L`, `M`
+    let l1 := CF.log (CF.ofQ c₁)
+    let l2 := CF.log (CF.ofQ c₂)
+    if !meGuard p (fun t ↦ some [CF.ofF t, CF.exp (CF.mul l1 (polyAt b₁ t)),
+        CF.exp (CF.mul l2 (polyAt b₂ t)), l1, l2]) e then none
     some (s!"in Q(M)(L)(x)(t1)(t2) with the constants L = log({qStr c₁}), M = log({qStr c₂}) " ++
         s!"(taken algebraically independent), t1 = exp(L*({polyStr b₁})), " ++
         s!"t2 = exp(M*({polyStr b₂}))",
@@ -3362,6 +3573,8 @@ def hexpDecide (p : PE) : Option (String × Bool × String) :=
     let eta ← g.etaRat
     if eta.num.isEmpty || CPoly.isZero eta.num then none
     let e ← PE.toME1 (.exp g) p
+    -- the guard: atoms `x`, `exp g`
+    if !meGuard p (fun t ↦ do pure [CF.ofF t, ← (PE.exp g).evR t]) e then none
     let spec := Tower.Tower2Spec.hyperexp eta.num eta.den (Tower.hexpMu eta.num eta.den)
     if spec.certs then
       some (s!"in Q(x)(t) with t = exp({g.str}), t'/t = {rfStr eta}",
@@ -3400,6 +3613,12 @@ def radTrigDecide (p0 : PE) : Option (List String × Bool) := do
     let e' := q.toEEy
     let e := qe.toEEy
     let ec := cPE.toEEy
+    -- the guards: the change of variable read as `q'` in `u` (before `simpRad`, which chooses
+    -- the branches of the radicals: not checked); `e`, `e'` with `y = ⁿ√a`
+    let cf : Float := Float.ofInt c.num / Float.ofNat c.den
+    let qf : Float := Float.ofInt q0.num / Float.ofNat q0.den
+    if !substGuard p0 q' (fun u ↦ if tanQ.isSome then Float.atan u / cf else 2 / qf * Float.atan u)
+        (fun _ ↦ 1) ∨ !signGuard q' qe ∨ !eeGuard qe n a e ∨ !eeGuard q n a e' then none
     if !e'.nodesOf.isEmpty then none
     if !Curves.MT.Front.zeroE n sp (ksOf (kumC n sp) e') (EE.sub e' (EE.mul ec e)) then none
     let res : Option (Bool × String) :=
@@ -3434,6 +3653,10 @@ def hexpTrigDecide (p : PE) : Option (String × Bool × String) := do
     let eta ← g.etaRat
     if eta.num.isEmpty || CPoly.isZero eta.num then none
     let e ← PE.toME1 (.exp g) q'
+    -- the guards: `x = (2/q₀) atan u` read as `q'` in `u`; atoms `u`, `exp g`
+    let qf : Float := Float.ofInt q0.num / Float.ofNat q0.den
+    if !substGuard p q' (fun u ↦ 2 / qf * Float.atan u) (fun _ ↦ 1) ∨
+        !meGuard q' (fun t ↦ do pure [CF.ofF t, ← (PE.exp g).evR t]) e then none
     let ec ← PE.toME1 (.exp g) (pdiv [2 / q0] [1, 0, 1])
     let spec := Tower.Tower2Spec.hyperexp eta.num eta.den (Tower.hexpMu eta.num eta.den)
     if spec.certs then
@@ -3496,10 +3719,29 @@ partial def PE.toC1 (q : CPoly ℚ) (g : PE) (e : PE) : Option (CP × CP) :=
 def toI0 (v : RVec) : Tower.Genus0Auto.ICode 0 :=
   (((rvGet v 0).num, (rvGet v 0).den), ((rvGet v 1).num, (rvGet v 1).den))
 
+/-- The value of `∑ vⱼ(x) yʲ` (a canonical form over a curve). -/
+def evRV (v : RVec) (t y : CF) : CF :=
+  v.zipIdx.foldl (fun (acc : CF) (cj : RF × ℕ) ↦ CF.add acc (CF.mul (evRF cj.1 t) (CF.npow y cj.2)))
+    (CF.ofF 0)
+
+/-- The value of `∑ cⱼ(x, y) gʲ`. -/
+def evCP (c : CP) (t y g : CF) : CF :=
+  c.zipIdx.foldl (fun (acc : CF) (cj : RVec × ℕ) ↦
+    CF.add acc (CF.mul (evRV cj.1 t y) (CF.npow g cj.2))) (CF.ofF 0)
+
 /-- **The certified decision over one exponential or logarithm on a conic.** -/
 def conicTower1 (q : CPoly ℚ) (p : PE) : Option (String × Bool) :=
   match p.atoms with
   | [g] => do
+    -- the guards: `y = √q`, the atom `g`; the argument of `g` and the integrand
+    let yv (t : Float) : Option CF := (PE.root 2 (PE.ofPoly q)).evR t
+    let rvOK (a : PE) (v : RVec) : Bool :=
+      agree (fun t ↦ do let r ← a.evR t; let _ ← yv t; pure r)
+        (fun t ↦ do pure (evRV v (CF.ofF t) (← yv t)))
+    let argOK : Bool := match g with
+      | .exp b | .log b => ((PE.canon 2 q b).map (rvOK b)).getD true
+      | _ => true
+    if !argOK then none
     let kl : Tower.Genus0Auto.IKind 0 × Tower.Genus0Auto.ICode 0 ← match g with
       | .exp b => (PE.canon 2 q b).map fun bv ↦
           (Tower.Genus0Auto.IKind.exp (toI0 bv), Tower.Genus0Auto.zc 0)
@@ -3510,6 +3752,12 @@ def conicTower1 (q : CPoly ℚ) (p : PE) : Option (String × Bool) :=
           toI0 wv)
       | _ => none
     let nd ← PE.toC1 q g p
+    if !agree (fun t ↦ do let r ← p.evR t; let _ ← yv t; let _ ← g.evR t; pure r)
+        (fun t ↦ do
+          let y ← yv t
+          let gv ← g.evR t
+          pure (CF.mul (evCP nd.1 (CF.ofF t) y gv) (CF.inv (evCP nd.2 (CF.ofF t) y gv)))) then
+      none
     let I : Tower.Genus0Auto.ICode 1 := (nd.1.map toI0, nd.2.map toI0)
     (Tower.Genus0Auto.conicDecide1 q kl.1 kl.2 I).map fun b ↦ (g.str, b)
   | _ => none
@@ -3774,6 +4022,11 @@ open GenAnti in
 passes `gCheck` in the model `ℚ(x)(tan(x/2))` (`trig_spec`, `trig_elementary`). -/
 def trigAnti (p0 : PE) : Option (List String) := do
   let e ← p0.toME
+  -- the guard: atoms `x`, `tan(x/2)`, then `sin(k x)`, `cos(k x)` at `2k`, `2k + 1`
+  if !meGuard p0 (fun t ↦ some ((List.range 64).map fun (i : ℕ) ↦
+      if i = 0 then CF.ofF t else if i = 1 then CF.ofF (Float.tan (t / 2))
+      else if i % 2 = 0 then CF.ofF (Float.sin (Float.ofNat (i / 2) * t))
+      else CF.ofF (Float.cos (Float.ofNat (i / 2) * t)))) e then none
   let fs := meFactors e
   let polys := fs.filterMap mePolyX?
   let rest := fs.filter fun f ↦ (mePolyX? f).isNone
@@ -3829,6 +4082,7 @@ open GenAnti in
 `A = ∫a` rational, or `(c/2) θ² + ∫b` when `a = c/(1+x²)`. -/
 def atanAnti (p0 : PE) : Option (List String) := do
   let e ← p0.toMEatan
+  if !meGuard p0 (fun t ↦ some [CF.ofF t, CF.ofF (Float.atan t)]) e then none
   let ab ← meLinT e
   let x : ME := .atom 0
   let th : ME := .atom 1
@@ -3984,6 +4238,9 @@ def radTAnti (p00 : PE) : Option (List String) :=
       let spd ← au.rat?
       if CPoly.trim spd.2 != [1] then none
       let sp := CPoly.trim spd.1
+      -- the guards: the rewriting `exp(k x) = exp(x)ᵏ`; atoms `x`, `T`, `R`; `a = sp(T)`
+      if !peGuard p00 p0 ∨ !meGuard p0 (fun t ↦ do pure [CF.ofF t, ← T.evR t, ← R.evR t]) e ∨
+          !agree (fun t ↦ a.evR t) (fun t ↦ do pure (evPoly sp (← T.evR t))) then none
       -- `du = u dx` for `exp`, `du = dx/x` for `log` (`x` is replaced by a constant: the
       -- candidate is checked afterwards)
       let q0 := substAtomPE T .x (.num 2) p0
@@ -4083,6 +4340,7 @@ def primRadAnti (p0 : PE) : Option (List String) :=
     let sp := CPoly.trim spd.1
     -- the radical in the form expected by the canonical-form functions (same radicand)
     let R : PE := .root 2 (PE.ofPoly sp)
+    let pIn := p0
     let p0 := replSub (.root 2 a) R p0
     let Θ := replSub (.root 2 a) R Θ0
     let bG ← (match Θ with
@@ -4092,6 +4350,10 @@ def primRadAnti (p0 : PE) : Option (List String) :=
     if !bG.2.atoms.isEmpty then none
     let gME ← toME3 Θ R 2 1 bG.2
     let e ← toME3 Θ R 2 1 p0
+    -- the guards: atoms `x`, `y = √sp`, `θ`
+    let at3 (t : Float) : Option (List CF) := do
+      pure [CF.ofF t, ← (PE.root 2 a).evR t, ← Θ0.evR t]
+    if !meGuard pIn at3 e ∨ !meGuard bG.2 at3 gME then none
     let qs := RF.ofPoly sp
     let scale (q : ℚ) (v : RVec) : RVec := v.map (RF.mul (RF.ofPoly [q]))
     -- the coefficients of the powers of `θ`
@@ -4191,6 +4453,8 @@ open GenAnti in
 def expTrigAnti (p0 : PE) : Option (List String) := do
   if p0.trigArgs.isEmpty then none
   let e ← p0.toMEet
+  if !meGuard p0 (fun t ↦ some [CF.ofF t, CF.ofF (Float.exp t), CF.ofF (Float.tan (t / 2))]) e then
+    none
   let es := esClean (← p0.toES)
   let x : ME := .atom 0
   let pieces ← es.mapM fun (t : (ℚ × ℚ) × (RF × RF)) ↦ do
@@ -4391,6 +4655,9 @@ def torsAnti (p0 : PE) : Option (List String) :=
     if sp.length % 2 = 1 ∨ sp.length < 4 then none
     let e0 := p0.toEEy
     if !e0.nodesOf.isEmpty then none
+    -- the guard: `toEEy` reads every sine, cosine and arctangent as `y` too (wrong certified
+    -- antiderivatives for `√(x³ + 1)/(x sin(x)²)`)
+    if !eeGuard p0 2 a e0 then none
     let A ← torsCand sp e0
     let tags ← checkCand 2 sp A e0
     pure ([s!"integrand = {e0.toStr}, where y^2 = {polyStr sp}", "elementary; antiderivative:",
@@ -4407,6 +4674,7 @@ def paramAnti (p0 : PE) : Option (List String) :=
     let sp := CPoly.trim sd.1
     let e0 := p0.toEEy
     if !e0.nodesOf.isEmpty then none
+    if !eeGuard p0 n a e0 then none
     let A ← conicCand n sp p0
     let tags ← checkCand n sp A e0
     pure ([s!"integrand = {e0.toStr}, where y^{n} = {polyStr sp}", "elementary; antiderivative:",
@@ -4527,7 +4795,9 @@ partial def towerOf (p0 : PE) : Option Tw := do
       | .exp a => do
         if !hasE then none
         let k ← expK a; pure (mePowZ (.atom iT) k)
-      | .log a => if hasL ∧ a.const?.isSome then some (.atom iL) else none
+      -- only the logarithm of the base `c` is the atom `L` (`log(1)` was read as `L` too: a
+      -- wrong certified antiderivative `x 2ˣ` for `2ˣ (1 + log(1) x)`)
+      | .log a => if hasL ∧ a.const? = consts.head? then some (.atom iL) else none
       | .sin a => do
         let k ← trigK a
         let sn := (meTrig (.atom iU) k.natAbs).2
@@ -4608,6 +4878,25 @@ partial def towerOf (p0 : PE) : Option Tw := do
     (if hasE then ["T"] else []) ++ (if hasU then [s!"tan({tb}/2)"] else []) ++
     st.2.1.map fun (kg : ℕ × TGen) ↦
       (st.2.2.2.find? (·.2 = kg.1)).map (·.1.str) |>.getD "g"
+  -- the numeric round-trip guard: the tree `e` and the arguments of the generators, with the
+  -- atoms at their real values (`L = log c`, `T = exp(eArg)`, `u = tan(tbase/2)`, the other
+  -- atoms the values of their input subtrees), have the values of the input
+  let atomsAt (t : Float) : Option (List RTB.NumEval.CF) := do
+    let lv ← (PE.log (.num (consts.headD 1))).evR t
+    let ev ← (if hasL then PE.mul (PE.log (.num (consts.headD 1))) .x else .x).evR t
+    let tb ← tbase.evR t
+    let gs ← st.2.2.2.mapM fun (ck : PE × ℕ) ↦ ck.1.evR t
+    pure ([RTB.NumEval.CF.ofF t] ++ (if hasL then [lv] else []) ++
+      (if hasE then [RTB.NumEval.CF.exp ev] else []) ++
+      (if hasU then [RTB.NumEval.CF.mul (RTB.NumEval.CF.sin (RTB.NumEval.CF.mul tb
+        (RTB.NumEval.CF.ofF 0.5))) (RTB.NumEval.CF.inv (RTB.NumEval.CF.cos
+        (RTB.NumEval.CF.mul tb (RTB.NumEval.CF.ofF 0.5))))] else []) ++ gs)
+  if !meGuard p0 atomsAt e ∨ (hasU ∧ !meGuard tbase atomsAt qm) then none
+  if !(st.2.1.zip st.2.2.2).all (fun (kgc : (ℕ × TGen) × (PE × ℕ)) ↦
+      match kgc.1.2, kgc.2.1 with
+      | .prim _ g, .log a | .prim _ g, .atan a | .exp g, .exp a | .rad _ g, .root _ a =>
+        meGuard a atomsAt g
+      | _, _ => false) then none
   pure ⟨hasL, if hasE then some (iT, eArg) else none, if hasU then some (iU, qm) else none,
     st.2.1, st.2.2.1, facs, e, names⟩
 
@@ -5126,6 +5415,12 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
         (PE.mergeRoots (rest.foldl (fun (N : ℕ) (mb : ℕ × PE) ↦ Nat.lcm N mb.1) n) a p1).simpRad
       else p1
     | [] => p1
+  -- the guard of the reading of the radicals (`signGuard`): the routes below decide `p`, also
+  -- under certificates that speak of `p` or of its canonical form (wrong answers `N` for
+  -- integrands zero on their real domain, such as `√((x−5)²(1−x³)) + (x−5)√(1−x³)`)
+  if p != p0 && !signGuard p0 p then
+    ["unsupported: the reading of the radicals (simpRad) does not have the values of the input"]
+  else
   -- fallback for radicals over `exp(q x)`: `u = exp(q₀ x)`
   let expTry : List String → List String := fun fallback ↦
     match p.expSub? with
@@ -6431,7 +6726,8 @@ a hypothesis on the constants of the field of the integrand. `none` when the bas
 this form (`2ˣ + 3ˣ`: two independent constants) or a `log c` occurs outside an exponent. -/
 def PE.mergeBases (p00 : PE) : Option (PE × String) :=
   let cs := p00.constLogs
-  if cs.length < 2 ∨ p00.constLogOutside then none
+  -- (positive bases only: `log(−2) + log(−3) ≠ log 6` for the principal logarithm)
+  if cs.length < 2 ∨ p00.constLogOutside ∨ cs.any (· ≤ 0) then none
   else do
     let p := p00.mergeExp
     let setAll (v : ℚ → ℚ) (a : PE) : PE := cs.foldl (fun acc c' ↦ PE.setLog c' (v c') acc) a
@@ -6465,6 +6761,8 @@ def PE.mergeBases (p00 : PE) : Option (PE × String) :=
       match tab.find? (·.1 == a) with
       | some ak => .mul (PE.ofPoly (CPoly.smul ak.2 b)) (.log (.num C))
       | none => a
+    -- the guard of the reading
+    if !peGuard p00 p' then none
     some (p', "reading: " ++ " + ".intercalate (((cs.zip e0).filter fun (ce : ℚ × ℤ) ↦
       ce.2 ≠ 0).map fun (ce : ℚ × ℤ) ↦ s!"{ce.2}*log({qStr ce.1})") ++ s!" = log({qStr C})")
 
@@ -6480,6 +6778,10 @@ def rootTrigDecide (p0 : PE) : Option (List String) :=
     else
       let p' := PE.subst (PE.npow .x k) .x p0
       let ec : PE := .mul (.num ((k : ℕ) : ℚ)) (PE.npow .x (k - 1))
+      -- the guard of the change of variable `x = uᵏ`, `dx = k uᵏ⁻¹ du` (at points `u > 0`)
+      let kf : Float := Float.ofNat k
+      if !substGuard p0 (.mul ec p') (fun u ↦ Float.pow u kf)
+          (fun u ↦ kf * Float.pow u (kf - 1)) then none else
       match expTrigDecide (.mul ec p') with
       | some (tw, b, tg) =>
         if tg.startsWith "decideExp_spec" || tg.startsWith "decideExpExp_spec" then
@@ -6627,7 +6929,9 @@ def integrateCore (p0 : PE) : List String :=
         | [(n, a)] =>
           match a.rat? with
           | some (sp, den) =>
-            if CPoly.trim den = [1] ∧ p0.toEEy.nodesOf.isEmpty then
+            -- (`toEEy` reads sines, cosines and arctangents as `y` too)
+            if CPoly.trim den = [1] ∧ p0.toEEy.nodesOf.isEmpty ∧ p0.trigArgs.isEmpty ∧
+                p0.atanArgs.isEmpty then
               powRadDecide n sp a p0 p0.toEEy
             else none
           | none => none
