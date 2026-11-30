@@ -2197,19 +2197,24 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 773 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs: default mode 398 s in total, `--total` 435 s, `--ref` 157 s,
-`--nocert` 156 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 634 vectors the default
-mode took 321 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **675 complete certified answers** (11 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 86
+**Counts** (`tests/integrals.txt`, 895 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs: default mode 539 s in total, `--total` 541 s, `--ref` 194 s,
+`--nocert` 191 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 773 vectors the default
+mode took 398 s, at 634 vectors 321 s). `tests/slow.txt` is empty. Answers that rest on a named
+hypothesis say so in their certificate line: `LogLin` (proved for the real logarithms), `LogQ`
+(the logarithm of a positive rational other than 1 is transcendental: Hermite–Lindemann),
+`LogRelGS` (Gelfond–Schneider), and, for trigonometric functions of arguments that differ by a
+rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
+analytic part of its proof).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **741 complete certified answers** (14 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 139
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
-displayed (at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
+displayed (at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **773 of 773** correctly, none outside the class (435 s, the slowest 11 s; at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **895 of 895** correctly, none outside the class (541 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
