@@ -2025,10 +2025,17 @@ import RischTragerBronstein.Mixed.LogLinProd
 import RischTragerBronstein.Mixed.ExpLaurent
 import RischTragerBronstein.Mixed.ExpLaurentDecide
 import RischTragerBronstein.Mixed.ExpLaurentPole
+import RischTragerBronstein.Mixed.ConstBase
+import RischTragerBronstein.Mixed.ConstBaseSpec
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTrigSub
 import RischTragerBronstein.Mixed.UnifiedTrigN
+import RischTragerBronstein.Mixed.UnifiedShiftD
+import RischTragerBronstein.Mixed.UnifiedTrigShift
+import RischTragerBronstein.Mixed.UnifiedTrigShiftR
+import RischTragerBronstein.Mixed.UnifiedTrigShiftV
+import RischTragerBronstein.Mixed.UnifiedTrigRtL
 import RischTragerBronstein.Mixed.UnifiedTrigTT
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
 import RischTragerBronstein.Mixed.FirstSome
@@ -2081,6 +2088,7 @@ import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
 import RischTragerBronstein.Mixed.UnifiedMobRad
+import RischTragerBronstein.Mixed.UnifiedCheb
 import RischTragerBronstein.Mixed.UnifiedRadExact
 import RischTragerBronstein.Mixed.UnifiedRexNZ
 import RischTragerBronstein.Mixed.UnifiedSqrtPole

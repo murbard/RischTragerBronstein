@@ -36,6 +36,8 @@ import RischTragerBronstein.Mixed.CurveEisSep
 import RischTragerBronstein.Mixed.UnifiedTrig
 import RischTragerBronstein.Mixed.UnifiedKK
 import RischTragerBronstein.Mixed.UnifiedTrigN
+import RischTragerBronstein.Mixed.UnifiedTrigShiftV
+import RischTragerBronstein.Mixed.UnifiedTrigRtL
 import RischTragerBronstein.Mixed.UnifiedTrigTT
 import RischTragerBronstein.Mixed.FrontFastW
 import RischTragerBronstein.Mixed.FrontSqrtAuto
@@ -84,11 +86,13 @@ import RischTragerBronstein.Algebraic.NFInstances
 import RischTragerBronstein.Mixed.TrigOrder
 import RischTragerBronstein.Mixed.UnifiedTrigSub
 import RischTragerBronstein.Mixed.UnifiedMobRad
+import RischTragerBronstein.Mixed.UnifiedCheb
 import RischTragerBronstein.Mixed.UnifiedRadExact
 import RischTragerBronstein.Mixed.UnifiedRexNZ
 import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
+import RischTragerBronstein.Mixed.ConstBaseSpec
 
 /-!
 # Text input for the integrator
@@ -7295,6 +7299,28 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       match p.toUE with
       | none => none
       | some ue =>
+        -- a Chebyshev binomial `c x^m (a + b x^n)^(r/q)`: `u = x^n` as the variable, `x` a root
+        -- of `u` over the field of the reading; one radical of a Moebius transformation of `u`
+        -- (decided by `uDecideMob`), or two radicals of coprime orders with the exponents shifted
+        -- to `0 < i < d` (`cheb_shift`), where the decision on the curve `y^q = a + b x^n` has to
+        -- compute over the splitting field of `a + b x^n` (`chebDecide_spec`)
+        match Uni.chebDecide (uSearchU search) radC ue with
+        | some b => some ["integrand = " ++ p.str ++ ", read with u = x^n", ans b,
+            "[certified decision: the value of chebDecide on the parsed expression: u = x^n as " ++
+              "the variable, the derivation rescaled by dx/du, x a root of u over the field of " ++
+              "the reading (subG_spec); one radical of a Moebius transformation of u (uDecideMob) " ++
+              "or u^s (a+bu)^t root(u,d)^i root(a+bu,q)^j shifted to s = t = 0 (cheb_shift) " ++
+              "and decided by chainU (chebDecide_spec)]"]
+        | none =>
+        -- purely algebraic with one radical of a Moebius transformation of `x`: rational in the
+        -- radical (`uDecideMob_spec`), where the integrator over the curve can take long
+        match (if Uni.mobAlgEarly ue then Uni.uDecideMob (uSearchU search) radC ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecideMob on the parsed expression: the radical " ++
+              "w = root((a x + b)/(c x + d), k) as the variable, x = (d w^k - b)/(a - c w^k), " ++
+              "the derivation rescaled by dx/dw, then uDecideX, uDecide0, hexpDecide, epDecide, " ++
+              "ldDecide or exDecide (uDecideMob_spec)]"]
+        | none =>
         -- one radical of mixed multiplicities with a rational branch point: a cover on which
         -- the radicand is squarefree of degree prime to the order, before the decision on the
         -- curve itself, which has no squarefree model (`uDecideCov_spec`)
@@ -7910,6 +7936,20 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "multiplication) plus a sum of terms of ldDecide (tDecideEX_spec: in every " ++
               "differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading through " ++
               "exp(i b) is inside the theorem)]"]
+      -- with a root of a linear polynomial `a x + c` other than `x`: the variable
+      -- `w = root(a x + c, k)` (`tDecideRtL_spec`)
+      if b0.isNone ∧ !p.mixedDen then
+        let rls : List (ℕ × Uni.UE) := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
+          match nd with
+          | .root k r => if r = .x then none else some (k, r)
+          | _ => none
+        if let some b := rls.findSome? fun (kr : ℕ × Uni.UE) ↦ Uni.tDecideRtL kr.1 kr.2 bU ut then
+          return [s!"integrand = {p.str}, an expression in a root of a linear polynomial and " ++
+              s!"the sines and the cosines of the multiples of {bk.1.str}", ans b,
+            "[certified decision: the value of tDecideRtL on the parsed expression: the root " ++
+              "w = root(a x + c, k) as the variable, x = (w^k - c)/a, then tDecide " ++
+              "(tDecideRtL_spec, in every differential field with S' = b'C, C' = -b'S, " ++
+              "S^2 + C^2 = 1)]"]
       -- with a root of `x`: the variable `w = root(x, k)` (`tDecideRt_spec`)
       if b0.isNone ∧ !p.mixedDen then
         let rts : List ℕ := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
@@ -8036,6 +8076,30 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "the two orders of the exponentials (tDecideN_spec, runTrigN_spec: in every " ++
           "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the " ++
           "reading is inside the theorem)]"]
+    -- sines and cosines of polynomial arguments that differ by rational constants
+    -- (`sin(x + 1) cos x`, `cos(2x + 1) sin x`): `bⱼ = kⱼ β + nⱼ η`, read with
+    -- `exp(i bⱼ) = μ^nⱼ τ^kⱼ`, `τ = exp(i β)`, `μ = exp(i η)`, decided over `ℚ(i)(μ)`;
+    -- `cos η` transcendental (Lindemann–Weierstrass) is a hypothesis of the theorem, named in
+    -- the answer (`tDecideSN_spec`)
+    let trigS : Unit → Option (List String) := fun _ ↦ do
+      let args := p.trigArgs
+      if args.length < 2 then none
+      let e ← p.toUTN fun (a : PE) ↦
+        args.zipIdx.findSome? fun (cj : PE × ℕ) ↦ if cj.1 = a then some (cj.2, 1) else none
+      let bs ← args.mapM fun (a : PE) ↦ (PE.polyArgC? a).map Uni.ueOfPoly
+      let (β, η, _, b) ← Uni.tDecideSN bs e
+      pure [s!"integrand = {p.str}, the arguments read as k b + n h with b = {polyStr β}, " ++
+          s!"h = {qStr η}: sin(k b + n h) = (w - 1/w)/(2i), cos(k b + n h) = (w + 1/w)/2, " ++
+          "w = mu^n t^k, t = exp(i*b), mu = exp(i*h), i = root(-1, 2)", ans b,
+        "[certified decision under the hypothesis that cos(h) is transcendental over Q (true " ++
+          "for h rational nonzero by the Lindemann-Weierstrass theorem; a hypothesis of the " ++
+          "theorem, not an axiom): the value of tDecideSN on the parsed expression " ++
+          "(tDecideSN_spec_val, runTrigS_spec: in every differential field with " ++
+          "S' = b'C, C' = -b'S, S^2 + C^2 = 1 and constants P, Q with P^2 + Q^2 = 1, " ++
+          "P transcendental over Q, the sine and the cosine of each argument k b + n h by the " ++
+          "addition formulas with P = cos h, Q = sin h (usOfN_val); the reading through " ++
+          "exp(i b), exp(i h) is inside the theorem; then Tower.decideExp or " ++
+          "Tower.decideExpExp over Q(i)(mu) (shD_ok))]"]
     -- a sine or a cosine of `B = sin b` or `B = cos b`, `b = α x + β`: the change of variable
     -- `u = B` (`ttDecide_spec`)
     let trigTT : Unit → Option (List String) := fun _ ↦ do
@@ -8086,9 +8150,31 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "expression: normDep, checked by DepPlan.ok, then rexDecide on the normal form " ++
             "(rexDecideD_spec: correct whenever exp(m a) = exp(a)^m for the exponential nodes " ++
             "and the roots of one radicand are powers of one branch, RealizesF)]"]
-    match ((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse trigV).orElse
+    -- constant bases that depend on each other (`2^x/(1 + 4^x)`, `6^x/(2^x + 3^x)`,
+    -- `(1/2)^x 2^x/x`) and products with exponentials of constants (`exp(-2) exp(2x)`): the
+    -- logarithms of the bases written in a basis of the group they generate, the products of
+    -- exponentials merged, the exponentials written as words in independent generators, all
+    -- computed by library code and checked (`CBPlan.ok`); then the deciders of `cbRun`
+    -- (`cbDecideT_spec`: correct whenever the nodes are values of exp and log, `ExpHom`, `LogQ`)
+    let cb : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      let (b, nm) ← Uni.cbDecideT (uSearchU search) ue
+      pure ["integrand = " ++ p.str ++ ", read with the constant bases in a basis of the group " ++
+          "they generate, the products of exponentials merged and the exponentials written as " ++
+          "words in independent generators (cbNorm)", ans b,
+        "[certified decision under ExpHom and LogQ (the exponential nodes are values of exp: " ++
+          "sum k_i a_i = sum m_j log b_j gives prod exp(a_i)^k_i = prod b_j^m_j, as " ++
+          "exp(a + b) = exp(a) exp(b) and exp(log b) = b; the logarithms of positive rationals " ++
+          "are values of log: sum k_i log c_i = 0 when prod c_i^k_i = 1 (log ab = log a + " ++
+          "log b) and transcendental otherwise (Hermite-Lindemann)): the value of cbDecideT " ++
+          "on the parsed expression: cbNorm, checked by CBPlan.ok, then " ++ nm ++
+          " on the rewritten expression (cbDecideT_spec, cbNorm_spec: the rewritten " ++
+          "expression is realized with the same value, generates the same field and " ++
+          "satisfies LogLin)]"]
+    match ((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse trigV).orElse
         half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse trigN).orElse
-        trigTT).orElse rex with
+        trigTT).orElse trigS).orElse rex).orElse cb with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
