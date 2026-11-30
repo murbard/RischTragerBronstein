@@ -167,7 +167,7 @@ the antiderivative, `not elementary`, or `no answer at this bound`.
 | rational functions, towers of `exp`/`log` over `ℚ(x)`; hyperbolic functions (rewritten with `exp`); `a^b` with a non-constant exponent (read as `exp(b log a)`) | `integrateShowF` (`frontIntegrateF_valid`, `frontIntegrateF_none`) | 1–90 ms |
 | one square root of an `exp`/`log` expression, any rational expression in it | `frontSqrtAutoShow` | ≈ 0.1 s |
 | one `n`-th root (`n ≥ 3`) of an expression with a logarithm on top | `frontRootAutoShow` | ≈ 0.15 s |
-| radicals of `exp`/`log` expressions **with poles outside the branch points** (`1/(1+√(log x))`, `√(x+log x)/(log x − 1)`, `∛(log x)/(x(log x − 1))`, `∛(x+eˣ)`, and the Mordell–Weil case `√(e³ˣ−eˣ+x²)/(x(eˣ−1))`) | the tool writes each component as `N(T)/D(T)` in the top generator `T` over `ℚ(x)`, reduces it and finds the poles `T = c_q ∈ ℚ(x)` (`polesOf`, untrusted; the front ends check them), then `frontSqrtSumP` (`kq`/`kx` deciders), `frontSqrtPAuto` (Mordell–Weil relations), `frontRootSumP` / `frontRootSumX` over `ℚ(ζₙ)` for `n = 3, 4, 6` (`kv`/`ky`/`kr` deciders; the `n`-th roots of the residue invariants are searched in a short list); decision only | 35 ms – 0.3 s; cube roots with a torsion class 20–40 s; Mordell–Weil 70 s |
+| radicals of `exp`/`log` expressions **with poles outside the branch points** (`1/(1+√(log x))`, `√(x+log x)/(log x − 1)`, `∛(log x)/(x(log x − 1))`, `∛(x+eˣ)`, and the Mordell–Weil case `√(e³ˣ−eˣ+x²)/(x(eˣ−1))`) | the tool writes each component as `N(T)/D(T)` in the top generator `T` over `ℚ(x)`, reduces it and finds the poles `T = c_q ∈ ℚ(x)` (`polesOf`, untrusted; the front ends check them), then `frontSqrtSumP` (`kq`/`kx` deciders), `frontSqrtPAuto` (Mordell–Weil relations), `frontRootSumP` / `frontRootSumX` over `ℚ(ζₙ)` for `n = 3, 4, 6` (`kv`/`ky`/`kr` deciders; the `n`-th roots of the residue invariants are searched in a short list); decision only | 35 ms – 0.3 s; cube roots with a torsion class 20–40 s; Mordell–Weil 2–3 s in every mode (`uDecideSP_spec` in the reference decision, after reading `exp(3x)` as `exp(x)³`) |
 | `a^(1/n)` with `a` linear in `x` (any `n`; several root indices of one radicand are merged, `√x + ∛x` is a rational expression in `x^(1/6)`), `sqrt` of a quadratic with a rational point (or square leading coefficient), also inside `exp`/`log` | rationalising substitution to `ℚ(u)`, then the first route | 1–30 ms |
 | `yⁿ = p(x)`, `p` squarefree, `gcd(n, deg p) = 1`, integrand `A/D + ∑ⱼ Bⱼ yʲ/pᵏ` (`x/√(x³+x+1)`, `1/∛(x²+1)`, …) | **`CPoly.superFront`** (`superFront_spec`, `Algebraic/SuperFront.lean`): Hermite steps and the reduction `supRed`, all over `ℚ`; the antiderivative is printed and re-checked by differentiation | < 5 ms |
 | `y² = p(x)` of even degree `≥ 4`, integrand `A₀/D + (A₁/D) y` with poles at the branch points, at infinity and at points with coordinates in the field used (`1/√(x⁴+1)`, `(2x³+1)/√(x⁴+2x+3)`, `1/(x√(x⁴+x+1))`, …) | **`Sup.hypMobFront`** (`hypMobFront_spec`, `Algebraic/SupMobFront.lean`): a branch point is moved to infinity (`superFrontMob`) over the field `ℚ[θ]/(M)` of that single point | 20 ms – 5 s |
@@ -2190,19 +2190,19 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 634 vectors, all answered correctly, none over 20 s; about
-321 s in total on the Mac mini under load from other jobs, the slowest 8.5 s — an integrand on the curve `y² + y = x³`;
-a sum with two square roots whose antiderivative search is abandoned at the 8 s limit, the
-decision being there after 0.2 s, takes 8 s).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **524 complete certified answers** (three more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 48
+**Counts** (`tests/integrals.txt`, 773 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs: default mode 398 s in total, `--total` 435 s, `--ref` 157 s,
+`--nocert` 156 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 634 vectors the default
+mode took 321 s).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **675 complete certified answers** (11 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 86
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
-displayed (five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
+displayed (at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **634 of 634** correctly, none outside the class (303 s, the slowest 8.4 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **773 of 773** correctly, none outside the class (435 s, the slowest 11 s; at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
