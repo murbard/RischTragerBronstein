@@ -1382,6 +1382,15 @@ import RischTragerBronstein.Mixed.KYRelCorrect
 import RischTragerBronstein.Mixed.KYRelDecides
 import RischTragerBronstein.Mixed.KYRelNeg
 import RischTragerBronstein.Mixed.KYRelNegMain
+import RischTragerBronstein.Mixed.Abel3Ord
+import RischTragerBronstein.Mixed.Abel3Sum
+import RischTragerBronstein.Mixed.Ell3CM
+import RischTragerBronstein.Mixed.Ell3PM
+import RischTragerBronstein.Mixed.Ell3Cert
+import RischTragerBronstein.Mixed.Ell3Rel
+import RischTragerBronstein.Mixed.KYIndep3
+import RischTragerBronstein.Mixed.KYIndep3Main
+import RischTragerBronstein.Mixed.KYIndep3Examples
 import RischTragerBronstein.Mixed.KZDecides
 import RischTragerBronstein.Mixed.KBDecides
 import RischTragerBronstein.Mixed.NKLogCertN
@@ -1920,6 +1929,7 @@ import RischTragerBronstein.Elementary.CommonExt
 import RischTragerBronstein.Elementary.ConstExt
 import RischTragerBronstein.Mixed.FrontRootSumX
 import RischTragerBronstein.Mixed.FrontRootSumXR
+import RischTragerBronstein.Mixed.FrontRootSumXR3
 import RischTragerBronstein.Mixed.FrontRootAutoX
 import RischTragerBronstein.Mixed.FrontRootXExamples
 import RischTragerBronstein.Mixed.ExHVal

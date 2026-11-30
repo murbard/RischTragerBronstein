@@ -1924,7 +1924,14 @@ in `uClass` for `UE` inputs), `kumDecideTotal_spec` (one radical with a tower, c
    (`Problem.clsR`, `Problem.decideClassR_spec`): 357 of 612 vectors (351 before), e.g.
    `x√(eˣ+1)`, `∛(x+eˣ)`, `1/√(e²ˣ−1)`. *Remaining*: over an exponential with poles, the
    completeness of `kyDecideL` in the Mordell–Weil case and a computable choice of the residue
-   fields `(M, zN, gs)`. *Done since*: over a logarithm with poles, **`MTower.kv_decided`**
+   fields `(M, zN, gs)`. *Narrowed since*: the relation branch (`kyDecideRL`, `ky_rel_neg`,
+   `ky_decided_rel`) answers when a relation holds; for cube roots of a quadratic with rational
+   data (`ky3OK`) the independence certificate **`kyIndep3`** (Néron–Tate heights over `ℚ` on
+   the Jacobian `Y² = X³ + B`; the complex multiplication `[ζ](X, Y) = (ζX, Y)` reduces a relation
+   to `3(NU + αe₀) = 3(NV + βe₀) = 0` for rational points, `cm_key`) is sound and complete
+   (`kyIndep3_sound`, `kyIndep3_complete`, `Mixed/KYIndep3*.lean`, Abel's theorem for
+   `y³ = quadratic` in `Mixed/Abel3Sum.lean`), and `ky_decided_rel3` leaves the exception only
+   when `ky3OK` fails (`n = 4, 6`, `deg A ≠ 2`, or data outside `ℚ`, `ℚ·ζʲ`). *Done since*: over a logarithm with poles, **`MTower.kv_decided`**
    (`Mixed/KVDecides.lean`), and the class with simple poles (`Mixed/CompleteRootP.lean`,
    `Problem.decideClassRP_spec`; over an exponential when `krZ` excludes the Mordell–Weil
    case, the residue field chosen by the search and checked completely by `fieldOK`,

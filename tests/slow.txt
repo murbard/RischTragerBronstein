@@ -11,3 +11,5 @@
 # a relation between a pole class and the classes over t = 0 (kyDecideRC_correct, kyDecideRL_decides, ky_rel_neg): --ref and --nocert decide them in about 35 s on the Mac mini (uDecideRP_spec: frontRootSumXZ, the zero components skipped, the components put in lowest terms by reduceT and checked by compsAgree, the primes 7, 37 first: with the tool's primes 7, 13 the torsion tests take 4 min); 93% of the 35 s in the relation branch's kySolveRC (kyRelWit, kyColM); the default and strict modes stop at 16 s
 E | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1))
 N | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1)) + cbrt(5exp(2x)+2exp(x)+1)
+# independent classes, cube root of a quadratic over exp (Y^2 = X^3 + 17, P0 = (2,5), e = (-1,4)): not elementary by kyIndep3 (KYIndep3Examples #guard, 20 s), but the kyDecideC stage before it does not finish in 60 min in the CLI
+N | cbrt(exp(2x)+8exp(x)-1)/(exp(x)-1)
