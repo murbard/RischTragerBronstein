@@ -1,13 +1,10 @@
-# Integrals that need more than a few seconds (four others moved to tests/integrals.txt after the
-# rank test of Sup.nullSearch). Times with --no-limit on the Mac mini: 6 s, 4 s, 8 s, 6 s, 6 s,
-# 6 s; cbrt(x^3+x+1): 25 s; the last one does not finish in 150 s (the arithmetic of the field
-# of the sixth roots of 2 over the sixth roots of unity; its irreducibility test no longer
-# hangs: Computable/BigPrime.lean). Curves that are not radicals, slow or without an answer in
-# a minute: `y where y^3 + y = x` (21 s), `1/y where y^3 - 3*y = x`, `y where y^2 + x*y = x^3 + 1`.
-# exp over a radical curve, total integrator integrateKum (4 s and 8 s on the Mac mini)
-# certified antiderivative, but 6 s on the Mac mini (the check gCheck over Q(L)(x)(T)(tan)): near the 8 s limit under load
-# target of the reference function: f'(x) for f = e^x sqrt(x + e^(-x)); default and strict modes answer it (antiderivative T sqrt(x + exp(-x)), Lev.spec); --ref and --nocert: outside (exp(-x) = 1/exp(x), a radicand with a pole at exp(x) = 0)
-# Desmond, arXiv:2605.04978, Table 3 (resisting six CAS): default and strict modes answer them (Lev.spec); --ref and --nocert: outside
+# Integrals that are not yet decided within 20 s in all four modes (python3 scripts/bench.py 20
+# tests/slow.txt [--total|--ref]). Every vector once listed here and now decided in the four modes
+# was moved to tests/integrals.txt (the last ones: the cube roots over an exponential with poles,
+# 36fe5be). Also outside, without an entry: curves that are not radicals, such as
+# `y where y^3 + y = x` and `y where y^2 + x*y = x^3 + 1` (sweep a33: genus-1 curves not of the
+# form y^n = p(x) time out).
 # bases that are powers of each other (sweep a33, W1): default and strict answered N from lam2Decide, which took log 2, log 4 algebraically independent; now refused (Uni.baseOK guard); elementary by u = 2^x (atan(2^x)/log 2)
 E | 2^x/(1+4^x)
 E | (1/2)^x/(1+2^x)
+
