@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.UnifiedConic
+import RischTragerBronstein.Mixed.UnifiedRootPole
 import RischTragerBronstein.Mixed.UnifiedSubst
 import RischTragerBronstein.Mixed.UnifiedRepl
 import RischTragerBronstein.Mixed.UnifiedHexp
@@ -7618,6 +7619,37 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
                 "[certified decision: the value of uDecideSqA on the parsed expression: " ++
                   "x g(x^2) read as g(w)/2 in w = x^2, decided in u = asin L, u = atan L or by " ++
                   "uDecideX in the field of g, x = root(w, 2) a root over it (uDecideSqA_spec)]"]
+    -- one radical over the exponentials of the multiples of one polynomial, with poles of its
+    -- components: `exp(k b)` read as `exp(b)ᵏ` (`pRun_spec`), then the front ends with poles of
+    -- `rtb`'s `poleRoute` as unified deciders, their data computed by the library and checked: a
+    -- square root, `e₁ √a`, by the cubic solver `kxDecideNC` (`uDecideSP_spec`); a root of index
+    -- 3, 4, 6 by the relation branch `kyDecideR` (`uDecideRP_spec`). Before `dep` and `pow`, whose
+    -- certificate searches (`rootTowerX` at every candidate) can take very long on such inputs
+    let powP : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+      let es ← p.expArgs.mapM PE.polyArg?
+      let bE ← polyBase es
+      let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+      let bU ← (PE.ofPoly bE).toUE
+      let up ← p.toUP kE
+      let ue := up.read bU
+      let rd := if es.dedup.length < 2 then "" else
+        ", an expression in the exponentials of the multiples of " ++ polyStr bE
+      match Uni.uDecideSP ue with
+      | some b =>
+        pure [s!"integrand = {p.str}" ++ rd, ans b,
+          "[certified decision: the value of uDecideSP on the expression with exp(k*b) the k-th " ++
+            "power of exp(b): e = e1 sqrt(a) over one exponential or logarithm, the poles of e1 " ++
+            "computed by the library (polesOf) and checked, decided by frontSqrtPAuto, the cubic " ++
+            "solver kxDecideNC below an exponential (pRun_spec, uDecideSP_spec)]"]
+      | none =>
+      let b ← Uni.uDecideRP ue
+      pure [s!"integrand = {p.str}" ++ rd, ans b,
+        "[certified decision: the value of uDecideRP on the expression with exp(k*b) the k-th " ++
+          "power of exp(b): a root of index 3, 4 or 6 over one exponential, the components in " ++
+          "lowest terms and their poles computed by the library (reduceT, polesOf) and checked " ++
+          "(compsAgree), decided by frontRootSumXZ, the relation branch kyDecideR for the " ++
+          "components with poles (pRun_spec, uDecideRP_spec)]"]
     -- dependent exponentials (polynomial arguments proportional) and roots of one radicand,
     -- rewritten as powers of one node by library code, checked (`depDecide_spec`: every answer
     -- is the decision in the function semantics `RealizesF`, exp(m f) = exp(f)^m and the roots
@@ -7956,8 +7988,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "expression: normDep, checked by DepPlan.ok, then rexDecide on the normal form " ++
             "(rexDecideD_spec: correct whenever exp(m a) = exp(a)^m for the exponential nodes " ++
             "and the roots of one radicand are powers of one branch, RealizesF)]"]
-    match (((((((((((direct.orElse dep).orElse pow).orElse vsub).orElse trigV).orElse half).orElse
-        trig).orElse trigLog).orElse sq).orElse tsub).orElse trigN).orElse trigTT).orElse rex with
+    match ((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse trigV).orElse
+        half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse trigN).orElse
+        trigTT).orElse rex with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

@@ -4,12 +4,10 @@
 # of the sixth roots of 2 over the sixth roots of unity; its irreducibility test no longer
 # hangs: Computable/BigPrime.lean). Curves that are not radicals, slow or without an answer in
 # a minute: `y where y^3 + y = x` (21 s), `1/y where y^3 - 3*y = x`, `y where y^2 + x*y = x^3 + 1`.
-# a radical over exp/log with poles
-N | sqrt(exp(3x)-exp(x)+x^2)/(x(exp(x)-1))
 # exp over a radical curve, total integrator integrateKum (4 s and 8 s on the Mac mini)
 # certified antiderivative, but 6 s on the Mac mini (the check gCheck over Q(L)(x)(T)(tan)): near the 8 s limit under load
 # target of the reference function: f'(x) for f = e^x sqrt(x + e^(-x)); default and strict modes answer it (antiderivative T sqrt(x + exp(-x)), Lev.spec); --ref and --nocert: outside (exp(-x) = 1/exp(x), a radicand with a pole at exp(x) = 0)
 # Desmond, arXiv:2605.04978, Table 3 (resisting six CAS): default and strict modes answer them (Lev.spec); --ref and --nocert: outside
-# a relation between a pole class and the classes over t = 0 (kyDecideRC_correct, kyDecideRL_decides, ky_rel_neg): decided by the decider in about 6 min; refText does not finish in 20 min on them
+# a relation between a pole class and the classes over t = 0 (kyDecideRC_correct, kyDecideRL_decides, ky_rel_neg): --ref and --nocert decide them in about 35 s on the Mac mini (uDecideRP_spec: frontRootSumXZ, the zero components skipped, the components put in lowest terms by reduceT and checked by compsAgree, the primes 7, 37 first: with the tool's primes 7, 13 the torsion tests take 4 min); 93% of the 35 s in the relation branch's kySolveRC (kyRelWit, kyColM); the default and strict modes stop at 16 s
 E | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1))
 N | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1)) + cbrt(5exp(2x)+2exp(x)+1)

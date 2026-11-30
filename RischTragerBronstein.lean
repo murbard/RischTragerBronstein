@@ -2070,3 +2070,6 @@ import RischTragerBronstein.Mixed.UnifiedRtX
 import RischTragerBronstein.Mixed.UnifiedMobRad
 import RischTragerBronstein.Mixed.UnifiedRadExact
 import RischTragerBronstein.Mixed.UnifiedRexNZ
+import RischTragerBronstein.Mixed.UnifiedSqrtPole
+import RischTragerBronstein.Mixed.FrontRootSumXZ
+import RischTragerBronstein.Mixed.UnifiedRootPole
