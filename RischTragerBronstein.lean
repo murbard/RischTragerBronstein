@@ -2027,6 +2027,10 @@ import RischTragerBronstein.Mixed.ExpLaurentDecide
 import RischTragerBronstein.Mixed.ExpLaurentPole
 import RischTragerBronstein.Mixed.ConstBase
 import RischTragerBronstein.Mixed.ConstBaseSpec
+import RischTragerBronstein.Mixed.RatFuncCRoots
+import RischTragerBronstein.Mixed.UnifiedCxL
+import RischTragerBronstein.Mixed.UnifiedCxN
+import RischTragerBronstein.Mixed.UnifiedCxE
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTrigSub

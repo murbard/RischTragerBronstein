@@ -2197,10 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1218 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs: default mode 838 s in total, `--total` 831 s, `--ref` 254 s,
-`--nocert` 250 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1187 vectors the default
-mode took 829 s, at 1088 vectors the default
+**Counts** (`tests/integrals.txt`, 1238 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs: default mode 848 s in total, `--total` 845 s, `--ref` 256 s,
+`--nocert` 252 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1218 vectors the default
+mode took 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` holds four integrands
 that no mode decides yet: `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
 `√(4x³+4)/(x sin²x)`, all expected not elementary; they need an exponential or primitive tower over
@@ -2217,15 +2217,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **959 complete certified answers** (22 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 236
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **976 complete certified answers** (22 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 239
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1218 of 1218** correctly, none outside the class (831 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1238 of 1238** correctly, none outside the class (845 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3074,9 +3074,23 @@ mixed with exponentials, logarithms or radicals (75); radicals of transcendental
 arctangents with radicals (80); trigonometric functions of a transcendental argument not reached by
 the nested route, such as `4ˣ log 2 cos(2ˣ)` and `x cos x cos(sin x) + sin(sin x)` (59); superelliptic
 radicals of genus > 0, mostly not elementary, such as `(2 + x⁴)^{-1/6}` (42); `cˣ` with a logarithm, an
-exponential or a radical, even `2ˣ log x` (56); exponentials of algebraic functions such as
+exponential or a radical, even `2ˣ log x` (56; since decided in part, see below); exponentials of algebraic functions such as
 `√(x³ + 1) e^{∛x}` (38); trigonometric functions of a linear argument with an exponential or a
 logarithm (31).
+
+**`cˣ` over `ℚ(log c)`** (after that sweep): `cˣ = exp(λ b(x))` with `λ = log c` decided over the
+constant field `ℚ(λ)` (`Mixed/RatFuncCRoots.lean` gives `RatFuncC` the instances that every height-3
+shape of `Tower.decide3` needs; `Mixed/UnifiedCxL.lean`, `cxDecide_spec`: `log c` with the
+exponential of a polynomial and a logarithm or an arctangent of a rational function, two exponentials
+of independent polynomials, or the exponential of a rational function — `2ˣ log x`, `2ˣ eˣ/x`,
+`2ˣ atan x` not elementary, `2ˣ e^{1/(x+2)}` either way). The transcendence of `log c` is the fifth
+clause of `Realizes`; the certificate line names it (Hermite–Lindemann, `LogQ` for one constant).
+Logarithms of rationals that are powers of one base are rewritten as multiples of one logarithm
+(`Mixed/UnifiedCxN.lean`, `cnDecide_spec`, under `LogQ`: `(1/2)^{x²} log x`, `(3/2)^{x²} log x`), and
+exponentials `c^{p(x)}` that differ by integer powers of the base are merged (`Mixed/UnifiedCxE.lean`,
+`ceDecide_spec`, under `ExpHom` and `LogQ`: `2^{x+2} = 4·2ˣ`). Not decided: two independent constants
+such as `5^{x/2} 3ˣ…` (that needs the algebraic independence of `log 5` and `log 3`, Schanuel), and
+`cˣ` inside an arctangent, an exponential or a radical with a further square root.
 
 ## Not done
 

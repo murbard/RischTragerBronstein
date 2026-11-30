@@ -106,6 +106,7 @@ import RischTragerBronstein.Mixed.UnifiedTrigTN
 import RischTragerBronstein.Mixed.UnifiedNest
 import RischTragerBronstein.Mixed.CurveSwapU
 import RischTragerBronstein.CLI.NumEval
+import RischTragerBronstein.Mixed.UnifiedCxE
 
 /-!
 # Text input for the integrator
@@ -7989,6 +7990,20 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
                 "value of ratioDecide on the parsed expression, decided in Q(log c/log d)(x)(c^x)" ++
                 "(d^x) with the derivation rescaled by 1/log d (ratioDecide_spec)]"]
             | none =>
+            -- `c^x` with a logarithm, an arctangent or a second exponential: the constant field
+            -- `Q(L)`, `L = log c` (`cxDecide_spec`)
+            match Uni.cxDecide ue with
+            | some b => some ["integrand = " ++ p.str ++ ", in Q(L)(x)(t1)(t2) with the constant " ++
+                "L the logarithm of a rational constant c", ans b,
+              "[certified decision under the transcendence of L = log c over Q (Hermite-" ++
+                "Lindemann, LogQ for one constant: the clause of Realizes for the logarithm of a " ++
+                "rational other than 1): the value of cxDecide on the parsed expression, decided " ++
+                "over the constant field Q(L) (RFC.RatFuncC, with its natural-number test and " ++
+                "rational roots, RatFuncCRoots): a primitive log u or atan u and exp(a), a a " ++
+                "polynomial over Q(L), by Tower.decide3 expPrim (runExpPrimL_spec), or two " ++
+                "exponentials of independent polynomials by Tower.decideExpExp " ++
+                "(runExpExpL_spec) (cxDecide_spec)]"]
+            | none =>
             -- the change of variable `u = log x`: `x` is the node `exp u`, the derivation
             -- `x d/dx` (`uDecideL_spec`)
             let p' := PE.mul (.exp .x) p.subLog
@@ -8651,6 +8666,48 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           " on the rewritten expression (cbDecideT_spec, cbNorm_spec: the rewritten " ++
           "expression is realized with the same value, generates the same field and " ++
           "satisfies LogLin)]"]
+    -- logarithms of rational constants that are integer powers of one base (`log 4` with
+    -- `log 2`, `9^x` with `log 3`): written as integer multiples of `log b`, then the deciders
+    -- (`cnDecide_spec`, `cnDecideD_spec`: correct under `LogQ`)
+    let cn : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      let rd := "integrand = " ++ p.str ++ ", read with the logarithms of the rational " ++
+        "constants written as integer multiples of log b for one base b (cnNorm)"
+      let lq := "under LogQ (the logarithms of positive rationals are values of log: " ++
+        "sum k_i log c_i = 0 when prod c_i^k_i = 1, log ab = log a + log b; and transcendental " ++
+        "otherwise, Hermite-Lindemann)"
+      match Uni.cnDecide (uSearchU search) ue with
+      | some (b, nm) =>
+        pure [rd, ans b,
+          "[certified decision " ++ lq ++ ": the value of cnDecide on the parsed expression: " ++
+            "cnNorm, checked by CNPlan.ok (c = b^k, sum r k = 1, no two nodes made one), then " ++
+            nm ++ " on the rewritten expression (cnDecide_spec, cnNorm_spec: the rewritten " ++
+            "expression is realized with the same value and generates the same field)]"]
+      | none =>
+      -- the exponentials of `p(x) log c` merged up to integer powers of `b`
+      -- (`2^(x+2) = 4 * 2^x`; `ceDecide_spec`: correct under `ExpHom` and `LogQ`)
+      match Uni.ceDecide (uSearchU search) ue with
+      | some (b, nm) =>
+        pure [rd ++ ", and the exponentials of p(x) log c written as b^m exp((q - m)(x) log b) " ++
+            "(ceNorm)", ans b,
+          "[certified decision under ExpHom and LogQ (the exponential nodes are values of exp: " ++
+            "exp(a1)/exp(a2) = b^n when a1 - a2 = n log b; the logarithms of positive " ++
+            "rationals are values of log: sum k_i log c_i = 0 when prod c_i^k_i = 1, and " ++
+            "transcendental otherwise, Hermite-Lindemann): the value of ceDecide on the parsed " ++
+            "expression: ceNorm, checked by CNPlan.okE (c = b^k, sum r k = 1, only exponentials " ++
+            "with the same canonical exponent made one), then " ++ nm ++ " on the rewritten " ++
+            "expression (ceDecide_spec, ceNorm_spec: the rewritten expression is realized with " ++
+            "the same value and generates the same field)]"]
+      | none =>
+        let b ← Uni.cnDecideD ue
+        pure [rd ++ ", with dependent exponentials or roots written as powers of one node " ++
+            "(normDep)", ans b,
+          "[certified decision in the function semantics " ++ lq ++ ": the value of " ++
+            "cnDecideD on the parsed expression: cnNorm checked by CNPlan.ok, then rexDecideD " ++
+            "(cnDecideD_spec: correct whenever exp(m a) = exp(a)^m for the exponential nodes " ++
+            "and the roots of one radicand are powers of one branch, RealizesF, carried over " ++
+            "by cnNorm_specF)]"]
     -- arcsines and arccosines with exponentials, logarithms, other radicals (`exp(x) acos(x)`,
     -- `exp(acos(2x))/(1 + x^2)`, `x^3/acos(x^2)`): a square root of a quadratic polynomial with a
     -- rational root as a line, then the deciders in turn (`asinCDecide_spec`)
@@ -8894,9 +8951,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "(g')^(-1) d/dx with u = g (hasElementaryIntegral_rescale_iff, clause_subst; f = 0 " ++
           "when g' = 0), the leaves decided by stripG/chainC in the subfield of their nodes, " ++
           "through exp(i b) (runTrigG_spec, utE) or without trigonometric nodes (uokE)]"]
-    match ((((((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
-        trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse conA).orElse
+        trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC).orElse nest with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
