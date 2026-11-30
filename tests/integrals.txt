@@ -897,3 +897,5 @@ E | x 2^x sin(x)
 N | root(2x^6+1, 6)
 E | ((2*x+1)*exp(x)+1)/(2*sqrt(x+exp(-x)))
 E | ((2*x+1)*exp(x)-1)/(2*sqrt(x-exp(-x)))
+# --- Desmond arXiv:2605.04978, the class exp(c x) sqrt(log x): not elementary (uDecideL_spec, u = log x); the default mode now consults the reference decision when its own computation ends undecided
+N | exp(x)*sqrt(log(x))

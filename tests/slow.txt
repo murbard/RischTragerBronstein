@@ -10,8 +10,6 @@ N | sqrt(exp(3x)-exp(x)+x^2)/(x(exp(x)-1))
 # certified antiderivative, but 6 s on the Mac mini (the check gCheck over Q(L)(x)(T)(tan)): near the 8 s limit under load
 # target of the reference function: f'(x) for f = e^x sqrt(x + e^(-x)); default and strict modes answer it (antiderivative T sqrt(x + exp(-x)), Lev.spec); --ref and --nocert: outside (exp(-x) = 1/exp(x), a radicand with a pole at exp(x) = 0)
 # Desmond, arXiv:2605.04978, Table 3 (resisting six CAS): default and strict modes answer them (Lev.spec); --ref and --nocert: outside
-# same paper, the class exp(c x) sqrt(log x): not elementary in --total, --ref, --nocert (uDecideL, u = log x); the default mode gives no answer
-N | exp(x)*sqrt(log(x))
 # a relation between a pole class and the classes over t = 0 (kyDecideRC_correct, kyDecideRL_decides, ky_rel_neg): decided by the decider in about 6 min; refText does not finish in 20 min on them
 E | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1))
 N | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1)) + cbrt(5exp(2x)+2exp(x)+1)

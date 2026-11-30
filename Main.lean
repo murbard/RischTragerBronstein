@@ -102,6 +102,25 @@ def refOr (s : String) (k : Unit → List String) : List String :=
   if r.any (fun (l : String) ↦ l.startsWith "outside the class" || l.startsWith "parse error")
   then k () else r
 
+/-- Does a list of answer lines contain no decision (no answer, unsupported, outside)? -/
+def undecided (ls : List String) : Bool :=
+  !ls.any (fun (l : String) ↦ (l.trimLeft.startsWith "elementary" ||
+      l.trimLeft.startsWith "not elementary"))
+
+/-- When the full computation finished without a decision, the reference decision (`refOr`), if
+it answers within the time left until `msMax` after `t0`; otherwise the full answer. `true` if
+a computation is left running. -/
+def orRefLate (s : String) (t0 msMax : Nat) (ls : List String) : IO (List String × Bool) := do
+  if !undecided ls then return (ls, false)
+  let t := Task.spawn (prio := .dedicated) fun _ ↦ refOr s fun _ ↦ ls
+  let mut step : UInt32 := 1
+  repeat
+    if ← IO.hasFinished t then return (t.get, false)
+    if (← IO.monoMsNow) - t0 > msMax then return (ls, true)
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return (ls, true)
+
 /-- Print the answer; `true` if a computation is left running in its thread. -/
 def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
     (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
@@ -128,7 +147,11 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         (fun _ ↦ refOr s fun _ ↦ totalText s false true)
       late := left
       match r with
-      | some (ls, false) => pure ls
+      | some (ls, false) =>
+        -- the full answer without a decision: the reference decision in the time left
+        let (ls', l2) ← orRefLate s t0 16000 ls
+        late := late || l2
+        pure ls'
       | some (ls, true) =>
         pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
       | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
@@ -138,7 +161,11 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s)
       late := left
       match r with
-      | some (ls, false) => pure ls
+      | some (ls, false) =>
+        -- the full answer without a decision: the reference decision in the time left
+        let (ls', l2) ← orRefLate s t0 16000 ls
+        late := late || l2
+        pure ls'
       | some (ls, true) =>
         pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
       | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
