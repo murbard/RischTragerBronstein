@@ -4487,7 +4487,12 @@ partial def towerOf (p0 : PE) : Option Tw := do
       let k2 ← (PE.setLog c 2 a).linCoeff?
       if k2 = 2 * k1 ∧ k1.den = 1 then some k1.num else none
     | _ => intMult a
-  let hasE := p0.expArgs.any fun (a : PE) ↦ (expK a).isSome
+  -- every exponential, also inside the argument of another one (`exp(exp(1)*exp(x))`: with
+  -- `expArgs`, which stops at the outer `exp`, there was no atom `T` and `exp(x)` was read as
+  -- the next generator, the constant `exp(1)`: wrong answers found by the a40 sweep)
+  let hasE := p0.atoms.any fun (a : PE) ↦ match a with
+    | .exp b => (expK b).isSome
+    | _ => false
   let iT := if hasL then 2 else 1
   let iU := (if hasL then 1 else 0) + (if hasE then 1 else 0) + 1
   -- the trigonometric arguments: integer multiples of `x`, or of the first one
@@ -4516,7 +4521,9 @@ partial def towerOf (p0 : PE) : Option Tw := do
       | .mul a b => do pure (.mul (← tr tab a) (← tr tab b))
       | .neg a => do pure (.neg (← tr tab a))
       | .inv a => do pure (.inv (← tr tab a))
-      | .exp a => do let k ← expK a; pure (mePowZ (.atom iT) k)
+      | .exp a => do
+        if !hasE then none
+        let k ← expK a; pure (mePowZ (.atom iT) k)
       | .log a => if hasL ∧ a.const?.isSome then some (.atom iL) else none
       | .sin a => do
         let k ← trigK a
