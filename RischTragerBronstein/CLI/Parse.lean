@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedRootPole
+import RischTragerBronstein.Mixed.UnifiedRootPoleF
 import RischTragerBronstein.Mixed.UnifiedSubst
 import RischTragerBronstein.Mixed.UnifiedRepl
 import RischTragerBronstein.Mixed.UnifiedHexp
@@ -7719,7 +7720,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- components: `exp(k b)` read as `exp(b)ᵏ` (`pRun_spec`), then the front ends with poles of
     -- `rtb`'s `poleRoute` as unified deciders, their data computed by the library and checked: a
     -- square root, `e₁ √a`, by the cubic solver `kxDecideNC` (`uDecideSP_spec`); a root of index
-    -- 3, 4, 6 by the relation branch `kyDecideR` (`uDecideRP_spec`). Before `dep` and `pow`, whose
+    -- 3, 4, 6 by `kyDecideR3F` (`uDecideRPF_spec`). Before `dep` and `pow`, whose
     -- certificate searches (`rootTowerX` at every candidate) can take very long on such inputs
     let powP : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
@@ -7739,13 +7740,14 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "computed by the library (polesOf) and checked, decided by frontSqrtPAuto, the cubic " ++
             "solver kxDecideNC below an exponential (pRun_spec, uDecideSP_spec)]"]
       | none =>
-      let b ← Uni.uDecideRP ue
+      let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,
-        "[certified decision: the value of uDecideRP on the expression with exp(k*b) the k-th " ++
+        "[certified decision: the value of uDecideRPF on the expression with exp(k*b) the k-th " ++
           "power of exp(b): a root of index 3, 4 or 6 over one exponential, the components in " ++
           "lowest terms and their poles computed by the library (reduceT, polesOf) and checked " ++
-          "(compsAgree), decided by frontRootSumXZ, the relation branch kyDecideR for the " ++
-          "components with poles (pRun_spec, uDecideRP_spec)]"]
+          "(compsAgree), decided by frontRootSumXF, for the components with poles kyDecideR3F: " ++
+          "the independence certificates kyIndep3, kyDecideC and the relation branch " ++
+          "(pRun_spec, uDecideRPF_spec, kyDecideRC3F_correct)]"]
     -- dependent exponentials (polynomial arguments proportional) and roots of one radicand,
     -- rewritten as powers of one node by library code, checked (`depDecide_spec`: every answer
     -- is the decision in the function semantics `RealizesF`, exp(m f) = exp(f)^m and the roots

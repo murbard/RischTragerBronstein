@@ -957,3 +957,7 @@ N | x/sqrt(-3*x^6 + 2*x^5 - 2*x^4 - 2*x^3 + 3*x^2 - 3)
 N | exp(x^2 + x - 2)/(x + 1)
 N | log(x)/(x + 3)
 N | sin(x^3)^3
+# --- moved from slow.txt: cube roots over an exponential with poles (uDecideRPF_spec, kyDecideRC3F_correct): a relation between a pole class and the classes over t = 0 (relation branch, candidates filtered modulo two primes, columns by the adjugate: about 10 s in the four modes), and independent classes (Y^2 = X^3 + 17, independence certificate kyIndep3 first: about 1.5 s with --ref)
+E | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1))
+N | (exp(x)+1)(5exp(x)-1)cbrt(5exp(2x)+2exp(x)+1)/(2(exp(x)-1)(5exp(2x)+2exp(x)+1)) + cbrt(5exp(2x)+2exp(x)+1)
+N | cbrt(exp(2x)+8exp(x)-1)/(exp(x)-1)
