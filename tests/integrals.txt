@@ -1229,3 +1229,30 @@ E | exp(2*x)*exp(exp(-2)*exp(2*x))*exp(-2)
 E | log(5)*log(x) + exp(1)*x
 # --- a43 (numeric round-trip guards of the translations): towerOf read log(1) as the atom L = log 2 (default and strict printed the wrong certified antiderivative x*2^x under Lev.spec); now epDecide_spec, E without antiderivative
 E | 2^x*(1+log(1)*x)
+# --- a49 (radicals whose branch matters): root(n, r^n s) read as sigma r root(n, s) on the real domain under the hypothesis RealBranch (brDecide_spec, brDecideD_spec; realBranch_real: a = r^n s as rational functions of x or exp(b), sigma the sign of r where s > 0 by a sign certificate over Q); the a43 regression inputs from slow.txt (identically 0 on the real domain), then the opposite signs and further cases
+E | sqrt((x-5)^2*(1-x^3)) + (x-5)*sqrt(1-x^3)
+E | sqrt((x-5)^2*(1-x^3))/(x-5) + sqrt(1-x^3)
+E | sqrt((1-x^3)/(x-5)^2) + sqrt(1-x^3)/(x-5)
+E | root((x-5)^4*(1-x^3),4) + (x-5)*root(1-x^3,4)
+E | (root((x-5)^4*(1-x^3),4) + (x-5)*root(1-x^3,4))/x
+E | (sqrt((x-5)^2*(1-x^3)) + (x-5)*sqrt(1-x^3))/x
+E | sqrt((x-5)^2*(1-x^5)) + (x-5)*sqrt(1-x^5)
+E | log(x)*(sqrt((x-5)^2*(1-x^2)) + (x-5)*sqrt(1-x^2))
+E | sqrt((exp(x)-5)^2*(1-exp(3*x))) + (exp(x)-5)*sqrt(1-exp(3*x))
+N | sqrt((x-5)^2*(1-x^3)) - (x-5)*sqrt(1-x^3)
+N | root((x-5)^4*(1-x^3),4) - (x-5)*root(1-x^3,4)
+N | sqrt((exp(x)-5)^2*(1-exp(3*x))) - (exp(x)-5)*sqrt(1-exp(3*x))
+E | exp(x^2)*(sqrt((x^2+1)^2) - x^2 - 1)
+N | exp(x^2)*(sqrt((x^2+1)^2) + x^2 + 1)
+E | sqrt((x-1)^2*(1-x^3)) + (x-1)*sqrt(1-x^3)
+N | sqrt((x-1)^2*(1-x^3)) - (x-1)*sqrt(1-x^3)
+E | sqrt((x+5)^2*(1-x^4)) - (x+5)*sqrt(1-x^4)
+N | sqrt((x+5)^2*(1-x^4)) + (x+5)*sqrt(1-x^4)
+N | log(x)*(sqrt((x-5)^2*(1-x^2)) - (x-5)*sqrt(1-x^2))
+N | sqrt((1-x^3)/(x-5)^2) - sqrt(1-x^3)/(x-5)
+N | (sqrt((x-5)^2*(1-x^3)) - (x-5)*sqrt(1-x^3))/x
+E | sqrt(4*(1-x^3)) - 2*sqrt(1-x^3)
+N | sqrt(4*(1-x^3)) + 2*sqrt(1-x^3)
+E | sqrt((x^2+1)^2*(x^4+1)) - (x^2+1)*sqrt(x^4+1)
+N | sqrt((x^2+1)^2*(x^4+1)) + (x^2+1)*sqrt(x^4+1)
+E | exp(x)*(sqrt((exp(x)+1)^2*(exp(2*x)+1)) - (exp(x)+1)*sqrt(exp(2*x)+1))/x
