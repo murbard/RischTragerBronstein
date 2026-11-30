@@ -2197,9 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1187 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs: default mode 829 s in total, `--total` 812 s, `--ref` 240 s,
-`--nocert` 237 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1088 vectors the default
+**Counts** (`tests/integrals.txt`, 1218 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs: default mode 838 s in total, `--total` 831 s, `--ref` 254 s,
+`--nocert` 250 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1187 vectors the default
+mode took 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` holds four integrands
 that no mode decides yet: `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
 `√(4x³+4)/(x sin²x)`, all expected not elementary; they need an exponential or primitive tower over
@@ -2216,15 +2217,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **741 complete certified answers** (14 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 139
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **959 complete certified answers** (22 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 236
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
-displayed (at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
+displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1187 of 1187** correctly, none outside the class (812 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1218 of 1218** correctly, none outside the class (831 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3054,6 +3055,28 @@ The order of work: sweeps of integrands through `rtb` show which class fails nex
 then decided *in the library with a theorem*, and the tool route that reaches it is replaced by a
 verified one. An entry of `tests/integrals.txt` counts toward the target only when the whole path
 from the parsed expression to the answer is covered by theorems.
+
+**The last sweep** (2026-11-30, on the build of 707a43b): the three earlier sweeps re-run in the
+four modes — 1607 random integrands (a33), 933 more (a40), and 741 derivatives of elementary
+functions that sympy 1.13 does not integrate (a41, all elementary by construction). No wrong answer
+in any mode, no two modes disagree, and no a41 input is answered "not elementary". The printed
+antiderivatives were checked numerically (about 75 % automatically, the rest by hand). Six sweep
+labels were wrong and the tool right: sympy's `risch_integrate` answers "not elementary" for
+`exp(x + exp(x))` and three similar integrands (they are in `tests/integrals.txt` now). Decided in at
+least one mode, before → after: a33 1403 → 1421 of 1607, a40 768 → 813 of 933, a41 641 of 741
+(default mode 1393 → 1411, 760 → 807, 639). One regression was found and fixed: an integrand with a
+square root of a quadratic, logarithms and `exp(x²)` went to the conic-on-a-line route first, which
+took 53 s; with exponentials that route now comes after `uDecideS` (14 s). One input
+(`x²/(x³ + x²(x³ + ½)^{2/3} + ½) + 2x/(x² + ∛(x³ + ½))`) takes 8 GB in `--nocert` before the time limit.
+The undecided inputs, by cluster (inputs undecided in at least one mode): arcsines and arccosines
+mixed with exponentials, logarithms or radicals (75); radicals of transcendental functions such as
+`√(eˣ + 1)` or `√(1 − log²x)` (91); trigonometric functions of a linear argument times a radical (103);
+arctangents with radicals (80); trigonometric functions of a transcendental argument not reached by
+the nested route, such as `4ˣ log 2 cos(2ˣ)` and `x cos x cos(sin x) + sin(sin x)` (59); superelliptic
+radicals of genus > 0, mostly not elementary, such as `(2 + x⁴)^{-1/6}` (42); `cˣ` with a logarithm, an
+exponential or a radical, even `2ˣ log x` (56); exponentials of algebraic functions such as
+`√(x³ + 1) e^{∛x}` (38); trigonometric functions of a linear argument with an exponential or a
+logarithm (31).
 
 ## Not done
 

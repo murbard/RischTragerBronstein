@@ -7813,13 +7813,22 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- square), a
         -- tower over `ℚ(w)`, before the integrator over the conic, which computes the logarithmic
         -- part in number fields for minutes on such inputs (`conPDecide_spec`)
-        match (if Uni.conPEarly ue then Uni.conPDecide (uSearchU search) radC ue else none) with
-        | some b => some ["integrand = " ++ p.str, ans b,
+        -- with exponentials as well, after `uDecideS` (the line makes `exp(x²)` an exponential
+        -- of a rational function of `w` with poles, and `conPDecide` took 53 s on
+        -- `(… exp(x²) …)/(… (log(-2x - 1)/3 + log(x + √(x² + 1))) exp(x²) + 1)`, which
+        -- `uDecideS` decides in 13 s); the order is the tool's, no part of a theorem
+        let conPE := Uni.conPEarly ue
+        let conPX := ue.nodes.any fun n ↦ match n with
+          | .exp _ => true
+          | _ => false
+        let conPMsg : Bool → List String := fun b => ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of conPDecide on the parsed expression: the square " ++
               "root of a quadratic read on a line through a rational point (x0, y0) of its " ++
               "conic, w = (y - y0)/(x - x0), or w = y + s x when the leading coefficient is " ++
               "s^2, the " ++
               "derivation rescaled by dx/dw (uDecideConPG_spec), then chainK (conPDecide_spec)]"]
+        match (if conPE && !conPX then Uni.conPDecide (uSearchU search) radC ue else none) with
+        | some b => some (conPMsg b)
         | none =>
         -- (`--nocert`: for one radical with factors of different multiplicities, the covers of
         -- the library's candidates first, `uDecideSC`)
@@ -7843,6 +7852,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
                 "and total on uClass; its compiled code runs the library's own search first, " ++
                 "kumDecideTotalS_eq)]"]
         | none =>
+          -- the conic on a line with exponentials, after `uDecideS` (`conPDecide_spec`)
+          match (if conPE && conPX then Uni.conPDecide (uSearchU search) radC ue else none) with
+          | some b => some (conPMsg b)
+          | none =>
           -- the classes over number fields (algebraic constants): `uDecide0`
           -- (when `uAuto0` gives the certificate of `uAuto`, already run: only the reduction
           -- of a constant factor)
