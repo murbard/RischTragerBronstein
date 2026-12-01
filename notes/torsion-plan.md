@@ -1445,3 +1445,183 @@ the same). `--ref`: ok 1568, wrong 0, timeout 0, outside 0 (464.7 s, slowest 10.
    within 40 s in `--ref` here (the certificate is empty, and the route of session 10 is
    limited to genus 2); not compared with main.
 7. Unchanged: session 11b's list (the family of `U`, `N > 1`, several classes).
+
+## Session 12 (a69, even degree, elementary side; 2026-12-01, clone `rtb-a69` at 886c00f)
+
+### Result
+
+* **Elementary answers in even degree** (session 11, "Left" 1 and 3; session 11b, "Left" 2): the
+  E examples of session 11 are answered *elementary* in the four modes, with the same answer and
+  the same time in each (no search argument, no certificate data): `½ D log(U/Ū)` on
+  `θ² = (e²ˣ+1)² − x(eˣ−1)²` in 0.5 to 0.8 s (main: no answer / outside, 13 to 30 s), the same
+  with `e³ˣ + 1` (degree 6) in 1.1 to 1.4 s (main: time limit), with `μ ≠ 0`
+  (`θ² = (e²ˣ+1)² − x e²ˣ(eˣ−1)²`) in 1.0 s, the Pell unit `e²ˣ + 1 + θ` of norm `−x` on
+  `θ² = (e²ˣ+1)² + x` in 0.02 s (the tool reads this curve as a conic in `e²ˣ`; the Pell unit
+  `e²ˣ + eˣ + 1 + θ` on the quartic `(e²ˣ+eˣ+1)² + x`: 0.3 s), and `D(θ + ½ log(U/Ū))` in 2.3 s.
+* **Genus 0 (`deg A = 2`) is reduced, and decided on the elementary side only.** The function
+  always exists and is found; `√(e²ˣ − eˣ + x²)/(x(eˣ − 1))` gets a checked proposal
+  (`U = θ − t + 1 − x`, `c = 1`) and its remainder
+  `((2x² − x − 1)t − 2x³ + 3x²)/((2x² − x)θ)` has no pole, but no decider of the tool answers a
+  pole-free integrand on a conic over an exponential (`1/√(e²ˣ − eˣ + x²)` is outside the four
+  modes), so the target stays undecided (0.6 s instead of 0.3 s). Exact derivatives on conics
+  (`D log((θ − x)/(θ + x))`, sums of the three kinds of logarithms, with `(Bθ)′`) are answered.
+* Item 3 (relations among several poles that block the certificate): designed and checked in
+  sympy, not formalised (see below).
+
+### What was built
+
+Nothing new was needed in the trusted reduction: `REL.relCheck_iff` and `relRun_ok` of session
+11b take any list of logarithmic terms `c · D′/D` and any remainder. New:
+
+1. **The proposal** (`Mixed/UnifiedRelPropE.lean`, `RelPE.relPropE`, untrusted). `e = e₁θ`,
+   `θ² = A ∈ ℚ(x)[t]` of degree `≥ 2`, `t = exp(b)`, `b ∈ ℚ[x]`. The poles of `e₁A` at
+   `t ≠ 0` must be simple, at rational constants `cⱼ` (at most three) and at most one point
+   `c(x)` of `ℚ(x)` (a factor of degree 1 of the denominator), with ordinates `βⱼ ∈ ℚ(x)`, and
+   the numbers `rⱼ = ρⱼβⱼ/(b′cⱼ − cⱼ′)` (`ρⱼ` the residue of `e₁` in `t`; `(t − c)′ = b′t − c′`)
+   rational constants; the
+   multiplicities `nⱼ⁰` are the smallest integer vector proportional to the `rⱼ` (the sign of
+   `nⱼ⁰` chooses the point above `cⱼ`). For `N ∈ {1, 2, 3}`, `μ ∈ {0, ±1, ±2}` (when
+   `√A(0) ∈ ℚ(x)`), `d ∈ {d₀, d₀+1, d₀+2}` (`d₀ = max(g, ⌈M/2⌉)`, `M = N∑|nⱼ⁰| + |μ|`) and the
+   two branches at infinity (when the leading coefficient of `A` is a square): the linear
+   system over `ℚ(x)` for `p` (`deg ≤ d`) and `q` (`deg ≤ d − g`) saying that `p + qΘ`
+   vanishes to the order `N|nⱼ⁰|` along the branch `Θ = ±βⱼ + …` of `√A` at `cⱼ` (Taylor
+   coefficients of the square root, `serSqrt`), to the order `|μ|` at `t = 0`, and that
+   `p + qΘ∞` has degree at most `M − d` (`Θ∞ = s₀t^g + …`; these `2d − M` equations are absent
+   when `2d = M`, the only case tried when the leading coefficient is not a square; for odd
+   degree `deg p ≤ M/2`, `deg q ≤ (M − deg A)/2`, nothing at infinity; `M ≤ 12` and at most 16
+   unknowns, so that residues in a ratio like `1 : 100` fail at once). There are `2d` equations
+   and `2d − g + 2` unknowns: always a solution for `g = 1`, a relation for `g ≥ 2`. A system is
+   first specialised at a rational `x₀` and dropped when it has full rank there (then it has
+   full rank over `ℚ(x)`); otherwise its null space is computed over `ℚ(x)` (`PellFast`'s
+   fractions). For a solution: the norm `p² − Aq²` must have no zero outside `0` and the `cⱼ`;
+   `V = 2W = (2A(pq′ − p′q) + pqA′)/(A(p² − Aq²))` (`U′/U − Ū′/Ū = Vθ`); `c = (e₁/V)(c₁)` must be
+   a rational constant; the remainder is `G/θ`, `G = (e₁ − cV)A`, accepted when its denominator
+   is a power of `t`. The logarithmic terms are `c log(p + qθ) − c log(p − qθ)`.
+2. **Exact derivatives** (`solveB`, untrusted): `B ∈ ℚ(x)[t, 1/t]` with `B′A + BA′/2 = G` by
+   undetermined rational coefficients (`B = B̃/t^s`, the denominator of the coefficients
+   `gcd(d, d′)` for `d` the denominator of `G` in `x`, numerators of degree at most that of `G`
+   plus `deg gcd + 1`; a linear system over `ℚ`, at most 60 unknowns). Without poles `c` is not
+   given by a residue: `c` and `B` are solved together (`G = e₁A`, one more column `VA`); if
+   that fails `c` is the ratio of the leading or of the trailing coefficients of `e₁` and `V`.
+   The search stops at the first proposal whose remainder is `0` or `(Bθ)′`; else it returns
+   the first two proposals.
+3. **The check of `F′`** (`Mixed/UnifiedRelExact.lean`, 97 lines): `REL.exactK e F` (`e = qF′`
+   in normal forms, `q ∈ ℚ`), **`exactK_hei`**, `exactD`, **`exactD_ok`**. It is `axCheckE` with
+   the flags `flK e 8` and the test `nzE || nzT … 8` of `zeroNF`: `rtDecideP` (flags `fListD`)
+   answered nothing on `θ′` for the radicand `(e²ˣ+1)² − x(eˣ−1)²`, which it cannot prove
+   nonzero (the same obstacle as session 11b's "A ≠ 0 in degree 5").
+4. **The decider** `uDecideRelE D`: the proposals in turn; `relE` when the remainder is `0`,
+   else `relRun (dF D F)` (`exactD F`, then `D`); **`uDecideRelE_ok : UOK D → UOK
+   (uDecideRelE D)`**. For the tool: `relDE` (`rtDecideE`, `uDecideS` without search,
+   `uDecideTw`; `relDE_ok`) and `uDecideRelX` = `uDecideRelE` with `relDE`, then a second
+   `uDecideRelE relDE` on the remainder (**`uDecideRelX_ok`**, **`uDecideRelX_spec`**, the
+   shape of `uDecideS_spec`). All on `propext`, `Classical.choice`, `Quot.sound`.
+5. **The hook**: `relPE` (`CLI/Parse.lean`) runs `uDecideRelX` when `uDecideRel` gives no
+   answer; `Main.lean` is unchanged (`relText`). No search argument is used, so `--nocert`
+   depends on the proposal only through `relCheck`, `exactK`.
+
+Where the time goes: the proposal takes 0.1 to 0.25 s *interpreted*; the rest is `relCheck`
+(the normal form of `e − L − e′` over `x`, `t`, `θ`). With a non-zero remainder the first
+version ran `relCheck` twice (`relE`, then `relRun`): now `relE` only when the proposal says
+`0` (4.3 s → 2.3 s on `D(θ + ½ log(U/Ū))`).
+
+### Measured (four modes; the times agree within 5 % across the modes)
+
+| integrand = D of | curve | the relation | time |
+|---|---|---|---|
+| `½ log(U/Ū)`, `U = h + θ` | `(t²+1)² − x(t−1)²` | `2Δ + 2δ∞ ~ 0` (norm `x(t−1)²`), `c = 1/2` | 0.8 s |
+| the same | `(t³+1)² − x(t−1)²` | | 1.4 s |
+| the same | `(t⁴+1)² − x(t−1)²` (degree 8) | | 2.3 s |
+| the same, `t = e^{x²}` | `(t²+1)² − x(t−1)²` | | 1.0 s |
+| the same | `(t²+1)² − x t²(t−1)²` | with `2δ₀` | 1.0 s |
+| the same | `(t²+1)² − x(t−1)²(t+2)²` (two poles) | | 3.4 s |
+| the same | `(xt²+1)² − (x+1)(t−1)²` | | 1.4 s |
+| `log(U/Ū)` | `(t²+1)² − x(t²−1)` (poles `±1`) | `Δ₁ + Δ₋₁ + 2δ∞ ~ 0`, `c = 1` | 0.5 s |
+| `log(U/Ū)` | `(t²+x)² − (t−1)²` | | 0.6 s |
+| `log(U/Ū)` | `(t²+t+1)² − x(t−1)³` | `3Δ + …` | 2.2 s |
+| `½ log(U/Ū)`, Pell unit `t²+t+1+θ`, norm `−x`; the same `+ xθ` | `(t²+t+1)² + x` | no pole, `δ∞` torsion | 0.3, 0.9 s |
+| `½ log(U/Ū)`, Pell unit, norm `−x` | `(t²+1)² + x` (read with `T = e²ˣ`: the conic `(T+1)² + x`) | no pole | 0.02 s |
+| the same `+ θ`, `+ xθ` | `(t²+1)² + x` | `c` and `B` solved together | 0.04 s |
+| `½ log(U/Ū) + θ` | `(t²+1)² − x(t−1)²` | `B = 1` | 2.4 s |
+| `3/2 log(U/Ū) + tθ` | `(t²+1)² − x(t−2)²` | `B = t` | 4.0 s |
+| `log((θ−x)/(θ+x))` | `t² − t + x²`, `2t² − 2t + x²` (genus 0) | `Δ + δ₀` | 0.06 s |
+| the same `+ θ/x`, `+ tθ/x`, `2 log + (t+x)θ` | `t² − t + x²` | | 0.3 to 0.6 s |
+| `log((θ−x)/(θ+x)) + ½ log` of the Pell unit `t − ½ + θ` | `t² − t + x²` | one function for the sum | 0.25 s |
+| `log(U/Ū)`, `U = t + ½ + θ` (norm `¼ − x`), `+ xθ` | `t² + t + x` | | 0.01, 0.03 s |
+| `3 log(U/Ū) + xtθ` | `4t² + t + x` | | 0.05 s |
+
+Every vector is printed by `agents/a69/gen.py` from the antiderivative, and the printed string
+is compared numerically (30 digits, three points) with the sympy derivative of the
+antiderivative before it is written.
+
+A pole at a point of `ℚ(x)` (added last): `U = t² + θ` on `t⁴ + t + x² + 1` (norm
+`−(t + x² + 1)`, the pole at `t = −x² − 1`) 0.24 s; `U = t² − x + θ` on
+`t⁴ − (x+1)t² + xt + x²` 0.8 s; `U = t² + t + θ` on `(t² + t)² + xt + 1` (pole at `−1/x`)
+0.6 s. On main: no answer at the time limit.
+
+Failing inputs: the Manin vectors of sessions 8 to 11 (no relation) cost 0.03 to 0.08 s
+interpreted in the proposal (every system has full rank at `x₀`); a genus 0 input with a
+remainder that is not a derivative costs 0.35 s more than on main (all the systems are solved,
+two proposals checked).
+
+### Genus 0, what is missing (item 2)
+
+On a conic every divisor of degree `0` is principal, so with `g = 1` the proposal always
+succeeds: `2d` equations, `2d + 1` unknowns (`N = 2`, `2d = M` when the leading coefficient is
+not a square, e.g. `2t² − 2t + x²`). The integrand is then `c(U′/U − Ū′/Ū) + G/θ` with `G/θ`
+free of poles, and the question is the pole-free one: is `G/θ = (Bθ)′ + c₁L₁ + c₂L₂`, `L₁`, `L₂`
+the logarithmic derivatives of the two units (a Pell unit: `∞₊ − ∞₋ ~ 0`; a function with
+divisor `P₊ − P₋`)? The elementary side is what `solveB` and the second `uDecideRelE` look for.
+The *not elementary* side needs the theorem that a Liouville form of a pole-free `G/θ` has this
+shape with `B ∈ ℚ̄(x)[t, 1/t]` of bounded degree: the pole-free branch of `kxDecide`
+(`kxDecideNC`, `kxSolveC`), which is proved for odd degree through the Riemann–Roch layer at the
+one place at infinity; and then a decision of the linear differential system for the
+coefficients of `B` with the constants `c₁`, `c₂` as parameters. A rational parametrisation
+does not turn this into a known case: with `w = (θ − x)/t` on `t² − t + x²`,
+`t = (2xw + 1)/(1 − w²)` and `w′ = (2xw − 2w + 1)(1 − w²)/(2(xw² + w + x))`, not a polynomial
+in `w`, so `ℚ(x)(w)` is not a monomial extension of `ℚ(x)`. Not started.
+
+### Item 3 (several poles, a relation that is not a multiple of the residue divisor): design
+
+Checked with sympy (`agents/a69/lin.py`, on session 11's `dc.py`): for `t⁴ − t² + x²` at the
+points `1, −1, 0` the derivable rows have rank 2 of 5 and contain no `(1, cⱼ, cⱼ², …)`, but they
+contain `½(1, 1, 1, 1, 1) − ½(1, −1, 1, −1, 1)`. So `S(1) − S(−1) = 0` for every solution, i.e.
+(`S(cⱼ) = 2nⱼβⱼ∏_{i≠j}(cⱼ − cᵢ)`, both products equal to `2`) `n₁β₁ = n₋₁β₋₁`: the relation
+`Δ₁ + Δ₋₁ + 2δ₀ ~ 0` and nothing else. For the residue divisor `Δ₁ − Δ₋₁` of
+`eˣ√(e⁴ˣ − e²ˣ + x²)/(x(e²ˣ − 1))` (`β₋₁ = −β₁`, `n₁ = n₋₁ = N`) this forces `N = 0`: *not
+elementary*, expected, not proved. The statement to formalise:
+
+    CertL P g c ν :  the row  a_k = ∑ⱼ νⱼ cⱼᵏ  is derivable (Der), and
+    (∀ j, νⱼ ≠ 0 → 0 < nⱼ)  ⇒  ∑ⱼ νⱼ nⱼ βⱼ ∏_{i≠j}(cⱼ − cᵢ) = 0
+
+(the proof of `pell_multi_none_gen` with the sum kept; `pell_multi_gen` gives `S(cⱼ)` only for
+`nⱼ > 0`, which is why `ν` must be supported on the poles of the class with a non-zero
+multiplicity). Then `no_div_multi_gen`, `hnorel_multi_gen` with the hypothesis
+`∑_q ν_q m_q β_q c_q ∏_{i≠q}(c_q − c_i) ≠ 0` in the code field in place of `m_{q₀} ≠ 0` (the
+point `0` gets the weight `0`), the same change in `kx_forward_pellE`, a checker `pellDChk` with
+the final row `∑ⱼ νⱼ cⱼᵏ` and a search that solves for `μ` and `ν` together. Six files to copy
+and adapt; none written.
+
+### Left
+
+1. Genus 0, the *not elementary* side (above): the pole-free theorem for even degree. The same
+   theorem for `g ≥ 2` would decide the remainders of the relation cases in even degree.
+2. Item 3 (above).
+3. The family of the proposal: several poles at non-constant points or conjugate ones (a
+   root finder in `ℚ(x)` and its extensions is missing), ordinates in a quadratic
+   extension of `ℚ(x)`, multiple poles (`D(θ/(x(eˣ − 1)))` on the quartic: default mode only,
+   14 s, as on main), more than three poles, `N > 3`, `|μ| > 2`, `deg p > d₀ + 2`, a logarithm
+   in place of the exponential.
+4. Without poles and without a solution `(c, B)`, `c` is a guess (ratio of the leading or
+   trailing coefficients); with a decider of pole-free remainders the right statement is a
+   parametric one (`c₁L₁ + c₂L₂` with unknown constants).
+5. `relCheck` is the cost (0.5 to 4 s): the normal form of `e − L − e′` with the denominators
+   `p ± qθ`, `A`, and those of `e`.
+
+### Benchmarks (clone `rtb-a69`, 1545 vectors of main plus 31 new, two modes at a time)
+
+`bench.py 20`: ok 1576, wrong 0, timeout 0 (1197.4 s, slowest 11.56 s, `root(2x^6+1, 6)`).
+`--total`: ok 1576, wrong 0, timeout 0, outside 0 (1302.5 s, slowest 11.16 s, the same).
+`--ref`: ok 1576, wrong 0, timeout 0, outside 0 (459.0 s, slowest 10.36 s, the same).
+`60 --nocert`: ok 1576, wrong 0, timeout 0, outside 0 (420.4 s, slowest 10.22 s, the same).
+Slowest new vector: 3.9 s in each mode (`D(3/2 log(U/Ū) + tθ)` on `(t²+1)² − x(t−2)²`).

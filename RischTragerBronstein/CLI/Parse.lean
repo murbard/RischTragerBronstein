@@ -35,6 +35,8 @@ import RischTragerBronstein.Mixed.UnifiedTrigArg
 import RischTragerBronstein.Mixed.UnifiedTrigHexp
 import RischTragerBronstein.Mixed.UnifiedExpPolySum
 import RischTragerBronstein.Mixed.UnifiedTrigHexpA
+import RischTragerBronstein.Mixed.UnifiedTrigDep
+import RischTragerBronstein.Mixed.UnifiedExpPolyClass
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
@@ -66,6 +68,7 @@ import RischTragerBronstein.Mixed.UnifiedSqrtPolePellE
 import RischTragerBronstein.Mixed.UnifiedConstCurve
 import RischTragerBronstein.Mixed.UnifiedRelProp
 import RischTragerBronstein.Mixed.UnifiedSqrtPell
+import RischTragerBronstein.Mixed.UnifiedRelPropE
 import RischTragerBronstein.Mixed.FrontRootAutoP
 import RischTragerBronstein.Computable.Integrate3
 import RischTragerBronstein.Mixed.FrontSem
@@ -8037,7 +8040,8 @@ def PE.powRead (p : PE) : Option PE :=
 polynomial, the poles of its coefficient in a class of finite order on the curve of the radical.
 The proposal (`Uni.RelP.relProp`, untrusted; it fails at once outside this shape):
 `U = (√a − h)/(√a + h)` with `h` through the points of the curve above the poles, the constant
-`c`, and the remainder `e − c U′/U` without poles; it is checked in normal forms
+`c`, and the remainder `e − c U′/U` without poles (then `Uni.RelPE.relPropE`: `U = p + q √a` of
+norm `κ tᵐ ∏ (t − cⱼ)^{nⱼ}`, the orders at infinity free); it is checked in normal forms
 (`Uni.REL.relCheck`), and the remainder is `0` or is decided by `uDecideKP` (no pole left: the
 Manin certificate at the point above `exp(b) = 0`, then a Risch equation), `uDecideS` or
 `uDecideTw` (`Uni.uDecideRelK_spec`, on the reading of `pRun_spec`: `exp(k b)` the `k`-th power
@@ -8052,10 +8056,11 @@ def relPE (p : PE) : Option (List String) := do
   let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
   let bU ← (PE.ofPoly bE).toUE
   let up ← p.toUP kE
-  let b ← Uni.uDecideRelK (fun _ _ _ ↦ none) (up.read bU)
-  pure [s!"integrand = {p.str}" ++ (if es.dedup.length < 2 then "" else
-      ", an expression in the exponentials of the multiples of " ++ polyStr bE),
-    if b then "elementary" else "not elementary",
+  let hd := s!"integrand = {p.str}" ++ (if es.dedup.length < 2 then "" else
+      ", an expression in the exponentials of the multiples of " ++ polyStr bE)
+  match Uni.uDecideRelK (fun _ _ _ ↦ none) (up.read bU) with
+  | some b =>
+    pure [hd, if b then "elementary" else "not elementary",
     "[certified decision: the value of uDecideRelK on the expression with exp(k*b) the k-th " ++
       "power of exp(b): e = c U'/U + e', U = (sqrt(a) - h)/(sqrt(a) + h) proposed by " ++
       "relProp (h through the points of the curve above the poles; untrusted) and checked " ++
@@ -8064,6 +8069,20 @@ def relPE (p : PE) : Option (List String) := do
       "of uDecideKP (the Manin certificate at the point above exp(b) = 0, then the Risch " ++
       "equation of the remainder), uDecideS or uDecideTw on the remainder (pRun_spec, " ++
       "relRun_spec, uDecideRelK_spec)]"]
+  | none =>
+    -- `U = p + q sqrt(a)`: a multiple of the class of the poles, the orders above `t = 0` and
+    -- at infinity free (even degree), Pell units, genus 0 (`Uni.RelPE.relPropE`)
+    let b ← Uni.uDecideRelX (up.read bU)
+    pure [hd, if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideRelX on the expression with exp(k*b) the k-th " ++
+      "power of exp(b): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), " ++
+      "U V = kappa t^m prod (t - c_j)^(n_j), proposed by relPropE (linear algebra over Q(x): " ++
+      "the orders of U at the points above the poles, above t = 0 and at infinity; " ++
+      "untrusted) and checked in normal forms reduced by the relation of the radical " ++
+      "(relCheck_iff: e has an elementary integral iff the remainder e' has, lgUE_hei), then " ++
+      "e' = 0, or e' = q F' for F = B sqrt(a) proposed by solveB and checked (exactK_hei), " ++
+      "or the value of rtDecideE / uDecideS / uDecideTw on the remainder, or the same once " ++
+      "more on the remainder (pRun_spec, relRun_ok, uDecideRelE_ok, uDecideRelX_spec)]"]
 
 /-- `relPE` on a string, for `rtb`, which runs it before the full answer in the default and
 strict modes. -/
@@ -9376,18 +9395,19 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- exponentials of polynomials over `ℚ(i)(x)`; the nodes may be dependent, as in
     -- `cos x cos x² cos(x² + x)`): the reading is a sum of terms `a(x) exp(q(x))`, whose
     -- integral splits by the characters `q′`, each term decided by `Tower.decideExp` over
-    -- `ℚ(i)` (`tDecideXP_spec`)
-    let trigXP : Unit → Option (Bool × List String) := fun _ ↦ do
+    -- `ℚ(i)` (`tDecideXPC_spec`: the terms of one character differ by nonzero constant
+    -- factors, so a class with exactly one term that is not elementary is not elementary)
+    let trigXP0 : Unit → Option (Bool × List String) := fun _ ↦ do
       if p.trigArgs.isEmpty then none
       let bk := trigBasesOf p.trigArgs
       let bs ← bk.1.mapM PE.toUE
       let e ← p.toUTN bk.2
-      let b ← Uni.tDecideXP bs e
+      let b ← Uni.tDecideXPC bs e
       pure (b, [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
           "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
           "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
           "i = root(-1, 2)", ans b,
-        "[certified decision: the value of tDecideXP on the parsed expression: the reading " ++
+        "[certified decision: the value of tDecideXPC on the parsed expression: the reading " ++
           "through exp(i b_j) with one node i is a sum of terms a(x) m, m a monomial in the " ++
           "exponential nodes exp(p_j), p_j polynomials over Q(i), a in Q(i)(x); the character " ++
           "of a term is the logarithmic derivative (sum v_j p_j)' of its monomial; if the sum " ++
@@ -9397,14 +9417,66 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "exponentials level by level); each term is decided by Tower.decideExp over Q(i) " ++
           "in the field of x and m, of which the whole field is an elementary extension " ++
           "(decideExp_exps); the answer is elementary when every term is, not elementary " ++
-          "when a term alone with its character is not (tDecideXP_spec, xpDecide_spec, " ++
+          "when a term of non-zero character is not while the other terms of its character " ++
+          "are (two terms of one character differ by a nonzero constant factor) " ++
+          "(tDecideXPC_spec, xpDecideC_spec, " ++
           "runTrigN_spec: in every differential field with S_j' = b_j' C_j, " ++
           "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading and the splitting are inside " ++
           "the theorem)]"])
+    -- (computed once: the route is asked three times)
+    let trigXPt : Thunk (Option (Bool × List String)) := Thunk.mk trigXP0
+    let trigXP : Unit → Option (Bool × List String) := fun _ ↦ trigXPt.get
     -- (as `trigEHn`, `trigEHe`: first for "not elementary" only)
     let trigXPn : Unit → Option (List String) := fun _ ↦
       ((trigXP ()).filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
     let trigXPe : Unit → Option (List String) := fun _ ↦ (trigXP ()).map (·.2)
+    -- the same before `trigS`, for the inputs of `trigS` (several polynomial arguments): an
+    -- answer of `tDecideXPC` needs no hypothesis on the constants (`cos(x + 1) cos x`)
+    let trigXPs : Unit → Option (List String) := fun _ ↦ do
+      let args := p.trigArgs
+      if args.length < 2 then none
+      let _ ← args.mapM PE.polyArgC?
+      (trigXP ()).map (·.2)
+    -- sines and cosines beside dependent exponentials (`cos(e^{2x} + eˣ) sin 3x`,
+    -- `e^{2x} cos(eˣ) sin x`, `e⁻ˣ sin(eˣ) − cos(eˣ)`): the dependent exponentials and roots
+    -- of the arguments and of the parts without sine and cosine written as powers of one node
+    -- (`normDep`, the plan checked by `DepPlan.ok`), then the four deciders above on the normal
+    -- form, in the function semantics (`trigDep_spec`)
+    let trigD0 : Unit → Option (Bool × List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      if !Uni.depOK (e.shadow bs) then none
+      let (b, nm) ← ((((Uni.trigDep Uni.tDecideEH bs e).map
+          (·, "tDecideEH (tDecideEH_spec: the variable v = exp(x), Tower.decide3 of the " ++
+            "shape expHexp over Q(i)(v), x a logarithm over that field)")).orElse
+        fun _ ↦ (Uni.trigDep Uni.tDecideNA bs e).map
+          (·, "tDecideNA (tDecideNA_spec: Tower.decide3 of the shape expArgExp or " ++
+            "expArgPrim over Q(i))")).orElse
+        fun _ ↦ (Uni.trigDep Uni.tDecideEHA bs e).map
+          (·, "tDecideEHA (tDecideEHA_spec: the variable v = exp(a x + b0), Tower.decide3 " ++
+            "of the shape expHexp over Q(i)(v))")).orElse
+        fun _ ↦ (Uni.trigDep Uni.tDecideXPC bs e).map
+          (·, "tDecideXPC (tDecideXPC_spec: a sum of exponentials of polynomials over Q(i), " ++
+            "split by characters, each term decided by Tower.decideExp)")
+      pure (b, [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", with dependent " ++
+          "exponentials or roots written as powers of one node (normDep), then read with " ++
+          "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+          "i = root(-1, 2)", ans b,
+        "[certified decision in the function semantics: the value of trigDep on the parsed " ++
+          "expression: the plan of normDep for the arguments and the parts without sine and " ++
+          "cosine, checked by DepPlan.ok, then " ++ nm ++ " on the normal form " ++
+          "(trigDep_spec: in every differential field with S_j' = b_j' C_j, " ++
+          "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the " ++
+          "exponential nodes and the roots of one radicand are powers of one branch, " ++
+          "RealizesF; nothing is assumed between the sines, the cosines and the " ++
+          "exponentials)]"])
+    let trigDt : Thunk (Option (Bool × List String)) := Thunk.mk trigD0
+    let trigDn : Unit → Option (List String) := fun _ ↦
+      (trigDt.get.filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
+    let trigDe : Unit → Option (List String) := fun _ ↦ trigDt.get.map (·.2)
     -- a sine or a cosine of `B = sin b` or `B = cos b`, `b = α x + β`: the change of variable
     -- `u = B` (`ttDecide_spec`)
     let trigTT : Unit → Option (List String) := fun _ ↦ do
@@ -9939,11 +10011,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match (((((((((((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    match ((((((((((((((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
-        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
+        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigDn).orElse trigTT).orElse trigXPs).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse asnL).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigDe with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

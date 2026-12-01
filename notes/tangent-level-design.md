@@ -358,3 +358,138 @@ order; `tDecideEHA` (`tDecideEHA_spec`) is `runTrigN ehDecideA` under the gate `
    `invOKA`).
 4. The MT tangent kind (§4 item 4) for `x` outside the exponentials (`x cos(eˣ) cos x`) and
    for curves.
+
+## 7. a70: dependent exponentials under the function semantics, classes of one character, `x` outside the exponentials
+
+### 7a. Dependent exponentials beside sines and cosines (item 1 of §5d and of §6e: done)
+
+`Mixed/UnifiedTrigDep.lean`. The statement announced in §6e (a `runTrigN_spec` whose decider is
+correct under `RealizesF`, the reading satisfying `ExpRel`) is not the one that was built: the
+reading has the nodes `exp(i bⱼ)` beside the exponentials of the input, and `ExpRel` of the
+reading would relate them (`m · i bⱼ = n · a` is possible when the field of the input contains a
+square root of `−1`, e.g. through `root(−4, 4)`), so the hypothesis would have to speak of the
+sines, the cosines and the exponentials together.
+
+Instead the normalization is done **before** the reading, on the expression of `UTN`:
+
+* `UTN.mapU f` applies `f` to the parts without sine and cosine; with `D = depPlan (e.shadow bs)`
+  the normal form is `(bs.map D.sub, e.mapU D.sub)`, and its shadow is `D.sub (e.shadow bs)`
+  (`shadow_mapU`: `DepPlan.sub` is a homomorphism of the constructors);
+* `TOK T`: a decision function `T : List UE → UTN → Option Bool` is correct in the statement of
+  `runTrigN_spec` (`tDecideEH_tok`, `tDecideNA_tok`, `tDecideEHA_tok`, `tDecideXP_tok`,
+  `tDecideXPC_tok`);
+* `trigDep T bs e` = `T` on the normal form when `depOK (e.shadow bs)` (the plan passes
+  `DepPlan.ok` and rewrites something; otherwise `none` at once);
+* **`trigDep_spec`**: for `T` correct, an answer of `trigDep T` is the decision in every
+  differential field with `RealizesF x ρ (e.shadow bs)` — the hypothesis is about the
+  exponentials and the roots of the input only. Proof: `ρ′ = D.rho`, `DepPlan.realizes_sub`,
+  `DepPlan.val_sub` for the arguments (so `Sⱼ′ = bⱼ′ Cⱼ` is unchanged) and for the parts, and
+  `DepPlan.gen_sub` applied over the base field `Kc(Sⱼ, Cⱼ)` (`adjoin_adjoin_left`), which gives
+  the generation with the sines and the cosines without reproving it.
+
+CLI: `trigDn` after `trigXPn` (not elementary), `trigDe` at the end of the chain; the four
+deciders `tDecideEH`, `tDecideNA`, `tDecideEHA`, `tDecideXPC` in this order on the normal form.
+Decided now: `cos(e^{2x} + eˣ) sin 3x`, `e^{2x} cos(eˣ) sin x`, `cos(eˣ + e^{x/2}) cos x`
+(base `e^{x/2}`, then `tDecideEHA`), `e^{−2x} cos(e^{−x}) sin x`, `sin(e^{3x} − eˣ) cos 2x`, and
+the non-homogeneous `e⁻ˣ sin(eˣ) − cos(eˣ)` (elementary, `tDecideNA` after `e⁻ˣ = 1/eˣ`), which
+`negExpD` could not read.
+
+Not reached by this: two arguments that become equal after the normalization
+(`cos(e^{2x}) cos((eˣ)²)`: `runTrigN` wants distinct arguments; the indices would have to be
+merged), and `cos(e^{2x}) cos(eˣ) sin x` (after the normalization three exponentials
+`exp(i v²)`, `exp(i v)`, `vⁱ`: not the shape `expHexp`; it is a sum of four terms of that shape
+with different `a(v)`, so it needs the splitting theorem of §7c over `ℚ(i)(v)(vⁱ)` or over
+`ℚ(i)(x)(eˣ)`).
+
+### 7b. Several terms of one character (`Mixed/UnifiedExpPolyClass.lean`)
+
+Two terms `a₁ m₁`, `a₂ m₂` with the same character have `m₁ = K m₂`, `K` a constant that the
+equations do not fix — but `K ≠ 0`. The class is `(K a₁ + a₂) m₂`; the set of `(c₁, c₂)` for
+which `(c₁ a₁ + c₂ a₂) m₂` is elementary is a subspace of `C²`. If exactly one term of a class is
+not elementary, the subspace is the line of the other terms and the class is not elementary
+**for every nonzero `K`**. So:
+
+* **`xpDecideC`** (`xpDecideC_spec`, `xpDecideC_ok`): as `xpDecide`, and *not elementary* when
+  a term of non-zero character is not elementary while every other term of its character is.
+  Proof: the other terms of the class are removed from the sum (their sum is elementary,
+  `HasElementaryIntegral.sub`), then the term is alone with its character and the argument of
+  `xpDecide_spec` applies (`exists_class_groups`, `hasElementaryIntegral_term_of_sum'`). The
+  decisions of the terms are computed once.
+* `tDecideXPC` (`tDecideXPC_spec`) replaces `tDecideXP` in the CLI.
+* `cos x² + x cos(x² + 1)`, `sin(x² + 1) − 2x cos x²`, `x cos(x² + 2) + sin x² + x sin(x² − 1)`
+  are not elementary **without** the transcendence of `cos 1` (they were answered by
+  `tDecideSN` under that hypothesis).
+* Merging by normalization: terms that differ by `exp(k a)/exp(a)ᵏ` are merged by `trigDep`
+  (§7a) under `RealizesF`, where the constant is `1` (`e^{2x} sin x² − x (eˣ)² cos x²`).
+* What is left without answer: two terms of one character that are both not elementary
+  (`cos x² + cos(x² + 1) = Re((1 + e^{i}) e^{ix²})`): the answer depends on the constant
+  (`e^{i} ≠ −1`), which no equation of the differential field gives. `ExpRel` does not give it
+  either (`exp(a + c) = exp(c) exp(a)` is not an integer relation between two nodes); writing
+  `e^{i(x²+1)} = μ e^{ix²}` with a node `μ = e^{i}` and deciding over `ℚ(i)(μ)` needs `μ`
+  transcendental (a combination `a₁ μ + a₂` must not vanish), which is the hypothesis of
+  `tDecideSN`. To go further without it one would need the *parametric* Risch equation
+  (the subspace above, not only the yes/no of `decideExp`): the class is not elementary for
+  every nonzero value of the constants iff the subspace meets no point with all coordinates
+  nonzero.
+
+### 7c. Order (`trigXPs`)
+
+`tDecideXPC` is asked before `trigS` on the inputs of `trigS` (at least two arguments, all
+polynomials): `cos(x + 1) cos x`, `x sin(x + 1) cos(x − 2)`, `x cos(x² + 1) + x cos x²` are now
+answered without the transcendence hypothesis. The route is computed once (`Thunk`) for its
+three places in the chain.
+
+### 7d. `x` outside the exponentials: `x cos(eˣ) cos x` (assessment)
+
+Neither the tangent kind of MT nor a `decide4` is needed for this family; the right tool is the
+splitting theorem of §6a over a larger base field.
+
+* In the variable `v = eˣ` the field is `C(v)(log v)(vⁱ)(exp(i v))`: three levels above `C(v)`,
+  outside `Tower.decide3` (two levels) whatever the order. So no shape of `Tower3Spec` reaches
+  the whole field.
+* But the integrand is a **sum of four terms** `(x/4) θ`, `θ = exp(± i x ± i eˣ)`, with
+  coefficients in `F₀ = C(x)(eˣ)` and monomials in the exponentials `w = e^{ix}`,
+  `τ = exp(i eˣ)`, whose logarithmic derivatives `i`, `i eˣ` are derivatives of elements of
+  `F₀` (`i x`, `i eˣ`). This is the setting of `ExpPolySum`/`ExpPolyDep` with `C(x)` replaced by
+  `F₀`:
+  * **one term** is already decided: `(x/4) θ` lives in `C(x)(eˣ)(θ)`, `θ = exp(q)`,
+    `q ∈ ℚ(i)[x][eˣ]`: the shape `expArgExp` (`aeFor_spec`, `decide3_expArgExp_code`), and the
+    whole field is that one with `w` adjoined, an elementary extension
+    (`hasElementaryIntegral_elementary_iff`, as `decideExp_exps`);
+  * **the splitting** needs `hasElementaryIntegral_term_of_sum'` over `F₀`: in the proof,
+    `PX`, `RX` become `F₀` (a differential subfield that contains the constants of the
+    elementary extension, as `Fl x [eˣ]`); `GenP` asks `lᵢ = pᵢ′` with `pᵢ ∈ F₀` (true);
+    `rde_split`, `liou_split` use the Laurent step at the top generator and are not specific
+    to `C(x)`; the only place where `C(x)` is used is the base case `hom_base'`
+    (`y′ = μ y`, `y ∈ C(x)`, `μ` a nonzero polynomial ⟹ `y = 0`). Over `F₀ = C(x)(eˣ)` the
+    statement needed is: `y ∈ C(x)(v)`, `y′ = μ y`, `μ ∈ C[x][v]` ⟹ `y = 0` or `μ ∈ ℤ`
+    (the polynomial part in `v` of a logarithmic derivative in `C(x)(v)` is an integer: the
+    order of `y` at `v = 0`/`∞`; the other factors give proper fractions). The characters
+    here are `i (c₁ + c₂ v)`, `c ∈ ℤ²`, never a nonzero integer, so the hypothesis `Out` holds.
+    This lemma must be proved for an arbitrary field of constants (the constants grow in the
+    elementary extension), so by hand (valuations at `v`, as in `ExpLaurentPole`), not by a
+    certificate over `ℚ(i)`.
+  * the Risch equation of a term, `y′ + i(±1 ± eˣ) y = x/4` in `C(x)(eˣ)`, has no solution
+    (a Laurent solution in `eˣ` would have top degree `−1` and no lowest term), so
+    `x cos(eˣ) cos x` is not elementary, as expected.
+* Size: the generalization of `ExpPolySum.lean` + `ExpPolyDep.lean` to a base `C(x)(t₁)`,
+  `t₁` an exponential of a polynomial (≈ 1000 lines, mostly a port), the base lemma (≈ 300),
+  and a decider `xpar` with coefficients in `ℚ(i)(x, t₁)` and term decision by `expArgExp`
+  (≈ 600, on the model of `UnifiedExpPolySum.lean`). The same theorem with `t₁` a primitive
+  (`log x`: base lemma `y′ = μ y` in `C(x)(log x)` ⟹ `μ = 0`) gives item 2 of §6e
+  (`∑ aₖ(x, log x) exp(pₖ)`), and with base `ℚ(i)(v)(vⁱ)` it gives `cos(e^{2x}) cos(eˣ) sin x`
+  (§7a).
+* What still needs the tangent kind (or a general n-level decider over `ℚ(i)`): sums of sines
+  and cosines in a **denominator** over a field of height ≥ 2 (`x/(2 + cos(eˣ) cos x)`), where
+  the integrand is not a Laurent polynomial in the exponentials, and curves.
+
+### 7e. Next steps, in order
+
+1. The splitting theorem over `C(x)(t₁)` (§7d) and its decider: `x cos(eˣ) cos x`,
+   `cos(e^{2x}) cos(eˣ) sin x`, `∑ aₖ(x, log x) exp(pₖ)`.
+2. The parametric form of the term decision (§7b) for classes with several terms that are not
+   elementary.
+3. Merging the indices of arguments that coincide after `normDep` (§7a).
+4. Normal form of the constant coefficients in `xpar` (speed), the speed of the residue step
+   of `integrateExpHexp` (gates `invOK`, `invOKA`), unchanged from §6e.
+5. The MT tangent kind, now only for denominators and curves.
