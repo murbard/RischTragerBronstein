@@ -1,0 +1,256 @@
+# Points of finite order over a transcendental base: survey and plan (a53, session 1, on main a4ead5f)
+
+## Summary
+
+1. **The `tests/slow.txt` cases are not a torsion question.** `√(x³+1)/(x sin²x)` and its variants
+   are towers *over a curve with constant coefficients* (`y² = x³+1` over ℚ); the only torsion test
+   they could need is the one over ℚ̄, which exists. They fail for a front-end reason, stated
+   precisely: the mixed-tower codes are over ℚ (`LC 0 = GPoly (GFrac ℚ)`, `Mixed/LTTower.lean`),
+   and a primitive level must be a logarithm of a coded element (`certLevel`, `Mixed/MTCert.lean`:
+   `η = lv′/lv`). `sin x` needs `exp(i x)` (argument `i x`, not a ℚ-code), `atan x` needs
+   `log((1+ix)/(1−ix))`. No change of variable removes `i`: after `z = i x` the curve is
+   `y² = i z³ + 1`, whose branch set is not Galois-stable, so it has no model over ℚ. For genus 0
+   the tool rationalises the curve and works over `ℚ(i)(w)(τ)` (`trigConDecide`, `tDecideRtL`);
+   for genus ≥ 1 nothing applies. Measured on a4ead5f, `--ref`: every `g(x, ⁿ√p)·R(sin, cos, atan)`
+   with `yⁿ = p` of positive genus is "outside" (`√(x³+1)·sin x`, `√(x³+1)/sin x`,
+   `√(x³+1)·atan x`), while the same with `exp`, `log` is decided (`radTower`).
+2. **Increment done this session** (proved, standard axioms, hooked in `rtb`): the
+   non-constant-residue case over a radical curve `yⁿ = p(x)` of any genus, for `exp(i(d + qx))`
+   (sines and cosines: `Mixed/ResAlg.lean`, `Mixed/UnifiedResTrig.lean`: `not_elementary_exp_curve`,
+   `resD_spec`, `resTrig_spec`) and for `atan x` (`Mixed/ResAlgPrim.lean`,
+   `Mixed/UnifiedResAtan.lean`: `not_elementary_prim_curve`, `resAtanD_spec`). These deciders answer
+   only *not elementary*; they decide the four vectors of `slow.txt`. The complement (constant
+   residue coefficient: `√(x³+1)·sin x`, `√(x³+1)·atan x`) stays undecided (item W4).
+3. **The real torsion gaps over a transcendental base** are four, in decreasing order of what
+   they block: (G1) Mordell–Weil relations for radicals of genus ≥ 2 over an exponential level
+   (`kyDecide`, `kzDecide` exceptions; only genus 1 and `y³ = quadratic` have independence
+   certificates); (G2) non-Kummer curves `F(t, θ) = 0` over a level: torsion of the differences of
+   the places at infinity / above 0 (`hunits`), certificates exist only for `θ² = Q` with two
+   places (`TwoPlaceCertK`), with no existence theorem; (G3) general curves over a tower field
+   `Kₘ`: no torsion oracle at all (`Torsion/`, `Curves/` are over ℚ and number fields);
+   (G4) transcendental constants `ℚ(λ)`, `λ = log c`: no curve over `ℚ(λ)` is treated.
+4. **Route**: everything except the independence side of G1 reduces to the scheme already used
+   for radicals — specialise, reduce modulo `p`, bound the order, test principality — and needs
+   no Néron specialisation theorem. Independence in genus ≥ 2 needs a new certificate; the
+   cheapest sound one is by elliptic or CM quotients, the complete one is a Manin map on
+   divisors (soundness elementary, completeness = the theorem of the kernel, to be a named Prop).
+
+## 1. What is proved (torsion test over a transcendental base)
+
+| curve over `K = Fₘ(t)` or `Fₘ` | one divisor: torsion or not | relations between classes | files |
+|---|---|---|---|
+| `θ² = A(t)`, any degree, log or exp level | decided, complete (`ke/kq/kqm_decided`; local certificates, Stepanov) | not needed at a log level | `Algebraic/SupLocalCert*`, `Weil/Stepanov*`, `Mixed/KFSpec*`, `KQMDecides` |
+| `θ² = cubic(t)`, exp level, linear base | decided | decided: `kxDecideNC_decides`, `kxAuto_decides`, `frontSqrtPAuto_decides` (heights `ExH.certQ_exists_nc`, Manin fast path, twists, constant curves by Northcott) | `Mixed/KX*`, `ExH*`, `Manin*`, `EllIso*`, `QHeight*` |
+| `θⁿ = A(t)`, exp level | decided (`kr_decided`, `ky_decided`, `kz_decided`, `kz_decided_bc`) | only `n = 3`, `deg A = 2`, rational data (`kyIndep3_sound/complete`); relation found when it exists (`ky_decided_rel`) | `Mixed/KR*`, `KY*`, `KZ*`, `KYIndep3*`, `Abel3Sum` |
+| `θⁿ = A(t)`, log level | decided (`kv_decided`), no Mordell–Weil exception (`kv_forward_neg`) | not needed | `Mixed/KV*` |
+| `θ² = Q(t)` non-Kummer shape, two places at infinity | a certificate checker (`TwoPlaceCertK`), automatic search (`NKCertKFAuto`); **no existence theorem** | — | `Mixed/NKInf2K*`, `NKCertKF*` |
+| `F(t, θ) = 0` general over a level | sound deciders given units (`nk_decides…PM`), or zero residues (`…VG0`, `…VR0`, `…VMR0`), or matching units (`…VMR1`); **no torsion oracle** | — | `Mixed/NK*` |
+| `F(x, y) = 0` over ℚ (base curve, any tower on top) | decided (`decideTotal_decides`, `Torsion/CertExistsFinal`) | not needed (`elM_decides_any`: the parametric problem never arises) | `Torsion/`, `Curves/`, `Mixed/MT*` |
+| constants `ℚ(log c)` | no curve; only rational towers (`cxDecide_spec`, `RatFuncCRoots`) | — | `Mixed/UnifiedCxL` |
+
+## 2. The gaps, as statements
+
+Notation: `T : MTower Fc ks Cc L`, `Kₘ = KF Fc m` the computable code field, `F m = T.F m`.
+
+**G1 (independence in genus ≥ 2).** For `θⁿ = A(t)` over an exponential level, `Δ` a pole class
+and `δ₀` a difference of places above `t = 0`, both certified non-torsion:
+
+    theorem ky_indep_or_rel (hacc : kyAccept …) :
+      (∃ N > 0, ∃ μ, IsPrincipalS (N • Δ + μ • δ₀))            -- found by kyDecideRL
+      ∨ (∃ k, kyIndepCert n A Δ δ₀ k = true)                   -- to be defined
+    theorem kyIndepCert_sound : kyIndepCert n A Δ δ₀ k = true →
+      ∀ N > 0, ∀ μ, ¬ IsPrincipalS (N • Δ + μ • δ₀)
+
+Today `kyIndepCert` exists for `ky3OK` only. Missing: `n = 4, 6`; `n = 3` with `deg A ≠ 2`;
+`n = 2` with `deg A ≥ 5` (the README's completeness statements stop at cubics; to be read in
+`kxDecide` whether higher degree reaches the exception at all); data outside ℚ,
+`ℚ·ζʲ`; non-linear bases.
+
+**G2 (non-Kummer, existence of the unit/torsion certificates).**
+
+    theorem twoPlaceCert_exists (hQ : Squarefree Q) (hdeg : Even Q.natDegree) :
+      ¬ IsTorsion (P∞⁺ − P∞⁻) → ∃ cert, TwoPlaceCertK Q cert = true
+    theorem nk_units_exist_of_torsion :           -- the converse side, with a descent to Kₘ
+      (∀ i j, IsTorsion (Pᵢ − Pⱼ)) → ∃ us : List (code units over Kₘ), unitsCD … us = true ∧ rank = r − 1
+
+The second needs the descent of a unit from `F m` (full constants) to the code field, stated as
+missing in the README. With both, `nk_decides…PM` loses its `hunits` hypothesis when all classes
+are torsion, and answers by `nk_iffInf2K` when one is not (two places); `r ≥ 3` places with some
+non-torsion differences is G1 again (relations among several classes).
+
+**G3 (a torsion oracle for a general curve over `Kₘ`).**
+
+    def torsOracleK (F : BPoly Kₘ) (D : divisor data over Kₘ ⊗ N) (rs : ℕ → ℤ) (bound : ℕ) :
+      Option (Option (ℕ × witness))
+    theorem torsOracleK_sound, torsOracleK_eventually      -- as torsOracleLocal_eventually
+
+`torsOracleLocal_eventually` is already stated for "any characteristic-0 field with eventually
+integral data"; what is specific to radicals is the reduced curve and its point count
+(`SupLocalCert`, Stepanov for `yⁿ = f`). For a general plane curve the reduction, the local
+parameter at a simple point and the order of a function there are in `Torsion/` over number
+fields (`CertExistsFinal`). The gap is the composition `Kₘ → 𝔽_p` (`redAtKF`) with that pipeline.
+
+**G4 (transcendental constants).** For `A ∈ ℚ(λ)[x]`:
+
+    theorem sup_torsion_const_transc : torsion of D on yⁿ = A over ℚ(λ)̄ ⇔ torsion over ℚ(λ)(…)
+    -- then ℚ(λ) = K₀ of the tower λ over ℚ: the oracle kf_torsLocal with one more level
+
+There is no new mathematics: `ℚ(λ)` is a rational function field, i.e. a code field `K₁` with the
+trivial derivation; `Algebraic/PadicTransc` and `KFSpec` already specialise such generators.
+What is missing is the front end (a curve whose coefficients contain `λ`) and the statement that
+`λ` transcendental makes the generic answer the answer (`LogQ` gives the transcendence only under
+the stated hypothesis for `log c`).
+
+**G5 (front end, not torsion): tower data over a number field over a curve.**
+
+    theorem elM_decides_nf (N : number field) : the statement of elM_decides_any with LC 0 over N
+
+Covers `sin`, `cos`, `atan` over a base curve of positive genus completely (both answers).
+
+## 3. Routes
+
+* **Order bound without Néron.** For one divisor `D` over `K = Fₘ(t)`: choose integer residues
+  (`exists_rs`), reduce to `𝔽_p` at two good primes; the prime-to-`p` torsion injects, so the
+  order divides a computable `M`; test `M'·D` principal for `M' ∣ M` by a Riemann–Roch space over
+  `K` (linear algebra over a computable field). Complete as soon as good primes exist with points
+  (`baseOK_infinite_good`, a Weil bound). This is the proof of `kf_torsLocal_eventually`; for G3
+  it needs a Weil bound for a general curve. Elementary substitute for Weil in general: Stepanov
+  is specific to `yⁿ = f`; for a plane curve use the cover `x : C → ℙ¹` and
+  `exists_simple_roots_prime` (a point of `C(𝔽_p)` for infinitely many `p`, by a simple root of a
+  specialised resultant) — one point suffices for the local certificate when the reduced curve's
+  class group order is read from two primes rather than from point counts. To check in
+  `SupLocalCert` how many points the certificate really needs.
+* **Relations (G1).** Three sound certificates, in increasing cost:
+  1. *Quotients.* A relation `NΔ + μδ₀ ∼ 0` on `C` pushes forward to every quotient `C → C'`.
+     For `θⁿ = A(t)` and `d ∣ n`, `C' : θ'ᵈ = A`; for `n = 4, 6` the quotients `d = 2, 3` are of
+     genus ≤ 1 when `deg A ≤ 4` (`d = 2`) resp. `deg A ≤ 3` (`d = 3`). Independence on one quotient (existing `certQ`,
+     `kyIndep3`) proves independence on `C`. Sound, not complete (the images may be dependent).
+  2. *Manin map on divisors.* For `ω` of the first kind with Picard–Fuchs operator `L ω = dφ`,
+     `μ_ω(∑ nᵢPᵢ) = ∑ nᵢ (L∫^{Pᵢ}ω − φ(Pᵢ))` is additive and vanishes on principal divisors;
+     a non-zero Wronskian of `μ(Δ), μ(δ₀)` excludes relations (`indep_of_wronskian` generalises
+     verbatim). For `θⁿ = A(t)` with `A` depending on `x`, `L` is first order in the `ζ`-eigenspace
+     decomposition, and vanishing on principal divisors is the residue theorem on `ω ∧ dlog u` —
+     provable with the Laurent expansions of `Algebraic/Super*` (`res_liouville*`). Completeness
+     is the theorem of the kernel (Manin; Chai): a named Prop `MKTsup n A`, as `MKT K` is today.
+  3. *Heights on the Jacobian.* Only for genus 2 through the Kummer surface; not planned.
+* **G2** is the order-bound route applied to `P∞⁺ − P∞⁻`, plus the descent of units (Galois
+  descent on the constants, as `descendNF_normNF_isSome` does for cyclotomic constants).
+* **G5** is engineering: `LC 0` over `NFC.NF f` requires the base-curve layer (`curveOps`,
+  `Torsion/` oracle over `N`) with a number-field parameter. The oracle side exists
+  (`kzDecide` works in `Kₘ ⊗ N`). An intermediate target that avoids touching `Mixed/MT*`:
+  the single-exponential theorem `expGen_decides` (generic in the base, used for
+  `MTower.expLift`) instantiated with base `N(x, y)`.
+
+## 4. Work plan
+
+| # | item | closes | size (lines of Lean) | depends on |
+|---|---|---|---|---|
+| W0 | **done**: residue criterion at a constant point of `exp(c x)` over `yⁿ = p`; `resTrig` | `√(x³+1)/(x sin²x)`, `…cos²x`, `√(4x³+4)/(x sin²x)`, `g/sin`, `g·cot` | 1014 written | — |
+| W1 | **done** for `atan x`: the same for a primitive `θ′ = r(x)/s(x)`: `residue_prim_point` (`p′ = C η`), `hermite_prim_point` (`g = hη`: `hη(a₂/(θ−α)² + a₁/(θ−α)) = (−a₂h/(θ−α))′ + (a₁hη + a₂h′)/(θ−α)`), `MTower.no_prim_ratfunc` (transcendence by `transcendental_primitive` twice and `eq_zero_of_deriv_eq_proper_fraction`); certificate `((a₁g + a₂(g/η)′)/η)′ ≠ 0`, all data rational. `not_elementary_prim_curve` is stated for any proper `r/s` with squarefree `s`; the reading `resAtanD` only for `atan x` (`r/s = 1/(x²+1)`). Left: `atan` of a polynomial (`r = u′`, `s = 1 + u²`, needs `deg u′ < deg(1+u²)` and the squarefree check at run time) | `√(x³+1)/(x atan²x)`; `g/atan`, `g/atan²` | 809 written; 150 left | W0 |
+| W2 | W0 with both residue terms mixed (`a₂ ≠ a₁α`, `a₂ ≠ 0`): zero test of `(a₁−a₂/α)g′ + (a₂/(cα))g″` needs `1, i` independent over `ℚ(x, y)`: linear disjointness of `ℚ(i)` and the function field (`curve_irr` over `Kc`) | `g(1/sin² + 1/sin)` | 200 | W0 |
+| W3 | poles of order ≥ 3 (iterate `hermite_exp_point`), several nodes in `g` (any algebraic `g`: replace `exists_kumBase` by `HasBase`/`curveCertC`) | `g/sin³`, nested radicals | 300 | W0 |
+| W4 | G5 for one exponential: `expGen_decides` (`Mixed/ExpGen.lean`, generic in the base `F₀`, hypothesis `ExpLift F₀ t η P`) over `F₀ = N(x, y)`; it needs the Risch equations `y′ + i m y = Λ` on the curve with a number-field coefficient: either the curve layer over `N`, or the real form `u′ − m v = Λ₁`, `v′ + m u = Λ₂` over ℚ-codes (a 2×2 system on a curve; the system solvers `primSysC` are for tower levels) | `√(x³+1) sin x` (N), `(√(x³+1) sin x)′` (E) | 3000–5000 | the RDE on the curve (`Mixed/MTRde0`) |
+| W5 | G1.1 quotient certificates for `n = 4, 6` and for `n = 2` hyperelliptic with a degree-2 map to a genus-1 curve (`A(t) = B(t²)`) | part of the `kyDecide` exception | 1500 | `ky_decided_rel`, `certQ`, `kyIndep3` |
+| W6 | G2: `twoPlaceCert_exists` by the order-bound route | removes "certificate generation not automated / no existence theorem" for `θ² = Q` | 2500 | `KFSpec`, `NKCertKF` |
+| W7 | G3: `torsOracleK` for plane curves over `Kₘ` | `hunits` for general non-Kummer `θ` | 6000+ | W6, `Torsion/CertExistsFinal` |
+| W8 | G1.2 Manin map on divisors of `θⁿ = A`, soundness; completeness under `MKTsup` | the whole `kyDecide` exception, conditionally | 4000 | `Algebraic/Super*` |
+| W9 | G4 curves over `ℚ(λ)` | new input class (`√(x³ + log 2)`-type constants) | 1500 | front end |
+
+Order: W5 next (the first torsion-theoretic item with a bounded size and existing certificates
+on the quotient), then W6. W2/W3 are small extensions of what was written and can be done on
+demand. W4 is the complete answer to the `slow.txt` class (both answers) and is independent of
+the torsion theory; it competes with W5 for the next slot only if inputs of that class matter
+more than the Mordell–Weil exceptions.
+
+Estimates of W4–W9 are from reading statements and file sizes of the analogous existing pieces,
+not from a design; the routes of §3 marked "to check" are unverified.
+
+## 5. Why W0 (and W1) were chosen first
+
+It is the only item that closes listed undecided inputs within one session, it settles the
+question asked about `slow.txt` (front end, not torsion) with a theorem rather than a remark, and
+its field-level core (`MTower.no_liouville_exp_curve`: a Liouville form in `F(θ)`, `F` the
+function field of a curve over the constants of the ambient field) is the residue step that W4
+also needs. It answers *not elementary* only; the complement (`w` constant) is undecided there
+and falls through to the other routes.
+
+## Session 2 (2026-12-01, on main 7a2b34d)
+
+### The check asked for: square roots of degree ≥ 5 do reach the Mordell–Weil exception
+
+`kxDecideC` (`Mixed/KXCodes.lean`) has no condition on `deg A`: when a pole class and `P₊ − ∞`
+are both certified non-torsion it returns `none` whatever the degree. Only the completeness layer
+(`kxInputCheck`: `degG A = 3`) is cubic. Measured with `rtb` at 7a2b34d:
+
+| input | `--ref` | default |
+|---|---|---|
+| `sqrt(exp(3*x)-exp(x)+x^2)/(x*(exp(x)-1))` | not elementary | not elementary |
+| `sqrt(exp(5*x)-exp(x)+x^2)/(x*(exp(x)-1))` | outside | no answer at this bound |
+| `sqrt(exp(4*x)-exp(x)+x^2)/(x*(exp(x)-1))` | outside | no answer at this bound |
+| `sqrt(exp(5*x)-exp(x)+1)/(exp(x)-1)` (constant curve) | not run | no answer within 16 s |
+| `sqrt(exp(5*x)+x*exp(x)+1)/(exp(x)-2)` | not elementary (non-constant residue) | not elementary |
+
+So the genus-2 exception is a real undecided input class, and so is the genus-1 quartic (two
+places at infinity; the README's "transformation of `θ² = A`, `deg A = 4`, to Weierstrass form").
+
+### W5 as planned in session 1 is withdrawn
+
+The quotient certificate does not see the exception. For `θⁿ = A` the integrand is split into
+its `θʲ` components; a component with `gcd(j, n) > 1` already lives on the quotient
+(`root_reduce`, `kr_decidedG`), and for `gcd(j, n) = 1` the residue divisor is
+`∑ₖ ζ^{jk} (Pₖ)`, whose push-forward to every proper quotient `θ'ᵈ = A` is `0`. The relation
+question for those components lives in the new part of the Jacobian, where a quotient gives no
+information. For square roots of degree ≥ 5 there is no quotient at all. W5 is replaced by W5′.
+
+### W5′: a Manin certificate from a Pell equation (no curve theory, no kernel theorem for soundness)
+
+Setting: `θ² = A(t)`, `A ∈ F[t]` of degree `2g+1`, `(F, δ)` the differential field of the lower
+level, points `P_j = (c_j, y_j)` with `δ c_j = 0`. A relation `∑ n_j (P_j − ιP_j) ∼ 0` is a
+function `U = p + qθ`, `p, q ∈ F̄[t]`, with `p² − A q² = κ ∏ (t − c_j)^{2 n_j}`. The derivations
+`∂ = d/dt` and `δ` (coefficientwise) commute, so `δ(∂U/U) = ∂(δU/U)`. With
+
+    ∂U/U = ∑ n_j/(t − c_j) + ∑ n_j y_j/((t − c_j) θ) + R/θ,   deg R ≤ g − 1,
+    δU/U = δκ/(2κ) + Q/θ,                                     deg Q ≤ g,
+
+the compatibility is the polynomial identity
+
+    Q′A − ½ Q A′ = ∑ n_j B_j + (δR) A − ½ R δA,   B_j = (A δy_j − ½ y_j δA)/(t − c_j).
+
+It is linear in the unknowns `(Q, R, δR)`: `3g+1` equations, `3g+1` unknowns. When the matrix is
+invertible, `R = ∑ n_j ρ_j`, `δR = ∑ n_j σ_j` with `ρ_j, σ_j ∈ F^g` computed by linear algebra in
+the code field, and a relation forces `∑ n_j (δρ_j − σ_j) = 0`: the vectors
+`m(P_j) = δρ_j − σ_j` are a Manin map. When the matrix has a kernel, the kernel coordinates are
+unknown functions and one more differentiation eliminates them.
+
+Checked by computation (`agents/a53/s2/manin.py`, `manin2.py`, sympy):
+* `g = 1`, `y² = t³ − t + X²`: `m(1, X)/m(0, X) = (3X² − 1)/2`, equal to the ratio of the
+  README's `mu Q = 4(1 − 3X²)/(X(27X⁴ − 4))` and `mu P = −8/(X(27X⁴ − 4))`.
+* `g = 2`, `y² = t⁵ − t + X²`, points `(1, X)`, `(0, X)`: the matrix has rank 6 of 7; after
+  eliminating the kernel coordinate the condition is
+  `30 N X⁴ − 5 N X² + 6 N − 24 μ = 0`, which forces `N = μ = 0`. So
+  `∫ √(e⁵ˣ − eˣ + x²)/(x(eˣ − 1))` is expected not elementary, and this route would prove it.
+* Rank of the matrix on other families: `t⁵ − t + X² + X t(t−1)`: 7 of 7; `t⁵ + X t³ + X²`:
+  7 of 7; `t⁵ + X t + 1`: 6 of 7; `t⁷ − t + X² + X t(t−1)`: 9 of 10; `t³ + X`: 3 of 4.
+  The kernel case is therefore the general case and must be part of the certificate format.
+
+Proved this session (`Mixed/PellManin.lean`, standard axioms, 107 lines, no input reached):
+`pell_deriv`, `pell_logDeriv_mul`, `pell_logDeriv`, `logDeriv_comm`, `pell_compat` — the
+identities `dU/U = (dK·qθ + 2 dp·K − p·dK)/(2qθK)` for any derivation `d` and
+`δ(∂U/U) = ∂(δU/U)`, in a commutative ring or a field.
+
+Left, in order:
+
+| # | item | size |
+|---|---|---|
+| a | from `pell_logDeriv` to the two displayed forms: `q ∣ ∂p·T − p·(∑ n_j T/(t − c_j))`, `T = ∏(t − c_j)`, degree bounds of `S`, `Q` (needs `q(c_j) ≠ 0`, `gcd(p, q) = 1`, `deg p`, `deg q` from the Pell equation), values `S(c_j) = n_j y_j ∏_{i≠j}(c_j − c_i)` | 600 |
+| b | the bridge: a function with the divisor of `hnorel` in `kxe_norel` (`S.ordAt`, `dK`, `dZ`) is `U/∏(t − c_j)^{n_j}` with `U` as above (`integral_of_regular'`, conjugation `θ ↦ −θ`, `const_of_ordAt_zero` in `Algebraic/Super*`); the derivation `δ` on `C⟮x⟯⟮y⟯` with `δ x = 0` | 800 |
+| c | the certificate: executable linear solve over the code field, a format for the kernel case (a list of derived relations, each a linear combination or a derivative of earlier ones), soundness | 800 |
+| d | wiring into `kxDecide` after the relation search, examples, CLI | 500 |
+| e | completeness: the theorem of the kernel as a named Prop, as `MKT` | 200 |
+
+The same construction covers even degree (`deg A = 2g + 2`, two places at infinity, with one more
+point) and is the natural route for the quartic genus-1 inputs above. For `θⁿ = A`, `n > 2`,
+the Pell equation becomes a norm equation of degree `n`; not designed.
+
+The rest of the ranking is unchanged: W6 after W5′; W1's leftover (`atan` of a polynomial) on
+demand.

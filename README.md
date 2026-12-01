@@ -3266,7 +3266,12 @@ each needs:
   on Kronecker's search for polynomials with no full-order Frobenius, and a torsion oracle whose
   cost does not grow with the multiplicities of the divisor.
 * **Mordell–Weil relations.** `kxDecide` answers `none` when a residue class and `P₊ − ∞` are
-  both non-torsion. The non-elementary direction is now stated with the exact condition
+  both non-torsion. This happens at every degree, not only for cubics: `√(e⁵ˣ − eˣ + x²)/(x(eˣ − 1))`
+  (genus 2) and `√(e⁴ˣ − eˣ + x²)/(x(eˣ − 1))` are undecided. The planned route for genus ≥ 2 (in
+  `notes/torsion-plan.md`, session 2) reads a relation as a Pell equation `p² − A q² = κ ∏(t − c_j)^{2n_j}`
+  and compares the logarithmic derivatives of `p + qθ` for two commuting derivations, which gives a
+  Manin-type certificate by linear algebra over the code field; its first identities are proved
+  (`Mixed/PellManin.lean`: `pell_logDeriv`, `logDeriv_comm`, `pell_compat`). The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a
   two-point independence statement. The bridge from these `ordAt`-divisors to Mathlib's points is
