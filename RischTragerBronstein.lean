@@ -2152,6 +2152,10 @@ import RischTragerBronstein.Mixed.UnifiedRadNormG
 import RischTragerBronstein.Mixed.UnifiedTrigRadEx
 import RischTragerBronstein.Mixed.UnifiedTrigArg
 import RischTragerBronstein.Mixed.UnifiedTrigHexp
+import RischTragerBronstein.Mixed.ExpPolySum
+import RischTragerBronstein.Mixed.ExpPolyDep
+import RischTragerBronstein.Mixed.UnifiedExpPolySum
+import RischTragerBronstein.Mixed.UnifiedTrigHexpA
 import RischTragerBronstein.Mixed.UnifiedRadTrans
 import RischTragerBronstein.Algebraic.SuperGcdInf
 import RischTragerBronstein.Algebraic.SuperGcdKind
@@ -2183,3 +2187,5 @@ import RischTragerBronstein.Mixed.KXPellEExample
 import RischTragerBronstein.Mixed.TorsHint
 import RischTragerBronstein.Mixed.SupFrontHint
 import RischTragerBronstein.Mixed.UnifiedConstCurve
+import RischTragerBronstein.Mixed.UnifiedRel
+import RischTragerBronstein.Mixed.UnifiedRelProp

@@ -139,6 +139,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     -- the total deciders alone)
     else if nocert then pure (refText s false false)
     else if reference then pure (refText s (← IO.getEnv "RTB_NOSEARCH").isNone)
+    -- the relation case (`relText`: the poles in a class of finite order on the curve of the
+    -- radical; a checked proposal, then the decision of the remainder), before the full answer
+    else if let (false, some r) := (anti, relText s) then pure r
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
     else if anti || (total && !limit) then pure (totalText s anti)
     else if total then

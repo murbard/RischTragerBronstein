@@ -1142,3 +1142,139 @@ outside 0. Slowest new vector: 0.7 s default, 3.4 s `--total`, 2.7 s `--ref` and
    (`√(e⁴ˣ − eˣ + log²x)/(log x (eˣ − 1))`: undecided in 0.5 s); completeness (the theorem of
    the kernel); `x/((eˣ − 1)√(e⁴ˣ − eˣ + x²))` is answered in the default mode only (the unified
    reading does not reduce `e₁`; the same for odd degree).
+
+## Session 11b (a65, relation cases, 2026-12-01, clone `rtb-a65` at daa9e3f)
+
+### Result
+
+* **The relation cases with a remainder that the tool decides are answered**, in the four modes,
+  in 0.1 to 0.5 s. `sqrt(exp(3*x)-exp(x)+x^2)/(x*(exp(2*x)-1))` is *not elementary* (main, as
+  session 10 measured: no answer after 8.5 s `--ref`, 20.6 s `--nocert`, over 20 s `--total`). Derivatives of
+  elementary functions on such curves are *elementary*, in any genus:
+  `((5*x-2)*exp(2*x)-3*x+2)/((exp(2*x)-1)*sqrt(exp(5*x)-exp(3*x)+x^2))` is
+  `(log((θ − x)/(θ + x)))′`.
+* **The quintic target `sqrt(exp(5*x)-exp(3*x)+x^2)/(x*(exp(2*x)-1))` is reduced, not
+  decided**: proposal and check pass (`c = 1/2`, remainder `(2t³ − 5x² + 2x)/(2xθ)`, as
+  session 10 found by hand), and no decider answers the remainder. The gap is not in the
+  relation: `1/sqrt(exp(5*x)-exp(3*x)+x^2)` itself is undecided in the four modes (see "Left").
+
+### Pieces 1 to 3 of session 10, as built
+
+1. **The reduction** (`Mixed/UnifiedRel.lean`, 236 lines). `relCheck e e' Ls`: the nodes of the
+   logarithmic terms `Ls` and of the remainder `e'` are nodes of `e`, and `e − (L + e') = 0`,
+   `L = lgUE Ls`, in the normal forms `AX.nf4` over the nodes of `e` (the zero test: the
+   numerator reduced by the relation of the radical is the empty polynomial).
+   `relCheck_iff`: then `⟦e⟧` has an elementary integral iff `⟦e'⟧` has, and `ρ` realizes `e'`.
+   `relRun D Ls e' e` (the check, the nodes of `e` among those of `e'` so that `Gen` passes to
+   `e'`, then `D e'`), `relRun_spec`, `relRun_ok : UOK D → UOK (relRun D Ls e')`; `relE`
+   (`e' = 0`: *elementary*, no decider, no `Gen`), `relE_spec`.
+2. **The normal form is the proposal's business.** No rewriting theorem was needed: the
+   remainder is handed over already in lowest terms (`G/θ`, `G ∈ ℚ(x)[t, 1/t]`) by the
+   untrusted code, and the check above proves it equal to `e − L`. So piece 2 of session 10
+   costs nothing in proofs.
+3. **The proposal** (`Mixed/UnifiedRelProp.lean`, `RelP.relProp`, untrusted, 250 lines): its
+   own arithmetic in `ℚ(x)[t]` and `ℚ(x)(t)` on the fractions of `PellFast` (Euclid, lowest
+   terms), the reading `e = u + vθ` (`ev2`), the rational constant poles `cⱼ ≠ 0` of `v`
+   (`ratRoots`), the ordinates `βⱼ = √A(cⱼ) ∈ ℚ(x)` (`fsqrt`), `h` by interpolation through
+   `(cⱼ, ±βⱼ)` for every sign pattern, with and without the point above `t = 0`, and for each
+   `h`: `W = (A′h − 2Ah′)/(A(A − h²))` (`U′/U = Wθ` for `U = (θ − h)/(θ + h)`, `′` the
+   derivation `d/dx + b′ t d/dt`), `c = (v/W)(c₁)` if it is a rational constant, and the
+   remainder `G = (v − cW)A`, accepted when its denominator is a power of `t`. The Pell
+   solution of the failing certificate search was not used: for `N = 1` this family is enough
+   (`p = h`, `q = 1`).
+
+Two things the check needed that session 10 did not foresee:
+
+* **`θ ± h ≠ 0`.** `nf4` inverts a polynomial only when a test knows it nonzero; `nzD` (the test
+  of `rtCheck`) does not know `θ − x`. `nzE` of `UnifiedRadTransE.lean` does
+  (`nzRootW`: `h² − A = −t(t² − 1)` is known nonzero).
+* **`A ≠ 0` in degree 5.** The remainder is `G/θ` and `L` has `1/(2A)` (the derivative of the
+  root), so the check needs `θ ≠ 0` and `A ≠ 0` in every realization. The flags of `fListD`
+  know the root of the cubic nonzero and not that of `t⁵ − t³ + x²` (nor `nzD`, `nzE` the
+  radicand). `nzT e f k` with `k` levels of elimination does: `K P′ + L P` (`RN.elimKL`) has
+  one term in `t` less, so a polynomial in `x`, `t` with `k + 1` terms is known nonzero at
+  depth `k`. `REL.flK`: the flags of `fListD e 1` and the roots whose radicand passes `nzT` at
+  depth 8 (`atomNZK_ne`, `flK_ok`); the test of `zeroNF` is `nzE || nzT … 8`.
+
+**The decider**: `uDecideRel srch e` = `relProp`, then `relE` or `relRun` with
+`D = uDecideS (srch e')` then `uDecideTw`; `uDecideRel_spec` (the shape of `uDecideS_spec`).
+
+**The hook.** `relPE` (`CLI/Parse.lean`): the reading of `powP` (`exp(k b)` the `k`-th power of
+`exp(b)`, `pRun_spec`), then `uDecideRel` with the empty search, so the answer does not depend
+on the mode and `--nocert` uses nothing unchecked. It is the first step of `refTextE`
+(`direct` costs 1.5 s on these inputs, and 12 s on a sum of two of them), and `Main.lean` runs
+`relText` before the full answer in the default and strict modes (otherwise the full answer
+runs the deciders with poles to their bounds: 8 s before the reference decision is taken).
+Outside the shape (one square root, one exponential, rational constant poles with ordinates in
+`ℚ(x)`, a constant `c`, a remainder without poles) the proposal fails before any decider runs; the
+single-pole inputs of sessions 8 to 10 get no proposal (`t⁵ − t + x²` with the pole `1`:
+`h = x` cancels it and creates poles at `−1`, `±i`).
+
+**A cost found by the benchmark and removed.** The first version computed `W` and the
+remainder for every candidate `h` and rejected afterwards. On
+`sqrt(exp(7*x)-exp(x)+x^2)/(x*(exp(2*x)-1))` (session 9's vector; no relation) the candidates
+`h = x`, `h = xt`, … leave factors such as `t⁵ + t³ + t − x²` in `A − h²`, and the gcds of
+`ℚ(x)[t]` by Euclid's algorithm with coefficients in `ℚ(x)` took 15 s before the rejection
+(33 s in `--total`). Now `tryH` first divides `A − h²` by `t` and by the `t − cⱼ` and gives up
+unless the cofactor is a constant (another zero of `A − h²` is a zero or a pole of `U`, hence a
+pole of the remainder): 0.1 to 0.7 s on that vector, as before this session. `relText` over the
+1467 vectors of main, interpreted: 0.3 s in total, no answer on any of them (the new decider
+changes no existing answer and no existing certificate line).
+
+### Measured (four modes; the remainders by the deciders of main)
+
+| input | proposal | answer, time |
+|---|---|---|
+| `√(e³ˣ − eˣ + x²)/(x(e²ˣ − 1))` | `h = x`, `c = 1/2`, `G = (2t − 3x² + 2x)/(2x)` | N, 0.16 s |
+| `√(e³ˣ − eˣ + 4x²)/(x(e²ˣ − 1))` | `h = 2x`, `c = 1`, `G = (t − 6x² + 4x)/x` | N, 0.16 s |
+| `√(e³ˣ − 4eˣ + x²)/(x(e²ˣ − 4))` | `h = x`, `c = 1/8`, `G = (8t − 3x² + 2x)/(8x)` | N, 0.17 s |
+| `√(e³ˣ − eˣ + x²)(e²ˣ + 1)/(x(e²ˣ − 1))` | `c = 1`, `G = (t³ + t − 2x² + 2x)/x` | N, 0.17 s |
+| `√(e⁶ˣ − e²ˣ + x²)/(x(e⁴ˣ − 1))` (`t = e²ˣ`) | `c = 1/4`, `G = (2t − 3x² + x)/(2x)` | N, 0.18 s |
+| `√(e^{3x²} − e^{x²} + x²)/(e^{2x²} − 1)` | `c = 1/4`, `G = t − 3x²/2 + 1/2` | N, 0.18 s |
+| the first plus `(log U)′` | `c = 3/2` | N, 0.33 s |
+| `(log U)′` on `t³ − t + x²`, on `t⁵ − t³ + x²`, on `t⁷ − t⁵ + x²` | `c = 1`, `G = 0` | E, 0.08 to 0.3 s |
+| `(log U + θ)′` on `t³ − t + x²` | `c = 1`, `G = θ′θ` | E, 0.44 s |
+| `√(e⁵ˣ − e³ˣ + x²)/(x(e²ˣ − 1))` | `c = 1/2`, `G = (2t³ − 5x² + 2x)/(2x)`, check passes | undecided (3 to 9 s) |
+
+`c` and `G` were recomputed with sympy from the definitions (`agents/a65/check2.py`), the E
+vectors differentiated (`check.py`), and each remainder `G/θ` of an N vector typed in is
+*not elementary* on its own in the four modes (by `depDecide` etc., not by this session's code:
+it has no pole, so it gets no proposal).
+
+### Left
+
+1. **Pole-free integrands in genus ≥ 2 over an exponential** (piece 4 of session 10; now the
+   only obstacle for the quintic target). Measured: `1/sqrt(exp(5*x)-exp(3*x)+x^2)`,
+   `x/…`, `exp(3*x)/…` and the remainder are undecided in the four modes; only the exact
+   derivative `θ′` is answered. What the answer should be, by hand: with no poles at finite
+   `t ≠ 0`, Liouville's logarithms have divisors supported above `t = 0` and `∞`; if
+   `P₀ − ιP₀` is not torsion (the Manin certificate with the one point `0`, sessions 8 and 9,
+   proves exactly this) there are none, and the question is `(Bθ)′ = G/θ`, i.e.
+   `B′A + BA′/2 = G` with `B ∈ ℚ(x)[t, 1/t]`. For `A = t⁵ − t³ + x²`,
+   `G = t³/x − (5x − 2)/2`: the top coefficient needs `b_d′ + (d + 5/2) b_d = 0` for
+   `d + 5 > 3` and the bottom one `x² b_m′ + (m x² + x) b_m = 0` for `m < 0`, neither has a
+   rational solution, so `B = 0 ≠ G`: **expected N, not proved**. The theorem to write is the
+   pole-free branch of the `kx` solver (`kxDecideNC`) for a radicand of odd degree `2g + 1`
+   with `hnorel` from `hnorel_pell`/`hnorel_multi` at the point `0` instead of the cubic
+   arithmetic, plus the linear system for `B`. Then `uDecideRel` decides the quintic target
+   with that decider as its `D`, with no other change (`relRun_ok` is generic).
+2. **The family of `U`.** Only `U = (θ − h)/(θ + h)` with one constant `c` (`N = 1`, all the
+   poles in one class, ordinates in `ℚ(x)`). Not covered: a multiple `N > 1` of the class
+   principal (`U = p + qθ` from the Pell equation `p² − Aq² = κ∏(t − cⱼ)^{2nⱼ}`, by linear
+   algebra, with the multiplicities read from the corank-1 rows of the failing certificate);
+   poles in several classes with different constants (iterate the proposal on the remainder:
+   `relRun` composes); ordinates in a quadratic extension; a logarithm instead of an
+   exponential (`ev2` reads exponentials only; the check is indifferent).
+3. A remainder that still has poles (a relation for a part of the poles) is rejected by the
+   proposal although `relRun` with `D = uDecideSPPD` would be sound; not tried.
+4. `relCheck` gives up when the normal forms exceed the size bound of `nf4` (`AX.big`); not
+   met on the examples (degree 7 passes in 0.3 s).
+5. Unchanged from session 10: items 2 to 6 of its list.
+
+### Benchmarks (clone `rtb-a65`, 1467 vectors of main plus 11 new)
+
+`bench.py 20`: ok 1478, wrong 0, timeout 0 (1204.8 s, slowest 12.72 s, a cube-root vector of
+main). `--total`: ok 1478, wrong 0, timeout 0, outside 0 (1257.1 s, slowest 11.33 s,
+`root(2x^6+1, 6)`). `--ref`: ok 1478, wrong 0, timeout 0, outside 0 (422.4 s, slowest 10.32 s,
+the same). `60 --nocert`: ok 1478, wrong 0, timeout 0, outside 0 (383.1 s, slowest 10.88 s, the
+same). The new vectors take at most 0.5 s in each mode.

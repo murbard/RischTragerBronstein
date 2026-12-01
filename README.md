@@ -2197,10 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1498 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1159 s in total, `--total` 1243 s, `--ref` 424 s,
-`--nocert` 386 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1467 vectors the default
-mode took 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
+**Counts** (`tests/integrals.txt`, 1545 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1156 s in total, `--total` 1257 s, `--ref` 429 s,
+`--nocert` 389 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1498 vectors the default
+mode took 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
 `√(4x³+4)/(x sin²x)`, are now decided not elementary in the four modes by a residue criterion at a
@@ -2221,15 +2221,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1117 complete certified answers** (32 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 308
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1153 complete certified answers** (32 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 319
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1498 of 1498** correctly, none outside the class (1243 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1545 of 1545** correctly, none outside the class (1257 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3165,6 +3165,19 @@ sines and cosines of the top argument (beyond degree 1), on which `decide3` over
 `e^{2x} cos x cos(x² + x)` (three independent exponentials), `x cos(eˣ) cos x` and `cos(e^{2x} + eˣ) sin 3x`
 are still refused; the design notes (`notes/tangent-level-design.md`, §5) give the next steps.
 
+**Sums of exponentials of polynomials over `ℚ(i)`, and the variable `e^{αx}`** (after that;
+`Mixed/ExpPolySum.lean`, `ExpPolyDep.lean`, `UnifiedExpPolySum.lean`, `UnifiedTrigHexpA.lean`, both answers):
+`e^{2x} cos x cos(x² + x)` read through `exp(i b)` is a sum of terms `a(x) exp(q(x))` over `ℚ(i)`. If such a sum
+has an elementary integral, so has every term that is alone with its character `q′ ≠ 0`
+(`hasElementaryIntegral_term_of_sum'`: a basis of the group of the characters, the strong Liouville theorem,
+then the tower of exponentials level by level, down to a Risch equation in `C(x)`); each term is decided by
+`Tower.decideExp` in the field of `x` and `exp q`, of which the whole field is an elementary extension
+(`decideExp_exps`, `xpDecide_spec`, `tDecideXP_spec`). The nodes may be dependent (`cos x cos x² cos(x² + x)`,
+`cos x² cos(x² + 1)`, now unconditional). And `cos(e^{−x}) cos x`, `cos(e^{2x}) sin 3x` are the shape `expHexp`
+in the variable `v = e^{αx}` (`tDecideEHA_spec`). Still refused: `cos(e^{2x} + eˣ) sin 3x` (dependent
+exponentials inside one argument), several terms of one character when one of them is not elementary, and
+`x cos(eˣ) cos x`.
+
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now
 include logarithms `c D′/D` with `D = s g + √a`, arctangents of `g/√a` for `a = α g² + h`, and products of
@@ -3373,7 +3386,14 @@ each needs:
   `√(e⁶ˣ − eˣ + x²)/(x(eˣ − 1))` are not elementary in the four modes (`KXPellEExample.not_elementary_pellE4`,
   `not_elementary_pellE6`, kernel-checked; checked independently by reduction modulo primes). In even degree
   the tool answers only "not elementary" (the elementary and torsion-oracle branches still assume one place
-  at infinity), and relations among several poles block the certificate. The non-elementary direction is now stated with the exact condition
+  at infinity), and relations among several poles block the certificate. **Relation cases** (session 11b): when the
+  class of the poles is of finite order, an untrusted proposal gives `U = (θ − h)/(θ + h)` (`h` interpolating
+  the ordinates at the poles) and a constant `c`, and the check proves `e − c U′/U` equal to a remainder without
+  poles (`UnifiedRel.relCheck_iff`, `relRun_ok`, `UnifiedRelProp.uDecideRel_spec`, generic in the decider of the
+  remainder). So `√(e³ˣ − eˣ + x²)/(x(e²ˣ − 1))` is not elementary in the four modes, and the derivatives of
+  `log((θ − x)/(θ + x))` on `t³ − t + x²`, `t⁵ − t³ + x²`, `t⁷ − t⁵ + x²` elementary. The quintic case
+  `√(e⁵ˣ − e³ˣ + x²)/(x(e²ˣ − 1))` is reduced but its remainder, a pole-free integrand in genus 2 over an
+  exponential, is not decided (not even `1/√(e⁵ˣ − e³ˣ + x²)`). The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a
   two-point independence statement. The bridge from these `ordAt`-divisors to Mathlib's points is
