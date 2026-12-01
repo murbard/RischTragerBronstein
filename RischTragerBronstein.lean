@@ -2147,6 +2147,7 @@ import RischTragerBronstein.Mixed.TrigConic
 import RischTragerBronstein.Mixed.UnifiedNest
 import RischTragerBronstein.Mixed.UnifiedNestEx
 import RischTragerBronstein.Mixed.UnifiedAsinEx
+import RischTragerBronstein.Mixed.UnifiedAsinN
 import RischTragerBronstein.Mixed.UnifiedRadNormG
 import RischTragerBronstein.Mixed.UnifiedTrigRadEx
 import RischTragerBronstein.Mixed.UnifiedTrigArg
@@ -2164,8 +2165,13 @@ import RischTragerBronstein.Mixed.PellDiff
 import RischTragerBronstein.Mixed.PellMultiLink
 import RischTragerBronstein.Mixed.PellMultiAdapter
 import RischTragerBronstein.Mixed.PellDCheck
+import RischTragerBronstein.Mixed.PellDConn
+import RischTragerBronstein.Mixed.PellFast
 import RischTragerBronstein.Mixed.KXForwardPellD
 import RischTragerBronstein.Mixed.KXPellDDecide
 import RischTragerBronstein.Mixed.FrontSqrtPolePellD
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePellD
 import RischTragerBronstein.Mixed.KXPellDExample
+import RischTragerBronstein.Mixed.TorsHint
+import RischTragerBronstein.Mixed.SupFrontHint
+import RischTragerBronstein.Mixed.UnifiedConstCurve

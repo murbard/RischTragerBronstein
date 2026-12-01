@@ -763,3 +763,188 @@ both poles in the first one; the remainder was not examined).
 4. `kxPellDOK` tests `kxMNm ≠ 0` at run time; by `kxMNm_ne_zero` the test is redundant.
 5. Unchanged from session 8: `kxZ = none` (`√A(0) ∉ Fₘ`), constant curves, completeness (the
    theorem of the kernel as a named Prop).
+
+## Session 10 (a63, 2026-12-01, clone `rtb-a63` at 24fd8da)
+
+### Result
+
+* **Item 1 (the size cap).** `sqrt(exp(5*x)-x*exp(3*x)+(x-1)*exp(x)+x^2)/(x*(exp(x)-1))` is
+  decided *not elementary* in the four modes (1.5 s `--ref`, 1.7 s default, 3.4 s `--total`,
+  1.5 s `--nocert`; main: undecided, 16 to 21 s). The certificate search takes 20 ms and its
+  check 240 ms. The checker `pellDChk` and its soundness are unchanged.
+* **Item 2 (constant curves).** `sqrt(exp(5*x)-exp(x)+1)/(exp(x)-1)` is decided *not
+  elementary* in the four modes (4.2 s `--ref` and `--nocert`, 8.1 s default and `--total`;
+  main: time-out in `--ref` and `--nocert`). The constant curves that the new decider does not
+  answer fail in under 1 s in `--ref` and `--nocert` instead of timing out.
+* **Item 3 (relation cases).** Not implemented. What it needs is written below, with the two
+  examples worked out by hand and measured.
+
+### Item 1: where the time went, and what replaced the cap
+
+Measured first, with a test executable around `pellDSearch` (compiled, not interpreted):
+
+| what | measured |
+|---|---|
+| one field operation on the codes `LC 0` with `normC` | 50 to 300 µs (search of `t⁵ − t³ + x²`: 155 ms; with the arithmetic below: 3 ms) |
+| `pellDSearch`, target, cap 250 / 1000 / 3000 (codes `LC 0`) | gives up in 1.6 s / 7.6 s / no end in 100 s |
+| the same in fast arithmetic, cap 1000 / 3000 | gives up in 11 ms / no end in 60 s |
+| `pellDChk` on the certificate with rational entries (sizes 459, 292 bits) | about 10 s |
+
+So there were three separate costs, and none of them was the elimination being fraction-ful:
+
+1. **The arithmetic.** The codes of level 0 go through the computable field at every
+   normalisation. `Mixed/PellFast.lean`: `ℚ(x)` as a pair of dense integer polynomials
+   (`Array Int`) in lowest terms; gcd by a primitive remainder sequence after a coprimality test
+   modulo `2³¹ − 1` (which answers almost every gcd of the search). 50 to 100 times faster.
+2. **The growth is in the algorithm, not in the entries.** `pellDSearch` solves at each round a
+   system whose data are the rows of the round before, so the degrees are multiplied by about
+   `n = g + r` per round (target: 6 → 40 → 300 → 1200). No cap is right for that: 250 loses the
+   target, 3000 does not end. `Mixed/PellDConn.lean`, `pellDSearchC`: the linear algebra is
+   done once on the data of the curve. With `Wq` the weights killed by the `Q`-conditions, one
+   elimination of an `n × (d + n)` system gives a basis of `W₀` (the weights of the algebraic
+   step) and weights `w_k` with `φ_{w_k}(2A Xʲ) = δ_{jk}`. Then a row `a` gives the row
+   `∇a = a′ + φ_w(Xᵏ δA)`, `w = ∑ aₖ w_k`, by the step `(e_i, w, ∇a)`, with no system to solve;
+   sizes add up instead of multiplying. Because `∇(f a) = f ∇a + f′ a`, differentiating each
+   row found once reaches the same span as the prolongation. At most `n` rows, so the search
+   ends by itself after at most `n` steps; a failing search costs what a successful one costs.
+3. **The check.** `pellDChk` works on unreduced fractions; on rational entries of a few hundred
+   bits it costs seconds. Every step is scaled by `lcm(denominators)/gcd(numerators)` of its
+   weights (`Fast.sclFR`: the step `(f e_i, f w, ∇(f a))`), so the certificate has polynomial
+   entries when the curve has. Target: check 10 s → 240 ms.
+
+`pellDFind` (`KXPellDDecide.lean`) runs `pellDSearchC` in the fast arithmetic when the level
+below the exponential is `ℚ(x)` (codes of level 0 whose normal form does not involve the curve
+generator), with a cap of 100000 bits that no input met; when it gives up without an answer
+(the map `Wq → Fⁿ` not onto, never seen) it runs the old prolongation in the fast arithmetic
+with the old cap 250. At higher levels the old search on the codes is unchanged. A modular
+search (`𝔽_p(x)`, rational reconstruction) was not needed and was not written.
+
+Measured, search plus check (test executable), old → new:
+
+| curve, points | old (cap 250) | new |
+|---|---|---|
+| `t⁵ − t³ + x²`; `0, 1` | 155 ms | 4 + 35 ms |
+| `t⁵ − t + x²`; `0, 1, −1` | 1020 ms | 9 + 121 ms |
+| `t⁷ − t³ + x²`; `0, 1` | 265 ms | 4 + 42 ms |
+| `t⁷ − t + x²`; `0, 1, −1` | 300 ms | 6 + 45 ms |
+| `t⁵ + x t³ − x t + 1`; `0, 1` | none in 505 ms (found at cap 1000 in 2.2 s) | 6 + 74 ms |
+| target `t⁵ − x t³ + (x − 1) t + x²`; `0, 1` | none in 1.6 s | 20 + 239 ms |
+| constant `t⁵ − t + 1`; `0, 1` | none, 29 ms | none, 2 ms |
+| relation `t⁵ − t³ + x²`; `0, 1, −1` | none, 756 ms | none, 18 ms |
+| relation `t³ − t + x²`; `0, 1, −1` | none, 501 ms | none, 8 ms |
+
+**Order of the deciders.** On the target, `uDecideSPP` (three bounds, a torsion oracle at each)
+takes 10.4 s before giving up, and the rest of the `--ref` chain 4 s more. Since the certificate
+is now fast with or without success, `uDecideSPPD` runs it first and `uDecideSPP` after
+(`uDecideSPPD_spec` unchanged in statement); the same in `poleRoute` of the default mode. This
+reverses the order chosen in session 9, whose reason (a failing search of seconds) is gone.
+
+### Item 2: constant curves
+
+**Where the time-out was** (stack sample of `rtb --nocert`): not in the Pell path, which fails
+in 30 ms, but in the route `dep`: `depDecide` reads `g(eˣ)` as the algebraic function `g(v)/v`
+and `kumDecideTotalS` reaches `torsOracle` on `y² = v⁵ − v + 1`, whose `orderSearchR` tests
+`m Γ̄` principal for `m = 1, 2, …`. The algebraic input `sqrt(x^5-x+1)/(x*(x-1))` has the same
+time-out on main (120 s, `--ref`), so this is a weakness of the algebraic torsion oracle in
+genus 2, not of the exponential layer.
+
+**What decides it.** For `g` with constant coefficients the integral is `∫ g(v)/v dv` on a
+curve over `ℚ`, and the question is the torsion of one class (here `(1, 1) − (0, 1)`), which
+the two-prime oracle answers. Computed (Cantor's algorithm, `agents/a63/jac.py`, then the same
+in Lean): the reduced orders are 29, 71, 21, 237, 193, 90 at `p = 3, 5, 7, 11, 13, 17`. The
+oracle rejects 3 and 7 (too few points for its certificate of good reduction) and takes 5 and
+11: 71 + 237 tests of growing size. A single test costs 15 ms at `m = 29`, 211 ms at `m = 71`.
+
+The proof of `torsDecideR_spec` uses the orders only through "`m_p Γ̄` and `m_q Γ̄` are
+principal". So primes and orders can be proposed by untrusted code and checked by two tests:
+
+* `Mixed/TorsHint.lean`: `torsDecideH`, **`torsDecideH_spec`** (the statement of
+  `torsDecideR_spec`), `torsOracleH`, **`torsOracleH_spec`** (`TorsSpecN`, for any proposal);
+  `Cantor.order`, `Cantor.hint` (untrusted: orders in `Jac(𝔽_p)` on Mumford representations,
+  for `y² = f` of odd degree; the two primes of smallest order among the first `np` good ones).
+* `Mixed/SupFrontHint.lean`: `supPtsFrontH`, **`supPtsFrontH_specI`** (`supPtsFrontO` with
+  `torsOracleH`; the proof is `superFrontPts_spec` with the new oracle).
+* `Mixed/UnifiedConstCurve.lean`: `kumSupPtsH`, **`kumSupPtsH_spec`**, `certRNH`,
+  `ordField`, **`rawSoundN_certH`**, `uDecideSH`, **`uDecideSH_spec`**; `uDecideE0G D` (`g(exp x)` as
+  `g(v)/v` for any decider `D`), **`uDecideE0G_spec`** (`uDecideE0_spec` with `subG_spec`);
+  `uDecideCH = uDecideE0G uDecideSH`, **`uDecideCH_spec`** (the shape of `uDecideS_spec`).
+
+On the example it picks 5 and 17 (orders 71, 90), tests `5Γ` over `ℚ` and answers in 4.4 s.
+Nothing upstream was edited: every layer above the oracle was already generic in it.
+
+**The gate** (`Uni.sqrtPConstCurve`, untrusted, used by the tool only): the input of `powP`
+whose radicand has constant coefficients and degree at least 5. On such an input `constP`
+(`uDecideCH`) is tried after `powP`, and `dep`, `pow` are not run.
+
+**The field of the ordinates.** `uDecideSH` works over `ordField`: `ℚ` with the square roots
+of the values of the radicand at the rational poles adjoined (`Sup.extNth`, at most two, as the
+tool does for algebraic inputs; untrusted, the front end checks irreducibility). So
+`sqrt(exp(5*x)+exp(x)+1)/(exp(x)-1)` (`A(1) = 3`) and `sqrt(exp(5*x)-exp(x)+2)/(exp(x)-1)` are
+decided too, in 8 to 14 s (the tests modulo `p` and the test over the field are in `ℚ(√3)`).
+
+**Not covered** (it fails in under 1 s now): genus 3
+(`sqrt(exp(7*x)-exp(x)+1)/(exp(x)-1)`: the reduced orders are of the size of `p³` and exceed
+the bound 400; one test at such an order would itself be long). An integrand with `x` outside
+`eˣ` is not a function of `eˣ` alone, so the reading `g(v)/v` does not apply to it:
+`sqrt(exp(5*x)-exp(x)+1)/(x*(exp(x)-1))` is already *not elementary* by its non-constant
+residue; the case of a constant residue with `x` elsewhere in the integrand is the
+Northcott/heights case of session 8, untouched.
+
+### Item 3: relation cases, what deciding them needs
+
+Worked by hand for `θ² = t⁵ − t³ + x²`, integrand `θ/(x(t² − 1))`. `U = (θ − x)/(θ + x)` has
+divisor `(P₁ − ιP₁) + (P₋₁ − ιP₋₁) + 3(P₀ − ιP₀)`, the residues of the integrand at `P₁`, `P₋₁`
+are `1/2`, and
+
+    θ/(x(t² − 1)) = ½ · U′/U + (t³/x − (5x − 2)/2)/θ.
+
+The second term has no pole at `t = ±1`. For the cubic `t³ − t + x²` the same with
+`(t/x − (3x − 2)/2)/θ`. So the integrand is elementary iff the pole-free remainder is. Measured:
+
+| remainder | `rtb`, four modes |
+|---|---|
+| `(exp(x)/x-(3*x-2)/2)/sqrt(exp(3*x)-exp(x)+x^2)` | *not elementary*, 0.2 to 0.7 s |
+| `(exp(3*x)/x-(5*x-2)/2)/sqrt(exp(5*x)-exp(3*x)+x^2)` | undecided (outside / no answer at this bound) |
+| the cubic integrand minus `½ U′/U`, typed unsimplified | undecided: the poles do not cancel syntactically |
+
+Hence `sqrt(exp(3*x)-exp(x)+x^2)/(x*(exp(2*x)-1))` is not elementary, and the tool would say so
+with the three pieces below; the quintic case needs a fourth.
+
+1. **The reduction theorem** (small, all ingredients exist): `uDecideLg D Ls e = D (e − L)`,
+   `L = lgUE Ls` the logarithmic terms `∑ c D′/D` (`UnifiedRadTrans.lean`), under the check
+   that the nodes of `e − L` are nodes of `e`. Correctness from `lgUE_hei`, `realizes_mono`,
+   `HasElementaryIntegral.add/.sub`, for any `D` correct in the shape of `uDecideS_spec`.
+   About 60 lines. Not written.
+2. **A normal form of `e − L`**: the deciders must see `e₁′ √a` with the poles cancelled.
+   `SE.split` and `reduceT` do this for the tool's own expressions; `e − L` has to be handed
+   over in that form, with the correctness of the rewriting (the same value).
+3. **The proposal of `U` and `c`** (untrusted). The failing certificate search gives the
+   multiplicities: when the rows have corank 1, `S` is determined up to a factor and
+   `nⱼ ∝ S(cⱼ)/(βⱼ ∏_{i≠j}(cⱼ − cᵢ))`. Then `U = p + qθ` with
+   `p² − A q² = κ ∏(t − cⱼ)^{2nⱼ}` by linear algebra, and `c` from one residue. For `N = 1`
+   the simple family `U = (θ − h)/(θ + h)`, `h` interpolating the ordinates, covers both
+   examples.
+4. **For genus ≥ 2: the pole-free integrand `G(t)/θ`** over an exponential, which the tool
+   does not decide in genus 2 (second row of the table). This is a separate gap, and the
+   larger one.
+
+### Benchmarks (clone `rtb-a63`, 1421 vectors)
+
+`bench.py 20`: ok 1421, wrong 0, timeout 0. `--total`: ok 1421, wrong 0, timeout 0, outside 0.
+`--ref`: ok 1421, wrong 0, timeout 0, outside 0. `60 --nocert`: ok 1421, wrong 0, timeout 0,
+outside 0.
+
+### Left
+
+1. Item 3, pieces 1 to 4 above.
+2. Constant curves: genus 3 and more (orders too large for the tests); a constant residue
+   with `x` elsewhere in the integrand.
+3. `torsOracleH` is hooked only in `uDecideCH`. The algebraic input
+   `sqrt(x^5-x+1)/(x*(x-1))` still times out: `uDecideSH` decides it (4.4 s in the test
+   executable) but is not in the chain of `refText` for algebraic inputs.
+4. The fast arithmetic covers level 0 only. Below a logarithm or a second exponential the old
+   bounded search on the codes runs, with its cap of 250.
+5. The cubic relation case `sqrt(exp(3*x)-exp(x)+x^2)/(x*(exp(2*x)-1))` exceeds 20 s in
+   `--total`, on main and here (the time is in the deciders after the certificate, whose
+   failing search takes 8 ms); `--ref` 8.5 s, `--nocert` 20.6 s of 60.
+6. Unchanged: `kxZ = none`, completeness (the theorem of the kernel).

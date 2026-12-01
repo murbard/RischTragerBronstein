@@ -60,6 +60,7 @@ import RischTragerBronstein.Mixed.FrontSqrtSumP
 import RischTragerBronstein.Mixed.FrontSqrtPoleNC
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePell
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePellD
+import RischTragerBronstein.Mixed.UnifiedConstCurve
 import RischTragerBronstein.Mixed.FrontRootAutoP
 import RischTragerBronstein.Computable.Integrate3
 import RischTragerBronstein.Mixed.FrontSem
@@ -120,6 +121,7 @@ import RischTragerBronstein.Mixed.UnifiedResAtan
 import RischTragerBronstein.Mixed.UnifiedTrigRadEx
 import RischTragerBronstein.Mixed.UnifiedRadTrans
 import RischTragerBronstein.Mixed.UnifiedSupG
+import RischTragerBronstein.Mixed.UnifiedAsinN
 
 /-!
 # Text input for the integrator
@@ -6183,12 +6185,17 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   let echo := s!"integrand = ({e01.1.toStr}) + ({e1.toStr})*sqrt({ae.toStr}); " ++
                     "poles of the second coefficient at " ++ T.toStr ++ " = " ++
                     ", ".intercalate ((c :: cs).map EE.toStr)
-                  let ans := ([3, 6].findSome? fun (N : ℕ) ↦
-                    frontSqrtSumP Fl ae e01.1 e1 (c :: cs) primes 30 (fun _ ↦ 2) N).orElse fun _ ↦
+                  -- the Manin certificate with `diff` steps first: its search is fast, with
+                  -- or without success, and the deciders after it run a torsion oracle at
+                  -- each bound
+                  let ans := ((if e01.1 = EE.cst 0 then
+                      frontSqrtPellD [0, -1] ae e1 (c :: cs) else none).orElse fun _ ↦
+                    [3, 6].findSome? fun (N : ℕ) ↦
+                      frontSqrtSumP Fl ae e01.1 e1 (c :: cs) primes 30 (fun _ ↦ 2) N).orElse
+                    fun _ ↦
                       if e01.1 = EE.cst 0 then
-                        ([1, 2, 3].findSome? fun (N : ℕ) ↦
-                          frontSqrtPPell [0, -1] ae e1 (c :: cs) N).orElse fun _ ↦
-                            frontSqrtPellD [0, -1] ae e1 (c :: cs)
+                        [1, 2, 3].findSome? fun (N : ℕ) ↦
+                          frontSqrtPPell [0, -1] ae e1 (c :: cs) N
                       else none
                   ans.map fun b ↦ [echo, if b then "elementary (decided by the front ends " ++
                     "with poles; the antiderivative is not displayed)" else "not elementary"]
@@ -8219,6 +8226,26 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "exp(m a) = exp(a)^m for the exponential nodes and the roots of one radicand are " ++
               "powers of one branch, RealizesF; elementary only]"]
         | none =>
+        -- arcsines and arccosines, both answers (`exp(asin(x)²)`, `exp(x) exp(acos(1/x))`,
+        -- `exp(asin(√x))/(x + 1)`): a radical of a rational radicand normalized, the conic read
+        -- on a line through a rational point (or a Möbius radical, then the conic; or after
+        -- `√a = ± q √b`, both signs agreeing), then the fast deciders over the line: a primitive
+        -- and `exp(v)` with `v` polynomial in it (`apQ`), the exponentials of a product merged
+        -- (`mrgRun`) (`asnDF_spec`). Cheap, no search: before the other arcsine routes, some of
+        -- which take minutes on these inputs
+        match (if Uni.asnGate ue then Uni.asnDF ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of asnDF on the parsed expression: a radical of a " ++
+              "rational radicand normalized (RNG.rnRun_ok), the square root of a quadratic read " ++
+              "on a line through a rational point of its conic, w = (y - y0)/(x - x0) or " ++
+              "w = y + s x (uDecideConPG_spec; after w = root((a x + b)/(c x + d), k), " ++
+              "uDecideMobG_spec; after root(a, 2) = +/- q root(b, 2), both signs agreeing, " ++
+              "rootSgnQ_spec), the derivation rescaled by dx/dw, then hexpDecideR, hexpKDecide, " ++
+              "conDecide, apQ (a primitive and exp(v), v in Q(w)[t1]: Tower.decide3 of the shape " ++
+              "expArgPrim over Q, runAPQ_spec), hexpDecide, and the same after exp(p) exp(q) is " ++
+              "merged into exp(p + q) (mrgRun_ok: the vanished nodes put back by zsum_spec) " ++
+              "(asnDF_spec)]"]
+        | none =>
         -- a primitive over the conic `y² = 1 − x²` (`asin`, `acos`): cheap, tried first
         match Uni.conDecide ue with
         | some b => some ["integrand = " ++ p.str, ans b,
@@ -8794,10 +8821,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         pure [s!"integrand = {p.str}" ++ rd, ans b,
           "[certified decision: the value of uDecideSPPD on the expression with exp(k*b) the " ++
             "k-th power of exp(b): e = e1 sqrt(a) over one exponential or logarithm, the poles " ++
-            "of e1 computed by the library (polesOf) and checked, decided by frontSqrtPPell, the " ++
-            "cubic solver kxDecideNC below an exponential, then the algebraic Manin certificate " ++
-            "kxPellOK for a radicand of odd degree with one pole, then by frontSqrtPellD, the " ++
-            "Manin certificate with diff steps kxPellDOK for any number of poles (pRun_spec, " ++
+            "of e1 computed by the library (polesOf) and checked, decided by frontSqrtPellD, " ++
+            "the Manin certificate with diff steps kxPellDOK for any number of poles, then by " ++
+            "frontSqrtPPell, the cubic solver kxDecideNC below an exponential and the algebraic " ++
+            "Manin certificate kxPellOK for a radicand of odd degree with one pole (pRun_spec, " ++
             "uDecideSPPD_spec)]"]
       | none =>
       let b ← Uni.uDecideRPF ue
@@ -8812,8 +8839,41 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- rewritten as powers of one node by library code, checked (`depDecide_spec`: every answer
     -- is the decision in the function semantics `RealizesF`, exp(m f) = exp(f)^m and the roots
     -- of one radicand powers of one branch)
+    -- the input of `powP` whose radicand in `exp(b)` has constant coefficients and degree at
+    -- least 5 (`Uni.sqrtPConstCurve`). `powP` does not answer it (the Manin certificate is
+    -- empty on a constant curve), and `dep`, `pow` would read `g(exp x)` as the algebraic
+    -- function `g(v)/v` on a curve of genus at least 2 over ℚ, where the order search of the
+    -- torsion oracle does not end within the limits (`sqrt(exp(5*x)-exp(x)+1)/(exp(x)-1)`:
+    -- the reduced orders are 71 and 237 at the first two primes the oracle accepts). So:
+    -- `constP`, the same reading with the torsion oracle by proposal (`Uni.uDecideCH`: the
+    -- primes and the orders of the reduced class computed by Cantor's algorithm, checked by
+    -- two tests), and `dep`, `pow` are not run on such an input
+    let powUE : Unit → Option (Uni.UE × String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+      let es ← p.expArgs.mapM PE.polyArg?
+      let bE ← polyBase es
+      let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+      let bU ← (PE.ofPoly bE).toUE
+      let up ← p.toUP kE
+      pure (up.read bU, if es.dedup.length < 2 then "" else
+        ", an expression in the exponentials of the multiples of " ++ polyStr bE)
+    let constCurve : Unit → Bool := fun _ ↦
+      ((powUE ()).map fun (u : Uni.UE × String) ↦ Uni.sqrtPConstCurve u.1).getD false
+    let constP : Unit → Option (List String) := fun _ ↦ do
+      let u ← powUE ()
+      if !Uni.sqrtPConstCurve u.1 then none
+      let b ← Uni.uDecideCH u.1
+      pure [s!"integrand = {p.str}" ++ u.2, ans b,
+        "[certified decision: the value of uDecideCH on the expression with exp(k*b) the k-th " ++
+          "power of exp(b): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec), " ++
+          "one radical of a polynomial on its curve with poles at rational points, over the " ++
+          "field of their ordinates, by supPtsFrontH: the torsion oracle with the two primes " ++
+          "and the orders of " ++
+          "the reduced class proposed by Cantor's algorithm and checked by the tests of " ++
+          "principality modulo the primes (torsOracleH_spec; pRun_spec, uDecideCH_spec)]"]
     let dep : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
+      if constCurve () then none
       let ue ← p.toUE
       let b ← Uni.depDecide (uSearchU search) (!search) ue
       pure ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
@@ -8826,6 +8886,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- dependent exponentials: `exp(k b) = exp(b)ᵏ`
     let pow : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
+      if constCurve () then none
       let es ← p.expArgs.mapM PE.polyArg?
       if es.dedup.length < 2 then none
       let bE ← polyBase es
@@ -9517,6 +9578,49 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "(brDecideD_spec, brRunD_spec, depRun_spec: correct whenever RealBranch holds, " ++
             "exp(m a) = exp(a)^m for the exponential nodes and the roots of one radicand are " ++
             "powers of one branch, RealizesF)]"]
+    -- arcsines and arccosines, both answers, with all the deciders over the line (`uDecide0`:
+    -- one or two primitives, algebraic constants), then on the real branch of a radical
+    -- (`√(9 − x²) = 3√(1 − x²/9)` when the two signs give different answers) (`asnD_spec`,
+    -- `asnDB_spec`); late, `uDecide0` can take long on large readings
+    let asnL : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      if !Uni.asnGate ue then none
+      match Uni.asnD ue with
+      | some b =>
+        pure ["integrand = " ++ p.str, ans b,
+          "[certified decision: the value of asnD on the parsed expression: a radical of a " ++
+            "rational radicand normalized (RNG.rnRun_ok), the conic read on a line through a " ++
+            "rational point (uDecideConPG_spec, uDecideMobG_spec; rootSgnQ_spec for two " ++
+            "proportional radicands, both signs agreeing), then hexpDecideR, hexpKDecide, " ++
+            "conDecide, apQ (runAPQ_spec), hexpDecide, uDecide0, and the same after the " ++
+            "exponentials of a product are merged (mrgRun_ok) (asnD_spec)]"]
+      | none =>
+        let pl ← Uni.brFind ue
+        let b ← Uni.asnDB pl ue
+        let sStr := (ueToPE pl.s).str
+        let dom := match pl.lo with
+          | some _ => s!"{(ueToPE pl.t).str} > 0 and "
+          | none => ""
+        let hyp := "RealBranch: " ++ (ueToPE (.root pl.n pl.a)).str ++ " = " ++
+          (ueToPE pl.term).str ++ " wherever " ++ dom ++ sStr ++ " >= 0 (the real principal " ++
+          "roots; checked by realBranch_real: " ++ (ueToPE pl.a).str ++ " = r^" ++
+          toString pl.n ++ " * (" ++ sStr ++ ") with r = " ++ (ueToPE pl.rT).str ++
+          " as rational functions of " ++
+          (ueToPE pl.t).str ++ ", and " ++ sStr ++ " > 0 implies " ++
+          (if pl.pos then "r >= 0" else "r <= 0") ++ " by the sign certificate sgnCert with " ++
+          "the cuts " ++ toString pl.cuts ++ ")"
+        pure ["integrand = " ++ p.str ++ ", with the radical " ++
+            (ueToPE (.root pl.n pl.a)).str ++ " read on its real branch as " ++
+            (ueToPE pl.term).str, ans b,
+          "[certified decision under the hypothesis " ++ hyp ++ ": the value of asnDB on the " ++
+            "parsed expression: the root replaced by the term (repl_core, brRun_spec), then a " ++
+            "radical of a rational radicand normalized (RNG.rnRun_ok), the conic read on a " ++
+            "line through a rational point (uDecideConPG_spec, uDecideMobG_spec), then " ++
+            "hexpDecideR, hexpKDecide, conDecide, apQ, hexpDecide, uDecide0, and the same after " ++
+            "the exponentials of a product are merged (mrgRun_ok) (asnDB_spec: in every " ++
+            "differential field generated by x and values realizing the nodes that satisfy " ++
+            "RealBranch)]"]
     -- last: arctangents with one square root of a quadratic polynomial (or two square roots of
     -- linear polynomials), the conic read on a line through a rational point, the arctangents
     -- carried along as primitives over the line (`atan(x)/(x² + 1)^(3/2)`; `conPEarly` leaves
@@ -9695,10 +9799,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match (((((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
-        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC).orElse
+        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse asnL).orElse conAt).orElse trigC).orElse
         nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]

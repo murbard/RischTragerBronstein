@@ -2,12 +2,12 @@ import RischTragerBronstein.Mixed.UnifiedSqrtPolePell
 import RischTragerBronstein.Mixed.FrontSqrtPolePellD
 
 /-!
-# A square root over an exponential or a logarithm, with poles: `uDecideSPP`, then the Manin
-certificate with `diff` steps
+# A square root over an exponential or a logarithm, with poles: the Manin certificate with
+`diff` steps, then `uDecideSPP`
 
-`uDecideSPPD`: `uDecideSPP` (`UnifiedSqrtPolePell.lean`), and when it does not answer
-`frontSqrtPellD` once on the first candidate of `sqrtPACands` (the candidates differ by their
-search bound only, which the certificate does not use). The same shape of correctness theorem
+`uDecideSPPD`: `frontSqrtPellD` once on the first candidate of `sqrtPACands` (the candidates
+differ by their search bound only, which the certificate does not use), and when it does not
+answer `uDecideSPP` (`UnifiedSqrtPolePell.lean`). The same shape of correctness theorem
 (`uDecideSPPD_spec`). It decides e.g. `√(e⁵ˣ − e³ˣ + x²)/(x (eˣ − 1))` and
 `√(e⁵ˣ − eˣ + x²)/(x (e²ˣ − 1))` (not elementary).
 -/
@@ -79,10 +79,28 @@ theorem runSqrtPD_spec (aU : UE) (cs : List EE) (e : UE) (ans : Bool)
   simp only [evE, Rat.cast_zero, zero_add]
   exact key.symm
 
-/-- **`uDecideSPP`, then the Manin certificate with `diff` steps** on the first candidate of
-the library (`sqrtPACands`), checked by `runSqrtPD`. -/
+/-- **A gate for the tool** (nothing is proved about it, and no decision uses it): the first
+candidate of the library reaches the solver below an exponential with a radicand of degree at
+least `5` whose coefficients are constants. For such an input the Manin certificate is empty
+(`δA = 0`), and the deciders that read `g(exp x)` as the algebraic function `g(v)/v` meet the
+torsion oracle of a curve of genus at least `2` over `ℚ`, whose order search is long. -/
+def sqrtPConstCurve (e : UE) : Bool :=
+  ((sqrtPACands e).head?.bind fun c ↦ (toEEt c.1).bind fun ae ↦
+    (toSEr (.root 2 c.1) e).bind fun s ↦
+      frontSqrtPEWith [[0, -1], [1]]
+        (fun K _ m _ A _ _ _ _ ↦
+          if 5 ≤ Tower.NestM.degG (MO [[0, -1], [1]] K m) A ∧
+              (A.all fun a ↦ (MO [[0, -1], [1]] K m).isZero
+                ((MO [[0, -1], [1]] K m).deriv a)) = true
+          then some true else none)
+        (spE ae (s.split ae).2 c.2.1) ae (s.split ae).2 c.2.1 [] 0 (fun _ ↦ 2)) == some true
+
+/-- **The Manin certificate with `diff` steps** on the first candidate of the library
+(`sqrtPACands`), checked by `runSqrtPD`, **then `uDecideSPP`**. The certificate comes first: its
+search is fast, with or without success (`pellDFind`), while the deciders of `uDecideSPP` run a
+torsion oracle at each of their bounds. -/
 def uDecideSPPD (e : UE) : Option Bool :=
-  (uDecideSPP e).orElse fun _ ↦ (sqrtPACands e).head?.bind fun c ↦ runSqrtPD c.1 c.2.1 e
+  ((sqrtPACands e).head?.bind fun c ↦ runSqrtPD c.1 c.2.1 e).orElse fun _ ↦ uDecideSPP e
 
 /-- **`uDecideSPPD` is correct** (the shape of `uDecideS_spec`). -/
 theorem uDecideSPPD_spec (e : UE) (ans : Bool) (h : uDecideSPPD e = some ans)
@@ -90,14 +108,14 @@ theorem uDecideSPPD_spec (e : UE) (ans : Bool) (h : uDecideSPPD e = some ans)
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e) (hG : Gen Kc x ρ e) :
     ans = true ↔ HasElementaryIntegral (val x ρ e) := by
   unfold uDecideSPPD at h
-  cases h1 : uDecideSPP e with
+  cases h1 : (sqrtPACands e).head?.bind fun c ↦ runSqrtPD c.1 c.2.1 e with
   | some b =>
     rw [h1] at h
     cases h
-    exact uDecideSPP_spec e ans h1 hC hconst x ρ hx hR hG
+    obtain ⟨c, -, hc⟩ := Option.bind_eq_some_iff.mp h1
+    exact runSqrtPD_spec c.1 c.2.1 e ans hc hC x ρ hx hR hG
   | none =>
     rw [h1] at h
-    obtain ⟨c, -, hc⟩ := Option.bind_eq_some_iff.mp h
-    exact runSqrtPD_spec c.1 c.2.1 e ans hc hC x ρ hx hR hG
+    exact uDecideSPP_spec e ans h hC hconst x ρ hx hR hG
 
 end Uni

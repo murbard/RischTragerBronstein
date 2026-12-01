@@ -1,5 +1,7 @@
 import RischTragerBronstein.Mixed.KXForwardPellD
 import RischTragerBronstein.Mixed.PellDCheck
+import RischTragerBronstein.Mixed.PellDConn
+import RischTragerBronstein.Mixed.PellFast
 import RischTragerBronstein.Mixed.KXAllLevels
 
 /-!
@@ -8,8 +10,10 @@ import RischTragerBronstein.Mixed.KXAllLevels
 `kxPellDOK`: the side conditions of `kx_not_elementary_pellD` as a Boolean — `kxOK`, `kxConst`,
 `kxRepOK`, `√A(0) ∈ Fₘ` (`kxZ`), `deg A = 2g + 1`, and, for some pole `q₁` of non-zero
 multiplicity, the certificate for the points above `0` and all the pole abscissae reading the
-point above `c_{q₁}`, found by `pellDSearch` (a bounded search: it gives up when its codes grow
-beyond a fixed size) and checked by `pellDChk`. No torsion oracle.
+point above `c_{q₁}`, found by `pellDFind` and checked by `pellDChk`. No torsion oracle.
+`pellDFind` (untrusted): when the level below the exponential is `ℚ(x)`, the search by the
+connection (`pellDSearchC`) in the fast arithmetic of `PellFast.lean`, its result translated back
+to the codes; otherwise the bounded search `pellDSearch` on the codes.
 `kxPellDOK_not_elementary`: then the integral is not elementary.
 
 `kxDecidePellD`: *not elementary* when `kxPellDOK` passes; `kxDecidePellD_correct`.
@@ -41,13 +45,41 @@ variable (Fc : BPoly ℚ) [Fact (Irreducible (toPoly (fKc Fc)))] (ks : (m : ℕ)
 def kxPellTs (m : ℕ) (cs : List (LC m)) : List (LC m) :=
   (MO Fc ks m).zero :: List.ofFn fun q : Fin cs.length ↦ kqC Fc ks m cs q
 
-/-- The certificate reading the pole `q₁`, with its search, bounded (`pellDSearch`): at most 12
-rounds, 40 weights, and codes of size at most 250 (`szLC`; the searches that succeed on the
-examples stay below 200, and on a radicand such as `t⁵ − x t³ + (x − 1) t + x²` the codes of the
-elimination grow without the bound). -/
+/-- A code of level `0` as a reduced fraction of `ℚ(x)`, when its normal form does not involve
+the generator of the curve. -/
+def toFR (q : LC 0) : Option Fast.FR :=
+  match (normC Fc 0 q : GPoly (GFrac ℚ)) with
+  | [] => some Fast.zero
+  | [(n, d)] => Fast.ofQ n d
+  | _ => none
+
+/-- The code of a fraction of `ℚ(x)`. -/
+def ofFR (p : Fast.FR) : LC 0 :=
+  if p.1.size == 0 then ([] : GPoly (GFrac ℚ)) else ([Fast.toQ p] : GPoly (GFrac ℚ))
+
+/-- **The search for the certificate** (untrusted; `pellDChk` checks its result). Over `ℚ(x)`
+(level `0`, codes without the generator of the curve): the search by the connection
+`pellDSearchC` on reduced fractions of integer polynomials (`PellFast.lean`), every step scaled
+to polynomial entries (`Fast.sclFR`), with codes of at most 100000 bits, and when it gives up
+without an answer the prolongation `pellDSearch` in the same arithmetic with codes of at most
+250 bits. Otherwise `pellDSearch` on the codes: at most
+12 rounds, 40 weights, codes of size at most 250 (`szLC`). -/
+def pellDFind : (m : ℕ) → GPoly (LC m) → ℕ → List (LC m) → LC m →
+    Option (List (StepD (LC m)) × List (LC m))
+  | 0, A, g, ts, c =>
+    match A.mapM (toFR Fc), ts.mapM (toFR Fc), toFR Fc c with
+    | some AF, some tsF, some cF =>
+      ((pellDSearchC Fast.ops id Fast.szFR 100000 Fast.sclFR AF g tsF cF).orElse fun _ ↦
+        pellDSearch Fast.ops id Fast.szFR 250 AF g tsF cF 12 40).map fun p ↦
+          (p.1.map fun s ↦ (s.1.map ofFR, s.2.1.map ofFR, s.2.2.map ofFR), p.2.map ofFR)
+    | _, _, _ => pellDSearch (MO Fc ks 0) (normC Fc 0) (szLC 0) 250 A g ts c 12 40
+  | m + 1, A, g, ts, c =>
+    pellDSearch (MO Fc ks (m + 1)) (normC Fc (m + 1)) (szLC (m + 1)) 250 A g ts c 12 40
+
+/-- The certificate reading the pole `q₁`, with its search `pellDFind`. -/
 def kxPellD1 (m : ℕ) (A : GPoly (LC m)) (cs : List (LC m)) (q1 : ℕ) : Bool :=
-  match pellDSearch (MO Fc ks m) (normC Fc m) (szLC m) 250 A (degG (MO Fc ks m) A / 2)
-      (kxPellTs Fc ks m cs) (kqC Fc ks m cs q1) 12 40 with
+  match pellDFind Fc ks m A (degG (MO Fc ks m) A / 2)
+      (kxPellTs Fc ks m cs) (kqC Fc ks m cs q1) with
   | none => false
   | some p => pellDChk (MO Fc ks m) A (degG (MO Fc ks m) A / 2) (kxPellTs Fc ks m cs)
       (kqC Fc ks m cs q1) p.1 p.2
@@ -102,8 +134,7 @@ variable (Fc : BPoly ℚ) [Fact (Irreducible (toPoly (fKc Fc)))] (ks : (m : ℕ)
   (lv : (m : ℕ) → LC m)
 
 /-- **The Manin certificate with `diff` steps as a decider**: *not elementary* when `kxPellDOK`
-passes, no answer otherwise. It does not depend on any bound: it is run once, after the
-deciders with bounds. -/
+passes, no answer otherwise. It does not depend on any bound: it is run once. -/
 def kxDecidePellD (m : ℕ) (g : LC m) (A B : GPoly (LC m)) (kt l : ℕ) (cs : List (LC m)) :
     Option Bool :=
   if kxPellDOK Fc ks lv m g A B kt l cs then some false else none

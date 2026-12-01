@@ -2197,10 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1443 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1222 s in total, `--total` 1187 s, `--ref` 379 s,
-`--nocert` 344 s, the slowest about 14 s (default mode, a cube root over `eˣ`), 11 s in the others — `⁶√(2x⁶+1)`; at 1421 vectors the default
-mode took 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
+**Counts** (`tests/integrals.txt`, 1467 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1147 s in total, `--total` 1229 s, `--ref` 413 s,
+`--nocert` 373 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1443 vectors the default
+mode took 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
 `√(4x³+4)/(x sin²x)`, are now decided not elementary in the four modes by a residue criterion at a
@@ -2221,15 +2221,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1096 complete certified answers** (25 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 310
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1111 complete certified answers** (32 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 308
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1443 of 1443** correctly, none outside the class (1187 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1467 of 1467** correctly, none outside the class (1229 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3107,6 +3107,15 @@ it is given under `RealBranch` (`axB_spec`). 35 of the 75 inputs of the sweep's 
 now decided in the four modes (`(√(9 − x²) + 1) e^{x/2} √(e^{asin(x/3)})/(2√(9 − x²))`,
 `−1/(√(16 − x²)(acos²(x/4) + 1))`); the others need two branch plans, dependent exponentials, or
 are probably not elementary (this route does not answer "not elementary").
+**The "not elementary" side** (after that; `Mixed/UnifiedAsinN.lean`): over the line of the conic, a
+primitive `t₁ = atan u` or `log u` with `exp v`, `v ∈ ℚ(x)[t₁]`, is decided by `Tower.decide3` of shape
+`expArgPrim` over `ℚ` (`apQ_ok`); a logarithm of a function of `t₁` by the shape `nestedLog`, with the
+code of `U′/U` proved correct in every embedding so no `t₂ ≠ 0` hypothesis is needed (`decide3_nestedLog_code`,
+`nlQ_ok`); products of exponentials are merged (`mrgRun_ok`); radicals of rational radicands are normalized
+first and `asin √x` read through a Möbius map (`asnDC_ok`, `asnDF_spec`, `asnDB_spec` under `RealBranch`).
+So `exp(asin² x)`, `log(asin x)`, `x log(asin x)`, `1/(x acos(1/x))`, `eˣ acos √x` and
+`exp(asin √x)/(x + 1)` are proved not elementary; 45 of the 75 inputs of the cluster are now decided in the
+four modes. The rest need two different conics, genus ≥ 1, or three primitives.
 
 **Trigonometric functions of transcendental or non-linear arguments** (after that sweep;
 `Mixed/UnifiedNestEx.lean`, `nestXDecide_spec`, elementary answers only, same statement as
@@ -3341,9 +3350,17 @@ each needs:
   caps on code size, rounds and width; the checker `pellDChk_sound` does not depend on it); in the tool
   `kxDecidePellD_correct`, `uDecideSPPD_spec`. `√(e⁵ˣ − e³ˣ + x²)/(x(eˣ − 1))` (four derivative steps) and
   `√(e⁵ˣ − eˣ + x²)/(x(e²ˣ − 1))` (two poles in one class) are not elementary in the four modes
-  (`KXPellDExample.not_elementary_pellD53`, `not_elementary_pellD5two`, kernel-checked). Not yet: inputs
-  whose certificate needs codes beyond the search's size cap
-  (`√(e⁵ˣ − x e³ˣ + (x − 1)eˣ + x²)/(x(eˣ − 1))`), the relation cases (a true relation among the points, e.g.
+  (`KXPellDExample.not_elementary_pellD53`, `not_elementary_pellD5two`, kernel-checked). **Faster search and
+  constant curves** (session 10): the search no longer re-solves a system on its own previous rows (degrees
+  multiplied per round); it solves once on the curve data and differentiates rows directly, over reduced
+  pairs of integer polynomials (`PellDConn.pellDSearchC`, `PellFast`; untrusted, the checker unchanged), and
+  ends by itself after at most `g + r` rows. So `√(e⁵ˣ − x e³ˣ + (x − 1)eˣ + x²)/(x(eˣ − 1))` is not elementary
+  in 1.5 to 3.4 s (it was undecided at the time limit). On a constant curve (`√(e⁵ˣ − eˣ + 1)/(eˣ − 1)`)
+  the torsion oracle's order search is replaced by orders proposed by Cantor's algorithm modulo `p` and
+  checked (`TorsHint.torsDecideH_spec`, `torsOracleH_spec`, `SupFrontHint.supPtsFrontH_specI`,
+  `UnifiedConstCurve.uDecideCH_spec`): not elementary in 1 to 8 s, where `--ref` timed out. Not yet:
+  constant curves of genus ≥ 3, the hinted oracle for algebraic inputs (`√(x⁵ − x + 1)/(x(x − 1))` still
+  times out), the fast search above level 0, the relation cases (a true relation among the points, e.g.
   `√(e⁵ˣ − e³ˣ + x²)/(x(e²ˣ − 1))`: the elementary side for genus ≥ 2), constant curves, even degree (`√(e⁴ˣ − eˣ + x²)/(x(eˣ − 1))`: `t⁴ − t + x²` has no root in `ℚ(x)`,
   the non-Kummer gap G2). The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
