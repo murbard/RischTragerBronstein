@@ -391,3 +391,54 @@ no rational branch point to move to infinity, `gcd(2, deg) = 2` stays, and
 | b, last link | `kxe_norel` hypothesis → `IsPrincipalS` (not started; `hnorel_of_group` in `Mixed/KXAbel.lean:84` is the model) | 150 |
 | c | checker and soundness of the certificate above | 800 |
 | d | wiring into `kxDecide`, CLI | 500 |
+
+## Session 5 (2026-12-01)
+
+### Correction of the session-2 numbers for the quintic
+
+The condition `30NX⁴ − 5NX² + 6N − 24μ = 0` reported in session 2 (and repeated in session 4)
+is wrong. `manin2.py` took the first answer of sympy's `solve` without checking it; substituted
+back it leaves the residual `−N t³`, so it was not a solution. The conclusion `N = μ = 0` stands,
+but for a different and simpler reason, recomputed in the `S₂`/`Q₁` form with rank checks
+(`agents/a53/s2/manin4.py`, `cert5.py`):
+
+* Target `y² = t⁵ − t + X²`, points `(1, ±X)`, `(0, ±X)`: the system (L) + (V) has 11 equations
+  in 11 unknowns, rank 10, augmented rank 11. Its one left null vector gives the **algebraic**
+  relation `±2NX = 0` in all four sign patterns. No `diff` step is needed.
+* The functional is explicit and the same for the four sign patterns:
+  `φ(P) = ∑_{i ≤ 4} P_i + (1 − X²) ∑_{5 ≤ i ≤ 8} P_i`, `ν₁ = 2X`, `ν₂ = 0`. The three families of
+  conditions of `alg_cert_sound` were checked symbolically.
+* With `N = 0` the remaining system for `μ` alone needs one `diff` step (final condition
+  `−48μ/(35X³) = 0`); this case is not needed: a relation with `N = 0` or `μ = 0` is a torsion
+  statement about one class, which the existing oracle has already excluded in the exception.
+* Positive control: on `y² = t³ + Xt² + Xt + X²` the function `U = ½t(t−1) + t + X + θ` has norm
+  `¼t²(t−1)²`, i.e. a true relation with `n = (1, 1)` at `(1, −(1+X))`, `(0, −X)`. The system is
+  consistent there (rank 8 of 8, unique solution, `δs = s̃`): the method does not exclude it.
+
+`r = 2` suffices for the target: `x` in the denominator is an element of the base field, the only
+pole in `t = eˣ` is `t = 1`, and the second point is `P₊` above `t = 0`.
+
+### Proved in session 5
+
+* `Mixed/PellDegree.lean` (166 lines): `coeff_dC`, `natDegree_dC_le`, `natDegree_WdC_le`,
+  `natDegree_WdX_lt`, **`pell_two_deg`**: `pell_two` with `deg S₂ ≤ g + 1`, `deg Q₁ ≤ g`
+  (hypotheses `deg A = 2g+1`, `deg p ≤ n₁+n₂`, `deg q + g + 1 ≤ n₁+n₂`).
+* `Mixed/PellCert.lean` (114 lines): **`alg_cert_sound`** (the step `alg` with the value rows:
+  a linear functional `φ` with `φ(2A Xᵏ) = 0` (`k ≤ g+1`),
+  `φ(T(2A(Xᵏ)′ − XᵏA′)) = 0` (`k ≤ g`), `φ(Xᵏ δA) = ν₁c₁ᵏ + ν₂c₂ᵏ` (`k ≤ g+1`) gives
+  `ν₁S₂(c₁) + ν₂S₂(c₂) = 0`), **`pell_two_alg`**, and **`pell_two_none`**: with `ν₂ = 0 ≠ ν₁`,
+  Pell data at two points force `n₁ = 0`.
+* Linter: `PellLinear`, `PellTwo`, `PellDegree`, `PellCert` build without warnings (unused simp
+  arguments removed, `linter.unusedSectionVars` off as elsewhere in the project, one long
+  line). Left: a deprecated `if_pos` in `PellBridge.lean:155` and `push_neg` in
+  `PellPrincipal.lean:84`.
+
+### Left for the target `sqrt(exp(5*x)-exp(x)+x^2)/(x*(exp(x)-1))`
+
+| item | content | estimate |
+|---|---|---|
+| b, last link | `kxe_norel` hypothesis → `IsPrincipalS`, per sign pattern | 150 |
+| glue | `pell_of_principal` (`r = 2`, `Fin 2`) → hypotheses of `pell_two_none` over `K`; `φ` from a weight list, its conditions as a Boolean check over the code field | 250 |
+| d | call in `kxDecide`'s exception branch, example theorem, CLI | 400 |
+
+Not needed for the target and not formalised: the `diff` step, `r > 2` points, completeness.

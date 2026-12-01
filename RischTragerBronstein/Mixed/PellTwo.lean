@@ -10,6 +10,8 @@ of the derivation: **`pell_two`** gives `S₂`, `Q₁` with the linear identity 
 
 open Polynomial Differential
 
+set_option linter.unusedSectionVars false
+
 namespace PellManin
 
 variable {K : Type*} [Field K] [CharZero K] [Differential K]
@@ -21,7 +23,7 @@ lemma derivative_pow_mul (c : K) (e : ℕ) :
   | succ e =>
     rw [derivative_pow, derivative_sub, derivative_X, derivative_C, sub_zero, mul_one,
       Nat.add_sub_cancel, pow_succ]
-    simp only [C_eq_natCast, map_natCast]
+    simp only [map_natCast]
     ring
 
 lemma dC_X_sub_C (c : K) (hc : c′ = 0) : dC (X - C c) = 0 := by
@@ -81,7 +83,7 @@ theorem pell_two (A p q : K[X]) (κ c₁ c₂ β₁ β₂ : K) (n₁ n₂ : ℕ)
     ring
   · have h := congrArg (eval c₂) hV
     simp only [eval_mul, eval_sub, eval_add, eval_C, eval_X, hf₁, hf₂, hu, sub_self, mul_zero,
-      zero_mul, zero_add, eval_ofNat] at h
+      zero_add, eval_ofNat] at h
     have hp : p.eval c₂ = -(q.eval c₂ * β₂) := by linear_combination hp₂
     rw [hp] at h
     apply mul_left_cancel₀ hq₂

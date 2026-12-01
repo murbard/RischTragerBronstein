@@ -18,6 +18,8 @@ roots of `T`. This is the input of the certificate of `agents/a53/PLAN.md` (sess
 
 open Polynomial Differential
 
+set_option linter.unusedSectionVars false
+
 namespace PellManin
 
 variable {K : Type*} [Field K] [CharZero K] [Differential K]
@@ -48,10 +50,10 @@ lemma dC_dX (z : K[X]) : dC (dX z) = dX (dC z) := by
   | monomial n a =>
     rw [← C_mul_X_pow_eq_monomial, dX_apply, derivative_C_mul_X_pow, Derivation.leibniz,
       Derivation.leibniz, dC_X_pow, dC_X_pow, dC_C, dC_C, dX_apply]
-    simp only [smul_eq_mul, mul_zero, zero_add, add_zero]
+    simp only [smul_eq_mul, mul_zero, zero_add]
     rw [mul_comm (X ^ n) (C a′), derivative_C_mul_X_pow, Derivation.leibniz,
       Derivation.map_natCast, mul_comm (X ^ (n - 1))]
-    simp only [smul_eq_mul, mul_zero, zero_add, add_zero, C_mul, C_eq_natCast, map_natCast]
+    simp only [smul_eq_mul, mul_zero, zero_add, C_mul, map_natCast]
     ring
 
 /-- **The linear identity** for Pell data `p² − A q² = κ E`. -/
