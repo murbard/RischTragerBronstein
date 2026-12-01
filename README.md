@@ -2197,10 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1261 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs: default mode 872 s in total, `--total` 883 s, `--ref` 261 s,
-`--nocert` 257 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1249 vectors the default
-mode took 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
+**Counts** (`tests/integrals.txt`, 1320 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs: default mode 944 s in total, `--total` 957 s, `--ref` 312 s,
+`--nocert` 309 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1261 vectors the default
+mode took 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
 `√(4x³+4)/(x sin²x)`, are now decided not elementary in the four modes by a residue criterion at a
@@ -2221,15 +2221,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **988 complete certified answers** (23 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 249
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1017 complete certified answers** (23 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 279
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1261 of 1261** correctly, none outside the class (883 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1320 of 1320** correctly, none outside the class (957 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3107,6 +3107,31 @@ it is given under `RealBranch` (`axB_spec`). 35 of the 75 inputs of the sweep's 
 now decided in the four modes (`(√(9 − x²) + 1) e^{x/2} √(e^{asin(x/3)})/(2√(9 − x²))`,
 `−1/(√(16 − x²)(acos²(x/4) + 1))`); the others need two branch plans, dependent exponentials, or
 are probably not elementary (this route does not answer "not elementary").
+
+**Trigonometric functions of transcendental or non-linear arguments** (after that sweep;
+`Mixed/UnifiedNestEx.lean`, `nestXDecide_spec`, elementary answers only, same statement as
+`nestDecide_spec`): an untrusted search proposes exact derivatives, substitutions `u = g` and
+integrations by parts `F = (t/u′) u` with a remainder decided by the other routes; the check
+`f − R = q F′` uses a normal form that knows more atoms to be nonzero (`sin a`, `log a`, `atan a` with
+`a′ ≠ 0`; `p(cos a)` with `p(±1) ≠ 0`; products of nonzero factors). 27 inputs of the sweep's two
+nested-trigonometric clusters are now decided in the four modes, among them
+`x cos x cos(sin x) + sin(sin x)` and `∛2 (2x − 1) cos(∛(2x² − 2x))/(3 x^{2/3} (x − 1)^{2/3})`. The "not
+elementary" direction for `exp(i g)` over a tower of height ≥ 2 (`(4x + eˣ) cos(4x² + eˣ + 2)`) needs the
+mixed-tower codes over `ℚ(i)` instead of `ℚ`, or a tangent level `tan(g/2)` in the tower: a new
+decider level, not yet done.
+
+**Sines and cosines with radicals** (after that sweep; `Mixed/UnifiedRadNormG.lean`,
+`Mixed/UnifiedTrigRadEx.lean`, elementary answers only): a radical of a rational expression in the
+nodes is normalized to a polynomial radicand (`root(n, P/(M Q))` replaced by `root(n, P H)/G` with
+`Gⁿ = M Q H` checked exactly; `rn_add`, `rnRun_ok` for any correct decider), then an antiderivative
+proposed by the library (monomials in the atoms times the radicals, parts, arctangent terms) is checked
+in normal forms over a compact context of the nodes (`ckC_hei`); the readings are `u = tan(x/2)`
+(`trxH_spec`), `u = b` (`trxS_spec`) and `exp(i b)` (`trxU_spec`), each guarded numerically against the
+input. 37 inputs of the sweep's cluster are now decided in the four modes
+(`x cos x/(2√(sin x + 1)) + √(sin x + 1)`, `(3x(x + sin x) − x cos x − 2x − sin x) eˣ/(3(x(x + sin x))^{4/3})`).
+This route and the previous one come last in the chain; on inputs that remain undecided their searches
+can run to the time limit where the tool used to answer "outside" at once (on that cluster, 12 timeouts
+instead of 2 in default mode).
 
 ## Not done
 

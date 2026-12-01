@@ -104,12 +104,14 @@ import RischTragerBronstein.Mixed.TrigConic
 import RischTragerBronstein.Mixed.UnifiedConicTrig
 import RischTragerBronstein.Mixed.UnifiedTrigTN
 import RischTragerBronstein.Mixed.UnifiedNest
+import RischTragerBronstein.Mixed.UnifiedNestEx
 import RischTragerBronstein.Mixed.UnifiedAsinEx
 import RischTragerBronstein.Mixed.CurveSwapU
 import RischTragerBronstein.CLI.NumEval
 import RischTragerBronstein.Mixed.UnifiedCxE
 import RischTragerBronstein.Mixed.UnifiedResTrig
 import RischTragerBronstein.Mixed.UnifiedResAtan
+import RischTragerBronstein.Mixed.UnifiedTrigRadEx
 
 /-!
 # Text input for the integrator
@@ -7203,6 +7205,20 @@ def scStr : Uni.NE.SC → String
   | .sub g H c => s!"u = {(neToPE g).str}, H(u) = {(neToPE H).str}: {scStr c}"
   | .eq f' c => s!"rewritten as {(neToPE f').str}: {scStr c}"
 
+/-- The steps of a certificate of `Uni.nestXCert`, for the answer. -/
+def sxStr : Uni.NE.SX → String
+  | .baseU => "decided without trigonometric nodes"
+  | .baseT b => s!"decided through exp(i*({(neToPE b).str}))"
+  | .add c₁ c₂ => s!"[{sxStr c₁}] + [{sxStr c₂}]"
+  | .neg c => sxStr c
+  | .sub g H c => s!"u = {(neToPE g).str}, H(u) = {(neToPE H).str}: {sxStr c}"
+  | .eq f' c => s!"rewritten as {(neToPE f').str}: {sxStr c}"
+  | .ex F R c =>
+    s!"the derivative of {(neToPE F).str} (up to a rational factor)" ++
+      match c with
+      | some c => s!" plus {(neToPE R).str}: {sxStr c}"
+      | none => ""
+
 /-- The certificate search of the tool for a unified expression (on the parser's expression of
 the same tree; the certificates found are checked by `uRun` on the unified expression itself).
 Without it (`search = false`): the library's own search for a root over a tower
@@ -7646,6 +7662,37 @@ def ttPull (f : Uni.TT) : Uni.TT → Uni.TT
     let fs := ttFactors t
     if fs.contains f then .mul (ttProd (fs.erase f)) f else t
 
+/-- The value at the real point `t` of an expression of `Uni.TE` whose `sin`, `cos` have the
+values `S`, `C` (the branches of `PE.evR`). -/
+def teEvR (t : Float) (S C : CF) : Uni.TE → Option CF
+  | .x => some (CF.ofF t)
+  | .cst q => some (CF.ofQ q)
+  | .add a b => do pure (CF.add (← teEvR t S C a) (← teEvR t S C b))
+  | .mul a b => do pure (CF.mul (← teEvR t S C a) (← teEvR t S C b))
+  | .neg a => do pure (CF.neg (← teEvR t S C a))
+  | .inv a => do
+    let v ← teEvR t S C a
+    if v.abs < 1e-9 then none else pure (CF.inv v)
+  | .sin => some S
+  | .cos => some C
+  | .exp a => do pure (CF.exp (← teEvR t S C a))
+  | .log a => do
+    let v ← teEvR t S C a
+    if v.isReal ∧ v.re > 1e-12 then pure (CF.log ⟨v.re, 0⟩) else none
+  | .root n a => do
+    let v ← teEvR t S C a
+    if n = 0 ∨ !v.isReal then none
+    else if v.re > 1e-12 ∨ (n % 2 = 1 ∧ v.re < -1e-12) then pure (CF.root n ⟨v.re, 0⟩)
+    else none
+  | .atan a => do pure (CF.atan (← teEvR t S C a))
+
+/-- **The guard of a reading as an expression of `Uni.TE`** whose `sin`, `cos` stand for the sine
+and the cosine of `b` (untrusted): the input and the reading agree at the candidate points. -/
+def teGuard (p : PE) (b : PE) (te : Uni.TE) : Bool :=
+  agree (fun t ↦ p.evR t) (fun t ↦ do
+    let bv ← b.evR t
+    teEvR t (CF.sin bv) (CF.cos bv) te)
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -7667,6 +7714,26 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
   | .error m => ["parse error: " ++ m]
   | .ok p =>
     let ans (b : Bool) : String := if b then "elementary" else "not elementary"
+    -- sines, cosines and tangents of an argument that is not linear, the integrand an exact
+    -- derivative `q F'` (`x cos(x) cos(sin x) + sin(sin x)`): `F` proposed by the library
+    -- (integration by parts, least squares) and checked in a normal form; cheap, before the
+    -- other routes, some of which take long on these integrands (`nestXDecideN_spec`, depth 1)
+    let nestQ : Option (List String) := do
+      if !p.trigArgs.any (fun (a : PE) ↦ match PE.polyArgC? a with
+          | some c => 3 ≤ (CPoly.trim c).length
+          | none => true) then none
+      let c ← Uni.nestXCertN 1 (uSearchU search) radC p.toNE
+      pure ["integrand = " ++ p.str ++ ", read as " ++ sxStr c, ans true,
+        "[certified decision: the value of nestXDecideN 1 on the parsed expression " ++
+          "(nestXDecideN_spec: in every differential field with x' = 1 and values of the nodes " ++
+          "realizing them, S' = a'C, C' = -a'S, S^2 + C^2 = 1 for sin a, cos a, tan a = S/C " ++
+          "with C nonzero; inverses split (push_val); f = q F' checked in the normal form " ++
+          "EX.nf3 with the sines, cosines, logarithms and arctangents of arguments of " ++
+          "certified nonzero derivative known nonzero (idCheckA_val, trigNZ_ok, nzMX_ok), then " ++
+          "(q F)' (sok_exR))]"]
+    match nestQ with
+    | some ls => ls
+    | none =>
     -- the parsed expression itself
     let direct : Option (List String) :=
       match p.toUE with
@@ -9032,10 +9099,95 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "(g')^(-1) d/dx with u = g (hasElementaryIntegral_rescale_iff, clause_subst; f = 0 " ++
           "when g' = 0), the leaves decided by stripG/chainC in the subfield of their nodes, " ++
           "through exp(i b) (runTrigG_spec, utE) or without trigonometric nodes (uokE)]"]
-    match (((((((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+    -- the same with exact derivatives (`x cos(x) cos(sin x) + sin(sin x)`, the derivative of
+    -- `x sin(sin x)`): `f - R = q F'` checked in the normal form with the sines and the cosines of
+    -- arguments of nonzero derivative known nonzero, `F` and the remainder `R` (decided by the
+    -- leaves) proposed by the library (integration by parts `F = (t/u') u` for the terms `t` and
+    -- the nodes `u`, coefficients by least squares); for the sines, cosines and tangents of an
+    -- argument that is not linear; answers elementary only (`nestXDecide_spec`)
+    let nestX : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.any (fun (a : PE) ↦ match PE.polyArgC? a with
+          | some c => 3 ≤ (CPoly.trim c).length
+          | none => true) then none
+      let c ← Uni.nestXCert (uSearchU search) radC p.toNE
+      pure ["integrand = " ++ p.str ++ ", read as " ++ sxStr c, ans true,
+        "[certified decision: the value of nestXDecide on the parsed expression (nestXDecide_spec: " ++
+          "in every differential field with x' = 1 and values of the nodes realizing them, " ++
+          "S' = a'C, C' = -a'S, S^2 + C^2 = 1 for sin a, cos a, tan a = S/C with C nonzero; " ++
+          "inverses split (push_val); f - R = q F' checked in the normal form EX.nf3 with the " ++
+          "sines and cosines of arguments of certified nonzero derivative known nonzero " ++
+          "(idCheckA_val, trigNZ_ok), then (q F)' + R (sok_exR); substitutions u = g as in " ++
+          "nestDecide (sok_subA); the leaves decided by stripG/chainC in the subfield of their " ++
+          "nodes, through exp(i b) (runTrigG_spec, utE) or without trigonometric nodes (uokE)]"]
+    -- sines and cosines with radicals of rational expressions in them (`x √(sin x + 1)`,
+    -- `∛(x + sin x)`, `√(tan x)`, `√(2x − 1) cos x`): an exact derivative, the antiderivative
+    -- proposed by the library (monomials in the atoms times the radicals, integration by
+    -- parts, arctangent terms) on the reading, carried through the normalization of the
+    -- radicals to polynomial radicands (`RNG.rnIter`), and checked in normal forms over a
+    -- compact context of the nodes (`ckC_hei`); read in `u = tan(x/2)` (`trxH_spec`), after
+    -- `u = b` for one argument `b` (`trxS_spec`), or through `exp(i b)` (`trxU_spec`). The
+    -- readings are guarded numerically. Elementary only; after every decider
+    let trx : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let viaH : Option (List String) := do
+        let te ← p.toTE
+        if !teGuard p .x te then none
+        let b ← Uni.TRX.trxH te
+        pure [s!"integrand = {p.str}, read with u = tan(x/2): sin x = 2u/(1+u^2), " ++
+            "cos x = (1-u^2)/(1+u^2), x = 2 atan(u)", ans b,
+          "[certified decision: the value of trxH on the parsed expression: read in " ++
+            "u = tan(x/2) (hDecideG_spec), the radicals normalized to polynomial radicands " ++
+            "(rnRun_ok), e - R - T = q F' checked in normal forms over the nodes (ckC_hei), F, " ++
+            "R, T proposed by the library (rxCands); R a sum of terms of ldDecide, T of " ++
+            "arctangent terms (trxH_spec: elementary only)]"]
+      let viaS : Unit → Option (List String) := fun _ ↦ do
+        let b0 ← (match p.trigArgs.dedup with
+          | [b0] => some b0
+          | _ => none)
+        let (k, xs) ← subKOf? b0
+        let te ← PE.toTEb b0 k.b p
+        if !teGuard p b0 te then none
+        let b ← Uni.TRX.trxS k te
+        pure [s!"integrand = {p.str}, read with u = {b0.str}: x = {xs}, S = sin u, C = cos u, " ++
+            "then t = tan(u/2)", ans b,
+          "[certified decision: the value of trxS on the parsed expression: the change of " ++
+            "variable u = b (subT_spec), then u = tan(w/2) (hDecideG_spec), the radicals " ++
+            "normalized to polynomial radicands (rnRun_ok), e - R - T = q F' checked in normal " ++
+            "forms over the nodes (ckC_hei), F, R, T proposed by the library (rxCands) " ++
+            "(trxS_spec: elementary only)]"]
+      let viaU : Unit → Option (List String) := fun _ ↦ do
+        let polyArgC : PE → Option (CPoly ℚ) := fun (e : PE) ↦
+          match e.rat? with
+          | some (pn, pd) =>
+            let r := RF.mk' pn pd
+            if r.den = [1] ∧ 2 ≤ r.num.length then some r.num else none
+          | none => none
+        let bk : PE × (PE → Option ℚ) ←
+          (match p.trigArgs.mapM polyArgC with
+            | some ts =>
+              (polyBase ts).map fun (bT : CPoly ℚ) ↦
+                (PE.ofPoly bT, fun (e : PE) ↦ (polyArgC e).bind (polyRatio bT))
+            | none =>
+              p.trigArgs.head?.bind fun (b0 : PE) ↦
+                if p.trigArgs.all fun (a : PE) ↦ decide (a = b0) then
+                  some (b0, fun (e : PE) ↦ if e = b0 then some 1 else none)
+                else none)
+        let bU ← bk.1.toUE
+        let ut ← PE.toUTrig bk.2 p
+        if !ueGuard p (ut.read bU) then none
+        let b ← Uni.TRX.trxU bU ut
+        pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+            s!"multiples of {bk.1.str}, read through t = exp(i*({bk.1.str})), i = root(-1, 2)", ans b,
+          "[certified decision: the value of trxU on the parsed expression: read through " ++
+            "exp(i b) (runTrigG_spec), the radicals normalized to polynomial radicands " ++
+            "(rnRun_ok), e - R - T = q F' checked in normal forms over the nodes (ckC_hei), F, " ++
+            "R, T proposed by the library (rxCands) (trxU_spec: elementary only)]"]
+      (viaH.orElse viaS).orElse viaU
+    match (((((((((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
-        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC).orElse nest with
+        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC).orElse
+        nest).orElse nestX).orElse trx with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
