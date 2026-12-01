@@ -1580,3 +1580,12 @@ N | (-4*x^(1/4) + 3*x^2 + 3)/(-4*x^(9/6)*atan(x) - 4*x^(1/4)*atan(x) + 4*x^3 + 4
 E | -2*x/(x^2 - 1)^2 - 2*exp(1 - 2*x) + 1/(2*sqrt(x)*(x + 1)*atan(sqrt(x)))
 E | atan(sqrt(log(x)) + 1) + 1/(2*log(x)^(3/2) + 4*sqrt(log(x)) + 4*log(x))
 E | x^2*exp(2*x)/(x*sqrt(x*exp(2*x) - exp(x) + 2)*exp(2*x) - sqrt(x*exp(2*x) - exp(x) + 2)*exp(x) + 3*sqrt(x*exp(2*x) - exp(x) + 2)) + x*exp(2*x)/(2*x*sqrt(x*exp(2*x) - exp(x) + 2)*exp(2*x) - 2*sqrt(x*exp(2*x) - exp(x) + 2)*exp(x) + 6*sqrt(x*exp(2*x) - exp(x) + 2)) - x*exp(x)/(2*x*sqrt(x*exp(2*x) - exp(x) + 2)*exp(2*x) - 2*sqrt(x*exp(2*x) - exp(x) + 2)*exp(x) + 6*sqrt(x*exp(2*x) - exp(x) + 2)) + atan(sqrt(x*exp(2*x) - exp(x) + 2))
+
+# the Pell route with derivative steps and several poles in a class (a59: Der.sound, pellDChk_sound, kxDecidePellD_correct, uDecideSPPD_spec; not_elementary_pellD53, not_elementary_pellD5two kernel-checked)
+N | sqrt(exp(5*x)-exp(3*x)+x^2)/(x*(exp(x)-1))
+N | sqrt(exp(5*x)-exp(3*x)+x^2)/(x*(exp(x)+1))
+N | sqrt(exp(5*x)-exp(3*x)+4*x^2)/(x*(exp(x)-1))
+N | sqrt(exp(7*x)-exp(3*x)+x^2)/(x*(exp(x)-1))
+N | sqrt(exp(5*x)-exp(x)+x^2)/(x*(exp(2*x)-1))
+N | sqrt(exp(5*x)-exp(x)+x^2)/(x*(exp(x)-1)*(exp(x)+1))
+N | sqrt(exp(7*x)-exp(x)+x^2)/(x*(exp(2*x)-1))

@@ -2158,3 +2158,13 @@ import RischTragerBronstein.Mixed.KumFastG
 import RischTragerBronstein.Mixed.UnifiedSupG
 import RischTragerBronstein.Mixed.UnifiedRadTransE
 import RischTragerBronstein.Mixed.UnifiedRtW
+import RischTragerBronstein.Mixed.PellMulti
+import RischTragerBronstein.Mixed.PellDiff
+import RischTragerBronstein.Mixed.PellMultiLink
+import RischTragerBronstein.Mixed.PellMultiAdapter
+import RischTragerBronstein.Mixed.PellDCheck
+import RischTragerBronstein.Mixed.KXForwardPellD
+import RischTragerBronstein.Mixed.KXPellDDecide
+import RischTragerBronstein.Mixed.FrontSqrtPolePellD
+import RischTragerBronstein.Mixed.UnifiedSqrtPolePellD
+import RischTragerBronstein.Mixed.KXPellDExample

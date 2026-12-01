@@ -58,6 +58,7 @@ import RischTragerBronstein.Mixed.KRIrr
 import RischTragerBronstein.Mixed.FrontSqrtSumP
 import RischTragerBronstein.Mixed.FrontSqrtPoleNC
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePell
+import RischTragerBronstein.Mixed.UnifiedSqrtPolePellD
 import RischTragerBronstein.Mixed.FrontRootAutoP
 import RischTragerBronstein.Computable.Integrate3
 import RischTragerBronstein.Mixed.FrontSem
@@ -6184,7 +6185,9 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   let ans := ([3, 6].findSome? fun (N : ℕ) ↦
                     frontSqrtSumP Fl ae e01.1 e1 (c :: cs) primes 30 (fun _ ↦ 2) N).orElse fun _ ↦
                       if e01.1 = EE.cst 0 then
-                        [1, 2, 3].findSome? fun (N : ℕ) ↦ frontSqrtPPell [0, -1] ae e1 (c :: cs) N
+                        ([1, 2, 3].findSome? fun (N : ℕ) ↦
+                          frontSqrtPPell [0, -1] ae e1 (c :: cs) N).orElse fun _ ↦
+                            frontSqrtPellD [0, -1] ae e1 (c :: cs)
                       else none
                   ans.map fun b ↦ [echo, if b then "elementary (decided by the front ends " ++
                     "with poles; the antiderivative is not displayed)" else "not elementary"]
@@ -6212,7 +6215,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             | none => none
           | _ => none
         match poleRoute with
-        | some ls => ls ++ certT (if n = 2 then "frontSqrtSumP_sound / frontSqrtPPell_sound"
+        | some ls => ls ++ certT (if n = 2 then
+            "frontSqrtSumP_sound / frontSqrtPPell_sound / frontSqrtPellD_sound"
             else "frontRootSumP_sound / frontRootSumX_sound / frontRootSumXR3_sound")
         | none =>
         if r.any (fun (l : String) ↦ l.startsWith "no answer") then
@@ -8749,8 +8753,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- one radical over the exponentials of the multiples of one polynomial, with poles of its
     -- components: `exp(k b)` read as `exp(b)ᵏ` (`pRun_spec`), then the front ends with poles of
     -- `rtb`'s `poleRoute` as unified deciders, their data computed by the library and checked: a
-    -- square root, `e₁ √a`, by the cubic solver `kxDecideNC` and the algebraic Manin certificate
-    -- (`kxDecidePell`, `uDecideSPP_spec`); a root of index
+    -- square root, `e₁ √a`, by the cubic solver `kxDecideNC` and the Manin certificate, algebraic
+    -- or with `diff` steps (`kxDecidePellD`, `uDecideSPPD_spec`); a root of index
     -- 3, 4, 6 by `kyDecideR3F` (`uDecideRPF_spec`). Before `dep` and `pow`, whose
     -- certificate searches (`rootTowerX` at every candidate) can take very long on such inputs
     let powP : Unit → Option (List String) := fun _ ↦ do
@@ -8763,14 +8767,16 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let ue := up.read bU
       let rd := if es.dedup.length < 2 then "" else
         ", an expression in the exponentials of the multiples of " ++ polyStr bE
-      match Uni.uDecideSPP ue with
+      match Uni.uDecideSPPD ue with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideSPP on the expression with exp(k*b) the k-th " ++
-            "power of exp(b): e = e1 sqrt(a) over one exponential or logarithm, the poles of e1 " ++
-            "computed by the library (polesOf) and checked, decided by frontSqrtPPell, the cubic " ++
-            "solver kxDecideNC below an exponential, then the algebraic Manin certificate " ++
-            "kxPellOK for a radicand of odd degree with one pole (pRun_spec, uDecideSPP_spec)]"]
+          "[certified decision: the value of uDecideSPPD on the expression with exp(k*b) the " ++
+            "k-th power of exp(b): e = e1 sqrt(a) over one exponential or logarithm, the poles " ++
+            "of e1 computed by the library (polesOf) and checked, decided by frontSqrtPPell, the " ++
+            "cubic solver kxDecideNC below an exponential, then the algebraic Manin certificate " ++
+            "kxPellOK for a radicand of odd degree with one pole, then by frontSqrtPellD, the " ++
+            "Manin certificate with diff steps kxPellDOK for any number of poles (pRun_spec, " ++
+            "uDecideSPPD_spec)]"]
       | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,

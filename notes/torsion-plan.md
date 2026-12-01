@@ -609,3 +609,157 @@ non-torsion of the class as well, and `kxe_norel` needs nothing else.
 4. Constant curves (`δA = 0`): the method gives nothing (`ν₁ = φ(δA) = 0`); Northcott/heights
    over `ℚ` in genus ≥ 2 are a different item.
 5. Completeness is not claimed anywhere (`pellSearch` is a search; G1 remains open in general).
+
+## Session 9 (a59, 2026-12-01, clone `rtb-a59` at db8c57c)
+
+### Result
+
+Both items left first in session 8 are done, by one chain that replaces neither file of the
+algebraic chain:
+
+* the **`diff` step**: `sqrt(exp(5*x)-exp(3*x)+x^2)/(x*(exp(x)-1))` (no algebraic functional) is
+  decided *not elementary* in the four modes;
+* **several poles**: `sqrt(exp(5*x)-exp(x)+x^2)/(x*(exp(2*x)-1))` (poles `t = 1`, `t = −1`,
+  residues `1/2`, `1/2`: one class) is decided *not elementary* in the four modes. The candidate
+  of the brief, `…/(x*(exp(x)-1)*(exp(x)-2))`, is already decided *not elementary* on main (by
+  `uDecideSPP`; my reading, not checked in the code: `A(2) = 30 + x²` is not a square, so the
+  residue at `t = 2` is not constant and the pole is not in a Mordell–Weil class).
+
+### The design that was formalised (simpler than session 4's table)
+
+Session 4's rows had an `s`-part and an `n`-part, value rows `val j`, and a final determinant.
+None of this is needed:
+
+1. **The system is (L) alone.** For Pell data at `r` points (`pell_multi`): `S`, `Q` with
+   `deg S < g + r`, `deg Q ≤ g`,
+   `(L) 2A·δS − S·δA = T·(2A·Q′ − Q·A′)`, `T = ∏(X − cⱼ)`, and `S(cⱼ) = 2nⱼβⱼ∏_{i≠j}(cⱼ − cᵢ)`
+   where `nⱼ > 0`. A *row* is `a ∈ F^{g+r}` with `a·s = 0` (`s` the coefficients of `S`).
+2. **One rule.** From a derivable row `a` (a linear combination of earlier rows; `a = 0`
+   allowed) and weights `w` with `φ_w(2A Xᵏ) = aₖ` (`k < g + r`),
+   `φ_w(T(2A(Xᵏ)′ − XᵏA′)) = 0` (`k ≤ g`): the row `aₖ′ + φ_w(Xᵏ δA)`. (`a·s = 0` gives
+   `a′·s + a·δs = 0`; `φ_w` of (L) gives `a·δs = ∑ sₖ φ_w(Xᵏ δA)`.) With `a = 0` it is the
+   algebraic step of session 5.
+3. **Final check**: the row `ν(1, c, c², …)`, `ν ≠ 0`, is derivable for the abscissa `c` of one
+   pole of positive multiplicity. Then `S(c) = 0`, so `n = 0` at that pole: contradiction. No
+   value row, no determinant, no independence of the `βⱼ`, no sign pattern (the ordinates do not
+   enter the certificate), and points of multiplicity `0` are allowed, so the poles outside the
+   class and the point above `t = 0` with `μ = 0` are covered by the same certificate (the
+   non-torsion of the class comes with it, as in session 8).
+
+The value rows are redundant in principle: `S dt/(Tθ)` is a differential of the third kind, (L)
+says that its `δ`-derivative is exact, and residues commute with `δ`, so `δ(S(cⱼ)/βⱼ) = 0` is a
+consequence of (L). Checked on five curves (`t⁵ − t³ + X²`, the cubic, `t⁵ + Xt³ − Xt + 1`,
+`t⁷ − t³ + X²`, the control): with or without the rows `2A(cⱼ)(δS)(cⱼ) = δA(cⱼ)S(cⱼ)` the ranks
+are the same at every round.
+
+### Computed first (sympy, `agents/a59/diffcert.py`, `ctl.py`, `two.py`, `three.py`)
+
+Prolongation over `ℚ(X)`: `R₀` = rows of the algebraic step, `R_{i+1} = R_i +` the rows of rule
+2 for `a ∈ R_i`; stop when the rank is stable; "closes" = `(1, c, c², …) ∈ R`.
+
+| curve, points | rank of `R` by round | closes |
+|---|---|---|
+| `t⁵ − t + X²`, `1, 0` (run with the value rows only) | 2, 3, 4 of 4 (the point `1` at round 0) | yes |
+| `t⁵ − t³ + X²`, `1, 0` | 2, 4 of 4 | yes (the target) |
+| `t³ − t + X²`, `1, 0` (cubic) | 1, 2, 3 of 3 | yes |
+| `t⁵ + Xt³ − Xt + 1`, `1, 0` | 2, 4 of 4 | yes |
+| `t⁷ − t³ + X²`, `1, 0` | 3, 5 of 5 | yes |
+| `t⁵ − t³ + 4X²`, `1, 0`; `t⁵ − Xt³ + (X−1)t + X²`, `1, 0`; `t⁵ − t³ + X²`, `−1, 0` | 2, 4 of 4 | yes |
+| `t⁵ − t + X²`, `1, −1, 0` | 2, 3, 4, 5 of 5 | yes (the two-pole target) |
+| `t⁷ − t + X²`, `1, −1, 0` | 3, 4, 5, 6 of 6 | yes |
+| `t⁵ − t + 1` (constant curve), `1, 0` | 0 | no (`δA = 0`: nothing, as expected) |
+| **control** `t³ + Xt² + Xt + X²`, `1, 0` (true relation, session 5) | 1, 2, 2 of 3 | **no**, as it must |
+| the control curve with the points `2, 0` | 1, 2, 3 of 3 | yes |
+| `t⁵ − t³ + X²`, `1, −1, 0` | 2, 4, 4 of 5 | **no** |
+| `t³ − t + X²`, `1, −1, 0` | 1, 2, 3, 3 of 4 | **no** |
+
+The last two are not failures of the method: there is a true relation. On `y² = t⁵ − t³ + X²`
+the function `y − X` has divisor `3(0, X) + (1, X) + (−1, X) − 5∞`, so
+`(P₁ − ιP₁) + (P₋₁ − ιP₋₁) + 3(P₀ − ιP₀) ~ 0`; on the cubic the three points are collinear
+(`y = X`). The rank stops one short of full in both, which is what the theorem of the kernel
+predicts (one relation). So `sqrt(exp(5*x)-exp(3*x)+x^2)/(x*(exp(2*x)-1))` and
+`sqrt(exp(3*x)-exp(x)+x^2)/(x*(exp(2*x)-1))` are relation cases (`N·Δ + μ·δ₀ ~ 0` with
+`(N, μ) = (1, 3)` resp. `(1, 1)`); `rtb` does not answer them (before and after), and whether
+they are elementary is not settled here (`½·log((θ − x)/(θ + x))` has the right residues at
+both poles in the first one; the remainder was not examined).
+
+### Proved (standard axioms; 10 new files, 1954 lines; nothing upstream edited)
+
+* `Mixed/PellMulti.lean`: `dC_prod_eq_zero`, `derivative_prod_pow_mul`
+  (`E′T = E·∑ eⱼ∏_{i≠j}(X − cᵢ)`), **`pell_multi`**: `pell_two` + `pell_two_deg` for `r`
+  points (`Fin r`), multiplicities `0` allowed.
+* `Mixed/PellDiff.lean`: the inductive `PellManin.Der P T g n a` (derivable rows: `zero`, `add`,
+  `smul`, `diff`, `congr` on the first `n` coordinates), **`Der.sound`** (derivable rows vanish
+  on every solution of (L) with the degree bounds, over any differential `K ⊇ C` whose
+  derivation extends that of `C`), `PellManin.CertD P g ts c`, **`pell_multi_none`** (Pell data
+  at the points `ts` have multiplicity `0` at the point read by the certificate).
+* `Mixed/PellMultiLink.lean`: **`no_principal_multi`**, **`no_div_multi`** (no `f ≠ 0` with
+  `ordAt f = ∑ⱼ nⱼ(1_{Pⱼ} − 1_{ιPⱼ})`, `n_{j₀} > 0`).
+* `Mixed/PellMultiAdapter.lean`: **`hnorel_multi`**: the hypothesis `hnorel` of `kxe_norel`,
+  literally, for a class containing a pole `q₀` of non-zero multiplicity, from
+  `CertD S.p g (0 :: poles) c_{q₀}`. All the poles are points (multiplicity `N·m_q` in the class,
+  `0` outside), plus `(0, ±β₀)` with multiplicity `|μ|`.
+* `Mixed/PellDCheck.lean`: `pellDChk O A g ts c steps mu` (a step is `(lam, w, row)`: the
+  combination, the weights, and the row it produces, compared coordinatewise so that later steps
+  use the normalized codes of the search), **`pellDChk_sound`**; the untrusted, bounded
+  `pellDSearch` (the prolongation above by Gaussian elimination on the codes; a row is kept when
+  it raises the rank; see "Left", item 2, for the bounds).
+* `Mixed/KXForwardPellD.lean`: **`kx_forward_pellD`**, **`kx_not_elementary_pellD`**:
+  `kx_forward_pell` without `cs.length = 1`, for a pole `q₁` with `kxMNm ≠ 0` and the
+  certificate reading `c_{q₁}`.
+* `Mixed/KXPellDDecide.lean`: `kxPellTs`, `kxPellD1`, `kxPellDOK` (some pole `q₁` of non-zero
+  multiplicity has a certificate), **`kxPellDOK_not_elementary`**, `kxDecidePellD` (answers only
+  *not elementary*; no bound), **`kxDecidePellD_correct`**.
+* `Mixed/FrontSqrtPolePellD.lean`: `frontSqrtPellD`, **`frontSqrtPellD_sound`**;
+  `Mixed/UnifiedSqrtPolePellD.lean`: `runSqrtPD`, `uDecideSPPD` (`uDecideSPP`, then the
+  certificate once on the first candidate), **`uDecideSPPD_spec`** (the shape of
+  `uDecideS_spec`).
+* `Mixed/KXPellDExample.lean`: **`not_elementary_pellD53`**
+  (`∫ √(e⁵ˣ − e³ˣ + x²)/(x(eˣ − 1))`, four `diff` steps) and **`not_elementary_pellD5two`**
+  (`∫ √(e⁵ˣ − eˣ + x²)/(x(eˣ − 1)(eˣ + 1))`, five steps, three points), on every realization of
+  the tower, every check `decide +kernel`; `MTower.kxMNm_ne_zero` (every pole has a non-zero
+  multiplicity under `kxOK`, `kxConst`, `kxRepOK`).
+* CLI: `uDecideSPPD` in place of `uDecideSPP` (`refText`, route `powP`); in `poleRoute`,
+  `frontSqrtPellD` after `frontSqrtPPell` at `N = 1, 2, 3`.
+
+### Two things measured on the way
+
+* **The certificate is run once, after the deciders with bounds.** A first version called it at
+  every stage of the prefix search (`kxDecidePell` then the certificate, inside
+  `frontSqrtPPellStage`): the failing search was repeated at each stage and the undecided inputs
+  above went from 2.7 s to 16 s (`--ref`). `kxPellDOK` uses no bound, so it is now a separate
+  front end called once (3.6 s on the same input with the final, bounded search), and nothing
+  changes for an input answered by the earlier deciders.
+* **Kernel evaluation.** `decide +kernel` on `kxPellDOK` (search included) exceeds 7 GB; on
+  `pellDChk` with the certificate of `pellDSearch` (rational-function entries) too. What works:
+  a certificate with polynomial entries (`agents/a59/certgen.py`: the same prolongation, each
+  null vector scaled by the lcm of its denominators), the rows stated in the steps, and for the
+  three-point example the conditions of each step checked in separate kernel reductions (peak
+  5.7 GB, 2 minutes for the file). `kxMNm` does not reduce in the kernel at all, hence
+  `kxMNm_ne_zero`.
+
+### Left
+
+1. **Relation cases** (the two inputs above): the certificate correctly does not exist; the
+   relation `N·Δ + μ·δ₀ ~ 0` is explicit (`y − x`) and the answer needs the elementary side of
+   the Mordell–Weil exception for genus ≥ 2 and for several poles, which is not written.
+2. **The search is bounded, not complete.** A first version of `pellDSearch` had no bound and
+   did not return within 150 s on
+   `sqrt(exp(5*x)-x*exp(3*x)+(x-1)*exp(x)+x^2)/(x*(exp(x)-1))` (`--ref`; main: "outside" in
+   15 s). Now (same session, after review): the weights are taken in a basis of the kernel of
+   the `Q`-conditions computed once (`prepD`), so a round is a system of `g + r` equations;
+   the rank of the rows is carried; and the search gives up (`none`) after 12 rounds, above 40
+   weights, or as soon as a code of an elimination exceeds the size 250 (`szLC`: bits of the
+   rational coefficients). The successful searches of the examples need a cap between 100 and
+   250 with this elimination order (rows first); with the weights first one of them needs 1000.
+   Measured on that input: `--ref` 16.6 s (main 15.0 s), `--nocert` 18.9 s (18.6 s), default
+   "no answer at this bound" as on main; `--total` exceeds 20 s on main too. sympy closes this
+   input and the search with cap 1000 and the weights first finds a certificate in 17 s
+   (interpreted), so it is decidable by the method but not within the bound: a cheaper
+   elimination (fraction-free, or modulo a prime in `𝔽_p(x)` and lifted) would get it.
+3. **The points of the certificate are all the poles.** For poles in several classes a smaller
+   system (the poles of one class) would do and would not be disturbed by a relation in another
+   class. `hnorel_multi` would be the same with the class filter in the list of abscissae.
+4. `kxPellDOK` tests `kxMNm ≠ 0` at run time; by `kxMNm_ne_zero` the test is redundant.
+5. Unchanged from session 8: `kxZ = none` (`√A(0) ∉ Fₘ`), constant curves, completeness (the
+   theorem of the kernel as a named Prop).
