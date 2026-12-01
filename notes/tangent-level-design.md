@@ -493,3 +493,111 @@ splitting theorem of §6a over a larger base field.
 4. Normal form of the constant coefficients in `xpar` (speed), the speed of the residue step
    of `integrateExpHexp` (gates `invOK`, `invOKA`), unchanged from §6e.
 5. The MT tangent kind, now only for denominators and curves.
+
+## 8. a73: the splitting theorem over a base field, and the base `C(x)(eˣ)`
+
+### 8a. The abstract theorem (`Mixed/ExpSumBase.lean`, namespace `Differential.XB`)
+
+Item 1 of §7e. `ExpPolySum.lean` + `ExpPolyDep.lean` are ported to a **base field**
+`B = Fl x bs = C(x)(b₁)…(b_r)` inside the elementary extension `E` (`C = Const E`); the tower of the
+generators is `Fl x (gs.map Prod.fst ++ bs)`, so `Fl`, `lin`, `mono`, `Ind`, `Out`, `stepCore`,
+`rde_step_exponential_laurent`, `lpoly`, `peelL'`, `peelT'` are reused unchanged.
+
+* `BaseOK x bs A` (`A : AddSubgroup E`, the admissible logarithmic derivatives):
+  `closed : DerivClosed (Fl x bs)`, `sub : A ⊆ Fl x bs`, and
+  `hom : μ ∈ A, μ ≠ 0, e ∈ B, e′ = μ e ⟹ e = 0`. This replaces `PX x` and `hom_base'`. A subgroup is
+  enough: in the proofs of `hom_zero'`, `rde_split`, `liou_split` every `μ`, `g` is an integer
+  combination of the `lᵢ`.
+* `GenB x bs A gs`: `t ≠ 0`, `t′ = l t`, `l ∈ A`, `l = p′` with `p ∈ B` (the antiderivative is used in
+  the step of `liou_split` with top exponent `0`, as in §6a).
+* `hom_zero_b`, `rde_split_b`, `liou_split_b`: the three inductions, same proofs.
+* **`liou_split_dep`**: the reduction of `ExpPolyDep` to independent generators, done **in `E`** on the
+  Liouville relation (not in the field of the integrand, where `BaseOK` has no meaning): a basis of
+  `Vsp gs`, the monomials `Tⱼ`, `Fl x (gs ++ bs) ≤ Fl x (gs' ++ bs)` (`Fl_le_of_mem`), and the solution
+  `y` divided by the constant `K = t^e / T^{e'}`.
+
+### 8b. The base `C(x)(v)`, `v = exp p(x)` (`Mixed/ExpSumBaseExp.lean`)
+
+* `transcendental_expBase`: `v` transcendental over `C(x)` (`hom_base'`).
+* **`hom_expBase`**: `μ ∈ PXV x v` (polynomials in `v` over `PX x`), `μ ≠ n · lv` for every integer `n`
+  (`lv = v′/v`), `e ∈ C(x)(v)`, `e′ = μ e` ⟹ `e = 0`. The proof is shorter than the one planned in §7d
+  (no valuation at `v`): write `μ = Q(v)`, `Q ∈ PX[X]`. If `deg Q = 0`, `μ ∈ PX` and `hom_zero'` for the
+  tower `[v]` applies (`Out [(v, lv)] μ` is the hypothesis). If `deg Q ≥ 1`: `e = P(v)/D(v)`,
+  `P′ D − P D′ = Q P D` in `C(x)[X]` and `deg P′ ≤ deg P` for the derivation `X′ = lv X`, so `P = 0`.
+* **`hasElementaryIntegral_term_of_sum_expBase`** (in the field `L` of the integrand): `v′ = lv v`,
+  `lv = p′ ≠ 0`, `p ∈ PX`; generators with `lᵢ ∈ PXV`, `lᵢ = pᵢ′`, `pᵢ ∈ RXV x v`; **`hspan`**:
+  `lin gs c = n · lv ⟹ n = 0`; coefficients in `RXV x v`; distinct characters. Proof: `A = Vsp` of the
+  images of the generators in `E`, `BaseOK` from `hom_expBase`, `liouville_strong`, `liou_split_dep`.
+  `hspan` cannot be dropped: `∏ tᵢ^{cᵢ} = K vⁿ` would be in the base; the right statement without it
+  takes the characters modulo `ℤ · lv` (not done).
+
+### 8c. The decider (`Mixed/UnifiedExpSumBase.lean`)
+
+* `Tower.decide3_expArgExp_exps`, `Tower.decide3_expExp_exps`, `Tower.decideExp_chain`: the decision in
+  the subfield `Kc(x, t₁, t₂)` (resp. `Kc(x, t)`) is the decision in the field (further exponentials of
+  values of trees over `x`, `t₁`; an `ExpChain`), by `hasElementaryIntegral_elementary_iff`.
+* `Tower.chZero` (`chZero_spec`): `(∑ vⱼ qⱼ)′ = 0` decided on the code `GPoly.derivT (expW a₁) a`
+  (`arg_w₃`, the model `M₁In`, `GPoly.isZero_iff`); it needs the injectivity of the second level
+  (`exp_inj₂`, from `transcendental_expBase`). Characters are compared by `chZero` of differences
+  (`lin_sub`), so no normal form of bivariate polynomials is implemented.
+* `hspan` is proved from a syntactic gate, without computation: every node other than the base is
+  `exp(i · r)` with `r` a polynomial in `x` and the base with rational coefficients (`gateN`,
+  `kfreeP`), `a₁` a polynomial in `x` with rational coefficients. Then `lin gs c = i · s`,
+  `s ∈ SQ {x, v}` (`lin_kappa`, `SQ_deriv`), and `kappa_span`: `i s = n lv` gives
+  `P² + (n P_l)² = 0` in `ℚ[X][X]` (`ev2_inj`), impossible for `n ≠ 0` by the leading coefficients.
+* `xparB` (`xparB_spec`, `grpXB_spec`): `xpar` with coefficients over `x`, `i` and the base
+  (`toMEb`, `toMEb_RXV`). `exists_class_groups_S`: `exists_class_groups` for any subfield containing the
+  constants.
+* One term `c · m`, `m = t^v` (`decTB`): `chZero` of the exponent; if the monomial is a constant,
+  `zDecB` decides `c` in the field of `x`, `v` and one exponential (the first unit vector for which a
+  shape has its certificates); otherwise `termDecA` (`expArgExp`: needs the character of degree `≥ 1`
+  in `v`), `termDecE` (`expExp`: exponent in `ℚ(i)[x]` independent of `a₁` over `ℚ(i)`), `termDecX`
+  (`decideExp`: coefficient and exponent free of `v`, e.g. `(x/2) e^{ix}` in `x cos²(eˣ) cos x`).
+* `xbDecide` = `xbFor a₁` for the unique node `exp(a₁)`, `a₁ ∈ ℚ[x]` (`baseNodes`); `tDecideXB` =
+  `runTrigN xbDecide` under `xcount ≤ 256`. CLI: `trigXBn` after `trigXPn`, `trigXBe` after `trigXPe`,
+  and `trigDep tDecideXB` as the fifth decider of `trigD0` (`cos(e^{2x}) cos(eˣ) sin x`: after
+  `normDep` the nodes are `exp(i v²)`, `exp(i v)`, `exp(i x)` over the base `v`).
+* Times: 0.1–0.3 s for 4–8 terms (about 25 ms a term: `decide3` once per term), 1.8 s for
+  `D(x sin(eˣ + x)/(1 + eˣ))` expanded.
+
+### 8d. Limits
+
+* **Several terms of one character**, one of them not elementary: no answer (as `xpDecide`; the
+  argument of `xpDecideC`, §7b, is not ported).
+* **`a(x, v) e^{q(x)}` with `v` in the coefficient and `q′ ∈ ℚ(i) · a₁′ \ ℤ · a₁′`**
+  (`x eˣ cos²(eˣ) cos x`: the term `x v e^{ix}`): the field is `C(x)(v)(vⁱ)`; `expExp` and `expHexp`
+  refuse it (their independence certificates are over the constants `ℚ(i)`), and `ehFor` (§5) needs
+  `x` absent. It needs `decide3` of a hyperexponential over `C(v)` with the logarithm `x = log v`
+  inside the field (shape `hexpPrim` in the variable `v`: `t₁ = log v`, `t₂ = vⁱ`), with coefficients
+  in `C(v, log v)`: a reading in the variable `v`, not done.
+* **An exponent free of `v` obtained by cancellation** (`x sin(x + eˣ) sin(eˣ)`: `exp(i(x + v))/exp(i v)`):
+  `termDecE`/`termDecX` take the polynomial from the nodes one by one (`polysO`, `qcombO`); the
+  polynomial should be read from the code `argCode` of the combination instead (a lemma for the value
+  of the code, which `arg_w₃` proves internally but does not export).
+* **A coefficient that vanishes identically after `grpX`** is not recognized when it contains `v` and
+  the exponent is free of `v` (`D(x sin(2eˣ + x))` written with `sin²(eˣ)`): a zero test of trees over
+  `x`, `v` is missing (the same exported lemma would give it).
+* **Real exponentials beside the base** (`e^{x²} x cos(eˣ) cos x`), nodes that are not `exp(i r)`:
+  `kappa_span` is only the case "all characters in `i · ℚ[x, v]`". The general test is: `a₁′` is not
+  in the `ℚ`-span of the characters, e.g. by a `ℚ`-linear functional (a coordinate of `ℚ(i)[x][v]`).
+* **Characters that differ by `n · lv`**, and generators algebraic over the base
+  (`exp(i eˣ + x/2)`): `hspan` fails; terms should be grouped modulo `ℤ · lv`, the monomial `vⁿ` moved
+  into the coefficient.
+* **The base `C(x)(log x)`** (`∑ aₖ(x, log x) exp(pₖ)`, item 2 of §6e): `ExpSumBase.lean` covers it as
+  it stands (`bs = [log x]`); missing are (i) `BaseOK`: `e′ = μ e`, `μ ∈ C[x]`, `μ ≠ 0` has no solution
+  in `C(x)(log x)` (a logarithmic derivative in a primitive extension has no polynomial part in
+  `log x` and its part in `C(x)` is a logarithmic derivative there, then `hom_base'`), (ii) a copy
+  of `xbFor` with `apFor`/`decide3_expArgPrim_code` for the term. Estimated 500 lines.
+* The base `ℚ(i)(v)(vⁱ)` of §7d was not needed for `cos(e^{2x}) cos(eˣ) sin x`: the base `C(x)(v)`
+  with the generators `exp(i v²)`, `exp(i v)`, `exp(i x)` decides it.
+
+### 8e. Next steps, in order
+
+1. Export from `arg_w₃` the value of the code of a tree (`eval₂ φ₁ t₁ (toPoly a) = tA.ev …`): it gives
+   the zero test of coefficients and the polynomial of an exponent free of `v` (two limits of §8d).
+2. The class argument of `xpDecideC` over the base.
+3. The base `C(x)(log x)`.
+4. The term `a(x, v) e^{c x}`, `c ∉ ℚ`, in the variable `v` (shape `hexpPrim` over `C(v)`).
+5. `hspan` by a linear functional (real exponentials beside the base) and characters modulo `ℤ · lv`.
+6. Unchanged from §7e: the parametric term decision, merging indices after `normDep`, the speed of
+   `xpar`, the tangent kind for denominators and curves.

@@ -2197,9 +2197,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1636 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1298 s in total, `--total` 1428 s, `--ref` 523 s,
-`--nocert` 483 s, the slowest 11 to 13.5 s in every mode — `⁶√(2x⁶+1)` (measured beside two other agents' builds); at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
+**Counts** (`tests/integrals.txt`, 1667 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1258 s in total, `--total` 1371 s, `--ref` 530 s,
+`--nocert` 461 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)` (two modes at a time, beside other agents' builds); at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
@@ -2221,15 +2221,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1191 complete certified answers** (31 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 360
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1216 complete certified answers** (31 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 366
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1636 of 1636** correctly, none outside the class (1428 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1667 of 1667** correctly, none outside the class (1371 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3192,7 +3192,38 @@ term that is not elementary is not elementary whatever the constants are (`xpDec
 `tDecideXPC` is now asked before the route with that hypothesis (`cos(x + 1) cos x`). Still refused:
 `cos x² + cos(x² + 1)` without the hypothesis (two terms of one character, both not elementary),
 `cos(e^{2x}) cos(eˣ) sin x` and `x cos(eˣ) cos x`; the design notes (§7d) show that the last two need the
-splitting theorem over the base `C(x)(eˣ)`, not a tangent level.
+splitting theorem over the base `C(x)(eˣ)`, not a tangent level (done since, next paragraph).
+
+**Sines and cosines with `x` outside the exponentials: sums of exponentials over the base `ℚ(i)(x)(eˣ)`** (after
+that; `Mixed/ExpSumBase.lean`, `ExpSumBaseExp.lean`, `UnifiedExpSumBase.lean`, both answers):
+`x cos(eˣ) cos x`, `cos(eˣ) cos(x)/x`, `x cos(eˣ) cos(x)/(1 + eˣ)`, `x cos(eˣ)² cos x` and, after `normDep`,
+`cos(e^{2x}) cos(eˣ) sin x` are not elementary; `sin²(eˣ) x sin x + cos²(eˣ) x sin x` and the expanded
+derivatives of `x² cos(eˣ − x)`, `x sin(eˣ + x)/(1 + eˣ)`, `x cos(e^{2x} + eˣ)` are elementary. Read through
+`exp(i b)`, the integrand is a Laurent polynomial in the exponentials `exp(i r)`, `r ∈ ℚ[x, v]`, with
+coefficients in the *base field* `ℚ(i)(x)(v)`, `v = exp(a₁(x))`: three levels above `ℚ(i)(x)`, outside
+`Tower.decide3`, but the integral splits term by term. `ExpSumBase.lean` is the splitting of `ExpPolySum`
+and `ExpPolyDep` over an abstract base `B = C(x)(b₁)…(b_r)` with a group `A ⊆ B` of admissible logarithmic
+derivatives (`BaseOK`: `B` closed under the derivation, `e′ = μ e` without non-zero solution in `B` for
+`μ ∈ A`, `μ ≠ 0`): `hom_zero_b`, `rde_split_b`, `liou_split_b`, and `liou_split_dep` for dependent
+generators with pairwise distinct characters (a basis of the group of the characters, inside the elementary
+extension). `ExpSumBaseExp.lean` is the base `C(x)(v)`: `hom_expBase` (`e′ = μ e`, `μ ∈ C[x][v]` not an
+integer multiple of `v′/v`, forces `e = 0`: the derivation does not raise the degree in `v`, so a `μ` of
+degree `≥ 1` is impossible, and a `μ` free of `v` is `hom_zero'`), and
+`hasElementaryIntegral_term_of_sum_expBase`: if the sum has an elementary integral, so has every term that
+is alone with its non-zero character. The decider `xbDecide` (`xbFor_spec`, `xbDecide_ok : UOK xbDecide`;
+`tDecideXB_spec` = `runTrigN xbDecide`, `tDecideXB_tok` for `trigDep`) checks the hypothesis on the
+characters by `kappa_span` (`i s = n a₁′` with `s`, `a₁′` polynomials in `x`, `v` with rational coefficients
+forces `n = 0`: leading coefficients, a sum of two squares in `ℚ`), tests the characters on their codes
+(`Tower.chZero_spec`), and decides one term `a(x, v) exp(q)` in the field of `x`, `v`, `exp q`, of which
+the whole field is an elementary extension: `Tower.decide3` of the shape `expArgExp` when `q` has degree
+`≥ 1` in `v` (`decide3_expArgExp_exps`), of the shape `expExp` (`decide3_expExp_exps`), or
+`Tower.decideExp` when the term is free of `v` (`decideExp_chain`: `x e^{ix}` beside `eˣ`). No hypothesis
+on constants. Still refused: a class of several terms of one character with one of them not elementary, a
+term `a(x, v) e^{q(x)}` whose coefficient contains `v` while `q′` is a `ℚ(i)`-multiple, not an integer
+multiple, of `a₁′` (`x eˣ cos²(eˣ) cos x`: the field `C(x)(v)(vⁱ)` over a logarithm), an exponent free of
+`v` that only arises by cancellation between two nodes (`x sin(x + eˣ) sin(eˣ)`), real exponentials beside
+the base, sines and cosines in a denominator, and the base `ℚ(i)(x)(log x)`
+(`∑ aₖ(x, log x) exp(pₖ)`), for which `BaseOK` is the only missing piece (design notes §8).
 
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now
