@@ -2123,3 +2123,4 @@ import RischTragerBronstein.Mixed.UnifiedCstFold
 import RischTragerBronstein.Mixed.ConicAtan
 import RischTragerBronstein.Mixed.TrigConic
 import RischTragerBronstein.Mixed.UnifiedNest
+import RischTragerBronstein.Mixed.UnifiedAsinEx
