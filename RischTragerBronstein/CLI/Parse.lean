@@ -108,6 +108,8 @@ import RischTragerBronstein.Mixed.UnifiedAsinEx
 import RischTragerBronstein.Mixed.CurveSwapU
 import RischTragerBronstein.CLI.NumEval
 import RischTragerBronstein.Mixed.UnifiedCxE
+import RischTragerBronstein.Mixed.UnifiedResTrig
+import RischTragerBronstein.Mixed.UnifiedResAtan
 
 /-!
 # Text input for the integrator
@@ -8208,6 +8210,26 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "[certified decision: the value of uDecideTw on the parsed expression, without the " ++
             "tool's certificate search: uDecideS with the library's search for a root over a " ++
             "tower of exponentials and logarithms (towerSearch), then uDecide (uDecideTw_spec)]"]
+    -- `g(x, y) r(atan x)` over a radical `y = root(a(x), k)` of any genus: a non-constant
+    -- residue at a rational value of `atan x` (`resAtanD_spec`); the only answer is "not
+    -- elementary"
+    let direct : Option (List String) := direct.orElse fun _ ↦
+      match p.toUE with
+      | none => none
+      | some ue =>
+        let rds : List (ℕ × Uni.UE) := ue.nodes.filterMap fun (nd : Uni.UE) ↦
+          match nd with
+          | .root k r => some (k, r)
+          | _ => none
+        (rds.findSome? fun (kr : ℕ × Uni.UE) ↦
+            Uni.resAtanD kr.1 kr.2 [0, 1, -1, 2, -2, 1/2, -1/2] ue).map fun (b : Bool) ↦
+          ["integrand = " ++ p.str ++ ", a product g*r of an expression g in x and a root of a " ++
+            "polynomial and an expression r in atan(x)", ans b,
+          "[certified decision: the value of resAtanD on the parsed expression: with t = atan(x), " ++
+            "t' = n = 1/(x^2 + 1), r = a2/(t - c)^2 + a1/(t - c) + P/Q at a rational c with " ++
+            "Q(c) != 0 (one polynomial identity), and (a1 g + a2 (g/n)')/n is not a constant " ++
+            "(zero test on the curve); the residue criterion at t = c over the function field " ++
+            "of the curve (resAtanD_spec, not_elementary_prim_curve)]"]
     -- `g(atan x)/(1 + x²)` with the factor `1/(1 + x²)` anywhere in a product, as any polynomial
     -- equal to `1 + x²` (`uDecideA1_spec`); `u = asin L`, `L` linear: the integrand read in
     -- `u` as a trigonometric expression, without `sin u`, `cos u` a unified expression in its
@@ -8470,6 +8492,23 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "w = root(a x + c, k) as the variable, x = (w^k - c)/a, then tDecide " ++
               "(tDecideRtL_spec, in every differential field with S' = b'C, C' = -b'S, " ++
               "S^2 + C^2 = 1)]"]
+      -- with a radical `root(a(x), k)` of any genus, `a` not linear: a non-constant residue at
+      -- `exp(i b) = 1, -1, i, -i` (`resTrig_spec`); the only answer is "not elementary"
+      if b0.isNone then
+        let rds : List (ℕ × Uni.UE) := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
+          match nd with
+          | .root k r => if r = .x then none else some (k, r)
+          | _ => none
+        if let some b := rds.findSome? fun (kr : ℕ × Uni.UE) ↦ Uni.resTrig kr.1 kr.2 bU ut then
+          return [s!"integrand = {p.str}, a product g*r of an expression g in x and a root of a " ++
+              s!"polynomial and an expression r in the sine and the cosine of {bk.1.str}", ans b,
+            "[certified decision: the value of resTrig on the parsed expression: read through " ++
+              "t = exp(i b), r = a2/(t - c)^2 + a1/(t - c) + P/Q at a constant c with Q(c) != 0 " ++
+              "(one polynomial identity), and the residue coefficient " ++
+              "a1 g + a2 (g' - i b' g)/(i b' c) is not a constant (zero test on the curve); " ++
+              "the residue criterion at t = c over the function field of the curve " ++
+              "(resTrig_spec, not_elementary_exp_curve: in every differential field with " ++
+              "S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
       -- with a root of `x`: the variable `w = root(x, k)` (`tDecideRt_spec`)
       if b0.isNone ∧ !p.mixedDen then
         let rts : List ℕ := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦

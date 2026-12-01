@@ -2040,6 +2040,10 @@ import RischTragerBronstein.Mixed.UnifiedTrigShift
 import RischTragerBronstein.Mixed.UnifiedTrigShiftR
 import RischTragerBronstein.Mixed.UnifiedTrigShiftV
 import RischTragerBronstein.Mixed.UnifiedTrigRtL
+import RischTragerBronstein.Mixed.ResAlg
+import RischTragerBronstein.Mixed.UnifiedResTrig
+import RischTragerBronstein.Mixed.ResAlgPrim
+import RischTragerBronstein.Mixed.UnifiedResAtan
 import RischTragerBronstein.Mixed.UnifiedTrigTT
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
 import RischTragerBronstein.Mixed.FirstSome
