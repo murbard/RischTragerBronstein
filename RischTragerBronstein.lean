@@ -2189,3 +2189,5 @@ import RischTragerBronstein.Mixed.SupFrontHint
 import RischTragerBronstein.Mixed.UnifiedConstCurve
 import RischTragerBronstein.Mixed.UnifiedRel
 import RischTragerBronstein.Mixed.UnifiedRelProp
+import RischTragerBronstein.Mixed.KEPell
+import RischTragerBronstein.Mixed.UnifiedSqrtPell

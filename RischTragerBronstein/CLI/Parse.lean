@@ -65,6 +65,7 @@ import RischTragerBronstein.Mixed.UnifiedSqrtPolePellD
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePellE
 import RischTragerBronstein.Mixed.UnifiedConstCurve
 import RischTragerBronstein.Mixed.UnifiedRelProp
+import RischTragerBronstein.Mixed.UnifiedSqrtPell
 import RischTragerBronstein.Mixed.FrontRootAutoP
 import RischTragerBronstein.Computable.Integrate3
 import RischTragerBronstein.Mixed.FrontSem
@@ -8037,8 +8038,10 @@ polynomial, the poles of its coefficient in a class of finite order on the curve
 The proposal (`Uni.RelP.relProp`, untrusted; it fails at once outside this shape):
 `U = (√a − h)/(√a + h)` with `h` through the points of the curve above the poles, the constant
 `c`, and the remainder `e − c U′/U` without poles; it is checked in normal forms
-(`Uni.REL.relCheck`), and the remainder is `0` or is decided by `uDecideS` / `uDecideTw`
-(`Uni.uDecideRel_spec`, on the reading of `pRun_spec`: `exp(k b)` the `k`-th power of `exp(b)`).
+(`Uni.REL.relCheck`), and the remainder is `0` or is decided by `uDecideKP` (no pole left: the
+Manin certificate at the point above `exp(b) = 0`, then a Risch equation), `uDecideS` or
+`uDecideTw` (`Uni.uDecideRelK_spec`, on the reading of `pRun_spec`: `exp(k b)` the `k`-th power
+of `exp(b)`).
 No certificate search and no certificate data are used, so the answer is the same in every mode.
 It runs before the other routes: the Manin certificate cannot exist when there is a relation,
 and the deciders with poles run to their bounds before giving up. `none` without a decision. -/
@@ -8049,16 +8052,18 @@ def relPE (p : PE) : Option (List String) := do
   let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
   let bU ← (PE.ofPoly bE).toUE
   let up ← p.toUP kE
-  let b ← Uni.uDecideRel (fun _ _ _ ↦ none) (up.read bU)
+  let b ← Uni.uDecideRelK (fun _ _ _ ↦ none) (up.read bU)
   pure [s!"integrand = {p.str}" ++ (if es.dedup.length < 2 then "" else
       ", an expression in the exponentials of the multiples of " ++ polyStr bE),
     if b then "elementary" else "not elementary",
-    "[certified decision: the value of uDecideRel on the expression with exp(k*b) the k-th " ++
+    "[certified decision: the value of uDecideRelK on the expression with exp(k*b) the k-th " ++
       "power of exp(b): e = c U'/U + e', U = (sqrt(a) - h)/(sqrt(a) + h) proposed by " ++
       "relProp (h through the points of the curve above the poles; untrusted) and checked " ++
       "in normal forms reduced by the relation of the radical (relCheck_iff: e has an " ++
       "elementary integral iff the remainder e' has, lgUE_hei), then e' = 0 or the value " ++
-      "of uDecideS / uDecideTw on the remainder (pRun_spec, relRun_spec, uDecideRel_spec)]"]
+      "of uDecideKP (the Manin certificate at the point above exp(b) = 0, then the Risch " ++
+      "equation of the remainder), uDecideS or uDecideTw on the remainder (pRun_spec, " ++
+      "relRun_spec, uDecideRelK_spec)]"]
 
 /-- `relPE` on a string, for `rtb`, which runs it before the full answer in the default and
 strict modes. -/
@@ -8886,6 +8891,21 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "certificate with diff steps kxPellEOK, which excludes every relation between " ++
             "the class of the poles, P+ - P- above exp(b) = 0 and the difference of the " ++
             "places at infinity (pRun_spec, uDecideSPPE_spec)]"]
+      | none =>
+      -- no pole at a finite `exp(b) ≠ 0`, a radicand of odd degree: the class of the points
+      -- above `exp(b) = 0` of infinite order by the Manin certificate at that one point, then
+      -- the Risch equation `y′ + ½ (A′/A) y = e₁` (`keDecidePell`); it fails at once when
+      -- there is a pole, and after the failed certificate search otherwise
+      match Uni.uDecideKP ue with
+      | some b =>
+        pure [s!"integrand = {p.str}" ++ rd, ans b,
+          "[certified decision: the value of uDecideKP on the expression with exp(k*b) the " ++
+            "k-th power of exp(b): e = e1 sqrt(a) over one exponential t, a of odd degree in " ++
+            "t with a(0) nonzero, e1 without pole at a finite t other than 0; the difference " ++
+            "of the two points above t = 0 is of infinite order by the Manin certificate " ++
+            "with diff steps at that point (kePellChk, nontors_of_certD), so the integral is " ++
+            "elementary iff y' + (a'/(2a)) y = e1 has a solution in the tower, decided by " ++
+            "rdeOKFr (pRun_spec, keDecidePell_correct, uDecideKP_spec)]"]
       | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,

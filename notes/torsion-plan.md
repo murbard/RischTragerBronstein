@@ -1278,3 +1278,170 @@ main). `--total`: ok 1478, wrong 0, timeout 0, outside 0 (1257.1 s, slowest 11.3
 `root(2x^6+1, 6)`). `--ref`: ok 1478, wrong 0, timeout 0, outside 0 (422.4 s, slowest 10.32 s,
 the same). `60 --nocert`: ok 1478, wrong 0, timeout 0, outside 0 (383.1 s, slowest 10.88 s, the
 same). The new vectors take at most 0.5 s in each mode.
+
+
+## Session 12 (a68, pole-free integrands in genus ≥ 2, 2026-12-01, clone `rtb-a68` at 886c00f)
+
+### Result
+
+* **`1/sqrt(exp(5*x)-exp(3*x)+x^2)` is decided *not elementary* in the four modes** (0.2 s
+  `--ref` and `--nocert`, 0.7 s `--total`, 1.8 s default; main: undecided in the four modes), and
+  so are `x/θ`, `e³ˣ/θ`, `θ`, `θ/x`, `1/(xθ)`, the same on `t⁷ − t³ + x²` (genus 3), on
+  `t⁵ − t + x²`, on `t⁵ − x t³ + (x − 1) t + x²`, and over `t = e²ˣ`, `t = e^{x²}`.
+* **The quintic relation case `sqrt(exp(5*x)-exp(3*x)+x^2)/(x*(exp(2*x)-1))` is decided *not
+  elementary* in the four modes** (0.36 to 0.42 s; main: reduced, not decided, 3 to 9 s), and
+  the genus 3 case `sqrt(exp(7*x)-exp(5*x)+x^2)/(x*(exp(2*x)-1))` (0.7 s): session 11b's
+  `relRun` with the new decider on the remainder, no other change.
+* No new certificate format and no new mathematics on the curve: the pole-free branch existed
+  (`keDecide`, `ke_core_nontors`), and what it lacked in genus ≥ 2 was a proof that
+  `P₊ − ∞` is not torsion. The Manin certificate of sessions 8 and 9 with the **one point `0`,
+  reading that point**, is that proof.
+
+### Where the gap was
+
+`keDecide` (`Mixed/KEDecide.lean`, sessions before the Pell route) already decides
+`B(t) θ/(tᵏ Aˡ)`, `θ² = A(t)` of odd degree over `t = exp(…)`, `A(0) ≠ 0`:
+
+1. `A(0)` not a constant times a square in `Fₘ`: `P₊ − ∞` is not torsion
+   (`nontors_of_nonsquare`), answer = solvability of `y′ + ½(A′/A) y = B/(tᵏAˡ)` (`rdeOKFr`).
+2. otherwise the torsion oracle over the code field `Kₘ` (reductions modulo `p`), and with an
+   order `N` the parametric Risch equation.
+
+On `A = t⁵ − t³ + x²`, `A(0) = x²` is a square, and the oracle does not answer in genus 2 over
+`ℚ(x)` (`frontSqrtE` evaluated on this input returns `none`; the tool says "no answer at this
+bound" after 0.5 to 1.5 s). The class is not torsion, and the Manin certificate proves it; the
+equation of step 1 then answers.
+
+So a65's description ("the pole-free branch of the `kx` solver with `hnorel` from
+`hnorel_pell`") is right in substance, but the statement to reuse is `ke_core_nontors`, whose
+hypothesis is `∀ N > 0, ¬ IsPrincipalS (gammaP β₀) N` (no multiple of `P₊ − ∞` principal), not
+`kxe_norel` (which needs a pole with a non-zero residue).
+
+### The statement
+
+`θ² = A(t)`, `deg A = 2g + 1`, `A(0) ≠ 0`, `β₀² = A(0)` in the algebraic closure of `Fₘ`,
+`P± = (0, ±β₀)`. If `w` has divisor `N(P₊ − ∞)`, `N > 0`, then `w² t^{−N}` has the finite
+divisor `N(P₊ − P₋)` (`div t = P₊ + P₋ − 2∞`), which `no_div_multi_gen` (session 11) excludes
+from a certificate `CertD A g [0] 0`: one abscissa, `n = g + 1` coordinates, the differential
+`S dt/(tθ)` with `deg S ≤ g`, final row `ν(1, 0, …, 0)` (it reads `S(0) = 2Nβ₀`). Hence
+(`nontors_of_certD`) no multiple of `P₊ − ∞` is principal, and by `ke_core_nontors` a Liouville
+form `e₁θ = v′ + ∑ cᵢ uᵢ′/uᵢ` gives `a ∈ Fₘ₊₁` with `a′ + ½(A′/A) a = e₁`: the integral is
+`aθ` or does not exist. In a65's variable `B = a/…`: `(Bθ)′ = (B′A + BA′/2)/θ`; the bounded
+linear algebra for `B` is not written again, it is the verified Risch solver of the tower
+(`rdeOKFr`, complete: `rdeOKFr_iff`), so the answer is a decision in both directions and holds
+at every level (`Fₘ` any certified tower below the exponential; the certificate search is fast
+only at level 0, as before).
+
+The search `pellDFind` and the checker `pellDChk` are used unchanged with `ts = [0]`, `c = 0`.
+
+### Proved (standard axioms; 2 new files, 416 lines; nothing upstream edited)
+
+* `Mixed/KEPell.lean` (210 lines):
+  **`Differential.SuperData.nontors_of_certD`** (`n = 2`, `deg p ≤ 2g + 1`, `β₀² = p(0) ≠ 0`,
+  `CertD p g [0] 0` ⟹ `∀ N > 0, ¬ IsPrincipalS K (gammaP β₀) N`);
+  **`MTower.ke_forward_pell`** (a Liouville form and the certificate in the realization give
+  `rdeOKFr … = true`: the proof of `ke_forward_N` with `nontors_of_certD` in the place of
+  `nontors_of_nonsquare`); `kePellChk` (`pellDFind` then `pellDChk` at `[0]`, `0`,
+  `g = ⌊deg A/2⌋`), `keDecidePell` (when `A(0) ≠ 0` and `kePellChk` passes: `some (rdeOKFr …)`;
+  else `none`), **`MTower.keDecidePell_correct`** (the statement of `keDecideC_correct`; the
+  elementary integral is lifted by `ke_lift`, the certificate holds in every realization by
+  `pellDChk_sound`, the converse is `ke_backward_plain`).
+* `Mixed/UnifiedSqrtPell.lean` (206 lines): `kePellSolve` (the solver of `frontSqrtPEWith` for
+  an empty list of poles), `evP_kxDen_nil`, `frontSqrtKP`, **`frontSqrtKP_sound`**,
+  `frontSqrtKP_irr`; `runSqrtKP`, **`runSqrtKP_spec`**, `uDecideKP` (the one node that is not
+  an exponential or logarithm is `√aU`), **`uDecideKP_spec`** (the shape of `uDecideS_spec`);
+  `uDecideRelK` (`uDecideRel` with `uDecideKP`, then `uDecideS`, `uDecideTw` on the
+  remainder), **`uDecideRelK_spec`**.
+* CLI (`CLI/Parse.lean`, 3 places): `uDecideKP` in `powP` after `uDecideSPPE` (the reading
+  `exp(k b) = exp(b)ᵏ`, `pRun_spec`); `relPE` calls `uDecideRelK`. `Main.lean` unchanged (the
+  default and strict modes reach both through `relText` and the reference decision).
+  `--nocert` uses the same code: the certificate is proposed by `pellDFind` and enters only
+  through `pellDChk` (as for `uDecideSPPD`).
+
+The front end is `frontSqrtPEWith` with no pole (parity, squarefreeness, `A(0) ≠ 0`, the
+denominator of `e₁` a constant times `tᵏAˡ`), so `frontSqrtPEWith_sound` and
+`frontSqrtPEWith_irr` are reused; the integrand must be `e₁θ` with no rational part.
+
+### Refusals (the route gives no answer; checked by `#eval` of `uDecideKP`)
+
+| input | why | `rtb` |
+|---|---|---|
+| `1/√(e⁵ˣ + x²)`, `(5x − 2)/√(e⁵ˣ + x²)` | `5(P₊ − ∞) = div(θ − x)`: torsion, the search finds no certificate (9 ms) | N and E by `uDecideS` (`keDecide` with the witness), as on main |
+| `1/√(e⁵ˣ − eˣ + 1)` | constant curve, `δA = 0`: no certificate (19 ms) | N by the constant-curve route of session 10 (6 to 12 s, as on main) |
+| `1/√(e⁵ˣ + x eˣ)` | `A(0) = 0` | undecided (as on main) |
+| `1/√(e⁴ˣ − eˣ + x²)` | even degree | undecided (as on main) |
+| `√(e⁵ˣ − e³ˣ + x²)/(eˣ − 2)` | a pole | N by `uDecideSPPD` (0.15 s) |
+
+`(5x − 2)/√(e⁵ˣ + x²) = (log((θ − x)/(θ + x)))′` is the torsion example with an elementary
+integral that is not of the form `(Bθ)′`: a decider that concluded "no logarithm" without the
+certificate would be wrong on it.
+
+### Checked independently (`agents/a68/check.py`, sympy and Cantor's algorithm of `a63/jac.py`)
+
+1. The E vectors are derivatives: `(xθ)′`, `(eˣθ)′`, `(θ/x)′`, `(e⁻ˣθ)′` on `t⁵ − t³ + x²`,
+   `(xθ)′` on `t⁷ − t³ + x²`, `(log((θ − x)/(θ + x)))′` on `t⁵ + x²`.
+2. `P₊ − ∞` is not torsion, without the Pell equation and without the derivation: a torsion
+   class of order `N` over `ℚ(x)` has reduction of order `o` with `N = o·pᵏ` at a good
+   `(x₀, p)`; two primes with incompatible orders exclude it. `t⁵ − t³ + x²`: 28 at
+   `(1, 3)`, 38 at `(1, 5)`; `t⁵ − t + x²`: 29, 71; `t⁵ − x t³ + (x − 1)t + x²`: 28, 38;
+   `t⁷ − t³ + x²`: 49, 385; `t⁷ − t⁵ + x²`: 71, 258. Control `t⁵ + x²`: order 5 everywhere.
+3. `D(B)A + B·D(A)/2 = G` has no solution `B ∈ ℚ(x)[t, 1/t]` (`D = d/dx + η t d/dt`): the
+   coefficients of `B` are forced from the top (`b′ + (i + n/2)η b = r` has at most one
+   rational solution) and an equation fails. `G = 1`, `x`, `t³`, `1/x`: `B = 0` forced;
+   `G = A`: `B = 2/5` forced, residual `−2/5` at `t³`; `G = A/x`: `b′ + (5/2)b = 1/x` has no
+   rational solution; `(xθ)′ + 1/θ`: `B = x`, residual 1. Controls `(xθ)′`, `(θ/x)′`,
+   `(tθ)′`, `(θ/t)′`: `B` found.
+4. The remainders of the relation vectors recomputed: `c = 1/2`,
+   `G = (2t³ − 5x² + 2x)/(2x)` (quintic), `G = (2t⁵ − 7x² + 2x)/(2x)` (`t⁷ − t⁵ + x²`),
+   `c = 3/2` with the same `G` for the sum with `(log U)′`; each is N by 3.
+5. On the torsion curve `t⁵ + x²`: `1 − c(5x − 2) ≠ 0` for every constant `c`, and `B = 0`
+   is forced: `1/θ` is N.
+
+### Measured
+
+New vectors (23: 17 N, 6 E), four modes: all correct. Slowest new vector: 6.5 s default and `--total`, 2.2 s `--ref`, 2.3 s `--nocert` (`1/√(e⁵ˣ − x e³ˣ + (x − 1)eˣ + x²)`).
+
+| input | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|
+| `1/√(e⁵ˣ − e³ˣ + x²)` | 1.8 s | 0.7 s | 0.19 s | 0.17 s |
+| `√(e⁵ˣ − e³ˣ + x²)/(x(e²ˣ − 1))` | 0.36 s | 0.37 s | 0.42 s | 0.36 s |
+| `√(e⁷ˣ − e⁵ˣ + x²)/(x(e²ˣ − 1))` | 0.66 s | 0.71 s | 0.74 s | 0.71 s |
+| `1/√(e⁷ˣ − e³ˣ + x²)` | 1.5 s | 1.5 s | 0.49 s | 0.47 s |
+| `1/√(e⁵ˣ − x e³ˣ + (x − 1)eˣ + x²)` | 6.4 s | 6.5 s | 2.3 s | 2.2 s |
+
+(alone on the machine, before the benchmarks). `uDecideKP` interpreted: 0.1 to 1.1 s on the
+inputs it answers, 9 to 22 ms on those it refuses.
+
+### Benchmarks (clone `rtb-a68`, 1545 vectors of main plus 23 new; two modes at a time)
+
+`bench.py 20`: ok 1568, wrong 0, timeout 0 (1210.1 s, slowest 11.01 s, `root(2x^6+1, 6)`, a
+vector of main). `--total`: ok 1568, wrong 0, timeout 0, outside 0 (1334.0 s, slowest 11.83 s,
+the same). `--ref`: ok 1568, wrong 0, timeout 0, outside 0 (464.7 s, slowest 10.92 s, the same).
+`60 --nocert`: ok 1568, wrong 0, timeout 0, outside 0 (422.8 s, slowest 10.84 s, the same).
+
+### Left
+
+1. **A rational part.** `uDecideKP` asks `e = e₁θ` (`e₀ = 0` after `SE.split`). `e₀ + e₁θ`
+   needs the sum front end (`frontSqrtSum` with this solver for the root part); not written.
+2. **Negative multiples in the reading.** `exp(-x)/sqrt(exp(5*x)-exp(3*x)+x^2)` is undecided
+   in the four modes although `1/(exp(x)*sqrt(…))` is decided (N, 0.15 s): the reading of
+   `powP` (`toUP`/`polyBase`) does not take `exp(−x)` as `exp(x)⁻¹` here. Not this session's
+   code; the solver takes `tᵏ` in the denominator.
+3. **The torsion case in genus ≥ 2 beyond what the oracle finds.** When `P₊ − ∞` is torsion
+   the certificate fails and `keDecide` decides only if its oracle finds the order (it does on
+   `t⁵ + x²`, order 5). A proposal of the order by Cantor's algorithm at two specializations
+   (as `torsOracleH` for constant curves, session 10) would cover the rest; no example at
+   hand that needs it.
+4. **`A(0) = 0`** (`t | A`): `θ² = t·A₁`, one place above `t = 0`, ramified; `keDecide`'s
+   theory assumes `A(0) ≠ 0` and nothing here changes that. **Even degree** without poles:
+   the units `p² − Aq² = κ tⁿ` (the classes `δ₀` and `δ∞` both enter); `ke_core_nontors`
+   carries `Nat.Coprime 2 (deg A)`. The statement would be: no function with finite divisor
+   `μδ₀`, orders at infinity free, i.e. `no_div_multi_gen` at `[0]` again (it has no parity
+   hypothesis), but the conclusion "the logarithms are constants times powers of `t`" needs
+   the Pell units excluded as well (`μ = 0`: `p² − Aq² = κ`), a second certificate.
+5. **Levels above 0**: `pellDFind` uses the bounded search on the codes there (session 10,
+   "Left" 4); the theorem has no restriction.
+6. Constant curves without poles in genus 3: `1/sqrt(exp(7*x)-exp(x)+1)` gives no answer
+   within 40 s in `--ref` here (the certificate is empty, and the route of session 10 is
+   limited to genus 2); not compared with main.
+7. Unchanged: session 11b's list (the family of `U`, `N > 1`, several classes).
