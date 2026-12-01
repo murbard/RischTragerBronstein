@@ -115,6 +115,7 @@ import RischTragerBronstein.Mixed.UnifiedResTrig
 import RischTragerBronstein.Mixed.UnifiedResAtan
 import RischTragerBronstein.Mixed.UnifiedTrigRadEx
 import RischTragerBronstein.Mixed.UnifiedRadTrans
+import RischTragerBronstein.Mixed.UnifiedSupG
 
 /-!
 # Text input for the integrator
@@ -7879,6 +7880,28 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "the reading (subG_spec); one radical of a Moebius transformation of u (uDecideMob) " ++
               "or u^s (a+bu)^t root(u,d)^i root(a+bu,q)^j shifted to s = t = 0 (cheb_shift) " ++
               "and decided by chainU (chebDecide_spec)]"]
+        | none =>
+        -- one radical of a squarefree polynomial whose degree is not prime to the order
+        -- (`(2 + x⁴)^(−1/6)`): the residue-free class `B yʲ/pᵏ` with `n ∤ j deg p`, where the residues
+        -- at the places at infinity vanish (`uDecideSG_spec`, `super_decides_pow_gen`); a Chebyshev
+        -- monomial `c x^M y^R` with a pole at `0` (`x⁻⁴ (2x⁴ − 2)^(11/6)`) first moved to `M ≥ 0`
+        -- modulo derivatives (`uDecideCG_spec`); constant nodes (`(−1)^(1/4)`) taken out as a factor
+        -- (`cfDecideG_spec`). Cheap (over `ℚ`), before the deciders that build number fields
+        match ((((if Uni.supGEarly ue then Uni.uDecideSG ue else none).orElse fun _ ↦
+            Uni.uDecideCG ue).map fun b ↦ (b, false)).orElse fun _ ↦
+            (if ueGuard p (Uni.negFold ue) then Uni.cfDecideG (Uni.negFold ue) else none).map
+              fun b ↦ (b, true)) with
+        | some (b, cfq) => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of " ++
+              (if cfq then "cfDecideG on the expression with the negated constants folded " ++
+                "(neg (cst c) as cst (-c), checked numerically: ueGuard), the constant nodes " ++
+                "taken out as a factor (cfRun_ok), then " else "") ++
+              "uDecideSG / uDecideCG on the parsed expression: the curve y^n = p(x) of the " ++
+              "radical, the terms B y^j/p^k with n not dividing j deg p decided by the Hermite " ++
+              "steps and the reduction supRed (super_decides_pow_gen: residue-free Liouville " ++
+              "forms are exact once the residues along the twisted expansions at infinity " ++
+              "vanish, super_second_kind_gen); a pole of c x^M y^R at 0 first moved by " ++
+              "(x^(M+1) y^R)' (chebRed_spec) (uDecideSG_spec, uDecideCG_spec, cfDecideG_spec)]"]
         | none =>
         -- purely algebraic with one radical of a Moebius transformation of `x`: rational in the
         -- radical (`uDecideMob_spec`), where the integrator over the curve can take long
