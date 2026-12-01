@@ -442,3 +442,40 @@ pole in `t = eˣ` is `t = 1`, and the second point is `P₊` above `t = 0`.
 | d | call in `kxDecide`'s exception branch, example theorem, CLI | 400 |
 
 Not needed for the target and not formalised: the `diff` step, `r > 2` points, completeness.
+
+## Session 6 (2026-12-01)
+
+### Proved: the glue
+
+* `Mixed/PellGlue.lean` (95 lines): `PellManin.phiW w` (the functional `P ↦ ∑ wᵢPᵢ` of a weight
+  list) and **`Differential.SuperData.no_principal_two`**: on `y² = A(x)` over `C`,
+  `deg A = 2g+1`, points `(c₁, β₁)`, `(c₂, β₂)` over an algebraically closed differential `K ⊇ C`,
+  `c₁ ≠ c₂`, `c₁′ = c₂′ = 0`, `βⱼ ≠ 0`: if a linear functional satisfies the three families of
+  conditions with `ν₁ ≠ 0`, then `2n₁(P₁) + 2n₂(P₂) − 2(n₁+n₂)∞` is not principal
+  (`¬IsPrincipalS`) for `n₁, n₂ > 0`. Composition of `pell_of_principal`, `pell_two_deg`,
+  `pell_two_none`.
+* `Mixed/PellGlueC.lean` (87 lines): `phiW_map`, `dC_map`, and
+  **`no_principal_two_code`**: the same with a weight list `w : List C`, `c₁, c₂, ν₁ ∈ C` and the
+  conditions as `(g+2) + (g+1) + (g+2)` equalities between elements of `C` (hypothesis
+  `(algebraMap C K a)′ = algebraMap C K a′`). For the target: `w = [1,1,1,1,1,1−X²,1−X²,1−X²,1−X²]`,
+  `ν₁ = 2X`, `c₁ = 1`, `c₂ = 0`.
+
+### Not done in session 6, exactly
+
+1. **Last link of (b)** (not started). From the hypothesis of `kxe_norel` — `f ≠ 0`, `N > 0`, `μ`,
+   `ordAt f (α, β′) = N·dK c β m cl k0 (α, β′) + μ·dZ β₀ (α, β′)` at every finite point — to the
+   `IsPrincipalS` of `no_principal_two_code`. For one pole `q` in the class (`r = 1` in `kx`'s
+   indexing, which is the target's case): `U = f · polyX((X − c_q)^{N m_q} · X^{|μ|})` has orders
+   `2N m_q` at `(c_q, β_q)`, `2|μ|` at `(0, ±β₀)` (sign of `μ`), `0` elsewhere, by `ordAt_X_sub`,
+   `ordAt_mul`, `ordAt_pow`; the case `μ = 0` is excluded separately (it is the torsion of the
+   class, already certified non-torsion). Two sign patterns of `μ`; the sign of `β_q` is fixed by
+   `dK`. A class with several poles gives more than two points and needs `pell_two` for `r`
+   points (not written).
+2. **Wiring (d)** (not started): a theorem in the shape of `kx_not_elementary_mw`
+   (`Mixed/KXNotElemMW.lean`) whose hypothesis is the Boolean check of `no_principal_two_code` on
+   the codes instead of the group condition; a decider in the shape of `kxDecideMW0`
+   (`Mixed/KXMWDecide.lean`) that runs `kxDecide` and, on `none`, computes the weight list by
+   linear algebra over the code field and checks it; the search for `w` (a left null vector) is
+   untrusted. Then the front end (`frontSqrtPE…`/`uDecideSP`) and `CLI/Parse.lean`, and the four
+   benchmarks. I have not read `KXNotElemMW`/`KXMWDecide` beyond their README description, so the
+   400-line estimate of session 5 is not better founded than before.
