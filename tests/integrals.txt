@@ -1574,3 +1574,9 @@ E | x^3*(x^4+2)^(-1/6)
 E | x^5*(x^6-1)^(-1/4)
 E | x*(x^2+1)^(1/4)
 E | (2*x+1)*(x^2+x+1)^(1/4)
+
+# arctangents with radicals: nonzero tests through a square root (nzE), the order of the checks, the reading x = w^k decided by the chain (a61: rtDecideE_spec, rtDecidePR_spec, rtDecidePRD_spec, uDecideRtW_spec); tower-search proposals checked in default, --total and --ref only
+N | (-4*x^(1/4) + 3*x^2 + 3)/(-4*x^(9/6)*atan(x) - 4*x^(1/4)*atan(x) + 4*x^3 + 4*x)
+E | -2*x/(x^2 - 1)^2 - 2*exp(1 - 2*x) + 1/(2*sqrt(x)*(x + 1)*atan(sqrt(x)))
+E | atan(sqrt(log(x)) + 1) + 1/(2*log(x)^(3/2) + 4*sqrt(log(x)) + 4*log(x))
+E | x^2*exp(2*x)/(x*sqrt(x*exp(2*x) - exp(x) + 2)*exp(2*x) - sqrt(x*exp(2*x) - exp(x) + 2)*exp(x) + 3*sqrt(x*exp(2*x) - exp(x) + 2)) + x*exp(2*x)/(2*x*sqrt(x*exp(2*x) - exp(x) + 2)*exp(2*x) - 2*sqrt(x*exp(2*x) - exp(x) + 2)*exp(x) + 6*sqrt(x*exp(2*x) - exp(x) + 2)) - x*exp(x)/(2*x*sqrt(x*exp(2*x) - exp(x) + 2)*exp(2*x) - 2*sqrt(x*exp(2*x) - exp(x) + 2)*exp(x) + 6*sqrt(x*exp(2*x) - exp(x) + 2)) + atan(sqrt(x*exp(2*x) - exp(x) + 2))

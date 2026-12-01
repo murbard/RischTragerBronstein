@@ -99,6 +99,8 @@ import RischTragerBronstein.Mixed.UnifiedRexNZ
 import RischTragerBronstein.Mixed.UnifiedKumExact
 import RischTragerBronstein.Mixed.UnifiedSinSub
 import RischTragerBronstein.Mixed.UnifiedRtX
+import RischTragerBronstein.Mixed.UnifiedRtW
+import RischTragerBronstein.Mixed.UnifiedRadTransE
 import RischTragerBronstein.Mixed.ConstBaseSpec
 import RischTragerBronstein.Mixed.SqrtSquare
 import RischTragerBronstein.Mixed.RealBranch
@@ -4783,6 +4785,8 @@ structure Tw where
   facs : List (List (ME × String))
   e : ME
   names : List String
+  /-- the input subtrees of the generators other than `L`, `T`, `u`, with their atoms -/
+  tab : List (PE × ℕ) := []
   deriving Inhabited
 
 open GenAnti in
@@ -4970,7 +4974,7 @@ partial def towerOf (p0 : PE) : Option Tw := do
         meGuard a atomsAt g
       | _, _ => false) then none
   pure ⟨hasL, if hasE then some (iT, eArg) else none, if hasU then some (iU, qm) else none,
-    st.2.1, st.2.2.1, facs, e, names⟩
+    st.2.1, st.2.2.1, facs, e, names, st.2.2.2⟩
 
 /-- The prime of the modular search (`≡ 3 mod 4` and `≡ 2 mod 3`: square and cube roots are
 powers). -/
@@ -5094,6 +5098,169 @@ def prM (r i : ℕ) : ℕ :=
     s ^^^ ((s <<< 17) % m)
   step (step (step ((r * 11400714819323198485 + i * 13787848793156543929 + 88172645463325252) % m)))
     % modP
+
+open GenAnti in
+/-- **The candidate of `towerAnti` as a proposal** (untrusted): the same search in the tower of
+the integrand, the part `v` and the logarithms `c log D` of the candidate, when it has no sums
+over roots; for `rtDecidePR`, which checks it on the unified expression. -/
+def towerProp (p0 : PE) (nMax : ℕ := 1000) : Option (Tw × ME × List (ME × ME) × ℕ) := do
+  let tw ← towerOf p0
+  let dens := (meDens tw.e).filter fun (d : ME) ↦ (evME [] d).isNone
+  let denF : List (ME × String) := [(ME.cst 1, "")] ++ (dens.take 2).zipIdx.flatMap
+    fun (di : ME × ℕ) ↦ [(ME.inv di.1, s!"/D{di.2 + 1}"),
+      (ME.inv (ME.mul di.1 di.1), s!"/D{di.2 + 1}^2")]
+  -- the basis is kept below about 250 elements: the longest list of factors loses its last
+  -- entry until the product is small enough
+  let facs : List (List (ME × String)) := (List.range 30).foldl
+    (fun (fs : List (List (ME × String))) _ ↦
+      let size := fs.foldl (fun (acc : ℕ) (l : List (ME × String)) ↦ acc * l.length) denF.length
+      if size ≤ 250 then fs
+      else
+        let mx := fs.foldl (fun (acc : ℕ) (l : List (ME × String)) ↦ max acc l.length) 0
+        if mx ≤ 2 then fs
+        else (fs.foldl (fun (st : List (List (ME × String)) × Bool) (l : List (ME × String)) ↦
+          if !st.2 ∧ l.length = mx then (st.1 ++ [l.dropLast], true) else (st.1 ++ [l], st.2))
+          (([] : List (List (ME × String))), false)).1) tw.facs
+  -- the basis: products of one entry per factor, times a power of a denominator
+  let prods : List (ME × String) := facs.foldl
+    (fun (acc : List (ME × String)) (fs : List (ME × String)) ↦
+      acc.flatMap fun (a : ME × String) ↦ fs.map fun (f : ME × String) ↦
+        (if f.2 = "" then a.1 else if a.2 = "" then f.1 else ME.mul a.1 f.1,
+          if f.2 = "" then a.2 else if a.2 = "" then f.2 else a.2 ++ "*" ++ f.2))
+    [(ME.cst 1, "")]
+  let basis : List (ME × String) := (prods.flatMap fun (a : ME × String) ↦
+    denF.map fun (f : ME × String) ↦
+      (if f.2 = "" then a.1 else ME.mul a.1 f.1, (if a.2 = "" then "1" else a.2) ++ f.2)).take 600
+  -- logarithms of the denominators, with the constant multipliers `1`, `1/L`
+  -- (and of `1 + g²` for each generator `atan g`, whose derivative brings that denominator)
+  let atanDens : List ME := tw.gens.filterMap fun (kg : ℕ × TGen) ↦
+    match kg.2 with
+    | .prim true g => some (ME.add (.cst 1) (.mul g g))
+    | _ => none
+  let logs : List (ME × ME × String) := ((dens.take 3) ++ atanDens).zipIdx.flatMap fun (di : ME × ℕ) ↦
+    [(ME.cst 1, di.1, s!"log(D{di.2 + 1})")] ++
+      (if tw.hasL then [(ME.inv (.atom 1), di.1, s!"(1/L)*log(D{di.2 + 1})")] else [])
+  -- sums over roots `∑_{s(a)=0} r(a)/s′(a) log(U − a)` with unknown `r`: `U` a radical, a
+  -- radical over `x`, a quotient of two radicals, or `tan`; `s` from a fixed list
+  let radAtoms : List (ℕ × String) := tw.gens.filterMap fun (kg : ℕ × TGen) ↦
+    match kg.2 with
+    | .rad _ _ => some (kg.1, tw.names.getD kg.1 "y")
+    | _ => none
+  let us : List (ME × String) :=
+    (radAtoms.flatMap fun (kn : ℕ × String) ↦
+      [(ME.atom kn.1, kn.2), (ME.mul (.atom kn.1) (.inv (.atom 0)), kn.2 ++ "/x")]) ++
+    (match radAtoms with
+      | [a, b] => [(ME.mul (.atom a.1) (.inv (.atom b.1)), a.2 ++ "/" ++ b.2)]
+      | _ => []) ++
+    (if radAtoms.isEmpty then [] else
+      match tw.iU with
+      | some (k, _) => [(ME.atom k, tw.names.getD k "u")]
+      | none => []) ++
+    -- with an arctangent: the rational function left over has complex poles
+    (if atanDens.isEmpty then [] else [(ME.atom 0, "x")])
+  let ss0 : List (CPoly ℚ) := [[1, 0, 1], [-1, 0, 1], [-2, 0, 1], [2, 0, 1], [-3, 0, 1], [3, 0, 1],
+    [-1, 0, 0, 1], [1, 0, 0, 1], [1, 0, 0, 0, 1], [-1, 0, 0, 0, 1], [1, 1, 1], [1, -1, 1]]
+  let ss : List (CPoly ℚ) := ss0 ++ (atanDens.filterMap fun (d : ME) ↦
+    match mePolyX? d with
+    | some sp =>
+      let sp := CPoly.trim sp
+      let sp := CPoly.smul (1 / CPoly.lead sp) sp
+      if sp.length < 3 ∨ sp.length > 7 ∨ ss0.contains sp then none else some sp
+    | none => none)
+  let rsU : List ((ME × String) × CPoly ℚ × ℕ) := us.flatMap fun (U : ME × String) ↦
+    ss.flatMap fun (sp : CPoly ℚ) ↦ (List.range (sp.length - 1)).map fun (j : ℕ) ↦ (U, sp, j)
+  let n := basis.length + logs.length + rsU.length
+  -- (the tool's bound for the routes of the reference function: the linear algebra of a large
+  -- basis takes seconds, and fails mostly)
+  if nMax < n then none
+  let nAt := tw.dAt.length
+  -- the rows: one per random point
+  let rads : List (ℕ × ℕ × ME) := tw.gens.filterMap fun (kg : ℕ × TGen) ↦
+    match kg.2 with
+    | .rad m g => some (kg.1, m, g)
+    | _ => none
+  let rows : Array (Array ℕ) := (List.range (16 * (n + 8))).foldl
+    (fun (acc : Array (Array ℕ)) (r : ℕ) ↦
+      if acc.size ≥ n + 8 then acc else
+      match (do
+    -- the atoms in order: a radical takes a root of the value of its radicand
+    let vals ← (List.range nAt).foldlM (fun (acc : Array ℕ) (i : ℕ) ↦
+      match rads.find? (·.1 = i) with
+      | some (_, m, g) => do
+        let gv ← evDM acc #[] g
+        let w ← rootM m gv.1
+        if w = 0 then none else pure (acc.push w)
+      | none => some (acc.push (prM r i))) (#[] : Array ℕ)
+    -- the derivatives of the atoms at the point, in order
+    let dvals ← tw.dAt.foldlM (fun (acc : Array ℕ) (d : ME) ↦ do
+      let v ← evDM vals acc d
+      pure (acc.push v.1)) (#[] : Array ℕ)
+    let bs ← basis.mapM fun (m : ME × String) ↦ (evDM vals dvals m.1).map (·.2)
+    let ls ← logs.mapM fun (md : ME × ME × String) ↦ do
+      let v ← evDM vals dvals md.2.1
+      let mv ← evDM vals dvals md.1
+      if v.1 = 0 then none else pure (mv.1 * (v.2 * invM v.1 % modP) % modP)
+    -- `U′ Uʲ / s(U)`
+    let uv ← us.mapM fun (U : ME × String) ↦ evDM vals dvals U.1
+    let rsv ← (us.zip uv).flatMapM fun (Uv : (ME × String) × (ℕ × ℕ)) ↦
+      ss.flatMapM fun (sp : CPoly ℚ) ↦ do
+        let sv := sp.foldr (fun (c : ℚ) (acc : ℕ) ↦ (ratM c + Uv.2.1 * acc) % modP) 0
+        if sv = 0 then none
+        let w := Uv.2.2 * invM sv % modP
+        pure ((List.range (sp.length - 1)).map fun (j : ℕ) ↦ w * powM Uv.2.1 j % modP)
+    let ve ← evDM vals dvals tw.e
+    pure ((bs ++ ls ++ rsv ++ [ve.1]).toArray) : Option (Array ℕ)) with
+      | some row => acc.push row
+      | none => acc) (#[] : Array (Array ℕ))
+  if rows.size < n then none
+  let solM ← gaussM rows n
+  let sol ← solM.toList.mapM ratRec
+  let qs := sol.take basis.length
+  let cs := (sol.drop basis.length).take logs.length
+  let rcs := sol.drop (basis.length + logs.length)
+  -- the numerators `r` of the sums over roots
+  let rsF : List ((ME × String) × CPoly ℚ × CPoly ℚ) := (us.flatMap fun (U : ME × String) ↦
+    ss.filterMap fun (sp : CPoly ℚ) ↦
+      let r : CPoly ℚ := CPoly.trim ((List.range (sp.length - 1)).map fun (j : ℕ) ↦
+        ((rsU.zip rcs).find? fun (ur : ((ME × String) × CPoly ℚ × ℕ) × ℚ) ↦
+          ur.1.1.2 = U.2 ∧ ur.1.2.1 = sp ∧ ur.1.2.2 = j).map (·.2) |>.getD 0)
+      if r.isEmpty then none else some (U, r, sp))
+  let v : ME := (basis.zip qs).foldl (fun (acc : ME) (mq : (ME × String) × ℚ) ↦
+    if mq.2 = 0 then acc else ME.add acc (ME.mul (ME.cst mq.2) mq.1.1)) (ME.cst 0)
+  let lg : List (ME × ME) :=
+    ((logs.zip cs).filter fun (dc : (ME × ME × String) × ℚ) ↦ dc.2 ≠ 0).map
+      fun (dc : (ME × ME × String) × ℚ) ↦ (ME.mul (ME.cst dc.2) dc.1.1, dc.1.2.1)
+  if !rsF.isEmpty then none
+  pure (tw, v, lg, n)
+
+open GenAnti in
+/-- An expression over the atoms of a tower as a unified expression: `x`, `T = exp(x)` (without
+the constant logarithm `L`), the generators by their input subtrees; `none` with `L` or
+`u = tan(q/2)`. -/
+def meToUE (tw : Tw) : ME → Option Uni.UE
+  | .atom 0 => some .x
+  | .atom i =>
+    if tw.hasL ∨ (tw.iU.map (·.1)) = some i then none
+    else if (tw.eArg.map (·.1)) = some i then some (.exp .x)
+    else (tw.tab.find? (·.2 = i)).bind fun pi ↦ pi.1.toUE
+  | .cst q => some (.cst q)
+  | .add a b => do pure (.add (← meToUE tw a) (← meToUE tw b))
+  | .mul a b => do pure (.mul (← meToUE tw a) (← meToUE tw b))
+  | .neg a => do pure (.neg (← meToUE tw a))
+  | .inv a => do pure (.inv (← meToUE tw a))
+
+/-- The candidate of `towerProp` as `F`, `Ls` for `rtDecidePR`. -/
+def towerPropU (p0 : PE) (nMax : ℕ := 1000) : Option (Uni.UE × List (ℚ × Uni.UE)) := do
+  let (tw, v, lg, _) ← towerProp p0 nMax
+  if tw.hasL ∨ tw.iU.isSome then none
+  let F ← meToUE tw v
+  let Ls ← lg.mapM fun (cd : GenAnti.ME × GenAnti.ME) ↦ do
+    let q ← (match cd.1 with
+      | .mul (.cst q) (.cst 1) => some q
+      | .cst q => some q
+      | _ => none)
+    pure (q, ← meToUE tw cd.2)
+  pure (F, Ls)
 
 open GenAnti in
 /-- **The search**: `∑ qᵢ mᵢ + ∑ cⱼ log uⱼ` by linear algebra modulo a prime at random points
@@ -7843,6 +8010,23 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
   | .error m => ["parse error: " ++ m]
   | .ok p =>
     let ans (b : Bool) : String := if b then "elementary" else "not elementary"
+    -- the certificates of the routes that check the tool's candidate in the tower
+    let twMsg : String :=
+      "[certified decision: the value of rtDecidePR on the parsed expression, the proposal F, " ++
+              "c log D being the candidate of the tool's search in the tower of the integrand " ++
+              "(towerProp: products of the generators over the denominators, logarithms of the " ++
+              "denominators, by linear algebra modulo a prime; untrusted): e - L = q F' checked " ++
+              "in normal forms reduced by the relations of the radicals, polynomials known " ++
+              "nonzero by their derivatives (nzE_ne), L the sum of the c D'/D (lgUE_hei) " ++
+              "(rtCheckE_hei, rtDecideP_spec); else the same after the normalization of a " ++
+        "radical of a rational radicand, the proposal rewritten likewise (RNG.rnRun_ok, " ++
+        "rtDecidePR_spec: elementary only)]"
+    let twMsgD : String :=
+      "[certified decision in the function semantics: the value of rtDecidePRD on the parsed " ++
+        "expression: normDep (checked by DepPlan.ok), then rtDecidePR on the normal form with " ++
+        "the proposal of towerProp normalized by the same plan (rtDecidePRD_spec: correct " ++
+        "whenever exp(m a) = exp(a)^m for the exponential nodes and the roots of one radicand " ++
+        "are powers of one branch, RealizesF; elementary only)]"
     -- sines, cosines and tangents of an argument that is not linear, the integrand an exact
     -- derivative `q F'` (`x cos(x) cos(sin x) + sin(sin x)`): `F` proposed by the library
     -- (integration by parts, least squares) and checked in a normal form; cheap, before the
@@ -7918,6 +8102,42 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         match (if cert && Uni.mixedRadL ue then covDecide search p.str ue true else none) with
         | some res => some res
         | none =>
+        -- an arctangent with a radical, the radicand or the argument transcendental
+        -- (`T atan(√(x + e^{-x} + e^{-2x}))`, `log x atan(√(log(x + 1) − x))`): the candidate of
+        -- the tool's search in the tower of the integrand (`towerAnti`, untrusted) read as a
+        -- unified expression and checked on the parsed expression (`rtDecidePR_spec`;
+        -- `rtDecidePRD_spec` after `normDep`); before the proposals of `RTS.cands` and
+        -- `AXS.cands` (`u t/u′`), which do not contain such products and take up to 20 s each on
+        -- these inputs. The proposal is the tool's (not the library's): not with `--nocert`
+        match (if cert && Uni.RTX.atanRadGate ue then
+            (towerPropU p 470).bind fun (FL : Uni.UE × List (ℚ × Uni.UE)) ↦
+              ((Uni.RTX.rtDecidePR FL.1 FL.2 ue).map (·, false)).orElse fun _ ↦
+                (Uni.RTX.rtDecidePRD FL.1 FL.2 ue).map (·, true)
+          else none) with
+        | some (b, true) => some ["integrand = " ++ p.str ++ ", with dependent exponentials or " ++
+              "roots written as powers of one node (normDep)", ans b, twMsgD]
+        | some (b, false) => some ["integrand = " ++ p.str, ans b, twMsg]
+        | none =>
+        -- a radical whose radicand has an exponential, a logarithm or an arctangent
+        -- (`√(1 − log²(x² + 2))`, `√(x + (x − eˣ + 1)²)`, `x √(log x + log(log x))`): an exact
+        -- derivative plus logarithms of `g + √a` and arctangents of `g/√a` (`a = α g² + h`),
+        -- proposed by the library and checked in normal forms reduced by the relations of the
+        -- radicals, polynomials known nonzero by their derivatives, and `A y + B` for a square
+        -- root `y` with `B² − A² y²` known nonzero by its derivative (`2 log x √(log x) +
+        -- 4 √(log x) + 4 log x`) (`rtDecideE_spec`). Elementary only; before the deciders over
+        -- curves, and before `axS` (whose proposals are among those of `RTS.cands`), which takes
+        -- over 40 s on some such inputs that `rtDecideE` decides in 1 s
+        match (if Uni.RTX.rtGate ue then Uni.RTX.rtDecideE ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of rtDecideE on the parsed expression: F, R, T and " ++
+              "logarithms c D'/D proposed by the library (RTS.cands: those of AXS.cands, " ++
+              "log(s g + root(a, 2)) and B = g/root(a, 2) for a = alpha g^2 + h), e - L - R - T " ++
+              "= q F' checked in normal forms reduced by the relations of the radicals, " ++
+              "polynomials known nonzero by their derivatives (nzD_ne; nzE_ne: A y + B for a " ++
+              "square root y with B^2 - A^2 y^2 known nonzero), L a sum of logarithmic " ++
+              "derivatives (lgUE_hei), R terms of ldDecide, T arctangent terms (rtCheckE_hei, " ++
+              "rtDecideE_spec: elementary only)]"]
+        | none =>
         -- arcsines and arccosines with exponentials, logarithms, other radicals
         -- (`x(−x − 4√(9 − x²) asin(x/3))/(2√(9 − x²)√(asin(x/3)))`): an exact derivative over
         -- several radicals, the antiderivative proposed by the library (`u t/u′` for the terms
@@ -7959,23 +8179,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "differential field generated by x and values realizing the nodes that satisfy " ++
               "RealBranch; elementary only)]"]
         | none =>
-        -- a radical whose radicand has an exponential, a logarithm or an arctangent
-        -- (`√(1 − log²(x² + 2))`, `√(x + (x − eˣ + 1)²)`, `x √(log x + log(log x))`): an exact
-        -- derivative plus logarithms of `g + √a` and arctangents of `g/√a` (`a = α g² + h`),
-        -- proposed by the library and checked in normal forms reduced by the relations of the
-        -- radicals, polynomials known nonzero by their derivatives (`rtDecide_spec`); then after
-        -- the normalization of dependent nodes (`rexDecideD_spec`, `rtDecideD_spec`,
-        -- in the function semantics). Elementary only; before the deciders over curves
-        match (if Uni.RTX.rtGate ue then Uni.RTX.rtDecide ue else none) with
-        | some b => some ["integrand = " ++ p.str, ans b,
-            "[certified decision: the value of rtDecide on the parsed expression: F, R, T and " ++
-              "logarithms c D'/D proposed by the library (RTS.cands: those of AXS.cands, " ++
-              "log(s g + root(a, 2)) and B = g/root(a, 2) for a = alpha g^2 + h), e - L - R - T " ++
-              "= q F' checked in normal forms reduced by the relations of the radicals, " ++
-              "polynomials known nonzero by their derivatives (nzD_ne), L a sum of logarithmic " ++
-              "derivatives (lgUE_hei), R terms of ldDecide, T arctangent terms (rtCheck_hei, " ++
-              "rtDecide_spec: elementary only)]"]
-        | none =>
+        -- the same after the normalization of dependent nodes (`rexDecideD_spec`,
+        -- `rtDecideD_spec`, in the function semantics); `rtDecideE` itself comes before `axS`
         match (if Uni.RTX.rtGate ue then
             ((Uni.rexDecideD ue).map (·, "rexDecideD (rexDecideD_spec)")).orElse fun _ ↦
               (Uni.RTX.rtDecideD ue).map (·, "rtDecide (rtDecideD_spec)")
@@ -8066,6 +8271,16 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "[certified decision: the value of uDecideRtX on the parsed expression: k w^(k-1) " ++
               "e(w^k) decided by uDecideKA or uDecideX, the same field with the derivation " ++
               "k w^(k-1) d/dx (uDecideRtX_spec)]"]
+        | none =>
+        -- the same reading, decided by the deciders without certificate search (`uDecide0`
+        -- decides `1/((w² + 1) atan w) − 4w exp(1 − 2w²) − 4w³/(w⁴ − 1)²`; `sqDecide` for
+        -- `root(w⁸, 2) = ± w⁴`) (`uDecideRtW_spec`)
+        match Uni.uDecideRtW (uSearchU search) radC ue with
+        | some b => some ["integrand = " ++ p.str ++ ", read with w = root(x, k), x = w^k", ans b,
+            "[certified decision: the value of uDecideRtW on the parsed expression: k w^(k-1) " ++
+              "e(w^k) decided by chainW (hexpDecideR, hexpKDecide, conDecide, uDecide0, " ++
+              "hexpDecide, epDecide, ldDecide, exDecide, sqDecide), the same field with the " ++
+              "derivation k w^(k-1) d/dx (chainW_ok, uDecideRtW_spec)]"]
         | none =>
         -- one radical of a Möbius transformation of `x` with exponentials, logarithms or
         -- arctangents: the radical as the variable, before the integrator over the curve, which
@@ -9322,6 +9537,20 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- compact context of the nodes (`ckC_hei`); read in `u = tan(x/2)` (`trxH_spec`), after
     -- `u = b` for one argument `b` (`trxS_spec`), or through `exp(i b)` (`trxU_spec`). The
     -- readings are guarded numerically. Elementary only; after every decider
+    -- an arctangent of a transcendental argument without radicals (`exp(atan(log x))/(x (log² x
+    -- + 1))`, `x atan(x + eˣ)`, `1/(2 cosh x atan(eˣ))`), outside `uClass`: the candidate of the
+    -- tool's search in the tower of the integrand checked on the parsed expression
+    -- (`rtDecidePR_spec`), last (elementary only; the tool's proposal: not with `--nocert`)
+    let twr : Unit → Option (List String) := fun _ ↦ do
+      let ue ← p.toUE
+      if !cert || !Uni.RTX.atanGate ue then none
+      let (F, Ls) ← towerPropU p 470
+      match Uni.RTX.rtDecidePR F Ls ue with
+      | some b => pure ["integrand = " ++ p.str, ans b, twMsg]
+      | none =>
+        let b ← Uni.RTX.rtDecidePRD F Ls ue
+        pure ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
+          "powers of one node (normDep)", ans b, twMsgD]
     let trx : Unit → Option (List String) := fun _ ↦ do
       if p.trigArgs.isEmpty then none
       let viaH : Option (List String) := do
@@ -9398,11 +9627,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match ((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx with
+        nest).orElse nestX).orElse trx).orElse twr with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
