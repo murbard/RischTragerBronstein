@@ -2048,6 +2048,8 @@ import RischTragerBronstein.Mixed.PellManin
 import RischTragerBronstein.Mixed.PellBridge
 import RischTragerBronstein.Mixed.PellPrincipal
 import RischTragerBronstein.Mixed.PellCompat
+import RischTragerBronstein.Mixed.PellLinear
+import RischTragerBronstein.Mixed.PellTwo
 import RischTragerBronstein.Mixed.UnifiedTrigTT
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
 import RischTragerBronstein.Mixed.FirstSome

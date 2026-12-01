@@ -310,3 +310,84 @@ need it for a different reason each:
   exists it belongs to G2.
 
 Revised sizes for W5′: (b) 270 done + 150 left; (a) 53 done + 350 left; (c) 800; (d) 500.
+
+## Session 4 (2026-12-01)
+
+### Design of (c): the certificate, kernel case included
+
+**What (a) delivers** (`Mixed/PellLinear.lean`, `pell_linear`, proved). Over the differential
+field `(K, δ)`, for Pell data `p² − A q² = κ E`, `E = ∏(X − cⱼ)^{2nⱼ}`, `T = ∏(X − cⱼ)`,
+`δcⱼ = 0`, `q(cⱼ) ≠ 0`: polynomials `S₂`, `Q₁` with
+
+    (L)  2A·δS₂ − S₂·δA = T·(2A·Q₁′ − Q₁·A′),        (V)  q·S₂ = 2p′T − p·u,  E′T = E·u,
+
+hence `S₂(cⱼ) = βⱼ u(cⱼ) = 2nⱼβⱼ∏_{i≠j}(cⱼ − cᵢ)` (from `p(cⱼ) = −q(cⱼ)βⱼ`), and
+`deg S₂ ≤ g + r − 1`, `deg Q₁ ≤ g` (`r` points). This replaces the form with `R`, `B_j` of
+session 2: the unknowns are the coefficients of `S₂` and `Q₁`, and the values (V) are rows of
+the same kind as the others.
+
+**Unknowns.** `s ∈ K^{g+r}` (coefficients of `S₂`), `y ∈ K^{g+1}` (coefficients of `Q₁`),
+`n ∈ ℤ^r` (constants: `δn = 0`). Put `z = (s, n) ∈ K^{g+2r}`.
+
+**Data computed from the input, over the code field `F ⊆ K`** (matrices of polynomials'
+coefficients): `M_y`, `M_s`, `M_δ` with (L) ⟺ `M_δ·δs + M_s·s = M_y·y` (`3g + r + 1` rows),
+and the value rows `V_j·s = 2βⱼT_j(cⱼ)·nⱼ`.
+
+**A certificate is a list of steps, each producing a row `a ∈ F^{g+2r}` with `a·z = 0`:**
+
+| step | data | check | row produced |
+|---|---|---|---|
+| `val j` | — | — | `(V_j, −2βⱼT_j(cⱼ)e_j)` |
+| `alg w` | `w ∈ F^{3g+r+1}` | `w·M_y = 0`, `w·M_δ = 0` | `(w·M_s, 0)` |
+| `lin λ` | `λ` on earlier rows | — | `∑ λᵢ aᵢ` |
+| `diff i w` | earlier row `aᵢ = (a_s, a_n)`, `w` | `w·M_y = 0`, `w·M_δ = a_s` | `(δa_s − w·M_s, δa_n)` |
+
+(`diff`: from `a_s·s + a_n·n = 0`, `δ(a_s)·s + a_s·δs + δ(a_n)·n = 0`, and
+`a_s·δs = w·M_δ·δs = −w·M_s·s` by (L) and `w·M_y = 0`.)
+**Final check:** `r` of the produced rows have `s`-part `0` and their `n`-parts form a matrix of
+non-zero determinant; then `n = 0`. **Side checks, explicit in the certificate:** `δcⱼ = 0` for
+every pole abscissa, `βⱼ² = A(cⱼ)`, `βⱼ ≠ 0`, the `cⱼ` distinct, `deg A = 2g + 1`.
+
+**Soundness** is an induction on the list (each rule preserves `a·z = 0` for every solution of
+(L), (V) with `δn = 0`); with the bridge (`pell_of_principal`) and `pell_linear` it gives: no
+`n ≠ 0` with `∑ 2nⱼ(Pⱼ) − (2∑nⱼ)∞` principal, `nⱼ ≥ 0`. Signs and zero entries of `n`: the
+divisor `N·Δ + μ·δ₀` is read with `Pⱼ` or `ιPⱼ` according to the sign, so the certificate is
+run for each sign pattern (four for `r = 2`), points with `nⱼ = 0` dropped.
+
+**Completeness** is not claimed. The rules are exactly prolongation of the linear differential
+system; when the Manin map of the curve separates the classes a certificate of length at most
+`2g + r` exists (one `diff` per dimension of `H¹_dR`), which is the theorem of the kernel.
+
+The example of session 2 in this format (`y² = t⁵ − t + X²`, points `(1, X)`, `(0, X)`): the
+matrix has a one-dimensional kernel, one `diff` step eliminates it, and the final rows are
+`(30X⁴ − 5X² + 6, −24)` and its derivative `(120X³ − 10X, 0)`, determinant `24(120X³ − 10X) ≠ 0`.
+(These numbers are from the session-2 computation in the `R`, `B_j` form, not recomputed in the
+`S₂` form.)
+
+### The quartic target belongs to G2
+
+`t⁴ − t + x²` has no root in `ℚ(x)`: a root is integral over `ℚ[x]`, so a polynomial `r(x)`;
+`deg r ≥ 1` gives `deg r⁴ = 4 deg r ≠ 2`, and a constant `r` gives `r⁴ − r + x² ≠ 0`. So there is
+no rational branch point to move to infinity, `gcd(2, deg) = 2` stays, and
+`sqrt(exp(4*x)-exp(x)+x^2)/(x*(exp(x)-1))` is outside `Algebraic/Super*`: it is a G2 input
+(two places at infinity), not a W5′ target.
+
+### Proved in session 4
+
+* `Mixed/PellLinear.lean` (116 lines): the derivations `dX = d/dX` and `dC` (coefficients,
+  `dC X = 0`) of `K[X]`, `dC_dX` (they commute), and **`pell_linear`**: for
+  `p² − A q² = κE`, `κ ≠ 0`, `E ≠ 0`, `dC E = 0`, `dC T = 0`, `E′T = Eu`, `IsCoprime E q`:
+  `S₂`, `Q₁` with `W_∂·T = K·S₂`, `W_δ = K·Q₁`, (L) and `q·S₂ = 2p′T − p·u`.
+* `Mixed/PellTwo.lean` (92 lines): **`pell_two`**: the instance for two points
+  `E = (X − c₁)^{2n₁}(X − c₂)^{2n₂}`, `c₁′ = c₂′ = 0`, with the values
+  `S₂(c₁) = 2n₁β₁(c₁ − c₂)`, `S₂(c₂) = 2n₂β₂(c₂ − c₁)`.
+
+### Left after session 4
+
+| item | content | estimate |
+|---|---|---|
+| a, degrees | `deg S₂ ≤ g + 1`, `deg Q₁ ≤ g` from `W_∂T = KS₂`, `W_δ = KQ₁`, `deg p ≤ n`, `deg q ≤ n − g − 1`: needs `natDegree (dC z) ≤ natDegree z` and the case `deg q = 0` | 100 |
+| a, `r` points | `pell_two` is for `r = 2` only; general `r` needs `E′T = Eu` for a finite product with `u(cⱼ) = 2nⱼ∏_{i≠j}(cⱼ − cᵢ)` | 120 |
+| b, last link | `kxe_norel` hypothesis → `IsPrincipalS` (not started; `hnorel_of_group` in `Mixed/KXAbel.lean:84` is the model) | 150 |
+| c | checker and soundness of the certificate above | 800 |
+| d | wiring into `kxDecide`, CLI | 500 |
