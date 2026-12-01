@@ -479,3 +479,45 @@ Not needed for the target and not formalised: the `diff` step, `r > 2` points, c
    untrusted. Then the front end (`frontSqrtPE…`/`uDecideSP`) and `CLI/Parse.lean`, and the four
    benchmarks. I have not read `KXNotElemMW`/`KXMWDecide` beyond their README description, so the
    400-line estimate of session 5 is not better founded than before.
+
+## Session 7 (2026-12-01)
+
+### Read: the form the decider needs
+
+`kx_not_elementary_mw` (`Mixed/KXNotElemMW.lean`) lifts the Liouville form to a realization
+`TE : MTower Fc ks (constants E) E` (`kqm_lift`) and calls `kx_forward_mw`
+(`Mixed/KXForwardMW.lean`, 273 lines) with the group condition `hgrpK`. There:
+* `C = TE.F m` (the level below the exponential), `K = AlgebraicClosure (TE.F m)`;
+* abscissae `xK q = algebraMap (TE.F m) K (sem (kqC … q))`, ordinates
+  `βK q = c_q · prodRoots rtsK … · algebraMap (…)` in `K` (not in `C` in general);
+* `b0K ∈ K` with `b0K² = A(0)`; the group condition is quantified over `N > 0` and all `μ : ℤ`;
+* the cubic enters only through `hdeg3'` and `kxe_norel_group`; the generic statement underneath
+  is `kxe_norel` (`Mixed/KXNoRel.lean`), whose hypothesis `hnorel` is the divisor statement.
+
+So the wiring needs a `kx_forward_norel`: `kx_forward_mw` with `hnorel` in place of `hgrpK` and
+without `hdeg3`. `K` needs the derivation of the algebraic closure (`algDifferential`,
+`Elementary/AlgDeriv.lean`) with `(algebraMap C K a)′ = algebraMap C K a′`, and the constancy of
+the abscissa, `(sem (kqC … q))′ = 0`, as an explicit check (it is `kxConst`-like but on the
+abscissa, not on the residue).
+
+### Proved: the last link of (b) for two points
+
+`Mixed/PellLink.lean` (115 lines): **`Differential.SuperData.no_div_two`**: under the hypotheses
+of `no_principal_two_code`, no `f ≠ 0` has
+`ordAt f = n₁·(1_{P₁} − 1_{ιP₁}) + n₂·(1_{P₂} − 1_{ιP₂})` at all finite points, `n₁, n₂ > 0`
+(ordinates `β₁, β₂ ∈ K`, abscissae in `C`). With `P₁` the pole (`n₁ = N m_q`) and
+`P₂ = (0, ±β₀)` (`n₂ = |μ|`, the sign of `μ` choosing the ordinate) this is the hypothesis
+`hnorel` of `kxe_norel` for one pole in the class and `μ ≠ 0`.
+
+### Left, exactly
+
+1. Adapter (est. 60 lines): `hnorel` in the literal form of `kxe_norel` (`ℚ`-casts, `dK` as a
+   sum over `Fin r` with the class filter, `dZ`) from `no_div_two`, for `r = 1`, `μ > 0` and
+   `μ < 0`; the case `μ = 0` from the non-torsion certificate of the class (to be located in
+   `kx_forward_mw`: it is where `kxTorsC … = some none` is used).
+2. `kx_forward_norel` and `kx_not_elementary_pell` (est. 300 lines, mostly a copy of
+   `kx_forward_mw` with the cubic lines removed).
+3. The Boolean check on codes (`w`, `ν₁` as codes of level `m`; the three families through
+   `GPoly` arithmetic and `isZero`; `δc = 0` by `isZero (deriv c)`), its soundness against
+   `no_div_two` (est. 250 lines), and the untrusted search for `w`.
+4. Decider, front end, CLI, example theorem, benchmarks.
