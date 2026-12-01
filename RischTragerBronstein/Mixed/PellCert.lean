@@ -71,7 +71,7 @@ theorem alg_cert_sound (A T : K[X]) (g : ℕ) (c₁ c₂ ν₁ ν₂ : K) (φ : 
 
 /-- **The algebraic step for Pell data at two points.** -/
 theorem pell_two_alg (A p q : K[X]) (g : ℕ) (κ c₁ c₂ β₁ β₂ ν₁ ν₂ : K) (n₁ n₂ : ℕ)
-    (φ : K[X] →ₗ[K] K) (hκ : κ ≠ 0)
+    (φ : K[X] →ₗ[K] K) (hκ : κ ≠ 0) (hn₂ : 0 < n₂)
     (hA : A.natDegree = 2 * g + 1) (hpd : p.natDegree ≤ n₁ + n₂)
     (hqd : q.natDegree + g + 1 ≤ n₁ + n₂) (hc₁ : c₁′ = 0) (hc₂ : c₂′ = 0)
     (hK : p * p - A * (q * q) = C κ * ((X - C c₁) ^ (2 * n₁) * (X - C c₂) ^ (2 * n₂)))
@@ -83,27 +83,30 @@ theorem pell_two_alg (A p q : K[X]) (g : ℕ) (κ c₁ c₂ β₁ β₂ ν₁ ν
     (hS : ∀ k < g + 2, φ (X ^ k * dC A) = ν₁ * c₁ ^ k + ν₂ * c₂ ^ k) :
     ν₁ * (2 * n₁ * β₁ * (c₁ - c₂)) + ν₂ * (2 * n₂ * β₂ * (c₂ - c₁)) = 0 := by
   obtain ⟨S₂, Q₁, hSd, hQd, hL, hv₁, hv₂⟩ := pell_two_deg A p q g κ c₁ c₂ β₁ β₂ n₁ n₂ hκ hA hpd
-    hqd hc₁ hc₂ hK hq₁ hq₂ hp₁ hp₂
+    hqd hc₁ hc₂ hK hq₁ (fun _ ↦ hq₂) hp₁ (fun _ ↦ hp₂)
   have := alg_cert_sound A _ g c₁ c₂ ν₁ ν₂ φ h0 hQ hS S₂ Q₁ hSd hQd hL
-  rw [hv₁, hv₂] at this
+  rw [hv₁, hv₂ hn₂] at this
   exact this
 
-/-- **No Pell data with both multiplicities positive**, when the algebraic step reads only the
-first point (`ν₂ = 0`, `ν₁ ≠ 0`). -/
+/-- **No Pell data with a positive multiplicity at the first point** (`n₂ = 0` allowed), when the
+algebraic step reads only the first point (`ν₂ = 0`, `ν₁ ≠ 0`). -/
 theorem pell_two_none (A p q : K[X]) (g : ℕ) (κ c₁ c₂ β₁ β₂ ν₁ : K) (n₁ n₂ : ℕ)
     (φ : K[X] →ₗ[K] K) (hκ : κ ≠ 0) (hν : ν₁ ≠ 0) (hβ₁ : β₁ ≠ 0) (hc : c₁ ≠ c₂)
     (hA : A.natDegree = 2 * g + 1) (hpd : p.natDegree ≤ n₁ + n₂)
     (hqd : q.natDegree + g + 1 ≤ n₁ + n₂) (hc₁ : c₁′ = 0) (hc₂ : c₂′ = 0)
     (hK : p * p - A * (q * q) = C κ * ((X - C c₁) ^ (2 * n₁) * (X - C c₂) ^ (2 * n₂)))
-    (hq₁ : q.eval c₁ ≠ 0) (hq₂ : q.eval c₂ ≠ 0)
-    (hp₁ : p.eval c₁ + q.eval c₁ * β₁ = 0) (hp₂ : p.eval c₂ + q.eval c₂ * β₂ = 0)
+    (hq₁ : q.eval c₁ ≠ 0) (hq₂ : 0 < n₂ → q.eval c₂ ≠ 0)
+    (hp₁ : p.eval c₁ + q.eval c₁ * β₁ = 0)
+    (hp₂ : 0 < n₂ → p.eval c₂ + q.eval c₂ * β₂ = 0)
     (h0 : ∀ k < g + 2, φ (2 * A * X ^ k) = 0)
     (hQ : ∀ k < g + 1, φ ((X - C c₁) * (X - C c₂) *
       (2 * A * derivative (X ^ k) - X ^ k * derivative A)) = 0)
     (hS : ∀ k < g + 2, φ (X ^ k * dC A) = ν₁ * c₁ ^ k) : n₁ = 0 := by
-  have h := pell_two_alg A p q g κ c₁ c₂ β₁ β₂ ν₁ 0 n₁ n₂ φ hκ hA hpd hqd hc₁ hc₂ hK hq₁ hq₂
-    hp₁ hp₂ h0 hQ (fun k hk ↦ by rw [hS k hk, zero_mul, add_zero])
-  rw [zero_mul, add_zero] at h
+  obtain ⟨S₂, Q₁, hSd, hQd, hL, hv₁, -⟩ := pell_two_deg A p q g κ c₁ c₂ β₁ β₂ n₁ n₂ hκ hA hpd
+    hqd hc₁ hc₂ hK hq₁ hq₂ hp₁ hp₂
+  have h := alg_cert_sound A _ g c₁ c₂ ν₁ 0 φ h0 hQ
+    (fun k hk ↦ by rw [hS k hk, zero_mul, add_zero]) S₂ Q₁ hSd hQd hL
+  rw [hv₁, zero_mul, add_zero] at h
   have h2 : (n₁ : K) = 0 := by
     have h3 : ν₁ * (2 * β₁ * (c₁ - c₂)) ≠ 0 :=
       mul_ne_zero hν (mul_ne_zero (mul_ne_zero two_ne_zero hβ₁) (sub_ne_zero.mpr hc))

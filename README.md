@@ -2197,10 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1343 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 10 to 14 for the last run): default mode 1102 s in total, `--total` 952 s, `--ref` 311 s,
-`--nocert` 307 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1320 vectors the default
-mode took 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
+**Counts** (`tests/integrals.txt`, 1396 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs: default mode 999 s in total, `--total` 1054 s, `--ref` 339 s,
+`--nocert` 334 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1343 vectors the default
+mode took 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
 `√(4x³+4)/(x sin²x)`, are now decided not elementary in the four modes by a residue criterion at a
@@ -2221,15 +2221,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1030 complete certified answers** (23 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 289
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1068 complete certified answers** (24 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 299
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1343 of 1343** correctly, none outside the class (952 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1396 of 1396** correctly, none outside the class (1054 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3144,6 +3144,16 @@ elementary, and the matching derivatives elementary. Height 3 (`e^{2x} cos x cos
 `e^{ix}`, `e^{ix²}`) and tangents over curves still need a tangent level in the mixed towers
 (designed, not built: `tan(b/2)` with the coupled system for the special part `1 + t²`).
 
+**Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
+elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now
+include logarithms `c D′/D` with `D = s g + √a`, arctangents of `g/√a` for `a = α g² + h`, and products of
+an atom with such logarithms; nonzero tests through the derivative (`nzD`); the check after `normDep` for
+dependent exponentials (`rtDecideD_spec`, under `RealizesF`); and `x^{x+2}`, `x^{2x}` read as powers of `xˣ`
+(guarded numerically), on which `uDecideS` answers both ways (`x^{x+1}/(xˣ + 1)` not elementary). Of the 91
+inputs of the sweep's cluster, 45 are now decided in the four modes (`e^{x/2}/√(eˣ + 1)`,
+`2x/(√(1 − log²(x² + 2))(x² + 2))`, `x^{x−3/2}(x log x + x − 1)/(2√(xˣ − x))`). The Kummer deciders do not
+apply to most of the rest (`√(t² + 1)` over `t = eˣ` has `gcd(n, deg A) ≠ 1`).
+
 ## Not done
 
 The full Risch–Trager–Bronstein algorithm is **not** complete. The main remaining gaps, and what
@@ -3277,12 +3287,21 @@ each needs:
   on Kronecker's search for polynomials with no full-order Frobenius, and a torsion oracle whose
   cost does not grow with the multiplicities of the divisor.
 * **Mordell–Weil relations.** `kxDecide` answers `none` when a residue class and `P₊ − ∞` are
-  both non-torsion. This happens at every degree, not only for cubics: `√(e⁵ˣ − eˣ + x²)/(x(eˣ − 1))`
-  (genus 2) and `√(e⁴ˣ − eˣ + x²)/(x(eˣ − 1))` are undecided. The planned route for genus ≥ 2 (in
-  `notes/torsion-plan.md`, session 2) reads a relation as a Pell equation `p² − A q² = κ ∏(t − c_j)^{2n_j}`
-  and compares the logarithmic derivatives of `p + qθ` for two commuting derivations, which gives a
-  Manin-type certificate by linear algebra over the code field; its first identities are proved
-  (`Mixed/PellManin.lean`: `pell_logDeriv`, `logDeriv_comm`, `pell_compat`). The non-elementary direction is now stated with the exact condition
+  both non-torsion, or when its torsion oracle gives no answer, at every degree. **Odd degree, one
+  pole: decided** by the Pell-equation Manin certificate (`notes/torsion-plan.md`, sessions 2–8): a
+  relation is a function `p + qθ` with `p² − A q² = κ ∏(t − c_j)^{2n_j}`; comparing its logarithmic
+  derivatives for `d/dt` and the coefficient derivation gives a linear identity in two polynomials of
+  bounded degree (`Mixed/PellLinear.lean`, `PellDegree.lean`), and a weight list over the code field
+  that passes three families of linear checks forces the multiplicity of the pole to vanish
+  (`PellCert.alg_cert_sound`, `PellGlueC.no_principal_two_code`, `PellLink.no_div_two`; the second point
+  is never read, so the certificate also proves the class non-torsion and no torsion oracle is needed).
+  `KXForwardPell.kx_not_elementary_pell` (no `hdeg3`), the executable check `PellCheck.pellChk_sound`
+  with an untrusted null-vector search, and `kxDecidePell_correct`, `uDecideSPP_spec` in the tool.
+  `√(e⁵ˣ − eˣ + x²)/(x(eˣ − 1))` (genus 2) and `√(e⁷ˣ − eˣ + x²)/(x(eˣ − 1))` (genus 3) are not elementary
+  in the four modes (`KXPellExample.not_elementary_pell5`, kernel-checked). Not yet: a derivative step
+  for curves where no algebraic functional exists (`√(e⁵ˣ − e³ˣ + x²)/(x(eˣ − 1))`), several poles in a
+  class, constant curves, even degree (`√(e⁴ˣ − eˣ + x²)/(x(eˣ − 1))`: `t⁴ − t + x²` has no root in `ℚ(x)`,
+  the non-Kummer gap G2). The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a
   two-point independence statement. The bridge from these `ordAt`-divisors to Mathlib's points is

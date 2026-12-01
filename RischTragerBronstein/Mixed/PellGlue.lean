@@ -8,7 +8,7 @@ import RischTragerBronstein.Mixed.PellCert
 `P₁ = (c₁, β₁)`, `P₂ = (c₂, β₂)` be points over an algebraically closed differential field
 `K ⊇ C` with `c₁ ≠ c₂` constants of the derivation and `β₁, β₂ ≠ 0`. If a linear functional `φ`
 on `K[X]` satisfies the conditions of `PellManin.alg_cert_sound` with `ν₂ = 0 ≠ ν₁`, then
-`2n₁(P₁) + 2n₂(P₂) − 2(n₁ + n₂)∞` is not principal for `n₁, n₂ > 0`.
+`2n₁(P₁) + 2n₂(P₂) − 2(n₁ + n₂)∞` is not principal for `n₁ > 0`, `n₂ ≥ 0`.
 
 The chain: `pell_of_principal` (a Pell equation from the principal divisor), `pell_two_deg`
 (the linear identity with its degree bounds), `pell_two_none` (the algebraic step).
@@ -42,14 +42,14 @@ variable [Field K] [CharZero K] [Differential K] [Algebra C K] [IsAlgClosed K]
 variable (S : SuperData C L)
 
 open Classical in
-/-- **No principal divisor `2n₁(P₁) + 2n₂(P₂) − 2(n₁+n₂)∞`, `n₁, n₂ > 0`**, from an algebraic
+/-- **No principal divisor `2n₁(P₁) + 2n₂(P₂) − 2(n₁+n₂)∞`, `n₁ > 0`, `n₂ ≥ 0`**, from an algebraic
 certificate reading only the first point. -/
 theorem no_principal_two (hn2 : S.n = 2) (g : ℕ) (hg : S.p.natDegree = 2 * g + 1)
     (hcop : Nat.Coprime S.n S.p.natDegree) (c₁ c₂ β₁ β₂ ν₁ : K) (hc : c₁ ≠ c₂)
     (hc₁ : c₁′ = 0) (hc₂ : c₂′ = 0)
     (hβ₁ : β₁ ≠ 0 ∧ β₁ ^ 2 = (S.p.map (algebraMap C K)).eval c₁)
     (hβ₂ : β₂ ≠ 0 ∧ β₂ ^ 2 = (S.p.map (algebraMap C K)).eval c₂)
-    (n₁ n₂ : ℕ) (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) (hν : ν₁ ≠ 0) (φ : K[X] →ₗ[K] K)
+    (n₁ n₂ : ℕ) (hn₁ : 0 < n₁) (hν : ν₁ ≠ 0) (φ : K[X] →ₗ[K] K)
     (h0 : ∀ k < g + 2, φ (2 * S.p.map (algebraMap C K) * X ^ k) = 0)
     (hQ : ∀ k < g + 1, φ ((X - Polynomial.C c₁) * (X - Polynomial.C c₂) *
       (2 * S.p.map (algebraMap C K) * derivative (X ^ k) -
@@ -74,8 +74,8 @@ theorem no_principal_two (hn2 : S.n = 2) (g : ℕ) (hg : S.p.natDegree = 2 * g +
   rw [Fin.prod_univ_two] at hpell
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hpd hqd hpell
   obtain ⟨hq₁, hp₁⟩ := hpts 0 hn₁
-  obtain ⟨hq₂, hp₂⟩ := hpts 1 hn₂
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hq₁ hp₁ hq₂ hp₂
+  have h₂ := hpts 1
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hq₁ hp₁ h₂
   set φ₀ := algebraMap C K
   have hq0 : q ≠ 0 := fun h0 ↦ hq₁ (by rw [h0, Polynomial.map_zero, eval_zero])
   have hqd' : (q.map φ₀).natDegree + g + 1 ≤ n₁ + n₂ := by
@@ -87,7 +87,7 @@ theorem no_principal_two (hn2 : S.n = 2) (g : ℕ) (hg : S.p.natDegree = 2 * g +
     ring
   have := PellManin.pell_two_none (S.p.map φ₀) (p.map φ₀) (q.map φ₀) g κ c₁ c₂ β₁ β₂ ν₁ n₁ n₂ φ hκ
     hν hβ₁.1 hc (by rw [natDegree_map]; exact hg) (by rw [natDegree_map]; exact hpd) hqd' hc₁ hc₂
-    hK hq₁ hq₂ hp₁ hp₂ h0 hQ hS
+    hK hq₁ (fun h ↦ (h₂ h).1) hp₁ (fun h ↦ (h₂ h).2) h0 hQ hS
   omega
 
 end SuperData

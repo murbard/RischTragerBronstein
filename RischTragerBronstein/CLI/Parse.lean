@@ -57,6 +57,7 @@ import RischTragerBronstein.Mixed.FrontRootSumXR3
 import RischTragerBronstein.Mixed.KRIrr
 import RischTragerBronstein.Mixed.FrontSqrtSumP
 import RischTragerBronstein.Mixed.FrontSqrtPoleNC
+import RischTragerBronstein.Mixed.UnifiedSqrtPolePell
 import RischTragerBronstein.Mixed.FrontRootAutoP
 import RischTragerBronstein.Computable.Integrate3
 import RischTragerBronstein.Mixed.FrontSem
@@ -113,6 +114,7 @@ import RischTragerBronstein.Mixed.UnifiedCxE
 import RischTragerBronstein.Mixed.UnifiedResTrig
 import RischTragerBronstein.Mixed.UnifiedResAtan
 import RischTragerBronstein.Mixed.UnifiedTrigRadEx
+import RischTragerBronstein.Mixed.UnifiedRadTrans
 
 /-!
 # Text input for the integrator
@@ -6014,7 +6016,7 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   let ans := ([3, 6].findSome? fun (N : ℕ) ↦
                     frontSqrtSumP Fl ae e01.1 e1 (c :: cs) primes 30 (fun _ ↦ 2) N).orElse fun _ ↦
                       if e01.1 = EE.cst 0 then
-                        [1, 2, 3].findSome? fun (N : ℕ) ↦ frontSqrtPAuto [0, -1] ae e1 (c :: cs) N
+                        [1, 2, 3].findSome? fun (N : ℕ) ↦ frontSqrtPPell [0, -1] ae e1 (c :: cs) N
                       else none
                   ans.map fun b ↦ [echo, if b then "elementary (decided by the front ends " ++
                     "with poles; the antiderivative is not displayed)" else "not elementary"]
@@ -6042,7 +6044,7 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             | none => none
           | _ => none
         match poleRoute with
-        | some ls => ls ++ certT (if n = 2 then "frontSqrtSumP_sound / frontSqrtPAuto_sound"
+        | some ls => ls ++ certT (if n = 2 then "frontSqrtSumP_sound / frontSqrtPPell_sound"
             else "frontRootSumP_sound / frontRootSumX_sound / frontRootSumXR3_sound")
         | none =>
         if r.any (fun (l : String) ↦ l.startsWith "no answer") then
@@ -7755,6 +7757,70 @@ def teGuard (p : PE) (b : PE) (te : Uni.TE) : Bool :=
     let bv ← b.evR t
     teEvR t (CF.sin bv) (CF.cos bv) te)
 
+/-- `A log B` with `A` a polynomial in `x` (the exponent of the power `B^A`). -/
+def PE.plog? : PE → Option (CPoly ℚ × PE)
+  | .log b => some ([1], b)
+  | .mul a (.log b) => (a.rat?.bind fun nd ↦
+      let r := RF.mk' nd.1 nd.2
+      if r.den = [1] then some r.num else none).map (·, b)
+  | .mul (.log b) a => (a.rat?.bind fun nd ↦
+      let r := RF.mk' nd.1 nd.2
+      if r.den = [1] then some r.num else none).map (·, b)
+  | .neg t => (PE.plog? t).map fun pb ↦ (CPoly.neg pb.1, pb.2)
+  | _ => none
+
+/-- The exponents `A log B` of the exponentials. -/
+def PE.plogs : PE → List (CPoly ℚ × PE)
+  | .x | .num _ => []
+  | .add a b | .mul a b => PE.plogs a ++ PE.plogs b
+  | .neg a | .inv a | .log a | .root _ a | .sin a | .cos a | .atan a => PE.plogs a
+  | .exp a => (match PE.plog? a with | some pb => [pb] | none => []) ++ PE.plogs a
+
+/-- A polynomial without its constant term. -/
+def nonConstP (A : CPoly ℚ) : CPoly ℚ := CPoly.trim (A.set 0 0)
+
+/-- The powers rewritten: `exp(A log B) = exp(b₀ log B)^k B^c` for `A = k b₀ + c` (`k` an
+integer, `b₀` the base polynomial of the exponents of `B` in `bases`). -/
+def PE.powRw (bases : List (PE × CPoly ℚ)) : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add (PE.powRw bases a) (PE.powRw bases b)
+  | .mul a b => .mul (PE.powRw bases a) (PE.powRw bases b)
+  | .neg a => .neg (PE.powRw bases a)
+  | .inv a => .inv (PE.powRw bases a)
+  | .log a => .log (PE.powRw bases a)
+  | .root n a => .root n (PE.powRw bases a)
+  | .sin a => .sin (PE.powRw bases a)
+  | .cos a => .cos (PE.powRw bases a)
+  | .atan a => .atan (PE.powRw bases a)
+  | .exp a =>
+    match PE.plog? a with
+    | some (A, B) =>
+      let c := A.getD 0 0
+      let A1 := nonConstP A
+      let pw := B.qpow c
+      if A1 = [] then pw else
+      match (bases.find? fun bb ↦ bb.1 == B).bind fun bb ↦ (polyRatio bb.2 A1).map (bb.2, ·) with
+      | some (b0, k) =>
+        if k.den ≠ 1 then .exp (PE.powRw bases a) else
+        let E0 : PE := .exp (.mul (PE.ofPoly b0) (.log B))
+        let ek : PE := if 0 ≤ k.num then E0.npow k.num.toNat else .inv (E0.npow (-k.num).toNat)
+        if c = 0 then ek else .mul ek pw
+      | none => .exp (PE.powRw bases a)
+    | none => .exp (PE.powRw bases a)
+
+/-- **The reading of the powers `B^A`** (`x^x`, `x^(x + 2)`, `x^(2x)`, `x^(x − 3/2)`) as
+`(B^b₀)^k B^c` — the identities of the real powers of a positive base, stated with the answer
+and checked numerically (`ueGuard`); `none` when nothing changes. -/
+def PE.powRead (p : PE) : Option PE :=
+  let pl := p.plogs
+  let bs := (pl.map (·.2)).dedup
+  let bases : List (PE × CPoly ℚ) := bs.filterMap fun B ↦
+    let as := ((pl.filter fun pb ↦ pb.2 == B).map fun pb ↦ nonConstP pb.1).filter (· ≠ [])
+    (polyBase as).map (B, ·)
+  let q := PE.powRw bases p
+  if q == p then none else some q
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -7869,6 +7935,35 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "the relations of the radicals (axB_spec, brRun_spec, axS_spec: in every " ++
               "differential field generated by x and values realizing the nodes that satisfy " ++
               "RealBranch; elementary only)]"]
+        | none =>
+        -- a radical whose radicand has an exponential, a logarithm or an arctangent
+        -- (`√(1 − log²(x² + 2))`, `√(x + (x − eˣ + 1)²)`, `x √(log x + log(log x))`): an exact
+        -- derivative plus logarithms of `g + √a` and arctangents of `g/√a` (`a = α g² + h`),
+        -- proposed by the library and checked in normal forms reduced by the relations of the
+        -- radicals, polynomials known nonzero by their derivatives (`rtDecide_spec`); then after
+        -- the normalization of dependent nodes (`rexDecideD_spec`, `rtDecideD_spec`,
+        -- in the function semantics). Elementary only; before the deciders over curves
+        match (if Uni.RTX.rtGate ue then Uni.RTX.rtDecide ue else none) with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of rtDecide on the parsed expression: F, R, T and " ++
+              "logarithms c D'/D proposed by the library (RTS.cands: those of AXS.cands, " ++
+              "log(s g + root(a, 2)) and B = g/root(a, 2) for a = alpha g^2 + h), e - L - R - T " ++
+              "= q F' checked in normal forms reduced by the relations of the radicals, " ++
+              "polynomials known nonzero by their derivatives (nzD_ne), L a sum of logarithmic " ++
+              "derivatives (lgUE_hei), R terms of ldDecide, T arctangent terms (rtCheck_hei, " ++
+              "rtDecide_spec: elementary only)]"]
+        | none =>
+        match (if Uni.RTX.rtGate ue then
+            ((Uni.rexDecideD ue).map (·, "rexDecideD (rexDecideD_spec)")).orElse fun _ ↦
+              (Uni.RTX.rtDecideD ue).map (·, "rtDecide (rtDecideD_spec)")
+          else none) with
+        | some (b, nm) =>
+          some ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
+              "powers of one node (normDep)", ans b,
+            "[certified decision in the function semantics: the value of " ++ nm ++ " on the " ++
+              "expression normalized by normDep, checked by DepPlan.ok: correct whenever " ++
+              "exp(m a) = exp(a)^m for the exponential nodes and the roots of one radicand are " ++
+              "powers of one branch, RealizesF; elementary only]"]
         | none =>
         -- a primitive over the conic `y² = 1 − x²` (`asin`, `acos`): cheap, tried first
         match Uni.conDecide ue with
@@ -8416,7 +8511,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- one radical over the exponentials of the multiples of one polynomial, with poles of its
     -- components: `exp(k b)` read as `exp(b)ᵏ` (`pRun_spec`), then the front ends with poles of
     -- `rtb`'s `poleRoute` as unified deciders, their data computed by the library and checked: a
-    -- square root, `e₁ √a`, by the cubic solver `kxDecideNC` (`uDecideSP_spec`); a root of index
+    -- square root, `e₁ √a`, by the cubic solver `kxDecideNC` and the algebraic Manin certificate
+    -- (`kxDecidePell`, `uDecideSPP_spec`); a root of index
     -- 3, 4, 6 by `kyDecideR3F` (`uDecideRPF_spec`). Before `dep` and `pow`, whose
     -- certificate searches (`rootTowerX` at every candidate) can take very long on such inputs
     let powP : Unit → Option (List String) := fun _ ↦ do
@@ -8429,13 +8525,14 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let ue := up.read bU
       let rd := if es.dedup.length < 2 then "" else
         ", an expression in the exponentials of the multiples of " ++ polyStr bE
-      match Uni.uDecideSP ue with
+      match Uni.uDecideSPP ue with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideSP on the expression with exp(k*b) the k-th " ++
+          "[certified decision: the value of uDecideSPP on the expression with exp(k*b) the k-th " ++
             "power of exp(b): e = e1 sqrt(a) over one exponential or logarithm, the poles of e1 " ++
-            "computed by the library (polesOf) and checked, decided by frontSqrtPAuto, the cubic " ++
-            "solver kxDecideNC below an exponential (pRun_spec, uDecideSP_spec)]"]
+            "computed by the library (polesOf) and checked, decided by frontSqrtPPell, the cubic " ++
+            "solver kxDecideNC below an exponential, then the algebraic Manin certificate " ++
+            "kxPellOK for a radicand of odd degree with one pole (pRun_spec, uDecideSPP_spec)]"]
       | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,
@@ -9258,7 +9355,27 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "(rnRun_ok), e - R - T = q F' checked in normal forms over the nodes (ckC_hei), F, " ++
             "R, T proposed by the library (rxCands) (trxU_spec: elementary only)]"]
       (viaH.orElse viaS).orElse viaU
-    match (((((((((((((((((((((((((((direct.orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+    -- powers `B^A` with a polynomial exponent (`x^x` with `x^(x + 2)`, `x^(2x)`, `x^(x - 3/2)`):
+    -- read as `(B^b₀)^k B^c` for `A = k b₀ + c` (the identities of the real powers of a positive
+    -- base), the reading checked numerically against the input (`ueGuard`); then the routes for
+    -- radicals of transcendental functions (elementary only), and `uDecideS`, on the reading
+    let xxr : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let q ← p.powRead
+      let ue ← q.toUE
+      if !ueGuard p ue then none
+      let small := decide (Uni.RTX.uSize ue ≤ 260)
+      let (b, nm) ← (((((Uni.rexDecideN ue).map (·, "rexDecideN (rexDecideN_spec)")).orElse
+        fun _ ↦ (if small then Uni.AX.axS ue else none).map (·, "axS (axS_spec)")).orElse
+        fun _ ↦ (if Uni.RTX.rtGate ue then Uni.RTX.rtDecide ue else none).map
+          (·, "rtDecide (rtDecide_spec)")).orElse
+        fun _ ↦ (Uni.uDecideS (uSearchU search ue) ue).map (·, "uDecideS (uDecideS_spec)"))
+      pure ["integrand = " ++ p.str ++ ", read as " ++ q.str ++ " (x^(k b + c) = (x^b)^k x^c " ++
+          "for the powers of a positive base; the reading agrees with the input at sample points)",
+        ans b,
+        "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
+          "(the reading is checked numerically, ueGuard)]"]
+    match ((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC).orElse

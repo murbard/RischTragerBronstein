@@ -521,3 +521,91 @@ of `no_principal_two_code`, no `f ≠ 0` has
    `GPoly` arithmetic and `isZero`; `δc = 0` by `isZero (deriv c)`), its soundness against
    `no_div_two` (est. 250 lines), and the untrusted search for `w`.
 4. Decider, front end, CLI, example theorem, benchmarks.
+
+## Session 8 (a58, 2026-12-01, clone `rtb-a53b` at fecb109)
+
+### Result
+
+`sqrt(exp(5*x)-exp(x)+x^2)/(x*(exp(x)-1))` is decided *not elementary* in the four modes
+(default, `--total`, `--ref`, `--nocert`), in about 0.3 s (1 s in `--total`). The four steps left
+after session 7 are done, with one change of design: the torsion oracle is not used.
+
+### Change of design: `n₂ = 0` in the Pell chain, no torsion oracle
+
+Session 7 planned the case `μ = 0` of `hnorel` from the non-torsion certificate of the class
+(`kxTorsC … = some none`). Measured: with the parameters of the examples (`[17, 19, 23]`, bound
+30) the oracle does not answer for the class on the quintic (`kxTors = none`; the order of the
+reduced class exceeds the bound), so `kxDecide` returns `none` for that reason and not because
+both classes are certified. With primes `5, 7` and bound 200 it answers `some none`, at a cost:
+1.3–3.4 s on the target, more than 60 s in genus 3 (`t⁷ − t + x²`), and its evaluation in the
+kernel (`decide +kernel`) took about 9 GB on the Mac and stalled (stopped).
+
+The algebraic step never looked at the second point: `ν₂ = 0`. So the chain holds for `n₂ = 0`.
+Edited in place (leaf files, statements only weakened in their hypotheses):
+* `PellTwo.pell_two`, `PellDegree.pell_two_deg`: `hq₂`, `hp₂` and the value `S₂(c₂)` are under
+  `0 < n₂` (`IsCoprime ((X − c₂)^0) q` is trivial);
+* `PellCert.pell_two_none`: calls `alg_cert_sound` directly (`ν₂ = 0`), no `S₂(c₂)`;
+  `pell_two_alg` (general `ν₂`) gets the hypothesis `0 < n₂`;
+* `PellGlue.no_principal_two`, `PellGlueC.no_principal_two_code`, `PellLink.no_div_two`: the
+  hypothesis `0 < n₂` is removed.
+
+So `no_div_two` with `n₂ = 0` says that `P₁ − ιP₁` is not torsion: the certificate proves the
+non-torsion of the class as well, and `kxe_norel` needs nothing else.
+
+### Proved (all standard axioms; 864 lines in 7 new files)
+
+* `Mixed/PellAdapter.lean`: `PellManin.Cert P g c₁` (the certificate as a Prop: `c₁′ = 0`,
+  `∃ ν₁ ≠ 0, w`, the three families, second abscissa `0`);
+  **`Differential.SuperData.hnorel_pell`**: for a class with one pole `q₀`, `Cert S.p g (c q₀)`
+  gives the hypothesis `hnorel` of `kxe_norel` literally (`ℚ`-casts, `dK`, `dZ`): `μ ≥ 0` with
+  the point `(0, β₀)`, `μ < 0` with `(0, −β₀)`.
+* `Mixed/KXForwardPell.lean`: **`kx_forward_pell`** (the set-up of `kx_forward_mw` without the
+  cubic, `kxe_norel` with `hnorel_pell`; hypotheses `cs.length = 1`, `degG A = 2g + 1`, `kxZ`,
+  the certificate at the abscissa) and **`kx_not_elementary_pell`** (the certificate in every
+  realization; lift by `kqm_lift`).
+* `Mixed/PellCheck.lean`, over any `CField α K O`: `phiC`, `pellChk O A g c₁ ν₁ w` (the check on
+  codes), **`pellChk_sound`** (`pellChk = true → Cert (toPoly M A) g (M.sem c₁)`), and the
+  untrusted `pellSearch` (Gaussian elimination with the operations of `O`: a vector orthogonal
+  to the `3g + 4` equation polynomials with `φ(δA) ≠ 0`).
+* `Mixed/KXPellDecide.lean`: `kxPellOK` (Boolean: one pole, `kxOK`, `kxConst`, `kxRepOK`, `kxZ`,
+  odd degree, `pellSearch` then `pellChk`), **`kxPellOK_not_elementary`**, `kxDecidePell`
+  (`kxDecideNC`, then `kxPellOK`), **`kxDecidePell_correct`** (the statement of
+  `kxDecideNC_correct`).
+* `Mixed/FrontSqrtPolePell.lean`: `frontSqrtPPell` (= `frontSqrtPAuto` with `kxDecidePell`),
+  `frontSqrtPPell_sound`. `Mixed/UnifiedSqrtPolePell.lean`: `uDecideSPP`, `uDecideSPP_spec`
+  (the shape of `uDecideS_spec`), `frontSqrtPPell_irr`.
+* `Mixed/KXPellExample.lean`: `hchk5` (`pellChk` for `A = t⁵ − t + x²`, `c₁ = 1`,
+  `w = (1,1,1,1,1,1−x²,1−x²,1−x²,1−x²)`, `ν₁ = 2x`, by `decide +kernel`), `cert5`, and
+  **`not_elementary_pell5`**: `∫ √(e⁵ˣ − eˣ + x²)/(x(eˣ − 1))` is not elementary on every
+  realization of the tower, every check kernel-verified.
+* CLI: `uDecideSPP` in place of `uDecideSP` (`refText`, route `powP`), `frontSqrtPPell` in place
+  of `frontSqrtPAuto` (`poleRoute`).
+
+### Measured (sympy prediction, then `rtb` in the four modes)
+
+| input | algebraic certificate (sympy, `agents/a58/cand.py`) | `rtb` |
+|---|---|---|
+| `√(e⁵ˣ − eˣ + x²)/(x(eˣ − 1))` | yes, `ν₁ ∝ 2x/(1 − x²)` | N, four modes |
+| `√(e⁵ˣ − eˣ + x²)/(x(eˣ + 1))` | yes | N, four modes |
+| `√(e⁵ˣ − eˣ + 4x²)/(x(eˣ − 1))` | yes | N, four modes |
+| `√(e⁷ˣ − eˣ + x²)/(x(eˣ − 1))` (genus 3) | yes (nullity 2) | N, four modes |
+| `√(e⁵ˣ − e³ˣ + x²)/(x(eˣ − 1))` | no (rank 9 of 9) | undecided, as before |
+| `√(e⁵ˣ − eˣ + 1)/(eˣ − 1)` (constant curve) | no (`ν₁ = 0`) | undecided, as before |
+| `√(e³ˣ − eˣ + x²)/(x(eˣ − 1))` (cubic) | no | N as before (heights) |
+
+### Left
+
+1. **The `diff` step** (session 4's format): needed when the algebraic step alone gives no
+   functional (`t⁵ − t³ + x²`, the cubic `t³ − t + x²`, `t⁵ + xt³ − xt + 1`: no functional, by sympy). It needs `pell_two` with the
+   derivative of the row, i.e. the unknowns `δs`, and a certificate list instead of one `w`.
+2. **Several poles in the class, or several classes** (`cs.length > 1`): `pell_two` for `r`
+   points. The functional of the target reads only the first point, so for `r` poles the
+   statement would be `∑ νⱼ nⱼ βⱼ ∏(cⱼ − cᵢ) = 0` and needs an independence argument on the `βⱼ`.
+3. **`kxZ = none`** (`√A(0) ∉ Fₘ`) is the non-exceptional case, decided by `kxDecide` when its
+   oracle answers. On the target the oracle does not answer at the bounds of the examples
+   (see above), and the same is to be expected for other radicands of degree ≥ 5; `kxPellOK` could replace it there too:
+   `hnorel_pell` does not need `β₀ ∈ Fₘ`, only `kx_forward_pell` takes `b₀` from
+   `kx_zero_twist`. Not done.
+4. Constant curves (`δA = 0`): the method gives nothing (`ν₁ = φ(δA) = 0`); Northcott/heights
+   over `ℚ` in genus ≥ 2 are a different item.
+5. Completeness is not claimed anywhere (`pellSearch` is a search; G1 remains open in general).

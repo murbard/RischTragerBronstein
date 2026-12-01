@@ -33,18 +33,21 @@ lemma isCoprime_X_sub_C_of_eval {q : K[X]} {c : K} (h : q.eval c ≠ 0) :
     IsCoprime (X - C c) q :=
   (irreducible_X_sub_C c).coprime_iff_not_dvd.mpr fun hd ↦ h (dvd_iff_isRoot.mp hd)
 
-/-- **The linear identity for two points.** -/
+/-- **The linear identity for two points** (`n₂ = 0` allowed: then nothing is asked at the second
+point). -/
 theorem pell_two (A p q : K[X]) (κ c₁ c₂ β₁ β₂ : K) (n₁ n₂ : ℕ) (hκ : κ ≠ 0)
     (hc₁ : c₁′ = 0) (hc₂ : c₂′ = 0)
     (hK : p * p - A * (q * q) = C κ * ((X - C c₁) ^ (2 * n₁) * (X - C c₂) ^ (2 * n₂)))
-    (hq₁ : q.eval c₁ ≠ 0) (hq₂ : q.eval c₂ ≠ 0)
-    (hp₁ : p.eval c₁ + q.eval c₁ * β₁ = 0) (hp₂ : p.eval c₂ + q.eval c₂ * β₂ = 0) :
+    (hq₁ : q.eval c₁ ≠ 0) (hq₂ : 0 < n₂ → q.eval c₂ ≠ 0)
+    (hp₁ : p.eval c₁ + q.eval c₁ * β₁ = 0)
+    (hp₂ : 0 < n₂ → p.eval c₂ + q.eval c₂ * β₂ = 0) :
     ∃ S₂ Q₁ : K[X],
       Wd dX p q A * ((X - C c₁) * (X - C c₂)) = (p * p - A * (q * q)) * S₂ ∧
       Wd dC p q A = (p * p - A * (q * q)) * Q₁ ∧
       2 * A * dC S₂ - S₂ * dC A =
         (X - C c₁) * (X - C c₂) * (2 * A * derivative Q₁ - Q₁ * derivative A) ∧
-      S₂.eval c₁ = 2 * n₁ * β₁ * (c₁ - c₂) ∧ S₂.eval c₂ = 2 * n₂ * β₂ * (c₂ - c₁) := by
+      S₂.eval c₁ = 2 * n₁ * β₁ * (c₁ - c₂) ∧
+      (0 < n₂ → S₂.eval c₂ = 2 * n₂ * β₂ * (c₂ - c₁)) := by
   set f₁ : K[X] := X - C c₁ with hf₁
   set f₂ : K[X] := X - C c₂ with hf₂
   set u : K[X] := C ((2 * n₁ : ℕ) : K) * f₂ + C ((2 * n₂ : ℕ) : K) * f₁ with hu
@@ -67,8 +70,11 @@ theorem pell_two (A p q : K[X]) (κ c₁ c₂ β₁ β₂ : K) (n₁ n₂ : ℕ)
     rw [derivative_mul, hu]
     linear_combination f₂ ^ (2 * n₂) * f₂ * h1 + f₁ ^ (2 * n₁) * f₁ * h2
   have hcop : IsCoprime (f₁ ^ (2 * n₁) * f₂ ^ (2 * n₂)) q :=
-    IsCoprime.mul_left ((isCoprime_X_sub_C_of_eval hq₁).pow_left)
-      ((isCoprime_X_sub_C_of_eval hq₂).pow_left)
+    IsCoprime.mul_left ((isCoprime_X_sub_C_of_eval hq₁).pow_left) (by
+      rcases Nat.eq_zero_or_pos n₂ with h | h
+      · rw [h, mul_zero, pow_zero]
+        exact isCoprime_one_left
+      · exact (isCoprime_X_sub_C_of_eval (hq₂ h)).pow_left)
   obtain ⟨S₂, Q₁, hW1, hW2, hL, hV⟩ :=
     pell_linear A p q _ (f₁ * f₂) u κ hκ hK hE0 hδE hδT hE' hcop
   refine ⟨S₂, Q₁, hW1, hW2, hL, ?_, ?_⟩
@@ -81,7 +87,10 @@ theorem pell_two (A p q : K[X]) (κ c₁ c₂ β₁ β₂ : K) (n₁ n₂ : ℕ)
     rw [h]
     push_cast
     ring
-  · have h := congrArg (eval c₂) hV
+  · intro hn₂
+    have hq₂ := hq₂ hn₂
+    have hp₂ := hp₂ hn₂
+    have h := congrArg (eval c₂) hV
     simp only [eval_mul, eval_sub, eval_add, eval_C, eval_X, hf₁, hf₂, hu, sub_self, mul_zero,
       zero_add, eval_ofNat] at h
     have hp : p.eval c₂ = -(q.eval c₂ * β₂) := by linear_combination hp₂

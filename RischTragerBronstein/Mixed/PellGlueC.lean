@@ -43,7 +43,7 @@ variable [Field K] [CharZero K] [Differential K] [Algebra C K] [IsAlgClosed K]
 variable (S : SuperData C L)
 
 open Classical in
-/-- **No principal divisor `2n₁(P₁) + 2n₂(P₂) − 2(n₁+n₂)∞`, `n₁, n₂ > 0`**, from a weight list
+/-- **No principal divisor `2n₁(P₁) + 2n₂(P₂) − 2(n₁+n₂)∞`, `n₁ > 0`, `n₂ ≥ 0`**, from a weight list
 over `C` passing finitely many equalities in `C`. -/
 theorem no_principal_two_code (hK : ∀ a : C, (algebraMap C K a)′ = algebraMap C K a′)
     (hn2 : S.n = 2) (g : ℕ) (hg : S.p.natDegree = 2 * g + 1)
@@ -51,7 +51,7 @@ theorem no_principal_two_code (hK : ∀ a : C, (algebraMap C K a)′ = algebraMa
     (hc₁ : c₁′ = 0) (hc₂ : c₂′ = 0)
     (hβ₁ : β₁ ≠ 0 ∧ β₁ ^ 2 = (S.p.map (algebraMap C K)).eval (algebraMap C K c₁))
     (hβ₂ : β₂ ≠ 0 ∧ β₂ ^ 2 = (S.p.map (algebraMap C K)).eval (algebraMap C K c₂))
-    (n₁ n₂ : ℕ) (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) (hν : ν₁ ≠ 0) (w : List C)
+    (n₁ n₂ : ℕ) (hn₁ : 0 < n₁) (hν : ν₁ ≠ 0) (w : List C)
     (h0 : ∀ k < g + 2, PellManin.phiW w (2 * S.p * X ^ k) = 0)
     (hQ : ∀ k < g + 1, PellManin.phiW w ((X - Polynomial.C c₁) * (X - Polynomial.C c₂) *
       (2 * S.p * derivative (X ^ k) - X ^ k * derivative S.p)) = 0)
@@ -64,7 +64,7 @@ theorem no_principal_two_code (hK : ∀ a : C, (algebraMap C K a)′ = algebraMa
   set φ₀ := algebraMap C K with hφ₀
   have hd : ∀ a : C, a′ = 0 → (φ₀ a)′ = 0 := fun a ha ↦ by rw [hK, ha, map_zero]
   refine S.no_principal_two (K := K) hn2 g hg hcop (φ₀ c₁) (φ₀ c₂) β₁ β₂ (φ₀ ν₁)
-    (fun h ↦ hc (φ₀.injective h)) (hd c₁ hc₁) (hd c₂ hc₂) hβ₁ hβ₂ n₁ n₂ hn₁ hn₂
+    (fun h ↦ hc (φ₀.injective h)) (hd c₁ hc₁) (hd c₂ hc₂) hβ₁ hβ₂ n₁ n₂ hn₁
     ((map_ne_zero φ₀).mpr hν) (PellManin.phiW (w.map φ₀)) (fun k hk ↦ ?_) (fun k hk ↦ ?_)
     (fun k hk ↦ ?_) mult hm₁ hm₂
   · have e : 2 * S.p.map φ₀ * X ^ k = (2 * S.p * X ^ k).map φ₀ := by

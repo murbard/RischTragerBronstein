@@ -125,12 +125,14 @@ theorem pell_two_deg (A p q : K[X]) (g : ℕ) (κ c₁ c₂ β₁ β₂ : K) (n�
     (hA : A.natDegree = 2 * g + 1) (hpd : p.natDegree ≤ n₁ + n₂)
     (hqd : q.natDegree + g + 1 ≤ n₁ + n₂) (hc₁ : c₁′ = 0) (hc₂ : c₂′ = 0)
     (hK : p * p - A * (q * q) = C κ * ((X - C c₁) ^ (2 * n₁) * (X - C c₂) ^ (2 * n₂)))
-    (hq₁ : q.eval c₁ ≠ 0) (hq₂ : q.eval c₂ ≠ 0)
-    (hp₁ : p.eval c₁ + q.eval c₁ * β₁ = 0) (hp₂ : p.eval c₂ + q.eval c₂ * β₂ = 0) :
+    (hq₁ : q.eval c₁ ≠ 0) (hq₂ : 0 < n₂ → q.eval c₂ ≠ 0)
+    (hp₁ : p.eval c₁ + q.eval c₁ * β₁ = 0)
+    (hp₂ : 0 < n₂ → p.eval c₂ + q.eval c₂ * β₂ = 0) :
     ∃ S₂ Q₁ : K[X], S₂.natDegree ≤ g + 1 ∧ Q₁.natDegree ≤ g ∧
       2 * A * dC S₂ - S₂ * dC A =
         (X - C c₁) * (X - C c₂) * (2 * A * derivative Q₁ - Q₁ * derivative A) ∧
-      S₂.eval c₁ = 2 * n₁ * β₁ * (c₁ - c₂) ∧ S₂.eval c₂ = 2 * n₂ * β₂ * (c₂ - c₁) := by
+      S₂.eval c₁ = 2 * n₁ * β₁ * (c₁ - c₂) ∧
+      (0 < n₂ → S₂.eval c₂ = 2 * n₂ * β₂ * (c₂ - c₁)) := by
   obtain ⟨S₂, Q₁, hW1, hW2, hL, hv₁, hv₂⟩ :=
     pell_two A p q κ c₁ c₂ β₁ β₂ n₁ n₂ hκ hc₁ hc₂ hK hq₁ hq₂ hp₁ hp₂
   have hE0 : (X - C c₁) ^ (2 * n₁) * (X - C c₂) ^ (2 * n₂) ≠ 0 :=
