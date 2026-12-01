@@ -2142,3 +2142,4 @@ import RischTragerBronstein.Mixed.UnifiedNestEx
 import RischTragerBronstein.Mixed.UnifiedAsinEx
 import RischTragerBronstein.Mixed.UnifiedRadNormG
 import RischTragerBronstein.Mixed.UnifiedTrigRadEx
+import RischTragerBronstein.Mixed.UnifiedTrigArg

@@ -31,6 +31,7 @@ import RischTragerBronstein.Mixed.UnifiedProd
 import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.LogLinProd
 import RischTragerBronstein.Mixed.ExpLaurentPole
+import RischTragerBronstein.Mixed.UnifiedTrigArg
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
@@ -3304,6 +3305,62 @@ def trigLogDecide (p : PE) : Option (String × Bool × String) :=
     | _ => none
   else none
 
+/-! ### Sines and cosines of an argument in `ℚ(x)[exp a₁]`: `ℚ(i)(x)(exp a₁)(exp(i b))`
+
+The tangent level `tan(b/2)` over `ℚ(x)(exp a₁)`, read over `ℚ(i)` as the exponential
+`exp(i b)` of the shape `expArgExp` of `Tower3Spec` (`b` a polynomial in `exp a₁` over `ℚ(x)`,
+`b′` of positive degree in `exp a₁`). The code of `i b` is compiled from its tree by
+`Tower.argCode` (`decide3_expArgExp_code`: the derivative of the code is the derivative of the
+value of the tree, inside the theorem). -/
+
+open GenAnti in
+/-- **The decision for sines and cosines of one argument `b ∈ ℚ(x)[t₁]`**, `t₁ = exp a₁(x)`
+(`x cos(eˣ)`, `(4x + eˣ) cos(4x² + eˣ + 2)`; the shape `expArgExp`) or `t₁ = log u`, `atan u`
+with `u ∈ ℚ(x)` (`x cos(x log x)`, `sin(log² x)`; the shape `expArgPrim`): the tower, the
+answer, the theorem. -/
+def trigArgDecide (p : PE) : Option (String × Bool × String) :=
+  let M : CPoly ℚ := [1, 0, 1]
+  if hM : CPoly.Kron.irredQ M = true then
+    haveI : Fact (Irreducible (CPoly.toPoly M)) := ⟨CPoly.Kron.irredQ_sound M hM⟩
+    match p.atoms with
+    | [g1] => do
+      if p.mixedDen then none
+      let b0 ← p.trigArgs.head?
+      if !(p.trigArgs.all fun (c : PE) ↦ decide (c = b0)) then none
+      -- a polynomial argument in `x` alone goes to the other routes
+      if (PE.polyArgC? b0).isSome then none
+      let kT : PE → Option ℚ := fun e ↦ if e = b0 then some 1 else none
+      let im : NFC.NF M := NFC.mk M [0, 1]
+      let toNF (c : CPoly ℚ) : CPoly (NFC.NF M) := c.map fun q ↦ ((q : ℚ) : NFC.NF M)
+      let tb ← PE.toMEtl g1 (fun _ ↦ none) b0
+      let tA : ME := .mul (.atom 3) tb
+      let sp : Tower.Tower3Spec (NFC.NF M) × String ← match g1 with
+        | .exp a => do
+          let a₁ := toNF (← polyOf? a)
+          let ac ← Tower.argCode a₁ (fun _ ↦ im) tA
+          pure (Tower.Tower3Spec.expArgExp a₁ ac, "decide3_expArgExp_code (the shape expArgExp)")
+        | _ => do
+          let eta ← primEtaOf g1
+          let En := toNF eta.num
+          let Ed := toNF eta.den
+          let ac ← Tower.argCodeP En Ed (fun _ ↦ im) tA
+          pure (Tower.Tower3Spec.expArgPrim En Ed (CPoly.integrateRational En Ed) ac,
+            "decide3_expArgPrim_code (the shape expArgPrim)")
+      let e ← PE.toMEtl g1 kT p
+      -- the guards: atoms `x`, `g₁`, `exp(i b)`, `i`; `b` itself over `x`, `g₁`
+      if !meGuard p (fun t ↦ do
+            let v ← b0.evR t
+            pure [CF.ofF t, ← g1.evR t, CF.exp (CF.mul CF.I v), CF.I]) e ∨
+          !meGuard b0 (fun t ↦ do pure [CF.ofF t, ← g1.evR t]) tb then none
+      if sp.1.certs then
+        some (s!"in Q(i)(x)(t1)(t2) with t1 = {g1.str}, t2 = exp(i*({b0.str}))",
+          Tower.decide3 sp.1 (fun _ ↦ im) e,
+          sp.2 ++ " over Q(i), on the tree in x, t1, t2, i, with the code of i*b compiled " ++
+            "from its tree by argCode")
+      else none
+    | _ => none
+  else none
+
 /-! ### A constant base with sines and cosines: `ℚ(i)(λ)(x)(exp(λ b))(exp(i a))`
 
 `2ˣ sin(x)/x`: constants `ℚ(i)(λ)`, `λ = log c` (`RFC.RatFuncC (NFC.NF [1, 0, 1])`),
@@ -5402,8 +5459,12 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             certD tg
         | none => ["unsupported: trigonometric functions of these arguments"]
     -- the certified decision: `ℚ(i)(x)(exp b)(exp(i a))`, `integrateExpExp_decidesZ`
-    match (if d = 0 then (((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
-        trigLogDecide p0).orElse fun _ ↦ logTrigDecide p0 else none) with
+    match (if d = 0 then ((((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
+        trigLogDecide p0).orElse fun _ ↦ logTrigDecide p0).orElse fun _ ↦
+          -- (only "not elementary": an elementary answer is left to the reference function,
+          -- whose readings `f = (q F)′` show `F`; it has `tDecideAE` too)
+          (trigArgDecide p0).filter fun (r : String × Bool × String) ↦ !r.2.1
+      else none) with
     | some (tw, b, tg) =>
       let hd := [s!"integrand = {p0.str}, " ++ tw,
         if b then "elementary" else "not elementary",
@@ -6455,9 +6516,10 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
     -- a checked antiderivative of the input tree in `ℚ(x)(tan(x/2))` (`trig_spec`)
     -- the decision on the tree in `x`, `exp b`, `exp(i a)`, `i` (`decideExpExp_spec`)
     let dec : Option (List String × Bool) :=
-      match ((((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
+      match (((((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
           trigLogDecide p0).orElse fun _ ↦ lamTrigDecide p0).orElse fun _ ↦
-          logTrigDecide p0 with
+          logTrigDecide p0).orElse fun _ ↦
+          (trigArgDecide p0).filter fun (r : String × Bool × String) ↦ !r.2.1 with
       | some (tw, b, tg) =>
         if tg.startsWith "decide" then
           some ([s!"integrand = {p0.str}, " ++ tw, if b then "elementary" else "not elementary",
@@ -8525,6 +8587,19 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         else ((((if p.mixedDen then Uni.tDecideO bU ut else Uni.tDecide bU ut).orElse fun _ ↦
           Uni.tDecideEP bU ut).orElse fun _ ↦ Uni.tDecideKL bU ut).orElse fun _ ↦
           Uni.tDecideKK bU ut))
+      -- an argument in `ℚ(x)[t₁]`, `t₁ = exp a₁`, `log u` or `atan u`: `exp(i b)` over
+      -- `ℚ(i)(x)(t₁)`, the shapes `expArgExp`, `expArgPrim` of `Tower.decide3` (`tDecideAE_spec`)
+      if b0.isNone then
+        if let some b := Uni.tDecideAE bU ut then
+          return [s!"integrand = {p.str}, an expression in the sines and the cosines of " ++
+              s!"{bk.1.str}", ans b,
+            "[certified decision: the value of tDecideAE on the parsed expression: read " ++
+              "through t = exp(i b), i = root(-1, 2), with b in Q(x)[t1], t1 = exp(a1(x)), " ++
+              "log(u) or atan(u); decided in Q(i)(x)(t1)(t) by Tower.decide3 of the shape " ++
+              "expArgExp or expArgPrim, the code of i b compiled from its tree by argCode " ++
+              "(tDecideAE_spec, aeDecide_spec, decide3_expArgExp_code, " ++
+              "decide3_expArgPrim_code: in every differential field with S' = b'C, " ++
+              "C' = -b'S, S^2 + C^2 = 1; the reading through exp(i b) is inside the theorem)]"]
       -- sums of logarithmic derivatives `q D′/D`, through `exp(i b)` (`tDecideLD_spec`)
       if b0.isNone then
         if let some b := Uni.tDecideLD bU ut then

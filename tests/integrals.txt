@@ -1476,3 +1476,28 @@ E | x*cos(x)/(2*sqrt(x + sin(x))) + x/(2*sqrt(x + sin(x))) + sqrt(x + sin(x))
 E | (x*cos(x) + 3*x + 2*sin(x))/(2*sqrt(x + sin(x)))
 E | -x*tan(x)**2/(2*x*sqrt(x*tan(x) - x)*tan(x) - 2*x*sqrt(x*tan(x) - x)) - x/(2*x*sqrt(x*tan(x) - x)*tan(x) - 2*x*sqrt(x*tan(x) - x)) - tan(x)/(2*x*sqrt(x*tan(x) - x)*tan(x) - 2*x*sqrt(x*tan(x) - x)) + 1/(2*x*sqrt(x*tan(x) - x)*tan(x) - 2*x*sqrt(x*tan(x) - x))
 E | (-x/cos(x)**2 - tan(x) + 1)/(2*(x*(tan(x) - 1))**(3/2))
+
+# sines and cosines over a tower of height 2 (exp or log/atan, then exp(i b)): decide3 over Q(i) (a56: tDecideAE_spec, aeDecide_spec, decide3_expArgExp_code, decide3_expArgPrim_code; both answers)
+N | (4*x + exp(x))*cos(4*x^2 + exp(x) + 2)
+N | x*exp(x)*cos(exp(x)/(x + 2))/(x + 1)^2
+N | x*cos(exp(x))
+N | cos(x^2 + exp(x))
+N | cos(x*exp(x))
+N | sin(exp(x))/x
+N | exp(x)*sin(exp(x) + x)
+N | tan(x + exp(x))
+E | (8*x + exp(x))*cos(4*x^2 + exp(x) + 2)
+E | (1 + exp(x))*tan(x + exp(x))
+E | (1 + exp(x))/cos(x + exp(x))
+E | (x*exp(x) + exp(x))*cos(x*exp(x))
+E | exp(x)*cos(exp(x))*sin(exp(x))
+N | x*cos(x*log(x))
+N | cos(x*log(x))
+N | sin(log(x)^2)
+N | cos(log(x)^2 + x)
+N | sin(x*log(x + 1))/x
+N | cos(x*atan(x))
+N | tan(x*log(x))
+E | (log(x) + 1)*cos(x*log(x))
+E | log(x)*sin(log(x)^2)/x
+E | (atan(x) + x/(x^2 + 1))*cos(x*atan(x))
