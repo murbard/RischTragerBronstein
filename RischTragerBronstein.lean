@@ -2150,6 +2150,7 @@ import RischTragerBronstein.Mixed.UnifiedAsinEx
 import RischTragerBronstein.Mixed.UnifiedRadNormG
 import RischTragerBronstein.Mixed.UnifiedTrigRadEx
 import RischTragerBronstein.Mixed.UnifiedTrigArg
+import RischTragerBronstein.Mixed.UnifiedTrigHexp
 import RischTragerBronstein.Mixed.UnifiedRadTrans
 import RischTragerBronstein.Algebraic.SuperGcdInf
 import RischTragerBronstein.Algebraic.SuperGcdKind

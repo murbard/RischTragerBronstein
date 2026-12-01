@@ -32,6 +32,7 @@ import RischTragerBronstein.Mixed.UnifiedLogRatio
 import RischTragerBronstein.Mixed.LogLinProd
 import RischTragerBronstein.Mixed.ExpLaurentPole
 import RischTragerBronstein.Mixed.UnifiedTrigArg
+import RischTragerBronstein.Mixed.UnifiedTrigHexp
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
@@ -7821,6 +7822,27 @@ def PE.toTEb (b0 : PE) (bT : Uni.TE) : PE → Option Uni.TE
   | .log a => if PE.log a = b0 then some bT else do pure (.log (← PE.toTEb b0 bT a))
   | .atan a => if PE.atan a = b0 then some bT else do pure (.atan (← PE.toTEb b0 bT a))
 
+/-- A rational factor split off an argument: `a = k · c` (`2 eˣ`, `−x`, `eˣ/2`). -/
+def PE.scal : PE → ℚ × PE
+  | .neg a => let r := a.scal; (-r.1, r.2)
+  | .mul (.num q) b => let r := b.scal; (q * r.1, r.2)
+  | .mul a (.num q) => let r := a.scal; (q * r.1, r.2)
+  | .mul a (.inv (.num q)) => let r := a.scal; (r.1 / q, r.2)
+  | e => (1, e)
+
+/-- The arguments of the sines and the cosines as integer multiples of bases: the arguments
+with the same core (`PE.scal`) are multiples of `core/d`, `d` the least common denominator of
+their factors. The bases, and the index and the multiple of an argument. -/
+def trigBasesOf (args : List PE) : List PE × (PE → Option (ℕ × ℚ)) :=
+  let cores := (args.map fun (a : PE) ↦ a.scal.2).dedup
+  let den (c : PE) : ℕ := (args.filter fun (a : PE) ↦ a.scal.2 = c).foldl
+    (fun (d : ℕ) (a : PE) ↦ Nat.lcm d a.scal.1.den) 1
+  (cores.map fun (c : PE) ↦ if den c = 1 then c else PE.mul (.num (1 / (den c : ℚ))) c,
+    fun (a : PE) ↦
+      let r := a.scal
+      (cores.zipIdx.find? fun (cj : PE × ℕ) ↦ cj.1 = r.2).map fun (cj : PE × ℕ) ↦
+        (cj.2, r.1 * (den cj.1 : ℚ)))
+
 /-- The classes of proportional polynomial arguments: each polynomial joins the first class of
 whose first member it is a multiple (`polyRatio`), or starts a new class. -/
 def trigClasses (ps : List (CPoly ℚ)) : List (List (CPoly ℚ)) :=
@@ -9142,6 +9164,46 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "addition formulas with P = cos h, Q = sin h (usOfN_val); the reading through " ++
           "exp(i b), exp(i h) is inside the theorem; then Tower.decideExp or " ++
           "Tower.decideExpExp over Q(i)(mu) (shD_ok))]"]
+    -- sines and cosines over a tower of height 3 through `v = exp x` (`cos(eˣ) cos x`: `i`,
+    -- `exp x`, `exp(i x)` — the power `vⁱ` — and `exp(i eˣ)`, the shape `expHexp` of
+    -- `Tower.decide3` over `ℚ(i)(v)`, `x` a logarithm over that field; `tDecideEH_spec`), and
+    -- the multiples of one argument in `ℚ(x)[t₁]` (`cos(2 eˣ) cos(eˣ)`; `tDecideNA_spec`)
+    let trigEH : Unit → Option (Bool × List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      let hd := s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
+          "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+          "i = root(-1, 2)"
+      match Uni.tDecideEH bs e with
+      | some b =>
+        pure (b, [hd, ans b,
+          "[certified decision: the value of tDecideEH on the parsed expression: the reading " ++
+            "through exp(i b_j) with one node i; then, x occurring only in exp(x), the " ++
+            "variable v = exp(x) with the derivation v^(-1) d/dx: w = exp(c0 + c x) is a " ++
+            "hyperexponential over Q(i)(v), w' = (c/v) w, and exp(a(v)) an exponential of a " ++
+            "polynomial, decided in Q(i)(v)(w)(exp(a(v))) by Tower.decide3 of the shape " ++
+            "expHexp; x is a logarithm of v over that field (tDecideEH_spec, ehDecide_spec, " ++
+            "decide3_expHexp_log, runTrigN_spec: in every differential field with " ++
+            "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading, the change " ++
+            "of variable and the subfield are inside the theorem)]"])
+      | none =>
+        let b ← Uni.tDecideNA bs e
+        pure (b, [hd, ans b,
+          "[certified decision: the value of tDecideNA on the parsed expression: the reading " ++
+            "through exp(i b_j) with one node i, a factor exp(-a) beside the node exp(a) " ++
+            "read as 1/exp(a) (the two differ by a nonzero constant factor: negExpD_ok), " ++
+            "then Tower.decide3 of the shape expArgExp or expArgPrim over Q(i) " ++
+            "(tDecideNA_spec, aeDecide_spec, runTrigN_spec: in every differential field " ++
+            "with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading is " ++
+            "inside the theorem)]"])
+    -- (first for "not elementary" only: an elementary answer is left to the routes whose
+    -- readings `f = (q F)′` show `F`, and taken from this one at the end of the chain)
+    let trigEHn : Unit → Option (List String) := fun _ ↦
+      ((trigEH ()).filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
+    let trigEHe : Unit → Option (List String) := fun _ ↦ (trigEH ()).map (·.2)
     -- a sine or a cosine of `B = sin b` or `B = cos b`, `b = α x + β`: the change of variable
     -- `u = B` (`ttDecide_spec`)
     let trigTT : Unit → Option (List String) := fun _ ↦ do
@@ -9633,11 +9695,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match (((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
-        trigN).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
+        trigN).orElse trigEHn).orElse trigTT).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

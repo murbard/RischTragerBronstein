@@ -2197,10 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1421 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 10): default mode 1095 s in total, `--total` 1166 s, `--ref` 374 s,
-`--nocert` 340 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1414 vectors the default
-mode took 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
+**Counts** (`tests/integrals.txt`, 1443 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1222 s in total, `--total` 1187 s, `--ref` 379 s,
+`--nocert` 344 s, the slowest about 14 s (default mode, a cube root over `eˣ`), 11 s in the others — `⁶√(2x⁶+1)`; at 1421 vectors the default
+mode took 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
 `√(4x³+4)/(x sin²x)`, are now decided not elementary in the four modes by a residue criterion at a
@@ -2221,15 +2221,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1083 complete certified answers** (25 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 301
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1096 complete certified answers** (25 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 310
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1421 of 1421** correctly, none outside the class (1166 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1443 of 1443** correctly, none outside the class (1187 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3143,6 +3143,18 @@ logarithm or an arctangent). The new piece is the bridge from the expression to 
 elementary, and the matching derivatives elementary. Height 3 (`e^{2x} cos x cos(x² + x)`: `x`, `e^{2x}`,
 `e^{ix}`, `e^{ix²}`) and tangents over curves still need a tangent level in the mixed towers
 (designed, not built: `tan(b/2)` with the coupled system for the special part `1 + t²`).
+
+**Sines and cosines over height 3 when `x` occurs only in `eˣ`** (after that; `Mixed/UnifiedTrigHexp.lean`,
+both answers): in `cos(eˣ) cos x` take `v = eˣ` and the derivation `v⁻¹ d/dx`; then `e^{ix} = vⁱ` is
+hyperexponential over `ℚ(i)(v)` and `exp(i v)` exponential, the shape `expHexp` of `Tower.decide3`, and
+the whole field is that one with the logarithm `x` of `v` on top, an elementary extension
+(`decide3_expHexp_nat`, `decide3_expHexp_log`, `ehDecide_spec`, `tDecideEH_spec`). Integer multiples
+`cos(k b)` of one argument and a factor `exp(−a)` beside `exp a` are read too (`negExpD_ok`, `aeDecide_ok`,
+`tDecideNA_spec`). So `cos(eˣ) cos x`, `eˣ cos(eˣ) sin x`, `e⁻ˣ cos eˣ`, `cos(2eˣ) cos eˣ` and
+`sin(3eˣ)/sin eˣ` are proved not elementary in the four modes. Gates refuse denominators that are sums of
+sines and cosines of the top argument (beyond degree 1), on which `decide3` over `ℚ(i)` does not finish.
+`e^{2x} cos x cos(x² + x)` (three independent exponentials), `x cos(eˣ) cos x` and `cos(e^{2x} + eˣ) sin 3x`
+are still refused; the design notes (`notes/tangent-level-design.md`, §5) give the next steps.
 
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now

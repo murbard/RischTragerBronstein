@@ -191,3 +191,66 @@ then the recursive decider one level down on `c`, as the `τ⁰` coefficient in 
    * proofs mirroring `MTStepE`/`MTRdeE*` (size: comparable to `MTStepE` + `MTRdeE` +
      `MTRdeED` ≈ 1500 lines, plus the system solver and its completeness).
 5. Alternative to 4: ℚ(i) in `LC 0` (option a) is ruled out (low-level rebuild).
+
+## 5. a62: the route to height 3, and what was built
+
+### 5a. What the deciders over `ℚ(i)` reach
+
+* `Tower.decide3` is a decider for **two** levels over `R(x)`; there is no `decide4`, and no
+  generic n-level tower over a number field (`elM`, `prdeC`, `decideTotal` are over `ℚ`). So a
+  field with three independent transcendentals over `ℚ(i)(x)` is not reached directly.
+* Two shapes of `Tower3Spec` were not bridged to the unified layer at all: `expHexp`
+  (`t₁′ = (Hn/Hd) t₁`, `t₂ = exp a(x)`) and `hexpHexp`. Over `ℚ(i)` the hyperexponential
+  `t₁′ = (c/v) t₁` is the power `vᶜ`, `c ∉ ℚ` (certificate `hyperexpMonomialCheck` with
+  `μ = z − c`; a rational `c` is refused, rightly: `v^{1/2}` is algebraic).
+* **Hence the route for `cos(eˣ) cos x`, `eˣ cos(eˣ) sin x`.** The field is
+  `ℚ(i)(x)(eˣ)(e^{ix})(exp(i eˣ))`, but `x` occurs only inside the exponentials. With `v = eˣ`
+  and the derivation `v⁻¹ d/dx`: `N = C(v, w, τ)`, `w = e^{ix} = vⁱ` (`w′ = (i/v) w`),
+  `τ = exp(i v)`: the shape `expHexp` over `ℚ(i)(v)`. The whole field is `N(x)`, `x′ = v′/v` a
+  logarithm over `N`, an elementary extension, so the decision in `N` is the decision in the
+  field. Height 3 in `x` is height 2 in `v` plus a logarithm on top that the integrand does not
+  contain. No tangent kind is needed for this family.
+* This does **not** reach `e^{2x} cos x cos(x² + x)`: `e^{2x}`, `e^{ix}`, `e^{ix²}` are three
+  independent exponentials of polynomials and no change of variable removes one. That input
+  needs item 3 of §4 (sums `∑ qₖ exp(pₖ)` over `ℚ(i)`, each term a polynomial Risch equation,
+  with a splitting theorem for independent exponents) or a real n-level decider over `ℚ(i)`.
+
+### 5b. Built (`Mixed/UnifiedTrigHexp.lean`)
+
+* `Tower.decide3_expHexp_nat`: `decide3` of `expHexp` in natural form.
+* `Tower.decide3_expHexp_log`: the same decision in a field with one more generator
+  `θ′ = 1/x` (subfield `N = Kc(x, t₁, t₂)`, `DerivClosed`, `decide3` in `N`,
+  `hasElementaryIntegral_elementary_iff`).
+* `Uni.ehFor`, `ehDecide` (`ehFor_spec`, `ehDecide_spec`, `ehDecide_ok : UOK ehDecide`): nodes
+  `i`, `exp x`, `exp(c₀ + c x)`, `exp(a(exp x))`; `polyKv`, `toMEv` read the expression in `v`.
+* `Uni.tDecideEH` (`tDecideEH_spec`) = `runTrigN ehDecide` under the gate `invOK`.
+* `Uni.negExpD` (`negExp_core`, `negExpD_ok`): `exp(−a) · g` decided as `g / exp a`; the product
+  `exp(−a) exp(a)` is a nonzero constant of unknown value, harmless for a single factor
+  (`HasElementaryIntegral.const_mul`). This is the sound form of "merge `exp(k a₁)` into
+  powers" for `k = −1` and a homogeneous integrand.
+* `Uni.tDecideNA` (`tDecideNA_spec`) = `runTrigN aeDecideX` under the gate `invOKa`: the
+  multiples `cos(k b)` of one argument `b ∈ ℚ(x)[t₁]`.
+
+### 5c. Limits found
+
+* **Speed.** `decide3` of `expHexp` over `ℚ(i)` does not finish (> 6 min) when a sum of sines
+  and cosines stands in a denominator (`cos x/(2 + cos eˣ)`); `expArgExp` takes 0.5 s for a
+  denominator of degree 2 in `exp(i b)` and does not finish in 40 s at degree 4
+  (`1/(2 + cos 2eˣ + sin eˣ)`). Hence the gates `invOK`, `invOKa`. The existing `tDecideAE`
+  (one argument, no multiple) has no such gate.
+* **Dependent exponentials.** `exp(2x)` beside `exp(x)` (`cos(e^{2x} + eˣ) sin 3x`), and a
+  non-homogeneous occurrence of `exp(−x)` (`e⁻ˣ sin(eˣ) − cos(eˣ)`, elementary), are refused:
+  the constant `exp(k a)/exp(a)ᵏ` is arbitrary in the differential-field statement, and the
+  answer can depend on it. Under `RealizesF` (`exp(m a) = exp(a)ᵐ`, `normDep`) they would be
+  decided; that is the statement to use next.
+* `x` outside the exponentials (`x cos(eˣ) cos x`) is a true height-3 field: tangent kind or
+  `decide4`.
+
+### 5d. Next steps, in order
+
+1. `normDep` + `RealizesF` in front of `ehDecide`/`aeDecide` (dependent exponentials).
+2. `hexpHexp` with the same subfield argument (`cos(e⁻ˣ) cos x`: `τ′ = −i v⁻² τ`), and
+   `v = e^{αx}`, `w = exp(c x)` with `c/α ∉ ℚ` (a rescaling of `ehFor`).
+3. The speed of the residue step of `integrateExpHexp` over a number field, to lift `invOK`.
+4. Sums of exponentials of polynomials over `ℚ(i)` for `e^{2x} cos x cos(x² + x)`.
+5. The MT tangent kind (§4 item 4) for `x` outside the exponentials and for curves.
