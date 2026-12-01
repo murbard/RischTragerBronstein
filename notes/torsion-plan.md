@@ -1625,3 +1625,152 @@ and adapt; none written.
 `--ref`: ok 1576, wrong 0, timeout 0, outside 0 (459.0 s, slowest 10.36 s, the same).
 `60 --nocert`: ok 1576, wrong 0, timeout 0, outside 0 (420.4 s, slowest 10.22 s, the same).
 Slowest new vector: 3.9 s in each mode (`D(3/2 log(U/Ū) + tθ)` on `(t²+1)² − x(t−2)²`).
+
+## Session 13 (a72, relations among several poles; 2026-12-01, clone `rtb-a72` at 74462ab)
+
+### Result
+
+`exp(x)*sqrt(exp(4*x)-exp(2*x)+x^2)/(x*(exp(2*x)-1))` (residue divisor `Δ₁ − Δ₋₁` on
+`t⁴ − t² + x²`, where `Δ₁ + Δ₋₁ + 2δ₀ ~ 0`) is decided *not elementary* in the four modes (0.16 s
+default, 0.65 s `--total`, 0.2 s `--ref` and `--nocert`; main: "no answer at this bound" /
+"outside"). So is the quintic `exp(x)*sqrt(exp(5*x)-exp(3*x)+x^2)/(x*(exp(2*x)-1))` (`Δ₁ − Δ₋₁`,
+with `Δ₁ + Δ₋₁ + 3δ₀ ~ 0`), and every input found whose poles are related among themselves while
+the residue divisor is not a multiple of the relation: 17 new vectors, 15 of them undecided on
+main (five at its time limit in some mode). Item 3 of session 12 (a69's design `CertL`) is
+formalised as designed, with one simplification: no condition on the support of `ν`.
+
+### The statement
+
+For Pell data `p² − A q² = κ ∏ⱼ (t − cⱼ)^{2nⱼ}` at the points `(cⱼ, βⱼ)` (distinct constant
+abscissae; `q(cⱼ) ≠ 0`, `p(cⱼ) + q(cⱼ)βⱼ = 0` where `nⱼ > 0`), the polynomial `S` of the identity
+(L) has the value `S(cⱼ) = 2nⱼβⱼ∏_{i≠j}(cⱼ − cᵢ)` at **every** point, not only where `nⱼ > 0`:
+where `nⱼ = 0`, `q S = 2p′T − p u` and `p S = (2A q′ + q A′)T − A q u` give
+`q(cⱼ)S(cⱼ) = p(cⱼ)S(cⱼ) = 0` (`T(cⱼ) = 0`, `u(cⱼ) = 2nⱼ∏ = 0`), and `p`, `q` do not both vanish
+at `cⱼ` because the norm does not. So a derivable row `a_k = ∑ⱼ νⱼ cⱼᵏ` gives, for any weights
+`νⱼ` in the code field,
+
+    ∑ⱼ νⱼ nⱼ βⱼ ∏_{i≠j} (cⱼ − cᵢ) = 0                                         (R)
+
+one linear relation that the multiplicities of every principal divisor `∑ nⱼ(Pⱼ − ιPⱼ)` (orders
+at infinity free) satisfy. The certificate of sessions 9 and 11 is the case of `ν` supported at
+one point. For the hypothesis `hnorel` of `kxe_norel` (no function with finite divisor
+`N·Δ_{k₀} + μ·δ₀`): the points are `0` and the poles, the weight of `0` is `0` (its multiplicity
+and its sign are unknown), `nⱼ = N m_q` on the poles of the class `k₀` and `0` on the others, and
+(R) is contradicted when
+
+    W = ∑_{q ∈ k₀} ν_q m_q β_q c_q ∏_{i≠q} (c_q − c_i) ≠ 0
+
+(the factor `c_q` is `c_q − 0`). The ordinates of one class are `β_q = γ_q ∏_T √g` with
+`γ_q = c̃_q (η c_q − c_q′) R_q / B(c_q)` in the code field and the same last factor for the whole
+class (`kxm_abs`), so `W ≠ 0` is a check on codes: `kxLW q₁ νs` with `γ_q` in place of `β_q`. The
+weights of the poles outside the class are free (their terms vanish), which is why the support
+condition of the design would have been a loss: a row mixing two square classes is usable.
+
+### Proved (standard axioms; 8 new files, 1452 lines; nothing upstream edited)
+
+* `Mixed/PellLin.lean`: `CertL P g ts a` (the abscissae are constants and the row `a` is
+  derivable), **`pell_multi_all`** (`pell_multi_gen` for distinct abscissae with `S(cⱼ)` at every
+  point), **`pell_multi_lin`** (the relation (R) for Pell data of any degree, `deg P ≤ 2g + 1`).
+* `Mixed/PellLinLink.lean`: **`no_div_multi_lin`** (no function with finite divisor
+  `∑ nⱼ(Pⱼ − ιPⱼ)` when the `nⱼ` violate (R); `pell_of_div`, then `pell_multi_lin`).
+* `Mixed/PellLinAdapter.lean`: **`hnorel_multi_lin`** (the hypothesis `hnorel` of `kxe_norel`,
+  literally, from `CertL A g (0 :: poles) a`, `a_k = ∑_q ν_q c_qᵏ` and `W ≠ 0` on abstract
+  ordinates).
+* `Mixed/PellLCheck.lean`: `sumZ`, `pellLChk` (the steps of `pellDChk`, the final row
+  `∑ᵢ νsᵢ csᵢᵏ`), **`pellLChk_sound`**, `sem_sumZ_ofFn`; `loopL`, `finalL`, `pellLSearchC`
+  (untrusted).
+* `Mixed/KXForwardPellL.lean`: `kxLT`, `kxLW` (the code of `W`), `eval_prodLin_erase`,
+  **`kx_forward_pellL`**, **`kx_not_elementary_pellL`** (no parity, no `kxZ`).
+* `Mixed/KXPellLDecide.lean`: `pellLFind` (untrusted), `kxPellLOK`,
+  **`kxPellLOK_not_elementary`**, `kxDecidePellL`, **`kxDecidePellL_correct`**.
+* `Mixed/FrontSqrtPolePellL.lean`: `frontSqrtPAnyWith` (the compilation of `frontSqrtPEvenWith`
+  without its parity test, for a solver whose contract `SqrtPoleExpSoundE` asks no parity),
+  **`frontSqrtPAnyWith_sound`**, `frontSqrtPAnyWith_irr`; `frontSqrtPellL` (no answer with fewer
+  than two poles, before any compilation; else `frontSqrtPAnyWith` with `kxDecidePellL`),
+  **`frontSqrtPellL_sound`**, `frontSqrtPellL_irr`.
+* `Mixed/UnifiedSqrtPolePellL.lean`: `runSqrtPL`, `uDecideSPPL`, **`uDecideSPPL_spec`** (the
+  shape of `uDecideS_spec`).
+
+### The search (untrusted) and the check
+
+`pellLSearchC`: the closure of the rows under `∇` (session 10's connection, `connD`, `nablaD`,
+`pushD`, run until every row has been differentiated instead of stopping at a target), then one
+null space: the pairs `(mu, ν)` with `∑ muᵢ rowᵢ = ∑_q ν_q (1, c_q, c_q², …)`, `q` over the poles
+only. So `mu` and `ν` are solved together, and the basis of the solutions is returned, each
+vector scaled to polynomial entries (`Fast.sclFR`). Over `ℚ(x)` only (`PellFast`); no proposal at
+higher levels. `kxPellLOK` takes the first basis vector for which some pole `q₁` of non-zero
+multiplicity has `kxLW q₁ ν ≠ 0` and `pellLChk` passes; a basis is enough because `W` is linear
+in `ν`. The gate: at least two poles (with one pole the row is a multiple of `(1, c, c², …)`,
+the certificate of `kxPellEOK`).
+
+### Where it is hooked
+
+* default mode (`poleRoute`): `frontSqrtPellD`, then `frontSqrtPellE`, then `frontSqrtPellL`,
+  before the deciders with a torsion oracle.
+* `refText` (`powP`): `uDecideSPPL` **first**, before `uDecideSPPD`. `uDecideSPPD` ends with
+  `uDecideSPP` (three bounds, a torsion oracle at each), which costs seconds before the new
+  route would be reached: with the route after `uDecideSPPE`, the quintic target took 1.1 s in
+  `--ref` and `exp(x)*sqrt(exp(3*x)*(exp(2*x)-1)*(exp(2*x)-4)+x^2)/(x*(exp(2*x)-1)*(exp(2*x)-4))`
+  6.7 s; first, 0.26 s and 0.74 s. With fewer than
+  two poles the route stops in `runSqrtPL` before anything is compiled; with two poles or more
+  it costs one compilation of the integrand, one closure and one null space, with or without
+  success. (The first version tested the number of poles inside the solver and ran the odd and
+  the even front end in turn: two compilations with a squarefree test each, which took
+  `sqrt(exp(7*x)-x*exp(3*x)+(x-1)*exp(x)+x^2)/(x*(exp(x)-1))`, one pole, from 5.0 s to 12.4 s
+  in `--ref`. Hence the gate before the compilation and the front end without parity; the
+  vector is back at 5.0 s.) An input that a certificate reading one pole decides is now answered by
+  `uDecideSPPL` in `--ref` (the same answer: a single `e_q` in the span is one of the
+  combinations).
+
+### Checked independently (sympy, `agents/a72/check.py`, `check2.py`, `check3.py` on a66's `dc.py`)
+
+The span `R` of the derivable rows at the poles and `0` by prolongation, then the combinations
+of the poles in `R`, then `W` from the residues of `e₁/t` (`n_q β_q ∝ ρ_q A(c_q)`: no choice of
+sign). The prediction "some combination has `W ≠ 0`" agrees with `rtb` on every input tried:
+
+| curve, poles | rank | combinations `ν` | integrand | `W` | `rtb` |
+|---|---|---|---|---|---|
+| `t⁴ − t² + x²`; `1, −1` | 2 of 5 | `(1, −1)` | `tθ/(x(t²−1))` | `x` | N (new) |
+| | | | `θ/(x(t²−1))` (the relation) | `0` | no answer, correctly |
+| | | | `(t+3)θ/(x(t²−1))` | `x` | N (new) |
+| `t⁵ − t³ + x²`; `1, −1` | 4 of 5 | `(1, −1)` | `tθ/(x(t²−1))`, `(t+3)…`, `(2t+1)…` | `x`, `x`, `2x` | N (new) |
+| | | | `θ/(x(t²−1))` (the relation) | `0` | N by `uDecideRelK` (session 12) |
+| `t³ − t + x²`; `1, −1` | 3 of 4 | `(1, −1)` | `tθ/(x(t²−1))` | `x` | N (main: 6 s default, now 0.14 s) |
+| `t⁶ − t⁴ + x²`, `t⁷ − t⁵ + x²`; `1, −1` | 5 of 6 | `(1, −1)` | `tθ/(x(t²−1))` | `x` | N (new) |
+| `t⁶ − t² + x²`, `t⁷ − t³ + x²`; `1, −1` | 6 of 6 | all | | | N (already: one pole is read) |
+| `(t²+1)² − x(t²−1)`; `1, −1` (`Δ₁ + Δ₋₁ + 2δ∞ ~ 0`) | 2 of 5 | `(1, −1)` | `tθ/(t²−1)` | `4` | N (new) |
+| | | | `θ/(t²−1)` (`= D log(U/Ū)`, a69) | `0` | elementary (session 12) |
+| `t⁴ − t² + 4x²`, `x t⁴ − x t² + 1`; `1, −1` | 2 of 5 | `(1, −1)` | `tθ/…` | `4x`, `1` | N (new) |
+| `t²(t²−1)(t²−4) + x²`; `±1, ±2` | 7 of 8 | 3 (none a single pole) | `tθ/(x(t²−1)(t²−4))` | `21x/16, 0, −5x/16` | N (new) |
+| `t³(t²−1)(t²−4) + x²`; `±1, ±2` | 7 of 8 | the same 3 | `tθ/(x(t²−1)(t²−4))` | the same | N (new; main: time limit) |
+| `T³ − 5T² + 4T + x²`; `1, 4` (`Δ₁ + Δ₄ + δ₀ ~ 0`) | 3 of 4 | `(4, 1)` | `θ/(x(T−1)(T−4))` | `5x/68` | N (main: 2 to 8 s) |
+
+The times of the new vectors: 0.1 to 2 s default, 0.5 to 5.8 s `--total`, 0.13 to 3.8 s `--ref`
+and `--nocert` (the slowest: degree 7, four poles, 8 coordinates).
+
+### Left
+
+1. Levels above 0 (a logarithm or a second exponential below `eˣ`): `pellLFind` proposes
+   nothing there (the fast arithmetic covers `ℚ(x)` only; session 10, "Left" 4).
+2. The certificate proves non-principality only through one relation (R) per derivable
+   combination. When the residue divisor satisfies every derivable (R) and is still not
+   principal (the rows of (L) do not see all of the Mordell–Weil lattice of relations, or the
+   divisor is a true relation), the route gives no answer: `√(e⁴ˣ − e²ˣ + x²)/(x(e²ˣ − 1))`
+   (`Δ₁ + Δ₋₁`, a multiple of the relation with `2δ₀`) stays undecided, as on main: its
+   remainder after `½ U′/U` is a pole-free integrand in even degree (session 12, a69, "Left" 1).
+3. No kernel-checked example file was written (as `KXPellEExample.lean`): the checks of the new
+   vectors are run by the compiled tool.
+4. An unexpanded radicand such as `exp(2*x)*(exp(2*x)-1)*(exp(2*x)-4)+x^2` with the poles
+   `e²ˣ = 1, 4` gives no output in `--ref` and `--nocert` within 100 s, on main as here (default
+   and `--total` answer *not elementary* in 0.15 s through `poleRoute`, here only); the expanded
+   form `exp(6*x)-5*exp(4*x)+4*exp(2*x)+x^2` is answered in 1.5 s in the four modes. The time is
+   spent before `powP` reaches any Pell route; not investigated.
+5. Unchanged: completeness (the theorem of the kernel), `kxZ = none` for the routes that use it.
+
+### Benchmarks (clone `rtb-a72`, 1619 vectors of main plus 17 new, two modes at a time)
+
+`--ref`: ok 1636, wrong 0, timeout 0, outside 0 (523.4 s, slowest 10.91 s, `root(2x^6+1, 6)`).
+`60 --nocert`: ok 1636, wrong 0, timeout 0, outside 0 (483.3 s, slowest 10.82 s, the same).
+`bench.py 20`: ok 1636, wrong 0, timeout 0 (1298.4 s, slowest 12.40 s, the same).
+`--total`: ok 1636, wrong 0, timeout 0, outside 0 (1428.2 s, slowest 13.51 s, the same).
+Slowest new vector: 4.0 s `--ref` and `--nocert`, 5.8 s `--total`, 2.0 s default.

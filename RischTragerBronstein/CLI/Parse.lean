@@ -65,6 +65,7 @@ import RischTragerBronstein.Mixed.FrontSqrtPoleNC
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePell
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePellD
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePellE
+import RischTragerBronstein.Mixed.UnifiedSqrtPolePellL
 import RischTragerBronstein.Mixed.UnifiedConstCurve
 import RischTragerBronstein.Mixed.UnifiedRelProp
 import RischTragerBronstein.Mixed.UnifiedSqrtPell
@@ -6199,10 +6200,14 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   -- (a radicand of even degree in an exponential: `frontSqrtPellE`, a pole
                   -- with a non-constant residue or the same certificate with the orders at
                   -- the places at infinity free; the two front ends answer on disjoint
-                  -- inputs, by the parity of the degree)
+                  -- inputs, by the parity of the degree; then, with at least two poles, the
+                  -- certificate of a combination of the poles, `frontSqrtPellL`: the poles
+                  -- are related among themselves and the residue divisor is not a multiple
+                  -- of their relation)
                   let ans := ((if e01.1 = EE.cst 0 then
                       (frontSqrtPellD [0, -1] ae e1 (c :: cs)).orElse fun _ ↦
-                        frontSqrtPellE [0, -1] ae e1 (c :: cs) else none).orElse fun _ ↦
+                        (frontSqrtPellE [0, -1] ae e1 (c :: cs)).orElse fun _ ↦
+                          frontSqrtPellL [0, -1] ae e1 (c :: cs) else none).orElse fun _ ↦
                     [3, 6].findSome? fun (N : ℕ) ↦
                       frontSqrtSumP Fl ae e01.1 e1 (c :: cs) primes 30 (fun _ ↦ 2) N).orElse
                     fun _ ↦
@@ -6238,7 +6243,7 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
         match poleRoute with
         | some ls => ls ++ certT (if n = 2 then
             "frontSqrtSumP_sound / frontSqrtPPell_sound / frontSqrtPellD_sound / " ++
-              "frontSqrtPellE_sound"
+              "frontSqrtPellE_sound / frontSqrtPellL_sound"
             else "frontRootSumP_sound / frontRootSumX_sound / frontRootSumXR3_sound")
         | none =>
         if r.any (fun (l : String) ↦ l.startsWith "no answer") then
@@ -8886,6 +8891,22 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let ue := up.read bU
       let rd := if es.dedup.length < 2 then "" else
         ", an expression in the exponentials of the multiples of " ++ polyStr bE
+      -- at least two poles: the certificate of a combination of the poles, whose weighted sum
+      -- on the residue divisor is not zero (`kxDecidePellL`); radicand of any degree. It covers
+      -- the poles related among themselves, which no certificate reading one pole decides, and
+      -- it comes first because it has no bound and no torsion oracle: with fewer than two poles
+      -- it stops at once, and otherwise it costs one certificate search, with or without success
+      match Uni.uDecideSPPL ue with
+      | some b =>
+        pure [s!"integrand = {p.str}" ++ rd, ans b,
+          "[certified decision: the value of uDecideSPPL on the expression with exp(k*b) the " ++
+            "k-th power of exp(b): e = e1 sqrt(a) over one exponential, at least two poles of " ++
+            "e1, computed by the library (polesOf) and checked, decided by frontSqrtPellL: " ++
+            "the Manin certificate kxPellLOK for a combination of the poles, a linear " ++
+            "relation on the multiplicities of every principal divisor supported at the " ++
+            "poles and above exp(b) = 0, the orders at infinity free, which the residue " ++
+            "divisor violates (pRun_spec, uDecideSPPL_spec)]"]
+      | none =>
       match Uni.uDecideSPPD ue with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
