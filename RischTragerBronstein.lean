@@ -2172,6 +2172,14 @@ import RischTragerBronstein.Mixed.KXPellDDecide
 import RischTragerBronstein.Mixed.FrontSqrtPolePellD
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePellD
 import RischTragerBronstein.Mixed.KXPellDExample
+import RischTragerBronstein.Mixed.PellEven
+import RischTragerBronstein.Mixed.PellEvenLink
+import RischTragerBronstein.Mixed.PellEvenAdapter
+import RischTragerBronstein.Mixed.KXForwardPellE
+import RischTragerBronstein.Mixed.KXPellEDecide
+import RischTragerBronstein.Mixed.FrontSqrtPolePellE
+import RischTragerBronstein.Mixed.UnifiedSqrtPolePellE
+import RischTragerBronstein.Mixed.KXPellEExample
 import RischTragerBronstein.Mixed.TorsHint
 import RischTragerBronstein.Mixed.SupFrontHint
 import RischTragerBronstein.Mixed.UnifiedConstCurve

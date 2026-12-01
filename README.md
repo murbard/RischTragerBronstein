@@ -2197,10 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1467 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1147 s in total, `--total` 1229 s, `--ref` 413 s,
-`--nocert` 373 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1443 vectors the default
-mode took 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
+**Counts** (`tests/integrals.txt`, 1498 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1159 s in total, `--total` 1243 s, `--ref` 424 s,
+`--nocert` 386 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)`; at 1467 vectors the default
+mode took 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
 `√(4x³+4)/(x sin²x)`, are now decided not elementary in the four modes by a residue criterion at a
@@ -2221,7 +2221,7 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1111 complete certified answers** (32 more after a change of variable made by the tool) —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1117 complete certified answers** (32 more after a change of variable made by the tool) —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 308
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2229,7 +2229,7 @@ displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1467 of 1467** correctly, none outside the class (1229 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1498 of 1498** correctly, none outside the class (1243 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3361,8 +3361,19 @@ each needs:
   `UnifiedConstCurve.uDecideCH_spec`): not elementary in 1 to 8 s, where `--ref` timed out. Not yet:
   constant curves of genus ≥ 3, the hinted oracle for algebraic inputs (`√(x⁵ − x + 1)/(x(x − 1))` still
   times out), the fast search above level 0, the relation cases (a true relation among the points, e.g.
-  `√(e⁵ˣ − e³ˣ + x²)/(x(e²ˣ − 1))`: the elementary side for genus ≥ 2), constant curves, even degree (`√(e⁴ˣ − eˣ + x²)/(x(eˣ − 1))`: `t⁴ − t + x²` has no root in `ℚ(x)`,
-  the non-Kummer gap G2). The non-elementary direction is now stated with the exact condition
+  `√(e⁵ˣ − e³ˣ + x²)/(x(e²ˣ − 1))`: the elementary side for genus ≥ 2), constant curves of genus ≥ 3.
+  **Even degree** (session 11, the non-Kummer gap G2): a Liouville form may have any order at the two
+  places at infinity, so the condition is a three-class independence `NΔ + μ(P₊ − P₋) + λ(∞₊ − ∞₋) ≁ 0`;
+  this is already `kxe_norel`, whose proof never used `deg A` odd. The Pell data `p, q` of a function with
+  finite divisor `∑ 2nⱼ Pⱼ` have unbounded degree, but `S` and `Q` of identity (L) are still bounded
+  (`deg S < g + r`, `deg Q ≤ g`, `g = ⌊deg A/2⌋`), so the same certificate and checker serve
+  (`PellEven.pell_multi_gen`, `PellEvenLink.pell_of_div`, `no_div_multi_gen`, `PellEvenAdapter.hnorel_multi_gen`,
+  `KXForwardPellE.kx_not_elementary_pellE`, `kxDecidePellE_correct`, `uDecideSPPE_spec`; the branch for a
+  non-constant residue, `kx_forward_const_gen`, too). `√(e⁴ˣ − eˣ + x²)/(x(eˣ − 1))` and
+  `√(e⁶ˣ − eˣ + x²)/(x(eˣ − 1))` are not elementary in the four modes (`KXPellEExample.not_elementary_pellE4`,
+  `not_elementary_pellE6`, kernel-checked; checked independently by reduction modulo primes). In even degree
+  the tool answers only "not elementary" (the elementary and torsion-oracle branches still assume one place
+  at infinity), and relations among several poles block the certificate. The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a
   two-point independence statement. The bridge from these `ordAt`-divisors to Mathlib's points is

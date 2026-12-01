@@ -948,3 +948,197 @@ outside 0.
    `--total`, on main and here (the time is in the deciders after the certificate, whose
    failing search takes 8 ms); `--ref` 8.5 s, `--nocert` 20.6 s of 60.
 6. Unchanged: `kxZ = none`, completeness (the theorem of the kernel).
+
+## Session 11 (a66, even degree; 2026-12-01, clone `rtb-a66` at daa9e3f)
+
+### Result
+
+`sqrt(exp(4*x)-exp(x)+x^2)/(x*(exp(x)-1))` and `sqrt(exp(6*x)-exp(x)+x^2)/(x*(exp(x)-1))` are
+decided *not elementary* in the four modes (0.1 to 0.7 s; main: "no answer at this bound" /
+"outside"). So is every even radicand with a pole of non-constant squared
+residue (`…/(x*(exp(x)+1))`, `…/(exp(x)-1)`): the first branch of `kxDecide`, whose proof does
+not use the parity. The Pell route needed no new certificate format: the checker `pellDChk`, its
+soundness `pellDChk_sound`, the search `pellDFind` and the Prop `PellManin.CertD` are used
+unchanged, with `g = ⌊deg A / 2⌋`. What was odd-degree-only was (i) the bridge from a function
+to the Pell data (`principal_cert`, with its bound at infinity), (ii) the degree bounds of
+`pell_multi` (from `deg p ≤ ∑ nⱼ`), (iii) `Nat.Coprime 2 (deg A)` carried by `kx_forward_pellD`
+and by the front end `frontSqrtPEWith`. Each has a replacement that asks nothing at infinity.
+Session 4's reading ("the quartic target belongs to G2, not to W5′") was too pessimistic: no
+place-at-infinity layer is needed, because the statement that the elementary integral needs
+does not mention infinity.
+
+### The statement for `deg A = 2g` (what the elementary-integral condition becomes)
+
+`θ² = A(t)` over `t = eˣ`, `A` squarefree of degree `2g` (genus `g − 1`), `F` the field below.
+At infinity there are two places `∞₊`, `∞₋` (when the leading coefficient is a square in the
+constant-extended field) or one place of degree 2; above `t = 0`, `P₊ = (0, β₀)`, `P₋ = (0, −β₀)`.
+In a Liouville form `f = v′ + ∑ cᵢ uᵢ′/uᵢ` the orders of the `uᵢ` are constrained by the residues
+of `f` only at the places where `t` is a unit-free local coordinate, i.e. at the finite places
+with `t ≠ 0`: at the places above `t = 0` and above `t = ∞` the logarithmic derivative `u′/u` is
+regular whatever the order of `u` (there `t′/t = 1`: an order `k` contributes the constant `∓k`
+to the value, not a pole). So the logarithms may have any orders at `P₊`, `P₋`, `∞₊`, `∞₋`, and
+the condition for a class `Δ` of poles with a non-zero residue is:
+
+    a Liouville form exists  ⇒  ∃ N > 0, μ, λ ∈ ℤ :  N·Δ + μ·(P₊ − P₋) + λ·(∞₊ − ∞₋) ~ 0.
+
+(Sums of conjugate places are principal: `P₊ + P₋ − ∞₊ − ∞₋ = div t`.) For odd degree the last
+term is absent. In the formalisation this is `kxe_norel` as it stands: its hypothesis `hnorel`
+quantifies over functions with prescribed orders at the **finite** points only, and its proof
+(`kxm_core`) never used `Nat.Coprime 2 (deg A)` — the hypothesis was only threaded through the
+callers. So the non-elementary direction for even degree is: *no function has finite divisor
+`N·Δ + μ·δ₀`*, the orders at infinity free; a three-class independence statement in place of a
+two-class one. The class `∞₊ − ∞₋` being torsion is the classical Pell–Abel equation
+`p² − A q² = κ` for `√A`.
+
+The residues at the infinite places enter the Pell data, not the integrand: a function `U` with
+finite divisor `∑ 2nⱼ (Pⱼ)` is `p + qθ` with `p² − A q² = κ ∏(t − cⱼ)^{2nⱼ}` and
+`deg p = deg q + g = ∑ nⱼ + |λ|`, unbounded. The differential `S dt/(Tθ)`
+(`S = W_∂ T / K`, `T = ∏(t − cⱼ)`) is of the third kind with residues `±2nⱼ` at `Pⱼ`, `ιPⱼ` and
+`∓λ` at `∞±`, so `deg S ≤ g + r − 1` exactly (one more coefficient than a differential regular
+at infinity: the top coefficient is `λ` times a square root of the leading coefficient of `A`),
+and `Q/θ` (`Q = W_δ / K`) is regular at infinity, `deg Q ≤ g`. Both bounds are independent of
+`λ`, and they follow without any place at infinity from two expressions of each polynomial:
+
+    q S = 2p′T − p u,            p S = (2A q′ + q A′) T − A q u,       (u = E′T/E, deg u ≤ r − 1)
+    q Q = 2 δp − (δκ/κ) p,       p Q = 2A δq + q δA − (δκ/κ) A q,
+
+whence `2 deg S ≤ deg A + 2r − 2`, `2 deg Q ≤ deg A`. With `deg A ≤ 2g + 1`: `deg S < g + r`,
+`deg Q ≤ g` — for `deg A = 2g + 1` the bounds of session 9, for `deg A = 2g` the same shape. The
+identity (L) `2A·δS − S·δA = T(2A·Q′ − Q·A′)` and the values
+`S(cⱼ) = 2nⱼβⱼ∏_{i≠j}(cⱼ − cᵢ)` are those of `pell_linear` (degree-free already). Hence the
+certificate of session 9 (rows derivable from (L), final row `ν(1, c, c², …)`) is sound for even
+degree with `n = g + r` coordinates, `g = deg A / 2`, and it now excludes `λ` as well; nothing
+about infinity appears in it. For the target: `g = 2`, points `0, 1`, four coordinates, ranks
+1, 2, 3, 4 (sympy), four `diff` steps.
+
+### Proved (standard axioms; 8 new files, 1671 lines; nothing upstream edited)
+
+* `Mixed/PellEven.lean`: `p_mul_Wd` (the second expression of `W_d`), **`pell_multi_gen`**
+  (`pell_multi` with `deg A ≤ 2g + 1` and no hypothesis on `deg p`, `deg q`),
+  **`pell_multi_none_gen`** (Pell data of any degree have multiplicity `0` at the point read by
+  a certificate `CertD P g ts c`).
+* `Mixed/PellEvenLink.lean`: **`one_le_ordAt_wOf_iff`** (off the branch locus,
+  `ord_{(α, β)}(p + q y) ≥ 1 ⟺ p(α) + q(α)β = 0`), **`pell_of_div`** (a function whose finite
+  orders are `2nⱼ` at `Pⱼ` and `0` elsewhere is `p + q y`, `p, q ∈ C[x]`, with
+  `p² − A q² = κ∏(x − cⱼ)^{2nⱼ}`, `q(cⱼ) ≠ 0`, `p(cⱼ) + q(cⱼ)βⱼ = 0`: `integral_of_regular'`,
+  then the root multiplicities of the norm `U·Ū` are read from the orders of `U` at `(α, ±β)`
+  — `ord_{(α,β)} Ū = 0` because `ord_{(α,−β)} U = 0` — and at the branch points; no bound at
+  infinity, replacing `principal_cert` + `pell_of_vanish`), **`no_div_multi_gen`**
+  (`no_div_multi` without `Nat.Coprime 2 (deg A)`).
+* `Mixed/PellEvenAdapter.lean`: **`hnorel_multi_gen`** (the hypothesis `hnorel` of `kxe_norel`,
+  literally, any degree).
+* `Mixed/KXForwardPellE.lean`: **`kx_forward_pellE`**, **`kx_not_elementary_pellE`**: no
+  coprimality, and no `kxZ` (`√A(0) ∈ Fₘ`): `β₀` is taken in the algebraic closure, which is all
+  `kxe_norel` asks (session 8, "Left" 3, for this chain). **`kx_forward_const_gen`**: a
+  Liouville form forces the squared residues to be constants (`kxConst`), any degree — the
+  proof of `kx_forward_const`, which never used its hypothesis `Nat.Coprime 2 (deg A)`.
+* `Mixed/KXPellEDecide.lean`: `kxPellEOK` (`kxOK`, `kxConst`, `kxRepOK`, some pole with
+  `kxPellD1`), **`kxPellEOK_not_elementary`**; `kxDecidePellE` (*not elementary* when `kxOK`
+  holds and `kxConst` fails — the first branch of `kxDecide` — or when `kxPellEOK` passes),
+  **`kxDecidePellE_correct`**.
+* `Mixed/FrontSqrtPolePellE.lean`: `frontSqrtPEvenWith` (the compilation of `frontSqrtPEWith`
+  for a squarefree radicand of even positive degree below an exponential),
+  **`frontSqrtPEvenWith_sound`**, `frontSqrtPEvenWith_irr`, `frontSqrtPellE`,
+  **`frontSqrtPellE_sound`**.
+* `Mixed/UnifiedSqrtPolePellE.lean`: `runSqrtPEv`, `uDecideSPPE`, **`uDecideSPPE_spec`** (the
+  shape of `uDecideS_spec`).
+* `Mixed/KXPellEExample.lean`: **`not_elementary_pellE4`** (`∫ √(e⁴ˣ − eˣ + x²)/(x(eˣ − 1))`),
+  **`not_elementary_pellE6`** (`e⁶ˣ`), on every realization of the tower, the certificates the
+  output of `pellDFind`, every check `decide +kernel` (the file builds in 50 s).
+* CLI: `uDecideSPPE` after `uDecideSPPD` in `powP` (`refText`); `frontSqrtPellE` after
+  `frontSqrtPellD` in `poleRoute`. The two front ends answer on disjoint inputs (parity of the
+  degree); the new one stops at the parity test on an odd radicand.
+
+### Checked independently of the Pell route
+
+* sympy prolongation (`agents/a66/dc.py`, session 9's `diffcert.py` with `g = deg // 2` and no
+  value rows): the point read is in the span exactly for the curves that `rtb` answers:
+  `t⁴ − t + X²` (ranks 1, 2, 3, 4 of 4), `t⁶ − t + X²` (2, 3, 4, 5 of 5), `t⁸ − t + X²` (6 of
+  6), `2t⁴ − 2t + X²`, `Xt⁴ − Xt + X²`, `t⁴ − t + 4X²`, `t⁴ + t³ − 2t + X²`,
+  `t⁴ + t³ − t − 1 + X²` at `1, −1, 0` (5 of 5); and with a smaller rank but the pole in the
+  span: `t⁴ − t² + X²` (2 of 4), `t⁶ − t³ + X²` (3 of 5), `(t² − 1)(t² − 4) + X²` at `1`, at `2`
+  (2 of 4), at `1, 2` (3 of 5). Not in the span (true relations, see below): `t⁴ − t³ + X²`,
+  `t⁴ + Xt − X`, `t⁴ − t² + X²` at `1, −1`, the curves of the E examples.
+* Mordell–Weil independence by reduction (`agents/a66/indep.py`, no Pell equation and no
+  derivation): `y² = t⁴ + at² + bt + c` is `Y² = X³ + aX² − 4cX − 4ac + b²`
+  (`X = 2(y + t²)`, `Y = 2(X + a)t + b`, origin `∞₊`, `∞₋ ↦ (−a, −b)`). At a specialization
+  `x = x₀`, for primes `p` with `ℓ ∥ #E(𝔽_p)` the map `Q ↦ dlog((#E/ℓ)Q)` is a homomorphism
+  `E(ℚ) → ℤ/ℓ`; a matrix of rank 3 of its values at `D₁ = P₁ − ιP₁`, `D₂ = P₊ − P₋`,
+  `D₃ = ∞₊ − ∞₋`, with `ℓ` prime to the torsion, excludes every relation. `t⁴ − t + x²` at
+  `x₀ = 2, 3` and `t⁴ − t + 4x²` at `x₀ = 2`: rank 3 for `ℓ = 3, 5, 7`. `t⁴ − t² + x²`: rank 1,
+  and `D₂`, `D₃` are torsion exactly (the involution `t ↦ −t` fixes the four points and acts as
+  `−1` on the Jacobian), so `D₁` is independent of them. Control `t⁴ + xt − x`: no conclusion.
+
+### E examples and relation cases (the route never answers them; it must not)
+
+On an even-degree curve a relation may use the places at infinity only. `A = h² − κ(t − 1)²`
+makes `U = h + θ` a function with `U·Ū = κ(t − 1)²`: `Δ + λ(∞₊ − ∞₋) ~ 0`, and
+`½ log(U/Ū)` has derivative `e₁θ` with simple poles of residues `∓1` at `(1, ±√A(1))`:
+
+| integrand (an exact derivative) | relation | `rtb` |
+|---|---|---|
+| `½ D log((e²ˣ+1+θ)/(e²ˣ+1−θ))`, `θ² = (e²ˣ+1)² − x(eˣ−1)²` | `Δ + λδ∞` | no answer / outside in the four modes (13 to 30 s) |
+| the same with `e³ˣ + 1` (degree 6) | `Δ + λδ∞` | no answer (time limit in the four modes) |
+| `θ² = (e²ˣ+1)² − x e²ˣ(eˣ−1)²` | `Δ + μδ₀ + λδ∞` | no answer / outside |
+| `θ² = (e²ˣ+1)² + x`, `U = e²ˣ + 1 + θ`, norm `−x` (a Pell unit, no finite pole) | `δ∞` torsion | no answer / outside, 0.1 to 0.6 s |
+| `D(θ/(x(eˣ − 1)))`, `θ² = e⁴ˣ − eˣ + x²` | — | default: elementary (13 s); other modes: time limit |
+| `Dθ`, `D(xθ)`, `θ² = e⁴ˣ − eˣ + x²` | — | elementary, four modes (new vectors) |
+
+For the first two the certificate search was timed alone: it fails in under 0.3 s (as it must:
+`S(1) ≠ 0` on the solution given by `U`); the time is that of the deciders after it, as on main
+(first row, `--ref`: 12.6 s on main, 13.6 s here; second row, default without limit: 45.1 s and
+45.5 s).
+A bounded-degree reading of the odd case (asking `deg p ≤ ∑ nⱼ`) would have answered *not
+elementary* on these: they are the test that the orders at infinity are free.
+
+Relation cases met among the natural N candidates (undecided, correctly):
+`t⁴ − t³ + x²` (`θ − x`: `Δ + 3δ₀ + λδ∞`), `t⁴ + xt − x` and `x²t⁴ − t + 1` (`A − (leading
+term)²` is linear in `t` with root `1`: `U = t² + θ` resp. `xt² + θ` has norm `−x(t − 1)` resp.
+`t − 1`, with divisor `ιP₁ + ∞₋ − 2∞₊`, so `Δ + 3δ∞ ~ 0`),
+`t⁴ − t² + x²` with the poles `1, −1` (`θ − x`: `Δ₁ + Δ₋₁ + 2δ₀`; the residue divisor is
+`Δ₁ − Δ₋₁`, see "Left" 2).
+
+### Measured
+
+New vectors (31: 28 N, 3 E), four modes: all correct, slowest 3.5 s (`--total`, the two-pole
+quartic `√(e⁴ˣ + e³ˣ − eˣ − 1 + x²)/(x(e²ˣ − 1))`). Nineteen of the N are by the certificate,
+nine by a non-constant residue. The failing search costs 0.03 to 0.3 s interpreted on the relation cases above; on the
+slow E examples the whole new route costs about 1 s of 13 in `--ref` (the compilation of the
+integrand and `kxOK`, `kxConst`, `kxRepOK` run before the search).
+
+### Benchmarks (clone `rtb-a66`, 1467 + 31 vectors; two modes run at a time)
+
+`bench.py 20`: ok 1498, wrong 0, timeout 0. `--total`: ok 1498, wrong 0, timeout 0, outside 0.
+`--ref`: ok 1498, wrong 0, timeout 0, outside 0. `60 --nocert`: ok 1498, wrong 0, timeout 0,
+outside 0. Slowest new vector: 0.7 s default, 3.4 s `--total`, 2.7 s `--ref` and `--nocert`.
+
+### Left
+
+1. **The rest of `kxDecide` in even degree.** Done here: the first branch (a non-constant
+   squared residue: `√(e⁴ˣ − eˣ + x²)/(x(eˣ + 1))`, `A(−1) = x² + 2`; `…/(eˣ − 1)`, residue `x`;
+   `…/(x(eˣ − 1)(eˣ − 2))`; also genus 0, `√(e²ˣ + x)/(eˣ − 1)`) and the Mordell–Weil exception
+   by the certificate. Not done: the branches that answer *elementary* or use the torsion
+   oracle (all classes torsion, then the parametric Risch equation `kxSolveC`): their theorems
+   carry `Nat.Coprime 2 (deg A)` through `class_witness`, `class_not_principal` and the
+   Riemann–Roch layer at the one place at infinity, and were not read further. So on an even
+   radicand with constant residues the tool answers only *not elementary*, and only by the
+   certificate.
+2. **The certificate reads one point.** With several poles it needs `S(c) = 0` at one pole for
+   every solution, which a relation among the points that is not a multiple of the residue
+   divisor destroys (`t⁴ − t² + x²` at `1, −1`). The exact condition is on the combination
+   `N·Δ_{k₀}`: a final row `∑ⱼ νⱼ (1, cⱼ, cⱼ², …)` with the `νⱼ` matched to the multiplicities
+   would do (needs the `βⱼ` in the final check; session 8, "Left" 2).
+3. **Relation cases, the elementary side** (session 10, item 3), now also with `λ ≠ 0`: the
+   candidate logarithm is `p + qθ` of unbounded degree; `λ` can be read from the corank-1
+   solution `S` (its top coefficient).
+4. Genus 0 (`deg A = 2`) with poles: every class is principal, the certificate cannot exist;
+   `√(e²ˣ − eˣ + x²)/(x(eˣ − 1))` is undecided (a rational parametrisation over `ℚ(x)` exists:
+   the point `(0, x)`).
+5. The same chain proves the odd case without `kxZ` (`kx_not_elementary_pellE` has no parity
+   hypothesis); the front end `frontSqrtPEvenWith` is gated to even degree, so this is not used
+   for `√A(0) ∉ Fₘ` in odd degree. Removing the gate would need a look at the cost on the
+   inputs that `kxDecide` answers.
+6. Unchanged: levels above 0 use the bounded search on the codes
+   (`√(e⁴ˣ − eˣ + log²x)/(log x (eˣ − 1))`: undecided in 0.5 s); completeness (the theorem of
+   the kernel); `x/((eˣ − 1)√(e⁴ˣ − eˣ + x²))` is answered in the default mode only (the unified
+   reading does not reduce `e₁`; the same for odd degree).

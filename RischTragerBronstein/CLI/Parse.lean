@@ -60,6 +60,7 @@ import RischTragerBronstein.Mixed.FrontSqrtSumP
 import RischTragerBronstein.Mixed.FrontSqrtPoleNC
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePell
 import RischTragerBronstein.Mixed.UnifiedSqrtPolePellD
+import RischTragerBronstein.Mixed.UnifiedSqrtPolePellE
 import RischTragerBronstein.Mixed.UnifiedConstCurve
 import RischTragerBronstein.Mixed.FrontRootAutoP
 import RischTragerBronstein.Computable.Integrate3
@@ -6188,8 +6189,13 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   -- the Manin certificate with `diff` steps first: its search is fast, with
                   -- or without success, and the deciders after it run a torsion oracle at
                   -- each bound
+                  -- (a radicand of even degree in an exponential: `frontSqrtPellE`, a pole
+                  -- with a non-constant residue or the same certificate with the orders at
+                  -- the places at infinity free; the two front ends answer on disjoint
+                  -- inputs, by the parity of the degree)
                   let ans := ((if e01.1 = EE.cst 0 then
-                      frontSqrtPellD [0, -1] ae e1 (c :: cs) else none).orElse fun _ ↦
+                      (frontSqrtPellD [0, -1] ae e1 (c :: cs)).orElse fun _ ↦
+                        frontSqrtPellE [0, -1] ae e1 (c :: cs) else none).orElse fun _ ↦
                     [3, 6].findSome? fun (N : ℕ) ↦
                       frontSqrtSumP Fl ae e01.1 e1 (c :: cs) primes 30 (fun _ ↦ 2) N).orElse
                     fun _ ↦
@@ -6224,7 +6230,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
           | _ => none
         match poleRoute with
         | some ls => ls ++ certT (if n = 2 then
-            "frontSqrtSumP_sound / frontSqrtPPell_sound / frontSqrtPellD_sound"
+            "frontSqrtSumP_sound / frontSqrtPPell_sound / frontSqrtPellD_sound / " ++
+              "frontSqrtPellE_sound"
             else "frontRootSumP_sound / frontRootSumX_sound / frontRootSumXR3_sound")
         | none =>
         if r.any (fun (l : String) ↦ l.startsWith "no answer") then
@@ -8826,6 +8833,20 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "frontSqrtPPell, the cubic solver kxDecideNC below an exponential and the algebraic " ++
             "Manin certificate kxPellOK for a radicand of odd degree with one pole (pRun_spec, " ++
             "uDecideSPPD_spec)]"]
+      | none =>
+      -- a radicand of even degree in the exponential (two places at infinity, or one that is
+      -- not rational): a non-constant residue, or the same certificate with the orders at
+      -- infinity free (`kxDecidePellE`)
+      match Uni.uDecideSPPE ue with
+      | some b =>
+        pure [s!"integrand = {p.str}" ++ rd, ans b,
+          "[certified decision: the value of uDecideSPPE on the expression with exp(k*b) the " ++
+            "k-th power of exp(b): e = e1 sqrt(a) over one exponential, a of even degree in " ++
+            "it, the poles of e1 computed by the library (polesOf) and checked, decided by " ++
+            "frontSqrtPellE: a pole whose squared residue is not constant, or the Manin " ++
+            "certificate with diff steps kxPellEOK, which excludes every relation between " ++
+            "the class of the poles, P+ - P- above exp(b) = 0 and the difference of the " ++
+            "places at infinity (pRun_spec, uDecideSPPE_spec)]"]
       | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,
