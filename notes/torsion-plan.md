@@ -254,3 +254,59 @@ the Pell equation becomes a norm equation of degree `n`; not designed.
 
 The rest of the ranking is unchanged: W6 after W5′; W1's leftover (`atan` of a polynomial) on
 demand.
+
+## Session 3 (2026-12-01, clone at 7a2b34d plus `PellManin.lean`)
+
+### Step (b) is smaller than estimated
+
+`principal_cert` (`Algebraic/SuperPrincipalSem.lean`) already turns a principal divisor
+(`IsPrincipalS`) into a polynomial `W = ∑ Wᵢ(x) yⁱ` with a weight bound and jet conditions
+`VanishAtN` at the points. So the bridge needs no new order theory: about 270 lines instead of
+800, written and proved.
+
+* `Mixed/PellBridge.lean` (159 lines): `wOf p q = p + q y`, `norm_dvd_of_vanish` (the norm
+  `p² − A q²` vanishes to the order of `W` at a point, `p + qβ = 0` there, one more order when
+  `q` vanishes at the abscissa), `prod_pow_dvd`, and **`pell_of_vanish`**: from the weight bound
+  and the jet conditions, `p² − A q² = κ ∏(x − cⱼ)^{2nⱼ}`, `κ ≠ 0`, `q(cⱼ) ≠ 0`,
+  `p(cⱼ) + q(cⱼ)βⱼ = 0`. Polynomials over a field only.
+* `Mixed/PellPrincipal.lean` (107 lines): **`Differential.SuperData.pell_of_principal`**: on
+  `y² = A(x)` over `C`, `deg A = 2g+1`, if `∑ 2nⱼ(Pⱼ) − (2∑nⱼ)∞` is principal (`IsPrincipalS`,
+  points over an algebraically closed `K ⊇ C`), then `p, q ∈ C[x]` exist with `deg p ≤ ∑nⱼ`,
+  `q = 0 ∨ deg q + g + 1 ≤ ∑nⱼ` and the Pell data above over `K`.
+
+Not written, the last link of (b) (estimate 150 lines): from the hypothesis of `kxe_norel` (a
+function `f` with `ordAt f = N·dK + μ·dZ` at every finite point) to `IsPrincipalS` of
+`f · ∏(x − c_q)^{N m_q} · x^{|μ|}`, by `ordAt_X_sub` (`Algebraic/SuperAbelCore.lean`),
+`ordAt_mul`, `ordAt_pow`; the same reading of the divisor is done for cubics in
+`hnorel_of_group` (`Mixed/KXAbel.lean:84`). Note that `P₊ = (0, β₀)` has `β₀ ∈ K`, so the Pell
+data are over `K`, which is a differential field in the `kx` setting (`hK`).
+
+### Step (a), part
+
+* `Mixed/PellCompat.lean` (53 lines): `Wd d p q A = 2A(p·dq − dp·q) + pq·dA`;
+  **`pell_compat_ring`**: for two commuting derivations of a commutative ring,
+  `2AK·d₂W₁ − W₁(d₂A·K + 2A·d₂K) = 2AK·d₁W₂ − W₂(d₁A·K + 2A·d₁K)`, `K = p² − Aq²`, by `ring`.
+  So the compatibility needs no field and no `θ`; `pell_logDeriv`/`pell_compat` of session 2
+  explain it but are not on the proof path any more. **`Wd_dvd`**: if `K = kE`, `dK·T = K·u`
+  and `q` is coprime to `E`, then `E ∣ W_d·T` (existence of `Q = W_δ/(2K)` and
+  `S = W_∂T/(2K)`).
+
+Left in (a) (estimate 350 lines): the two instances of `Wd_dvd` on `K[x]` (`d = d/dx` with
+`T = ∏(x − cⱼ)`, and the coefficientwise `δ` with `T = κ`, `δcⱼ = 0`), `IsCoprime q E` from
+`q(cⱼ) ≠ 0`, the degree bounds `deg Q ≤ g`, `deg S ≤ g + r − 1` from `deg p`, `deg q`, the values
+`S(cⱼ) = nⱼβⱼ∏_{i≠j}(cⱼ − cᵢ)`, and the substitution of `W_δ = 2KQ`, `W_∂ T = 2KS` into
+`pell_compat_ring` to get the displayed linear identity of session 2.
+
+### Step (c): not started
+
+The certificate format for a matrix with a kernel is still to be designed; both target inputs
+need it for a different reason each:
+* `sqrt(exp(5*x)-exp(x)+x^2)/(x*(exp(x)-1))`: rank 6 of 7 (session 2), so one elimination step.
+* `sqrt(exp(4*x)-exp(x)+x^2)/(x*(exp(x)-1))`: even degree. `principal_cert`, `degree_eq'` and
+  all of `Algebraic/Super*` assume `gcd(n, deg p) = 1`, so the quartic is outside the curve
+  layer the bridge uses. It needs either a Möbius change of `t` moving a rational branch point
+  to infinity (I did not check whether `t⁴ − t + x²` has one over `ℚ(x)`) or the non-Kummer
+  layer. This target is not reachable by the Pell route as built; unless such a branch point
+  exists it belongs to G2.
+
+Revised sizes for W5′: (b) 270 done + 150 left; (a) 53 done + 350 left; (c) 800; (d) 500.

@@ -2045,6 +2045,9 @@ import RischTragerBronstein.Mixed.UnifiedResTrig
 import RischTragerBronstein.Mixed.ResAlgPrim
 import RischTragerBronstein.Mixed.UnifiedResAtan
 import RischTragerBronstein.Mixed.PellManin
+import RischTragerBronstein.Mixed.PellBridge
+import RischTragerBronstein.Mixed.PellPrincipal
+import RischTragerBronstein.Mixed.PellCompat
 import RischTragerBronstein.Mixed.UnifiedTrigTT
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
 import RischTragerBronstein.Mixed.FirstSome
