@@ -876,3 +876,140 @@ logarithm, 0.6–1.3 s over `eˣ` (the terms are decided once by `tDecideXBC2`, 
 4. Unchanged: the term `a(x, v) e^{cx}`, `c ∉ ℚ`, in the variable `v`; `hspan` by a linear functional;
    characters modulo `ℤ · lv`; merging indices after `normDep` (now also for sums of arguments); the
    tangent kind for denominators and curves.
+
+## 11. a80: classes of several terms of one character, the edge of the window over `eˣ`, the level below the top over the logarithm, the pair rules after `normDep`
+
+### 11a. A class of any size (`Mixed/ExpSumClassK.lean`; item 1 of §10g)
+
+`class2_merge` for a list. **`hei_class_sum`** (`Differential.XB`): for a splitting theorem over a
+subfield `S` of coefficients containing the constants, a list `T` of terms with pairwise distinct
+exponent vectors and a term `s` of non-zero character, if the sum is elementary so is the sum of the
+class of `s` (the terms of `T` with the character of `s`). Proof: the class is one term
+`(s.1, ∑ a_u m_u/m_s)` whose coefficient is in `S` (`m_u/m_s` is a constant), the other terms keep
+their characters, and `exists_class_groups_S` plus `split` give the claim. **`not_hei_class`**: if
+every class-mate `u` is `(c_u a_s + d_u b) m_s` up to an elementary term, `c_u`, `d_u` constants, and
+no constant `K` makes `(a_s + K b) m_s` elementary, then the sum is not elementary unless
+`∑ c_u = 0`: the class is `((∑ c_u) a_s + (∑ d_u) b) m_s` up to an elementary term (`sum_red2`).
+`b = 0` is one pivot `s` that is not elementary; `b = a_t` two pivots.
+
+### 11b. The finder (`Mixed/UnifiedClassCore.lean`)
+
+`Finder` is the type of `pairFind` and `FindOK F` the statement of `pairFind_spec`
+(`pairFind_ok : FindOK pairFind`), so that `xpPairG`, `xlPairG`, `xbPairG` (`UnifiedPairPoly`,
+`UnifiedPairLog`, `UnifiedPairExp`: the old deciders with the finder as a parameter; `xpPair =
+xpPairG pairFind` etc., the old theorems are corollaries) are proved once for every finder.
+`classFind` (**`classFind_ok`**) is `pairFind` (both of its rules, unchanged) followed by the reduction of
+the class on pivots:
+
+* pivots: two terms `s`, `t` of one non-zero character with `unc s t` (at most 12 pairs are tried,
+  `clsCands2`), then one term `s` decided *not elementary* (`clsCands1`);
+* every other term `u` (`clsInfo`): of another character (`diff`), elementary (its decision), the
+  second pivot, or reduced: `(a_u − c a_t) m_u` decided elementary (no part in `W`), or
+  `(a_u − c a_s) m_u` decided elementary (part `c m_u/m_s` in `W`), `c ∈ ℚ(i)` from `cand u s`
+  (`redOne`; the constant is only proposed — the decision of that term checks it);
+* `W = 1 + ∑ c_u m_u/m_s` (`clsOut`, `sumU`): `some none` (no hypothesis) when no class-mate is reduced
+  on `s`, otherwise `some (some W)`; `pickU` prefers an answer without hypothesis among the pivots.
+
+`lwOK`: a `W` is given only when the exponents of its monomials differ pairwise by nonzero constants
+(through `cand`, which proposes a constant only then — `trim (q_t − q_s)` of length 1, `etaB`), so that
+`W = 1 + ∑ c_u e^{h_u}` with distinct nonzero `h_u ∈ ℚ(i)`, `c_u ∈ ℚ(i)^×`, is not zero by the
+Lindemann–Weierstrass theorem. As in §10b the hypothesis is the argument `hw` of the theorems (`W ≠ 0`
+in the realizations of the reading), printed in the certificate line, never an axiom.
+
+Not done: the `m`-parameter Risch equation over `C(x)` itself. The reduction on pivots covers the
+classes whose members are pairwise related by a constant of `ℚ(i)` or by an elementary difference
+(every class of the inputs `∑ aⱼ cos(p + hⱼ)` with one `a`), which is where the constants of the input
+live; a class `a₁ m₁ + a₂ m₂ + a₃ m₃` with three pairwise unrelated coefficients and no pair excluded by
+`unc` is still refused.
+
+`UnifiedClassDec.lean`: `xpClass`, `xlClass`, `xbClass` (`xpClass_ok`, … `: UOKN`); `tDecideXPCK`,
+`tDecideXLCK`, `tDecideXBCK` (`runTrigNK` of these, under the gates of `tDecideXP`, `tDecideXL`,
+`tDecideXB`: `xcount ≤ 256`) replace `tDecideXPK`, `tDecideXLK`, `tDecideXBK` in `pairT`; `runRealK xpClass`,
+`runRealK xlClass` replace `xpPair`, `xlPair` in `sumXK`.
+
+### 11c. Over `eˣ`: the edge of the window (`Mixed/ExpSumRdeEdge.lean`, `uncB`; item 2 of §10g)
+
+**`rde_edge_exp`** (`t′ = η t` transcendental over `F`, `G ∈ F[t]` of degree `d ≥ 1`): the monomials
+of `B` in degrees `lo ≤ k ≤ hi ≤ lo + d` and `e′ + (G₀ + r η) e ≠ 0` for `e ≠ 0` and **only the integers
+`r ≤ hi − d`**; if `y′ + G(t) y = B(t)` has a solution in `F(t)`, there is `z ∈ F` with
+`z′ + (G₀ + lo η) z = B_lo` and `lc(G) z = B_{lo+d}` (the solution is `z t^lo`). Proof as for
+`rde_window_exp`: `Y = y tᴺ` is a polynomial; the top term gives `deg Y + d ≤ hi + N`, so the trailing
+exponent `o − N ≤ hi − d` where the homogeneous equation is excluded; hence `o − N = lo` and
+`deg Y = o`. `rde_edge_expBase` is the statement in `C(x)(v)` with lists; `edge_alg` turns the two
+conditions for `B_s + K B_t` into one identity `U + K W = 0` between numerators. The decider `edgeB`
+(`uncB` = the window rule of §10c **or** the edge): `S_d ≠ 0`, `hi ≤ lo + d`, nothing below `lo`,
+`intOK S₀ a₁′ (hi − d)` (`S₀ + r a₁′ ≠ 0` for `r ≤ hi − d`: never an integer multiple, or `S₀ = −m a₁′`
+with `m > hi − d`, `intCands`, `HasNatTest`), and `noK U W` (a coefficient of `U` where `W` vanishes, or
+a nonzero minor). This covers both limits of §10f:
+
+* coefficients outside the window: `x cos(eˣ) cos x + x eˣ cos(eˣ + 1) cos x` (degrees 0 and 1, `d = 1`);
+* `χ₀ ∈ ℤ a₁′`: `x cos(eˣ) + cos(eˣ + 1)` (`χ = ±i v`, `χ₀ = 0`, `lo = hi = 0`, only `r ≤ −1` matters).
+
+`candEd` (in `candB2`, under the gate of `candB`): the constant of the edge identity, `c = U_j/W_j` at
+the first `j` with `W_j ≠ 0`, proposed for the rule "`(a_s − c a_t) m_s` elementary" of `pairFind` and
+for the reductions of `classFind` (a proposal only: the decision of that term checks it, so nothing is
+proved about it). `x eˣ cos(eˣ) + cos(eˣ + 1)`: the class `(x v + K)/2 · e^{iv}` is elementary only for
+`K = −i` (`y = −i x/2 · e^{iv}`); the answer is *not elementary* under `W = e^{i(eˣ+1)}/e^{ieˣ} + i ≠ 0`
+(`e^i ≠ −i`, Lindemann–Weierstrass); also `x eˣ cos(eˣ) + sin(eˣ + 1)` (`W = e^i − 1`),
+`x eˣ sin(eˣ) + 2 cos(eˣ + 1)` (`W = e^i + 2`).
+
+`rde_deg0_exp`, `rde_deg0_expBase`: a coefficient free of `t` (`d = 0`, `G = g ≠ r η`): the equation
+decouples, `z_j′ + (g + j η) z_j = B_j` for every `j`. Used by `vDec` (`Mixed/UnifiedExpSumBaseV.lean`,
+`vDec_spec`): the decision of a term `a(x, v) e^{q(x)}` level by level (`vLevel`: `prdeRationalG`, and
+`solOK`/`solOK_val` for the solutions); built and proved, **not hooked** (it is the term decider that
+item 3 of §8d needs inside `decTB2`; `hrde` is the restated splitting theorem).
+
+### 11d. Over the logarithm: the level below the top (`rde_top2_logBase`, `uncLn`)
+
+**`rde_top2_logBase`** (`v = log(x − a)`, `μ ≠ 0` polynomial): if `y′ + μ y = ∑_{k ≤ n+1} cₖ vᵏ` has a
+solution in `C(x)(v)` and `z ∈ C(x)` solves the top equation `z′ + μ z = c_{n+1}`, then
+`w′ + μ w = cₙ − (n + 1) z v′` has a solution in `C(x)` (`rde_top_logBase` for `y − z v^{n+1}`).
+`uncLn` (`UnifiedPairLog.lean`): `parNo` (the old rule of `uncL`) on the top coefficients; or, when the
+equations of the two top coefficients have solutions `Y_s/D_s`, `Y_t/D_t` (`prdeRationalG`, checked by
+`solOK`; then `z = Y_s/D_s + K Y_t/D_t` by uniqueness, `μ` a nonzero polynomial), `parNo` on the
+coefficients of `v^{n−1}` with right-hand sides `c_{n−1} − n (Y/D) v′`, `v′ = En/Ed`. `cand2L` proposes the
+constant of that equation. `log²x · x cos x² + log x cos(x² + 1)` is now decided (no hypothesis).
+
+### 11e. The pair and class rules after `normDep` (`UnifiedClassDec.lean`; item 3 of §10g)
+
+`TOKN T`: the statement of `runTrigNK_spec` for a function on `UTN`. `trigDepK T` = `T` on the normal
+form of `normDep` when `depOK`; **`trigDepK_spec`**: for a `TOKN T`, an answer `some r` means *not
+elementary* in the function semantics (`RealizesF`), under the hypothesis on `W` for the realizations
+of the reading of the **normal form** (`ρ′ = φ ∘ ρ₁` on its nodes, `ρ₁` the realization given by the
+plan). `tDecideXPCK_tok`, `tDecideXLCK_tok`, `tDecideXBCK_tok`. In `refText`: `trigDPU` (no hypothesis)
+just after `trigDn`, `trigDPK` (under `W ≠ 0`) just after `trigPK`, both from one thunk `depPairT`.
+`noHypT`, `noHypT_tok : TOKN T → TOK (noHypT T)` are the answers without hypothesis as a `TOK` (not used
+by the tool). `x cos(e²ˣ + eˣ) cos x + cos(e²ˣ + eˣ + 1) cos x` (no hypothesis),
+`x cos(e²ˣ + eˣ) cos x + x cos(e²ˣ + eˣ + 1) cos x` (under `W ≠ 0`).
+
+### 11f. Times and vectors
+
+`rtb --time` on the Mac under load: classes over `C(x)` 50–210 ms, over the logarithm 110–420 ms, over
+`eˣ` 0.25–1.5 s for two terms and 5–6 s for three terms beside `cos x` (each term is decided by
+`decide3`, and each reduction `(a_u − c a_s) m_u` once more); `trigDepK` with three terms over
+`e²ˣ + eˣ` takes 8.6 s (not a vector). 34 vectors (`tests/integrals.txt`, comment `# a80`), all
+checked in the four modes (slowest 5.6 s); sympy's `risch_integrate` (sympy 1.14, on the input
+rewritten with `exp`) agrees on the 26 that it handles; the 8 that mix `cos x` with `cos(eˣ)` (sympy:
+"non-rational coefficients") were checked by hand on the Laurent recursion of each class (highest
+term, then the lowest term, where `y_L′ + (L ± i) y_L = 0` has no rational solution).
+
+### 11g. Limits
+
+* The `m`-parameter Risch equation over `C(x)` and over the bases (11b): classes whose coefficients are
+  not pairwise related.
+* `x eˣ cos(eˣ) + x cos(eˣ + 1)` (not elementary for every constant `K`) and
+  `x e²ˣ cos(eˣ) + cos(eˣ + 1)` (elementary only for `K = 1`: `y = (−i x v + 1 + x)/2`; not elementary
+  for the functions, `e^i ≠ 1`): the edge rule needs `χ₀ + r a₁′ ≠ 0` for `r ≤ hi − d = 0`, and `r = 0` fails (`χ₀ = 0`); the full parametric
+  Laurent recursion (from the top, then the levels down to the lowest one) is still missing. Refused
+  (as before: "unsupported").
+* Item 3 of §8d (`x eˣ cos²(eˣ) cos x`): `vDec` is ready; it must enter `decTB2` with the restated
+  splitting theorem for the Risch equation of a term with `q′ ∉ ℚ a₁′`.
+* Three nodes with additive arguments (§10f) unchanged.
+
+### 11h. Next steps, in order
+
+1. The parametric Laurent recursion over `eˣ` (all levels, `x eˣ cos(eˣ) + x cos(eˣ + 1)`).
+2. Hook `vDec` in `decTB2` (item 3 of §8d).
+3. The `m`-parameter solver (`prdeRationalG` with a list of right-hand sides) for classes with
+   unrelated coefficients.
+4. Unchanged: merging indices after `normDep` (also for sums of arguments); the tangent kind.

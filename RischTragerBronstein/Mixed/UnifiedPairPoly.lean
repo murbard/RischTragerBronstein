@@ -1,4 +1,5 @@
-import RischTragerBronstein.Mixed.UnifiedPairCore
+import RischTragerBronstein.Mixed.UnifiedClassCore
+import RischTragerBronstein.Mixed.ExpSumPrde
 
 /-!
 # Sums of exponentials of polynomials: a class elementary for one value of the constant only
@@ -46,22 +47,46 @@ def candP (ps : List (CPoly (NFC.NF f))) (s t : XT) : List (ℚ × ℚ) :=
 def sameCh (ps : List (CPoly (NFC.NF f))) (c c' : List ℤ) : Bool :=
   isZero (CPoly.sub (CPoly.deriv (qcomb ps c)) (CPoly.deriv (qcomb ps c')))
 
+/-- **No constant `K` makes `(a_s + K a_t) m_s` elementary**: the parametric Risch equation of
+the two coefficients has no solution; or it has the solution `(c, z)`, the equation of `a_t`
+alone has none — so that `K = −c` is the only candidate — and the term `(a_s − c a_t) m_s` is
+decided *not elementary* (`dT`). -/
+def uncP (dT : XT → Option Bool) (ps : List (CPoly (NFC.NF f))) (s t : XT) : Bool :=
+  match frK f s.2, frK f t.2 with
+  | some u, some w =>
+    match CPoly.prdeRationalG (CPoly.deriv (qcomb ps s.1)) [1] (CPoly.mul u.1 w.2)
+      (CPoly.mul w.1 u.2) (CPoly.mul u.2 w.2) with
+    | none => true
+    | some cy =>
+      (CPoly.prdeRationalG (CPoly.deriv (qcomb ps s.1)) [1] (CPoly.mul w.1 u.2) []
+        (CPoly.mul u.2 w.2)).isNone &&
+      decide (cy.1 = ((cy.1.1.getD 0 0 : ℚ) : NFC.NF f) +
+        ((cy.1.1.getD 1 0 : ℚ) : NFC.NF f) * NFC.mk f [0, 1]) &&
+      (dT (s.1, .add s.2 (.neg (.mul (cstU (cy.1.1.getD 0 0) (cy.1.1.getD 1 0)) t.2))) ==
+        some false)
+  | _, _ => false
+
 end Dec
 
-/-- **Sums of exponentials of polynomials over `ℚ(i)`, two terms of one character that are not
-elementary**: `some (some w)` — not elementary when `w ≠ 0`. -/
-def xpPair (e : UE) : Option (Option UE) :=
+/-- **Sums of exponentials of polynomials over `ℚ(i)`, a class of terms of one character that
+are not elementary**, for a finder `F` (`pairFind`, `classFind`): `some none` — not elementary;
+`some (some w)` — not elementary when `w ≠ 0`. -/
+def xpPairG (F : Finder) (e : UE) : Option (Option UE) :=
   if hf : Kron.irredQ fIae = true then
     haveI : Fact (Irreducible (toPoly fIae)) := ⟨Kron.irredQ_sound fIae hf⟩
     if e.nodes.all (fun s ↦ decide (s = UT.kap) || decide (s ∈ expNodes e)) &&
         decide (UT.kap ∈ e.nodes) then
       (polys fIae (expNodes e)).bind fun ps ↦
         (xpar (expNodes e) e).bind fun l ↦
-          pairFind (fun c ↦ !isZero (CPoly.deriv (qcomb ps c))) (sameCh fIae ps)
+          F (fun c ↦ !isZero (CPoly.deriv (qcomb ps c))) (sameCh fIae ps)
             (fun c c' ↦ !sameCh fIae ps c c') (decT fIae ps) (candP fIae ps)
-            (fun _ _ ↦ false) (expNodes e) (grpX l)
+            (uncP fIae (decT fIae ps) ps) (expNodes e) (grpX l)
     else none
   else none
+
+/-- **Sums of exponentials of polynomials over `ℚ(i)`, two terms of one character that are not
+elementary**: `some (some w)` — not elementary when `w ≠ 0`. -/
+def xpPair (e : UE) : Option (Option UE) := xpPairG pairFind e
 
 /-- `runTrigNK` with `xpPair`, under the gate of `tDecideXP`. -/
 def tDecideXPK (bs : List UE) (e : UTN) : Option (Option UE) :=
@@ -79,13 +104,15 @@ variable {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
 
 set_option maxHeartbeats 6400000 in
 -- the number field `ℚ(i)` as a field of constants, then the terms one by one
-/-- **`xpPair` is correct**: not elementary, when the expression it returns does not vanish. -/
-theorem xpPair_spec (e : UE) (r : Option UE) (h : xpPair e = some r)
+/-- **`xpPairG` is correct** for a correct finder: not elementary, when the expression it
+returns does not vanish. -/
+theorem xpPairG_spec (F : Finder) (hF : FindOK F) (e : UE) (r : Option UE)
+    (h : xpPairG F e = some r)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
     (hG : Gen Kc x ρ e) (hw : ∀ w, r = some w → UE.val x ρ w ≠ 0) :
     ¬ HasElementaryIntegral (UE.val x ρ e) := by
-  unfold xpPair at h
+  unfold xpPairG at h
   split_ifs at h with hf hN
   haveI : Fact (Irreducible (toPoly fIae)) := ⟨Kron.irredQ_sound fIae hf⟩
   simp only [Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hN
@@ -256,14 +283,15 @@ theorem xpPair_spec (e : UE) (r : Option UE) (h : xpPair e = some r)
       rw [eval₂_sub, h1, sub_self]
   subst hgsdef
   rw [← hnsdef] at h
-  refine pairFind_spec x ρ ns
+  have hcoefR : ∀ s ∈ l', UE.val x ρ s.2 ∈ Differential.XP.RX x := fun s hs ↦ by
+    obtain ⟨-, t', ht'⟩ := g1 s hs
+    exact toMEc_RX x ρ hκ' s.2 t' ht'
+  refine hF E x ρ ns
     (fun N hN ↦ by
       obtain ⟨a, p, rfl, -⟩ := hpm N hN
       rfl) hκ' hgs2 l' g2 (Differential.XP.RX x)
     (fun c hc ↦ Subfield.subset_closure (Set.mem_insert_of_mem _ hc))
-    (fun s hs ↦ by
-      obtain ⟨-, t', ht'⟩ := g1 s hs
-      exact toMEc_RX x ρ hκ' s.2 t' ht')
+    hcoefR
     (fun G c1 c2 w hwG hw0 hEG ↦
       Differential.XP.hasElementaryIntegral_term_of_sum' x hx _ hgsP gen G c2 c1 w hwG hw0 hEG)
     (fun c ↦ !isZero (CPoly.deriv (qcomb ps c))) (sameCh fIae ps)
@@ -275,8 +303,85 @@ theorem xpPair_spec (e : UE) (r : Option UE) (h : xpPair e = some r)
     (fun s _ t _ h1 ↦ (hsm _ _).mp h1)
     (fun s _ t _ h1 h2 ↦ by
       simp [(hsm _ _).mpr h2] at h1)
-    (decT fIae ps) hT (candP fIae ps) (fun _ _ ↦ false) (fun _ _ _ _ h0 ↦ by simp at h0)
+    (decT fIae ps) hT (candP fIae ps) (uncP fIae (decT fIae ps) ps) ?_
     e hvale r h hw
+  -- the parametric rule
+  intro s hs t ht hu hs0 K hK hE
+  unfold uncP at hu
+  split at hu
+  · rename_i u w hus hwt
+    obtain ⟨hu0, hua⟩ := frK_val fIae x ρ ι hιg hinj s.2 u hus
+    obtain ⟨hw0, hwa⟩ := frK_val fIae x ρ ι hιg hinj t.2 w hwt
+    obtain ⟨E', iF, iD, iC, ψ, hψd, y, hy, heq⟩ :=
+      Differential.XB.exists_rde_of_sum_poly x hx _ hgsP gen
+        [(s.1, UE.val x ρ s.2 + K * UE.val x ρ t.2)]
+        (fun p hp ↦ by
+          rw [List.mem_singleton.mp hp]
+          exact add_mem (hcoefR s hs)
+            (mul_mem (Subfield.subset_closure (Set.mem_insert_of_mem _ hK)) (hcoefR t ht)))
+        (List.nodup_singleton _) (s.1, UE.val x ρ s.2 + K * UE.val x ρ t.2)
+        (List.mem_singleton_self _) hs0
+        (by
+          rw [List.map_singleton, List.sum_singleton, Differential.XP.termVal', mono_gsOf]
+          exact hE)
+    have hev : ∀ P : (NFC.NF fIae)[X], ψ (eval₂ ι x P) = eval₂ (ψ.comp ι) (ψ x) P :=
+      fun P ↦ Polynomial.hom_eval₂ P ι ψ x
+    have hιc' : ∀ r, ((ψ.comp ι) r)′ = 0 := fun r ↦ by
+      change (ψ (ι r))′ = 0
+      rw [hψd, hιc, map_zero]
+    have hx' : (ψ x)′ = 1 := by rw [hψd, hx, map_one]
+    have hinj' : ∀ P : (NFC.NF fIae)[X], eval₂ (ψ.comp ι) (ψ x) P = 0 → P = 0 :=
+      eval₂_x_inj (ψ.comp ι) hιc' (ψ x) hx'
+    have hu1 : eval₂ (ψ.comp ι) (ψ x) (toPoly u.2) ≠ 0 := fun h0 ↦ hu0 (hinj' _ h0)
+    have hw1 : eval₂ (ψ.comp ι) (ψ x) (toPoly w.2) ≠ 0 := fun h0 ↦ hw0 (hinj' _ h0)
+    have hGn0 : toPoly (CPoly.deriv (qcomb ps s.1)) ≠ 0 := fun h0 ↦ hs0 (by
+      rw [hchar, h0, eval₂_zero])
+    have hK' : (ψ K)′ = 0 := by rw [hψd, hK, map_zero]
+    simp only at heq
+    rw [hchar, hua, hwa, map_add, map_mul, map_div₀, map_div₀, hev, hev, hev, hev, hev] at heq
+    have hD0 : toPoly (CPoly.mul u.2 w.2) ≠ 0 := by
+      rw [toPoly_mul]
+      exact mul_ne_zero hu0 hw0
+    have heqA : y′ + eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.deriv (qcomb ps s.1))) * y =
+        eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul u.1 w.2)) /
+            eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul u.2 w.2)) +
+          ψ K * (eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul w.1 u.2)) /
+            eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul u.2 w.2))) := by
+      rw [heq, toPoly_mul, toPoly_mul, toPoly_mul, eval₂_mul, eval₂_mul, eval₂_mul]
+      field_simp
+    split at hu
+    · rename_i hnone
+      exact Differential.XB.no_rde_of_prde (ψ.comp ι) hιc' (ψ x) hx' _ _ _ _ hGn0 hD0 hnone
+        (ψ K) y hK' hy heqA
+    · rename_i cy hcy
+      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hu
+      obtain ⟨⟨hA1, hcrep⟩, hdN⟩ := hu
+      have hKc := Differential.XB.prde_const_unique (ψ.comp ι) hιc' (ψ x) hx' _ _ _ _ hGn0 hD0
+        cy.1 cy.2 hcy (Option.isNone_iff_eq_none.mp hA1) (ψ K) y hK' hy heqA
+      have hK2 : K = -ι cy.1 := ψ.injective (by
+        rw [hKc, map_neg]
+        rfl)
+      have hιcy : ι cy.1 = UE.val x ρ (cstU (cy.1.1.getD 0 0) (cy.1.1.getD 1 0)) := by
+        conv_lhs => rw [hcrep]
+        rw [map_add, map_mul, map_ratCast, map_ratCast, hιg]
+        rfl
+      have h1 : tvx x ρ ns
+          (s.1, .add s.2 (.neg (.mul (cstU (cy.1.1.getD 0 0) (cy.1.1.getD 1 0)) t.2))) =
+          (UE.val x ρ s.2 + K * UE.val x ρ t.2) * monoV (ns.map ρ) s.1 := by
+        rw [tvx, hK2, hιcy]
+        simp only [UE.val]
+        ring
+      have h2 := (hT _ false hdN).mp (by rw [h1]; exact hE)
+      cases h2
+  · cases hu
+
+/-- **`xpPair` is correct**: not elementary, when the expression it returns does not vanish. -/
+theorem xpPair_spec (e : UE) (r : Option UE) (h : xpPair e = some r)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) (hw : ∀ w, r = some w → UE.val x ρ w ≠ 0) :
+    ¬ HasElementaryIntegral (UE.val x ρ e) :=
+  xpPairG_spec pairFind pairFind_ok e r h hC hconst x ρ hx hR hG hw
 
 /-- **`runRealK D` is correct** for a correct `D` (`UOKN`): an answer `some r` means that the
 value of `e` has no elementary integral, provided, when `r = some w`, that `w` does not vanish

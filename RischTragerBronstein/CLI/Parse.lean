@@ -43,6 +43,7 @@ import RischTragerBronstein.Mixed.UnifiedExpPolyParam
 import RischTragerBronstein.Mixed.UnifiedPairLog
 import RischTragerBronstein.Mixed.UnifiedExpSumBase2
 import RischTragerBronstein.Mixed.UnifiedPairExp
+import RischTragerBronstein.Mixed.UnifiedClassDec
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
@@ -9964,7 +9965,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         "non-zero character whose other class-mates are elementary: m_t = K m_s with a " ++
         "constant K that the equations of the nodes do not determine, and if the sum is " ++
         "elementary so is the merged class (a_s + K a_t) m_s (class2_merge, from the " ++
-        "splitting theorem over the base)"
+        "splitting theorem over the base); for a class of more terms that are not " ++
+        "elementary, the sum of the class is elementary when the sum is (hei_class_sum) and " ++
+        "the class is reduced on one pivot s that is decided not elementary, or on two " ++
+        "pivots s, t such that no constant K makes (a_s + K a_t) m_s elementary: every " ++
+        "other class-mate u is elementary, or (a_u - c a_s) m_u is, or (a_u - c a_t) m_u " ++
+        "is, c in Q(i) (the decisions of these terms), so that the class is " ++
+        "(W a_s + W' a_t) m_s up to an elementary term, with the constants " ++
+        "W = 1 + sum c_u m_u/m_s over the class-mates reduced on s, and W' (not_hei_class, " ++
+        "classFind_ok)"
     -- (computed once for the two places in the chain; nothing is computed when no two terms
     -- have the same non-zero character)
     let pairT : Thunk (Option (Option Uni.UE × String)) := Thunk.mk fun _ ↦ do
@@ -9972,12 +9981,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let bk := trigBasesOf p.trigArgs
       let bs ← bk.1.mapM PE.toUE
       let e ← p.toUTN bk.2
-      (((Uni.tDecideXPK bs e).map
-          (·, "tDecideXPK (tDecideXPK_spec, xpPair_spec: exponentials of polynomials over " ++
+      (((Uni.tDecideXPCK bs e).map
+          (·, "tDecideXPCK (tDecideXPCK_spec, xpPairG_spec: exponentials of polynomials over " ++
             "Q(i), each term decided by Tower.decideExp; c proposed by the parametric Risch " ++
-            "equation)")).orElse
-        fun _ ↦ (Uni.tDecideXLK bs e).map
-          (·, "tDecideXLK (tDecideXLK_spec, xlPair_spec: over the base Q(i)(x)(v), " ++
+            "equation y' + chi y = a_s - c a_t over C(x), which also gives the pairs that no " ++
+            "constant makes elementary: no solution (no_rde_of_prde), or one solution (c, y) " ++
+            "while the equation of a_t alone has none (prde_const_unique) and the term " ++
+            "(a_s - c a_t) m_s is decided not elementary)")).orElse
+        fun _ ↦ (Uni.tDecideXLCK bs e).map
+          (·, "tDecideXLCK (tDecideXLCK_spec, xlPairG_spec: over the base Q(i)(x)(v), " ++
             "v = log(alpha x + beta), each term decided by Tower.decide3 of the shape " ++
             "expPrim; the coefficients are polynomials in v of degree <= n over Q(i)(x), and " ++
             "a solution y in C(x)(v) of y' + chi y = a_s + K a_t gives a solution in C(x) of " ++
@@ -9988,8 +10000,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "coefficient of a_t alone has none, so that K = -c is the only candidate " ++
             "(prde_const_unique), and the term (a_s - c a_t) m_s is decided not elementary " ++
             "(exists_rde_of_sum_logBase))")).orElse
-        fun _ ↦ (Uni.tDecideXBK bs e).map
-          (·, "tDecideXBK (tDecideXBK_spec, xbPair_spec: over the base Q(i)(x)(v), " ++
+        fun _ ↦ (Uni.tDecideXBCK bs e).map
+          (·, "tDecideXBCK (tDecideXBCK_spec, xbPairG_spec: over the base Q(i)(x)(v), " ++
             "v = exp(a1(x)), each term decided by Tower.decide3 of the shape expArgExp or " ++
             "expExp; when the character chi has degree d >= 1 in v, its part free of v is " ++
             "not an integer multiple of a1', and the coefficients a_s, a_t are polynomials " ++
@@ -10005,8 +10017,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         pure [pairHd, ans false,
           "[certified decision: the value of " ++ nm ++ " on the parsed expression: " ++
             pairText ++ "; no constant K makes the class elementary: the parametric Risch " ++
-            "equation y' + chi y = a_s + K a_t over the base has no solution (K, y) " ++
-            "(pairFind_spec, runTrigNK_spec with no hypothesis: in every differential field " ++
+            "equation y' + chi y = a_s + K a_t over the base has no solution (K, y), or, for " ++
+            "a class reduced on its pivots, no class-mate is reduced on s, W = 1 " ++
+            "(pairFind_spec, classFind_ok, runTrigNK_spec with no hypothesis: in every " ++
+            "differential field " ++
             "with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading and the " ++
             "splitting are inside the theorem)]"]
       | some _ => none
@@ -10023,11 +10037,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
         pure [pairHd, ans false,
           "[certified decision under the hypothesis that the constant W = " ++ ws ++
-            " is not zero (W = m_t/m_s + c: the exponents of the two monomials differ by a " ++
-            "nonzero constant h in Q(i), so that m_t/m_s is e^h for the functions, " ++
-            "transcendental by the Lindemann-Weierstrass theorem, and c is in Q(i); a " ++
-            "hypothesis of the theorem, not an axiom): the value of " ++ nm ++
-            " on the parsed expression: " ++ pairText ++ "; (a_s - c a_t) m_s is elementary " ++
+            " is not zero (W = m_t/m_s + c for two terms, W = 1 + sum c_u m_u/m_s for a " ++
+            "class reduced on the pivot s: the exponents of the monomials differ pairwise by " ++
+            "nonzero constants h in Q(i), so that the quotients of the monomials are the " ++
+            "numbers e^h for the functions and W is a combination of exponentials of " ++
+            "distinct algebraic numbers with coefficients in Q(i), not zero by the " ++
+            "Lindemann-Weierstrass theorem; a hypothesis of the theorem, not an axiom): the " ++
+            "value of " ++ nm ++
+            " on the parsed expression: " ++ pairText ++ "; for two terms, " ++
+            "(a_s - c a_t) m_s is elementary " ++
             "and a_t m_t is not (the decisions of the two terms), so the class " ++
             "(a_s - c a_t) m_s + (K + c) a_t m_s is elementary exactly when K = -c " ++
             "(not_hei_pair_const, pairFind_spec); the hypothesis is asked for the " ++
@@ -10070,21 +10088,28 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       if !p.trigArgs.isEmpty then none
       let ue ← p.toUE
       if (Uni.expNodes ue).isEmpty then none
-      let (r, nm) ← ((Uni.runRealK Uni.xpPair ue).map (·, "runRealK xpPair (xpPair_spec)")).orElse
-        fun _ ↦ (Uni.runRealK (Uni.xlPair true) ue).map (·, "runRealK xlPair (xlPair_spec)")
+      let (r, nm) ← ((Uni.runRealK Uni.xpClass ue).map
+          (·, "runRealK xpClass (xpPairG_spec, classFind_ok)")).orElse
+        fun _ ↦ (Uni.runRealK Uni.xlClass ue).map
+          (·, "runRealK xlClass (xlPairG_spec, classFind_ok)")
       match r with
       | none =>
         pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
-          "[certified decision: the value of " ++ nm ++ " on the parsed expression: two " ++
-            "terms of one character; no constant factor between their monomials makes the " ++
-            "class elementary (pairFind_spec; runRealK_spec: runTrigNK on e + 0*cos(0))]"]
+          "[certified decision: the value of " ++ nm ++ " on the parsed expression: " ++
+            "several terms of one character; no constant factors between their monomials " ++
+            "make the class elementary (pairFind_spec; for more than two terms that are not " ++
+            "elementary, the class reduced on one or two pivots, not_hei_class; " ++
+            "runRealK_spec: runTrigNK on e + 0*cos(0))]"]
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
         pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
           "[certified decision under the hypothesis that the constant W = " ++ ws ++
-            " is not zero (W = m_t/m_s + c: the exponents of the two monomials differ by a " ++
-            "nonzero constant h in Q(i), so that m_t/m_s is e^h for the functions, " ++
-            "transcendental by the Lindemann-Weierstrass theorem, and c is in Q(i); a " ++
+            " is not zero (W = m_t/m_s + c for two terms, W = 1 + sum c_u m_u/m_s for a " ++
+            "class reduced on the pivot s, every class-mate u being elementary or " ++
+            "(a_u - c_u a_s) m_u being elementary, not_hei_class: the exponents of the " ++
+            "monomials differ pairwise by nonzero constants h in Q(i), so that W is a " ++
+            "combination of exponentials of distinct algebraic numbers with coefficients in " ++
+            "Q(i), not zero by the Lindemann-Weierstrass theorem; a " ++
             "hypothesis of the theorem, not an axiom): the value of " ++ nm ++
             " on the parsed expression: two terms a_s m_s, a_t m_t of one non-zero " ++
             "character whose other class-mates are elementary, m_t = K m_s with a constant " ++
@@ -10136,6 +10161,59 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "RealizesF; nothing is assumed between the sines, the cosines and the " ++
           "exponentials)]"])
     let trigDt : Thunk (Option (Bool × List String)) := Thunk.mk trigD0
+    -- the classes of several terms of one character after `normDep` (`trigDepK_spec`): the
+    -- answers of `tDecideXPCK`, `tDecideXLCK`, `tDecideXBCK` on the normal form, without
+    -- hypothesis (`trigDPU`) or under the hypothesis `W ≠ 0` (`trigDPK`)
+    let depPairT : Thunk (Option (Option Uni.UE × String)) := Thunk.mk fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      if !Uni.depOK (e.shadow bs) then none
+      (((Uni.trigDepK Uni.tDecideXPCK bs e).map (·, "tDecideXPCK (tDecideXPCK_spec)")).orElse
+        fun _ ↦ (Uni.trigDepK Uni.tDecideXLCK bs e).map
+          (·, "tDecideXLCK (tDecideXLCK_spec)")).orElse
+        fun _ ↦ (Uni.trigDepK Uni.tDecideXBCK bs e).map (·, "tDecideXBCK (tDecideXBCK_spec)")
+    let depPairHd : String :=
+      s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+        "multiples of " ++ ", ".intercalate ((trigBasesOf p.trigArgs).1.map PE.str) ++
+        ", with dependent exponentials or roots written as powers of one node (normDep), " ++
+        "then read with sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each " ++
+        "argument b, i = root(-1, 2)"
+    let trigDPU : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← depPairT.get
+      match r with
+      | none =>
+        pure [depPairHd, ans false,
+          "[certified decision in the function semantics: the value of trigDepK on the " ++
+            "parsed expression: the plan of normDep, checked by DepPlan.ok, then " ++ nm ++
+            " on the normal form: " ++ pairText ++ "; no constant K makes the class " ++
+            "elementary (pairFind_spec, classFind_ok; trigDepK_spec with no hypothesis: in " ++
+            "every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
+            "S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the exponential " ++
+            "nodes and the roots of one radicand are powers of one branch, RealizesF)]"]
+      | some _ => none
+    let trigDPK : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← depPairT.get
+      match r with
+      | none => none
+      | some w =>
+        let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        pure [depPairHd, ans false,
+          "[certified decision in the function semantics under the hypothesis that the " ++
+            "constant W = " ++ ws ++ " is not zero (W = m_t/m_s + c for two terms, " ++
+            "W = 1 + sum c_u m_u/m_s for a class reduced on the pivot s: the exponents of " ++
+            "the monomials differ pairwise by nonzero constants h in Q(i), so that W is a " ++
+            "combination of exponentials of distinct algebraic numbers with coefficients in " ++
+            "Q(i), not zero by the Lindemann-Weierstrass theorem; a hypothesis of the " ++
+            "theorem, not an axiom): the value of trigDepK on the parsed expression: the " ++
+            "plan of normDep, checked by DepPlan.ok, then " ++ nm ++ " on the normal form: " ++
+            pairText ++ " (trigDepK_spec: the hypothesis is asked for the realizations of " ++
+            "the reading of the normal form, i a square root of -1 in an extension, " ++
+            "exp(i b_j) = C_j + i S_j; in every differential field with S_j' = b_j' C_j, " ++
+            "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for " ++
+            "the exponential nodes and the roots of one radicand are powers of one branch, " ++
+            "RealizesF)]"]
     let trigDn : Unit → Option (List String) := fun _ ↦
       (trigDt.get.filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
     let trigDe : Unit → Option (List String) := fun _ ↦ trigDt.get.map (·.2)
@@ -10673,9 +10751,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match (((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
-        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigDn).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
+        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigDn).orElse trigDPU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse asnL).orElse conAt).orElse trigC).orElse
         nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXK with
     | some ls => ls

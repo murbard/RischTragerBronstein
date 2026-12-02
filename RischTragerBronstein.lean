@@ -2178,6 +2178,11 @@ import RischTragerBronstein.Mixed.UnifiedPairPoly
 import RischTragerBronstein.Mixed.UnifiedPairLog
 import RischTragerBronstein.Mixed.UnifiedExpSumBase2
 import RischTragerBronstein.Mixed.UnifiedPairExp
+import RischTragerBronstein.Mixed.ExpSumClassK
+import RischTragerBronstein.Mixed.ExpSumRdeEdge
+import RischTragerBronstein.Mixed.UnifiedClassCore
+import RischTragerBronstein.Mixed.UnifiedClassDec
+import RischTragerBronstein.Mixed.UnifiedExpSumBaseV
 import RischTragerBronstein.Mixed.UnifiedRadTrans
 import RischTragerBronstein.Algebraic.SuperGcdInf
 import RischTragerBronstein.Algebraic.SuperGcdKind

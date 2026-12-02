@@ -2094,3 +2094,38 @@ E | (6*x^3*exp(x) + 4*x^2*exp(5*x) - x^2*exp(2*x) - 2*x^2 + 4*x*exp(5*x) - 4*x*e
 E | (2*x^2*exp(2*x) + 3*x*exp(2*x) + x*exp(x) + 3*x + 2*exp(x) + 2)/((2)*sqrt(x*exp(2*x) + x + exp(x) + 1))
 E | 2*x*sqrt(exp(4*x)-exp(x)+x^2) + x^2*(4*exp(4*x)-exp(x)+2*x)/(2*sqrt(exp(4*x)-exp(x)+x^2)) + (4*exp(4*x)-exp(x)+2*x)/(2*sqrt(exp(4*x)-exp(x)+x^2)*exp(x)) - sqrt(exp(4*x)-exp(x)+x^2)/exp(x)
 E | sqrt(x*exp(2*x)+exp(x)+x+1) + x*(exp(2*x)+2*x*exp(2*x)+exp(x)+1)/(2*sqrt(x*exp(2*x)+exp(x)+x+1))
+# a80: classes of three or more terms of one character (classFind_ok, not_hei_class): reduced on one or two pivots, unconditional when no class-mate is reduced on the pivot s, otherwise under the named hypothesis W = 1 + sum c_u m_u/m_s != 0 (Lindemann-Weierstrass); over C(x)(exp x) the edge of the window (rde_edge_expBase, the v-free part of the character in Z a1'), and the constant of the edge identity as a proposal (candEd: x*exp(x)*cos(exp(x)) + cos(exp(x)+1), not elementary under exp(i) + i != 0); over C(x)(log) the level below the top coefficient (rde_top2_logBase); the pair and class rules after normDep (trigDepK_spec)
+N | cos(x^2)+cos(x^2+1)+sin(x^2+2)
+N | log(x)*cos(x^2)+log(x)*cos(x^2+1)+cos(x^2+2)/x
+N | cos(x^2)+cos(x^2+1)/x+cos(x^2+2)/x^2
+N | exp(x^2)+exp(x^2+1)+exp(x^2+2)
+N | exp(x^2)+exp(x^2+1)/x+exp(x^2+2)/x^2
+N | cos(x^2)+cos(x^2+1)+cos(x^2+2)+cos(x^2+3)
+N | log(x)*cos(x^2)+log(x)*cos(x^2+1)+log(x)*sin(x^2+2)
+N | x*cos(exp(x))*cos(x)+cos(exp(x)+1)*cos(x)+cos(exp(x)+2)*cos(x)
+N | x*cos(exp(x))*cos(x)+x*cos(exp(x)+1)*cos(x)+x*cos(exp(x)+2)*cos(x)
+N | cos(x^2)+cos(x^2+1)/x+cos(x^2+2)/x
+E | 2*x*cos(x^2)+2*x*cos(x^2+1)+2*x*cos(x^2+2)
+E | sin(x^2)+2*x^2*cos(x^2)+sin(x^2+1)+2*x^2*cos(x^2+1)+sin(x^2+2)+2*x^2*cos(x^2+2)
+N | sin(x^2+1)+2*x^2*cos(x^2+1)+cos(x^2)+cos(x^2+2)
+N | sin(x^2)+2*x^2*cos(x^2+1)+cos(x^2+2)
+N | exp(2*x)*cos(x^2)+exp(x)^2*cos(x^2+1)+exp(2*x)*sin(x^2+2)
+N | x*cos(exp(2*x)+exp(x))*cos(x)+cos(exp(2*x)+exp(x)+1)*cos(x)
+N | x*cos(exp(2*x)+exp(x))*cos(x)+x*cos(exp(2*x)+exp(x)+1)*cos(x)
+N | log(x)*cos(x^2)*exp(2*x)+log(x)*cos(x^2+1)*exp(x)^2
+N | log(x)*cos(x^2)*exp(2*x)+cos(x^2+1)*exp(x)^2/x
+N | x*cos(exp(x))*cos(x)+x*exp(x)*cos(exp(x)+1)*cos(x)
+N | x*cos(exp(x))*cos(x)+exp(x)*cos(exp(x)+1)*cos(x)
+N | x*cos(exp(x))+cos(exp(x)+1)
+N | x*cos(exp(x))+x*cos(exp(x)+1)
+N | cos(exp(x))+cos(exp(x)+1)
+N | x*cos(exp(x))+cos(exp(x)+1)+cos(exp(x)+2)
+N | x*log(x)*cos(x^2)+cos(x^2+1)
+N | x*log(x)*cos(x^2)+cos(x^2+1)/x^2
+N | sin(x^2)/x+2*x*log(x)*cos(x^2+1)
+N | log(x)^2*x*cos(x^2)+log(x)*cos(x^2+1)
+N | exp(x)*cos(exp(x))*cos(x)-sin(exp(x))*sin(x)+x*cos(exp(x)+1)*cos(x)
+N | x*exp(x)*cos(exp(x))+cos(exp(x)+1)
+N | x*exp(x)*cos(exp(x))+sin(exp(x)+1)
+N | x*exp(x)*sin(exp(x))+2*cos(exp(x)+1)
+N | x*exp(x)*cos(exp(x))*cos(x)+cos(exp(x)+1)*cos(x)

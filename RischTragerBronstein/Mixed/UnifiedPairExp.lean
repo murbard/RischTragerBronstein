@@ -1,6 +1,7 @@
 import RischTragerBronstein.Mixed.UnifiedPairV
 import RischTragerBronstein.Mixed.UnifiedPairPoly
 import RischTragerBronstein.Mixed.UnifiedExpSumBase2
+import RischTragerBronstein.Mixed.ExpSumRdeEdge
 
 /-!
 # Sums of exponentials over `ℚ(i)(x)(eˣ)`: two terms of one character
@@ -18,7 +19,8 @@ determine.
   (`Differential.XB.rde_window_expBase`: the right-hand side would vanish), and the answer
   *not elementary* needs no hypothesis;
 * `Uni.candB`: the constant `c = a_s/a_t` at a rational point, proposed for the rule
-  "`(a_s − c a_t) m_s` elementary" when the exponents differ by a nonzero constant;
+  "`(a_s − c a_t) m_s` elementary" when the exponents differ by a nonzero constant; `Uni.candB2`:
+  the same, then the constant of the edge identity (`candEd`);
 * **`Uni.xbPair`** (`xbPair_spec`, `xbPair_ok : UOKN (xbPair k)`), **`Uni.xbDecideU`**
   (`xbDecideU_ok : UOK xbDecideU`), `Uni.tDecideXBU` (`tDecideXBU_spec`, `tDecideXBU_tok`),
   **`Uni.tDecideXBK`** (`tDecideXBK_spec`).
@@ -64,13 +66,70 @@ def nonProp (l : List (CPoly (NFC.NF f))) (dl : CPoly (NFC.NF f))
   (posV f l dl m dm).any fun a ↦ (posV f l dl m dm).any fun b ↦
     !decide (a.1 * b.2 - b.1 * a.2 = 0)
 
-/-- **No constant `K` and no `y ∈ C(x)(v)`** with `y′ + χ y = a_s + K a_t`. -/
+/-- The integers proposed for `u + m w = 0`. -/
+def intCands (u w : CPoly (NFC.NF f)) : List ℤ :=
+  (List.range w.length).flatMap fun j ↦
+    if w.getD j 0 = 0 then []
+    else ((HasNatTest.natTest (-(u.getD j 0 / w.getD j 0))).toList.map fun n : ℕ ↦ (n : ℤ)) ++
+      ((HasNatTest.natTest (u.getD j 0 / w.getD j 0)).toList.map fun n : ℕ ↦ -(n : ℤ))
+
+/-- `u + r w ≠ 0` for the integers `r ≤ b`: never an integer multiple, or `u = −m w` with
+`m > b` and `w ≠ 0`. -/
+def intOK (u w : CPoly (NFC.NF f)) (b : ℤ) : Bool :=
+  notIntMul f u w || (intCands f u w).any fun m ↦
+    isZero (CPoly.add u (CPoly.smul ((m : ℤ) : NFC.NF f) w)) && decide (b < m) && !isZero w
+
+/-- The lowest degree in `v` with a nonzero numerator in `l` or in `m` (a proposal). -/
+def loV (l m : List (CPoly (NFC.NF f))) : ℕ :=
+  ((List.range (max l.length m.length)).find? fun k ↦
+    !(isZero (l.getD k []) && isZero (m.getD k []))).getD 0
+
+/-- The numerator of `z′ + (S₀ + lo p′) z − n_lo/den` for `z = n_top/(den · S_d)`, over
+`(den · S_d)²`. -/
+def edgeA (S0 Sd p' : CPoly (NFC.NF f)) (lo : ℕ) (ntop nlo den : CPoly (NFC.NF f)) :
+    CPoly (NFC.NF f) :=
+  CPoly.sub (CPoly.add (CPoly.sub (CPoly.mul (CPoly.deriv ntop) (CPoly.mul den Sd))
+      (CPoly.mul ntop (CPoly.deriv (CPoly.mul den Sd))))
+    (CPoly.mul (CPoly.mul (CPoly.add S0 (CPoly.smul ((lo : ℕ) : NFC.NF f) p')) ntop)
+      (CPoly.mul den Sd)))
+    (CPoly.mul (CPoly.mul nlo Sd) (CPoly.mul den Sd))
+
+/-- No constant `K` has `U + K W = 0`: a coefficient of `U` where `W` vanishes, or a nonzero
+minor. -/
+def noK (U W : CPoly (NFC.NF f)) : Bool :=
+  (List.range (max U.length W.length)).any fun i ↦
+    (!decide (U.getD i 0 = 0) && decide (W.getD i 0 = 0)) ||
+      (List.range (max U.length W.length)).any fun j ↦
+        !decide (U.getD i 0 * W.getD j 0 - U.getD j 0 * W.getD i 0 = 0)
+
+/-- **The edge of the window**: the character `χ = ∑_{k ≤ d} S_k vᵏ`, `d ≥ 1`, the numerators
+of `a_s`, `a_t` in the degrees `lo ≤ k ≤ hi ≤ lo + d`, `S₀ + r p′ ≠ 0` for the integers
+`r ≤ hi − d`: a solution of `y′ + χ y = a_s + K a_t` is `z v^lo` with `S_d z` the coefficient
+of `v^{lo + d}` and `z′ + (S₀ + lo p′) z` the coefficient of `v^lo`, an identity
+`U + K W = 0` between polynomials over `ℚ(i)` that no constant `K` satisfies. -/
+def edgeB (p' : CPoly (NFC.NF f)) (S : List (CPoly (NFC.NF f)))
+    (us wt : List (CPoly (NFC.NF f)) × CPoly (NFC.NF f)) (d lo hi : ℕ) : Bool :=
+  decide (0 < d) && decide (hi ≤ lo + d) &&
+    (List.range lo).all (fun k ↦ isZero (us.1.getD k []) && isZero (wt.1.getD k [])) &&
+    intOK f (S.getD 0 []) p' ((hi : ℤ) - (d : ℤ)) &&
+    noK f
+      (CPoly.mul (edgeA f (S.getD 0 []) (S.getD d []) p' lo (us.1.getD (lo + d) [])
+          (us.1.getD lo []) us.2)
+        (CPoly.mul (CPoly.mul wt.2 (S.getD d [])) (CPoly.mul wt.2 (S.getD d []))))
+      (CPoly.mul (edgeA f (S.getD 0 []) (S.getD d []) p' lo (wt.1.getD (lo + d) [])
+          (wt.1.getD lo []) wt.2)
+        (CPoly.mul (CPoly.mul us.2 (S.getD d [])) (CPoly.mul us.2 (S.getD d []))))
+
+/-- **No constant `K` and no `y ∈ C(x)(v)`** with `y′ + χ y = a_s + K a_t`: the window rule, or
+the edge of the window. -/
 def uncB (base : UE) (p' : CPoly (NFC.NF f)) (ns : List UE) (s t : XT) : Bool :=
   match rdV f base s.2, rdV f base t.2, qcV f base ns s.1 with
   | some us, some wt, some Q =>
     !isZero ((dVx p' 0 Q).getD ((dVx p' 0 Q).length - 1) []) &&
-      notIntMul f ((dVx p' 0 Q).getD 0 []) p' &&
-      winOK f ((dVx p' 0 Q).length - 1) us.1 wt.1 && nonProp f us.1 us.2 wt.1 wt.2
+      (notIntMul f ((dVx p' 0 Q).getD 0 []) p' &&
+        winOK f ((dVx p' 0 Q).length - 1) us.1 wt.1 && nonProp f us.1 us.2 wt.1 wt.2 ||
+      edgeB f p' (dVx p' 0 Q) us wt ((dVx p' 0 Q).length - 1) (loV f us.1 wt.1)
+        (max us.1.length wt.1.length - 1))
   | _, _, _ => false
 
 lemma notIntMul_spec (u w : CPoly (NFC.NF f)) (h : notIntMul f u w = true) (r : ℤ) :
@@ -139,6 +198,63 @@ lemma nonProp_spec (l : List (CPoly (NFC.NF f))) (dl : CPoly (NFC.NF f))
   simp only [Bool.not_eq_true', decide_eq_false_iff_not] at h
   exact ⟨k, i, k', i', h⟩
 
+lemma intOK_spec (u w : CPoly (NFC.NF f)) (b : ℤ) (h : intOK f u w b = true) (r : ℤ)
+    (hr : r ≤ b) : toPoly u + C ((r : ℤ) : NFC.NF f) * toPoly w ≠ 0 := by
+  unfold intOK at h
+  rcases Bool.or_eq_true _ _ |>.mp h with h | h
+  · exact notIntMul_spec f u w h r
+  · obtain ⟨m, -, hm⟩ := List.any_eq_true.mp h
+    simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hm
+    obtain ⟨⟨hz, hbm⟩, hw⟩ := hm
+    have h1 := (CPoly.isZero_iff _).mp hz
+    rw [toPoly_add, toPoly_smul] at h1
+    have hw0 : toPoly w ≠ 0 := fun h0 ↦ by
+      rw [(CPoly.isZero_iff _).mpr h0] at hw
+      cases hw
+    intro h0
+    have h2 : C (((r - m : ℤ) : ℤ) : NFC.NF f) * toPoly w = 0 := by
+      push_cast
+      rw [C_sub]
+      linear_combination h0 - h1
+    rcases mul_eq_zero.mp h2 with h3 | h3
+    · have h4 : ((r - m : ℤ) : NFC.NF f) = 0 := C_eq_zero.mp h3
+      have h5 : r - m = 0 := by exact_mod_cast h4
+      omega
+    · exact hw0 h3
+
+lemma noK_spec {E : Type*} [Field E] (U W : CPoly (NFC.NF f)) (h : noK f U W = true)
+    (ι : NFC.NF f →+* E) (K : E)
+    (hc : ∀ i : ℕ, ι (U.getD i 0) + K * ι (W.getD i 0) = 0) : False := by
+  unfold noK at h
+  obtain ⟨i, -, h⟩ := List.any_eq_true.mp h
+  rcases Bool.or_eq_true _ _ |>.mp h with h | h
+  · simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
+      decide_eq_true_eq] at h
+    have h1 := hc i
+    rw [h.2, map_zero, mul_zero, add_zero] at h1
+    exact h.1 (ι.injective (by rw [h1, map_zero]))
+  · obtain ⟨j, -, h⟩ := List.any_eq_true.mp h
+    simp only [Bool.not_eq_true', decide_eq_false_iff_not] at h
+    apply h
+    apply ι.injective
+    rw [map_sub, map_mul, map_mul, map_zero]
+    linear_combination (ι (W.getD j 0)) * hc i - (ι (W.getD i 0)) * hc j
+
+lemma edgeA_val {E : Type*} [Field E] [Differential E] (ι : NFC.NF f →+* E)
+    (hι : ∀ r, (ι r)′ = 0) (x : E) (hx : x′ = 1) (S0 Sd p' : CPoly (NFC.NF f)) (lo : ℕ)
+    (ntop nlo den : CPoly (NFC.NF f)) :
+    eval₂ ι x (toPoly (edgeA f S0 Sd p' lo ntop nlo den)) =
+      (eval₂ ι x (toPoly ntop))′ * eval₂ ι x (toPoly (CPoly.mul den Sd)) -
+        eval₂ ι x (toPoly ntop) * (eval₂ ι x (toPoly (CPoly.mul den Sd)))′ +
+        (eval₂ ι x (toPoly S0) + (lo : E) * eval₂ ι x (toPoly p')) * eval₂ ι x (toPoly ntop) *
+          eval₂ ι x (toPoly (CPoly.mul den Sd)) -
+        eval₂ ι x (toPoly nlo) * eval₂ ι x (toPoly Sd) *
+          eval₂ ι x (toPoly (CPoly.mul den Sd)) := by
+  rw [deriv_eval₂_const ι hι x hx, deriv_eval₂_const ι hι x hx]
+  unfold edgeA
+  simp only [toPoly_sub, toPoly_add, toPoly_mul, toPoly_smul, toPoly_deriv, eval₂_sub,
+    eval₂_add, eval₂_mul, eval₂_C, map_natCast, eval₂_natCast]
+
 /-- `∑ cⱼ aⱼ` at the point of `evQi`. -/
 def etaB (base : UE) : List UE → List ℤ → Option (ℚ × ℚ)
   | N :: ns, k :: c => (expArg N).bind fun a ↦ (evQi base a).bind fun u ↦
@@ -153,10 +269,44 @@ def candB (k : Bool) (base : UE) (ns : List UE) (s t : XT) : List (ℚ × ℚ) :
       | none => false) then candE base s t
   else []
 
+/-- The constant of the edge identity (`edgeB`): `c = U_j/W_j` at the first coefficient `j` with
+`W_j ≠ 0`, so that `U − c W` vanishes there — the constant `K = −c` for which the solution
+`z v^lo` of `y′ + χ y = a_s + K a_t` would exist (`x eˣ cos(eˣ) + cos(eˣ + 1)`: `K = −i`). A
+proposal only: the decision of the term `(a_s − c a_t) m_s` checks it. -/
+def candEd (p' : CPoly (NFC.NF f)) (base : UE) (ns : List UE) (s t : XT) : List (ℚ × ℚ) :=
+  match rdV f base s.2, rdV f base t.2, qcV f base ns s.1 with
+  | some us, some wt, some Q =>
+    if 0 < (dVx p' 0 Q).length - 1 then
+      let S := dVx p' 0 Q
+      let d := S.length - 1
+      let lo := loV f us.1 wt.1
+      let U := CPoly.mul (edgeA f (S.getD 0 []) (S.getD d []) p' lo (us.1.getD (lo + d) [])
+          (us.1.getD lo []) us.2)
+        (CPoly.mul (CPoly.mul wt.2 (S.getD d [])) (CPoly.mul wt.2 (S.getD d [])))
+      let W := CPoly.mul (edgeA f (S.getD 0 []) (S.getD d []) p' lo (wt.1.getD (lo + d) [])
+          (wt.1.getD lo []) wt.2)
+        (CPoly.mul (CPoly.mul us.2 (S.getD d [])) (CPoly.mul us.2 (S.getD d [])))
+      match (List.range W.length).find? (fun j ↦ !decide (W.getD j 0 = 0)) with
+      | some j =>
+        ([((U.getD j 0 / W.getD j 0).1.getD 0 0, (U.getD j 0 / W.getD j 0).1.getD 1 0)]).filter
+          fun pq ↦ !decide (pq = (0, 0))
+      | none => []
+    else []
+  | _, _, _ => []
+
+/-- `candB`, then the constant of the edge identity (`candEd`), under the same gate. -/
+def candB2 (k : Bool) (p' : CPoly (NFC.NF f)) (base : UE) (ns : List UE) (s t : XT) :
+    List (ℚ × ℚ) :=
+  if k && (match etaB base ns (List.zipWith (· - ·) t.1 s.1) with
+      | some pq => !decide (pq = (0, 0))
+      | none => false) then candE base s t ++ candEd f p' base ns s t
+  else []
+
 end Dec
 
-/-- **Two terms of one character over `ℚ(i)(x)(v)`, the base `v = exp(a1)` given.** -/
-def xbPairFor (k : Bool) (a1 e : UE) : Option (Option UE) :=
+/-- **A class of terms of one character over `ℚ(i)(x)(v)`, the base `v = exp(a1)` given**, for
+a finder `F`. -/
+def xbPairForG (F : Finder) (k : Bool) (a1 e : UE) : Option (Option UE) :=
   if hf : Kron.irredQ fIae = true then
     haveI : Fact (Irreducible (toPoly fIae)) := ⟨Kron.irredQ_sound fIae hf⟩
     if e.nodes.all (fun s ↦ decide (s = UT.kap) || decide (s = UE.exp a1) ||
@@ -168,23 +318,26 @@ def xbPairFor (k : Bool) (a1 e : UE) : Option (Option UE) :=
         else
           (argTrees (.exp a1) (xbNs a1 e)).bind fun tAs ↦
             (xparB (.exp a1) (xbNs a1 e) e).bind fun l ↦
-              pairFind
+              F
                 (fun c ↦ Tower.chZero p (fun _ ↦ NFC.mk fIae [0, 1]) (ctree tAs c) == some false)
                 (fun c c' ↦ Tower.chZero p (fun _ ↦ NFC.mk fIae [0, 1])
                   (ctree tAs (List.zipWith (· - ·) c c')) == some true)
                 (fun c c' ↦ Tower.chZero p (fun _ ↦ NFC.mk fIae [0, 1])
                   (ctree tAs (List.zipWith (· - ·) c c')) == some false)
                 (decTB2 fIae (.exp a1) p (polysO fIae (xbNs a1 e)) tAs (xbNs a1 e))
-                (candB k (.exp a1) (xbNs a1 e))
+                (candB2 fIae k (CPoly.deriv p) (.exp a1) (xbNs a1 e))
                 (uncB fIae (.exp a1) (CPoly.deriv p) (xbNs a1 e)) (xbNs a1 e) (grpX l)
     else none
   else none
 
-/-- **Two terms of one character over `ℚ(i)(x)(v)`.** -/
-def xbPair (k : Bool) (e : UE) : Option (Option UE) :=
+/-- **A class of terms of one character over `ℚ(i)(x)(v)`**, for a finder `F`. -/
+def xbPairG (F : Finder) (k : Bool) (e : UE) : Option (Option UE) :=
   match baseNodes e with
-  | [.exp a1] => xbPairFor k a1 e
+  | [.exp a1] => xbPairForG F k a1 e
   | _ => none
+
+/-- **Two terms of one character over `ℚ(i)(x)(v)`.** -/
+def xbPair (k : Bool) (e : UE) : Option (Option UE) := xbPairG pairFind k e
 
 /-- The answers of `xbPair` that need no hypothesis. -/
 def xbDecideU (e : UE) : Option Bool :=
@@ -207,15 +360,15 @@ variable {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
 
 set_option maxHeartbeats 6400000 in
 -- the number field `ℚ(i)` as a field of constants, the base, then the terms one by one
-/-- **`xbPairFor` is correct**: not elementary, when the expression it returns does not
-vanish. -/
-theorem xbPairFor_spec (k : Bool) (a1 e : UE) (r : Option UE)
-    (h : xbPairFor k a1 e = some r)
+/-- **`xbPairForG` is correct** for a correct finder: not elementary, when the expression it
+returns does not vanish. -/
+theorem xbPairForG_spec (F : Finder) (hF : FindOK F) (k : Bool) (a1 e : UE) (r : Option UE)
+    (h : xbPairForG F k a1 e = some r)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
     (hG : Gen Kc x ρ e) (hw : ∀ w, r = some w → UE.val x ρ w ≠ 0) :
     ¬ HasElementaryIntegral (UE.val x ρ e) := by
-  unfold xbPairFor at h
+  unfold xbPairForG at h
   split_ifs at h with hf hN
   haveI : Fact (Irreducible (toPoly fIae)) := ⟨Kron.irredQ_sound fIae hf⟩
   rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at hN
@@ -653,7 +806,7 @@ theorem xbPairFor_spec (k : Bool) (a1 e : UE) (r : Option UE)
     Differential.lin_sub gs t.1 s.1 (by rw [hgslen]; exact (g1 t ht).1)
       (by rw [hgslen]; exact (g1 s hs).1)
   subst hgsdef
-  refine pairFind_spec x ρ ns
+  refine hF E x ρ ns
     (fun N hN ↦ by
       obtain ⟨a', t', rfl, -⟩ := hatm N hN
       rfl) hκ' hgs2 l' g2 (Differential.XB.RXV x v) hSc hcoefR
@@ -679,22 +832,22 @@ theorem xbPairFor_spec (k : Bool) (a1 e : UE) (r : Option UE)
       have h3 := (hch _ false h1).mpr (by rw [hlsub s hs t ht, h2, sub_self])
       cases h3)
     (decTB2 fIae (.exp a1) p (polysO fIae ns) tAs ns) hT2
-    (candB k (.exp a1) ns) (uncB fIae (.exp a1) (CPoly.deriv p) ns) ?_ e hvale r h hw
+    (candB2 fIae k (CPoly.deriv p) (.exp a1) ns) (uncB fIae (.exp a1) (CPoly.deriv p) ns) ?_ e hvale r h hw
   -- the parametric rule
   intro s hs t ht hu hs0 K hK hE
   unfold uncB at hu
   split at hu
   · rename_i us wt Q hus hwt hQ
-    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hu
-    obtain ⟨⟨⟨hSd, hnim⟩, hwin⟩, hnp⟩ := hu
+    rw [Bool.and_eq_true, Bool.not_eq_true'] at hu
+    obtain ⟨hSd, hrule⟩ := hu
     obtain ⟨hu0, hua⟩ := rdV_val fIae x ρ (.exp a1) ι hιg inj₁ s.2 us hus
     obtain ⟨hw0, hwa⟩ := rdV_val fIae x ρ (.exp a1) ι hιg inj₁ t.2 wt hwt
     rw [← hvdef] at hua hwa
     obtain ⟨S, hSdef⟩ : ∃ S : List (CPoly (NFC.NF fIae)), S = dVx (CPoly.deriv p) 0 Q :=
       ⟨_, rfl⟩
-    rw [← hSdef] at hSd hnim hwin
+    rw [← hSdef] at hSd hrule
     obtain ⟨d, hddef⟩ : ∃ d : ℕ, d = S.length - 1 := ⟨_, rfl⟩
-    rw [← hddef] at hSd hwin
+    rw [← hddef] at hSd hrule
     -- the character
     have hchi : Differential.lin (gsOf x ρ ns) s.1 = evV ι x v S := by
       have h1 := qcV_lin fIae x ρ (.exp a1) ι hιg ns s.1 Q hQ
@@ -755,71 +908,176 @@ theorem xbPairFor_spec (k : Bool) (a1 e : UE) (r : Option UE)
         _ * evV (ψ.comp ι) (ψ x) (ψ v) us.1 + _ * evV (ψ.comp ι) (ψ x) (ψ v) wt.1
       rw [heq]
       ring
-    have hzero := Differential.XB.rde_window_expBase (ψ x) hx' (ψ v) (ψ lv)
-      ((map_ne_zero_iff _ ψ.injective).mpr hv0) (by rw [hψd, hv, map_mul])
-      (by rw [hlvE]; exact eval₂_mem_PX (ψ.comp ι) hιc' (ψ x) _)
-      ((map_ne_zero_iff _ ψ.injective).mpr hl0) qs
-      (fun q hq ↦ by
-        rw [hqsdef] at hq
-        obtain ⟨q', -, rfl⟩ := List.mem_map.mp hq
-        exact eval₂_mem_PX (ψ.comp ι) hιc' (ψ x) _) d
-      (by
-        rw [hqsdef, getD_map_ev]
-        intro h0
+    rcases Bool.or_eq_true _ _ |>.mp hrule with hwr | hedge
+    · simp only [Bool.and_eq_true] at hwr
+      obtain ⟨⟨hnim, hwin⟩, hnp⟩ := hwr
+      have hzero := Differential.XB.rde_window_expBase (ψ x) hx' (ψ v) (ψ lv)
+        ((map_ne_zero_iff _ ψ.injective).mpr hv0) (by rw [hψd, hv, map_mul])
+        (by rw [hlvE]; exact eval₂_mem_PX (ψ.comp ι) hιc' (ψ x) _)
+        ((map_ne_zero_iff _ ψ.injective).mpr hl0) qs
+        (fun q hq ↦ by
+          rw [hqsdef] at hq
+          obtain ⟨q', -, rfl⟩ := List.mem_map.mp hq
+          exact eval₂_mem_PX (ψ.comp ι) hιc' (ψ x) _) d
+        (by
+          rw [hqsdef, getD_map_ev]
+          intro h0
+          rw [(CPoly.isZero_iff _).mpr (hinj' _ h0)] at hSd
+          cases hSd)
+        (fun r h0 ↦ by
+          rw [hqsdef, getD_map_ev, hlvE] at h0
+          refine notIntMul_spec fIae _ _ hnim r (hinj' _ ?_)
+          rw [eval₂_add, eval₂_mul, eval₂_C, map_intCast]
+          exact h0)
+        y hy cs hcs hsum
+        (fun k₁ k₂ hk₁ hk₂ ↦ by
+          refine winOK_spec fIae d us.1 wt.1 hwin k₁ k₂ ?_ ?_
+          · rintro ⟨z1, z2⟩
+            apply hk₁
+            rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev, (CPoly.isZero_iff _).mp z1,
+              (CPoly.isZero_iff _).mp z2]
+            simp
+          · rintro ⟨z1, z2⟩
+            apply hk₂
+            rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev, (CPoly.isZero_iff _).mp z1,
+              (CPoly.isZero_iff _).mp z2]
+            simp)
+      -- the right-hand side vanishes: the two coefficients are proportional
+      have hk0 : ∀ j : ℕ,
+          eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul wt.2 (us.1.getD j []))) +
+            ψ K * eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul us.2 (wt.1.getD j []))) = 0 :=
+        fun j ↦ by
+          have h1 := hzero j
+          rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev] at h1
+          rw [toPoly_mul, toPoly_mul, eval₂_mul, eval₂_mul]
+          field_simp at h1
+          linear_combination h1
+      have hc : ∀ j i : ℕ, (ψ.comp ι) ((CPoly.mul wt.2 (us.1.getD j [])).getD i 0) +
+          ψ K * (ψ.comp ι) ((CPoly.mul us.2 (wt.1.getD j [])).getD i 0) = 0 := fun j i ↦ by
+        have h1 := coef_lin_zero (ψ.comp ι) hιc' (ψ x) hx' (ψ K) hK' _ _ (hk0 j) i
+        rw [coeff_toPoly, coeff_toPoly] at h1
+        exact h1
+      obtain ⟨j, i, j', i', hne⟩ := nonProp_spec fIae us.1 us.2 wt.1 wt.2 hnp
+      apply hne
+      apply (ψ.comp ι).injective
+      rw [map_sub, map_mul, map_mul, map_zero]
+      linear_combination
+        ((ψ.comp ι) ((CPoly.mul us.2 (wt.1.getD j' [])).getD i' 0)) * hc j i -
+          ((ψ.comp ι) ((CPoly.mul us.2 (wt.1.getD j [])).getD i 0)) * hc j' i'
+    · -- the edge of the window
+      obtain ⟨lo, hlodef⟩ : ∃ lo : ℕ, lo = loV fIae us.1 wt.1 := ⟨_, rfl⟩
+      obtain ⟨hi, hhidef⟩ : ∃ hi : ℕ, hi = max us.1.length wt.1.length - 1 := ⟨_, rfl⟩
+      rw [← hlodef, ← hhidef] at hedge
+      unfold edgeB at hedge
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hedge
+      obtain ⟨⟨⟨⟨hd0, hhi⟩, hlo⟩, hint⟩, hnk⟩ := hedge
+      obtain ⟨z, hz, hz1, hz2⟩ := Differential.XB.rde_edge_expBase (ψ x) hx' (ψ v) (ψ lv)
+        ((map_ne_zero_iff _ ψ.injective).mpr hv0) (by rw [hψd, hv, map_mul])
+        (by rw [hlvE]; exact eval₂_mem_PX (ψ.comp ι) hιc' (ψ x) _)
+        ((map_ne_zero_iff _ ψ.injective).mpr hl0) qs
+        (fun q hq ↦ by
+          rw [hqsdef] at hq
+          obtain ⟨q', -, rfl⟩ := List.mem_map.mp hq
+          exact eval₂_mem_PX (ψ.comp ι) hιc' (ψ x) _) d
+        (by rw [hqsdef, List.length_map, hddef]; omega)
+        (by
+          rw [hqsdef, getD_map_ev]
+          intro h0
+          rw [(CPoly.isZero_iff _).mpr (hinj' _ h0)] at hSd
+          cases hSd)
+        (by omega) lo hi hhi
+        (fun r hr h0 ↦ by
+          rw [hqsdef, getD_map_ev, hlvE] at h0
+          refine intOK_spec fIae _ _ _ hint r (by omega) (hinj' _ ?_)
+          rw [eval₂_add, eval₂_mul, eval₂_C, map_intCast]
+          exact h0)
+        y hy cs hcs hsum
+        (fun k hk ↦ by
+          rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev] at hk
+          constructor
+          · by_contra hlt
+            have h1 := List.all_eq_true.mp hlo k (List.mem_range.mpr (by omega))
+            rw [Bool.and_eq_true] at h1
+            apply hk
+            rw [(CPoly.isZero_iff _).mp h1.1, (CPoly.isZero_iff _).mp h1.2]
+            simp
+          · by_contra hgt
+            apply hk
+            rw [List.getD_eq_default _ _ (by omega), List.getD_eq_default _ _ (by omega)]
+            simp [CPoly.toPoly])
+      rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev, hqsdef, getD_map_ev, hlvE] at hz1
+      rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev, hqsdef, getD_map_ev] at hz2
+      have hq1 : eval₂ (ψ.comp ι) (ψ x) (toPoly (S.getD d [])) ≠ 0 := fun h0 ↦ by
         rw [(CPoly.isZero_iff _).mpr (hinj' _ h0)] at hSd
-        cases hSd)
-      (fun r h0 ↦ by
-        rw [hqsdef, getD_map_ev, hlvE] at h0
-        refine notIntMul_spec fIae _ _ hnim r (hinj' _ ?_)
-        rw [eval₂_add, eval₂_mul, eval₂_C, map_intCast]
-        exact h0)
-      y hy cs hcs hsum
-      (fun k₁ k₂ hk₁ hk₂ ↦ by
-        refine winOK_spec fIae d us.1 wt.1 hwin k₁ k₂ ?_ ?_
-        · rintro ⟨z1, z2⟩
-          apply hk₁
-          rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev, (CPoly.isZero_iff _).mp z1,
-            (CPoly.isZero_iff _).mp z2]
-          simp
-        · rintro ⟨z1, z2⟩
-          apply hk₂
-          rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev, (CPoly.isZero_iff _).mp z1,
-            (CPoly.isZero_iff _).mp z2]
-          simp)
-    -- the right-hand side vanishes: the two coefficients are proportional
-    have hk0 : ∀ j : ℕ,
-        eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul wt.2 (us.1.getD j []))) +
-          ψ K * eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul us.2 (wt.1.getD j []))) = 0 :=
-      fun j ↦ by
-        have h1 := hzero j
-        rw [hcsdef, getD_lcomb, getD_map_ev, getD_map_ev] at h1
-        rw [toPoly_mul, toPoly_mul, eval₂_mul, eval₂_mul]
-        field_simp at h1
-        linear_combination h1
-    have hc : ∀ j i : ℕ, (ψ.comp ι) ((CPoly.mul wt.2 (us.1.getD j [])).getD i 0) +
-        ψ K * (ψ.comp ι) ((CPoly.mul us.2 (wt.1.getD j [])).getD i 0) = 0 := fun j i ↦ by
-      have h1 := coef_lin_zero (ψ.comp ι) hιc' (ψ x) hx' (ψ K) hK' _ _ (hk0 j) i
+        cases hSd
+      have hds : eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul us.2 (S.getD d []))) =
+          eval₂ (ψ.comp ι) (ψ x) (toPoly us.2) *
+            eval₂ (ψ.comp ι) (ψ x) (toPoly (S.getD d [])) := by
+        rw [toPoly_mul, eval₂_mul]
+      have hdt : eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul wt.2 (S.getD d []))) =
+          eval₂ (ψ.comp ι) (ψ x) (toPoly wt.2) *
+            eval₂ (ψ.comp ι) (ψ x) (toPoly (S.getD d [])) := by
+        rw [toPoly_mul, eval₂_mul]
+      have hUW := Differential.XB.edge_alg
+        (eval₂ (ψ.comp ι) (ψ x) (toPoly (us.1.getD (lo + d) [])))
+        (eval₂ (ψ.comp ι) (ψ x) (toPoly (us.1.getD lo [])))
+        (eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul us.2 (S.getD d []))))
+        (eval₂ (ψ.comp ι) (ψ x) (toPoly (wt.1.getD (lo + d) [])))
+        (eval₂ (ψ.comp ι) (ψ x) (toPoly (wt.1.getD lo [])))
+        (eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul wt.2 (S.getD d []))))
+        (eval₂ (ψ.comp ι) (ψ x) (toPoly (S.getD d [])))
+        (eval₂ (ψ.comp ι) (ψ x) (toPoly (S.getD 0 [])) +
+          (lo : E') * eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.deriv p)))
+        (ψ K) z (by rw [hds]; exact mul_ne_zero hu1 hq1) (by rw [hdt]; exact mul_ne_zero hw1 hq1)
+        hK'
+        (by
+          rw [hds, hdt]
+          field_simp
+          field_simp at hz2
+          linear_combination hz2)
+        (by
+          rw [hz1, hds, hdt]
+          field_simp)
+      have hUW' : eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul (edgeA fIae (S.getD 0 [])
+            (S.getD d []) (CPoly.deriv p) lo (us.1.getD (lo + d) []) (us.1.getD lo []) us.2)
+            (CPoly.mul (CPoly.mul wt.2 (S.getD d [])) (CPoly.mul wt.2 (S.getD d []))))) +
+          ψ K * eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul (edgeA fIae (S.getD 0 [])
+            (S.getD d []) (CPoly.deriv p) lo (wt.1.getD (lo + d) []) (wt.1.getD lo []) wt.2)
+            (CPoly.mul (CPoly.mul us.2 (S.getD d [])) (CPoly.mul us.2 (S.getD d []))))) = 0 := by
+        have hm : ∀ A B : CPoly (NFC.NF fIae),
+            eval₂ (ψ.comp ι) (ψ x) (toPoly (CPoly.mul A (CPoly.mul B B))) =
+              eval₂ (ψ.comp ι) (ψ x) (toPoly A) * eval₂ (ψ.comp ι) (ψ x) (toPoly B) ^ 2 :=
+          fun A B ↦ by
+            rw [toPoly_mul, toPoly_mul, eval₂_mul, eval₂_mul]
+            ring
+        rw [hm, hm, edgeA_val fIae (ψ.comp ι) hιc' (ψ x) hx',
+          edgeA_val fIae (ψ.comp ι) hιc' (ψ x) hx']
+        linear_combination hUW
+      refine noK_spec fIae _ _ hnk (ψ.comp ι) (ψ K) fun i ↦ ?_
+      have h1 := coef_lin_zero (ψ.comp ι) hιc' (ψ x) hx' (ψ K) hK' _ _ hUW' i
       rw [coeff_toPoly, coeff_toPoly] at h1
       exact h1
-    obtain ⟨j, i, j', i', hne⟩ := nonProp_spec fIae us.1 us.2 wt.1 wt.2 hnp
-    apply hne
-    apply (ψ.comp ι).injective
-    rw [map_sub, map_mul, map_mul, map_zero]
-    linear_combination
-      ((ψ.comp ι) ((CPoly.mul us.2 (wt.1.getD j' [])).getD i' 0)) * hc j i -
-        ((ψ.comp ι) ((CPoly.mul us.2 (wt.1.getD j [])).getD i 0)) * hc j' i'
   · cases hu
+
+/-- **`xbPairG` is correct** for a correct finder. -/
+theorem xbPairG_spec (F : Finder) (hF : FindOK F) (k : Bool) (e : UE) (r : Option UE)
+    (h : xbPairG F k e = some r)
+    (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
+    (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
+    (hG : Gen Kc x ρ e) (hw : ∀ w, r = some w → UE.val x ρ w ≠ 0) :
+    ¬ HasElementaryIntegral (UE.val x ρ e) := by
+  unfold xbPairG at h
+  split at h
+  · exact xbPairForG_spec F hF k _ e r h hC hconst x ρ hx hR hG hw
+  · cases h
 
 /-- **`xbPair` is correct.** -/
 theorem xbPair_spec (k : Bool) (e : UE) (r : Option UE) (h : xbPair k e = some r)
     (hC : ∀ c : Kc, c′ = 0) (hconst : ∀ z : E, z′ = 0 → z ∈ Set.range (algebraMap Kc E))
     (x : E) (ρ : UE → E) (hx : x′ = 1) (hR : Realizes x ρ e)
     (hG : Gen Kc x ρ e) (hw : ∀ w, r = some w → UE.val x ρ w ≠ 0) :
-    ¬ HasElementaryIntegral (UE.val x ρ e) := by
-  unfold xbPair at h
-  split at h
-  · exact xbPairFor_spec k _ e r h hC hconst x ρ hx hR hG hw
-  · cases h
+    ¬ HasElementaryIntegral (UE.val x ρ e) :=
+  xbPairG_spec pairFind pairFind_ok k e r h hC hconst x ρ hx hR hG hw
 
 theorem xbPair_ok (k : Bool) : UOKN (xbPair k) :=
   fun e₀ r h _ _ _ _ _ _ _ _ _ _ hC hconst x ρ hx hR hG hw ↦
