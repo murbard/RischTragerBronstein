@@ -188,6 +188,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else if let (false, some r) := (anti, relText s) then pure r
     -- (a88) a constant curve with irrational poles (`constRefuseText`): no answer, at once
     else if let (false, some r) := (anti, constRefuseText s) then pure r
+    -- (a92) a root over x, log x, exp(k x) in a denominator, by the degree lemma
+    else if let (false, some r) := (anti, xlDegText s) then pure r
     -- (a89) a root over x, log x, exp(k x) in a denominator, not light (`xlRefuseText`)
     else if let (false, some r) := (anti, xlRefuseText s) then pure r
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)

@@ -167,6 +167,8 @@ import RischTragerBronstein.Mixed.UnifiedExpSumBaseR2
 import RischTragerBronstein.Mixed.UnifiedSwapXL
 import RischTragerBronstein.Mixed.UnifiedKapLau
 import RischTragerBronstein.Mixed.UnifiedHermiteP
+import RischTragerBronstein.Mixed.UnifiedXLDeg
+import RischTragerBronstein.Mixed.UnifiedHermiteP2
 
 /-!
 # Text input for the integrator
@@ -8244,6 +8246,40 @@ def PE.xlRefuse? (p : PE) : Option (List String) := do
 /-- `PE.xlRefuse?` on a string (for `rtb`'s default and strict modes). -/
 def xlRefuseText (s : String) : Option (List String) := (parse s).toOption.bind PE.xlRefuse?
 
+/-- (a92) **A root over `x`, `log x`, `exp(k x)` in a denominator, by the degree lemma**
+(`Uni.uDecideXLD`, gated by `Uni.xlFamily`): `∫ B √A / A` with `A` of odd degree in the
+exponential on top of the tower (in the parsed order, or with the exponentials of the radicand
+last), `A(0)` not a constant times a square and `deg B < deg A`, is not elementary; the Risch
+equation over the two transcendentals is not solved. -/
+def PE.xlDeg? (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  let ue ← p.toUE
+  -- the parsed expression, else (several multiples of one argument) with `exp(k b)` the `k`-th
+  -- power of `exp(b)`
+  let r : Option (Bool × String) := match Uni.uDecideXLD ue with
+    | some b => some (b, "the parsed expression")
+    | none => do
+      let es ← p.expArgs.mapM PE.polyArg?
+      if es.dedup.length < 2 then none
+      let bE ← polyBase es
+      let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+      let bU ← (PE.ofPoly bE).toUE
+      let up ← p.toUP kE
+      let b ← Uni.uDecideXLD (up.read bU)
+      pure (b, "the expression with exp(k*b) the k-th power of exp(b)")
+  let (b, rd) ← r
+  pure [s!"integrand = {p.str}", if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideXLD on " ++ rd ++ ": one square root " ++
+      "B sqrt(A)/A with A of odd degree in the exponential on top of the tower (in the parsed " ++
+      "order, or with the exponentials of the radicand last: swapRun_ok), A(0) not a constant " ++
+      "times a square (the kernel of keDecide empty) and deg B < deg A, or deg B = deg A and " ++
+      "B(0) = 0: the Risch equation 2A y' + A' y = 2B has no solution by the top and bottom " ++
+      "coefficients (the degree lemma halfRde_no_sol, keNeg_correct, frontSqrtAutoNeg_sound, " ++
+      "uDecideXLD_spec)]"]
+
+/-- `PE.xlDeg?` on a string (for `rtb`'s default and strict modes). -/
+def xlDegText (s : String) : Option (List String) := (parse s).toOption.bind PE.xlDeg?
+
 /-- `PE.constRefuse?` on a string (for `rtb`'s default and strict modes). -/
 def constRefuseText (s : String) : Option (List String) := (parse s).toOption.bind PE.constRefuse?
 
@@ -8410,6 +8446,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- last, checked in normal forms, then `uDecideTw`; the others refused at once
     -- (`Uni.xlRefuse`)
     let xlS : Option (List String) := do
+      if let some ls := p.xlDeg? then return ls
       if let some ls := p.xlRefuse? then return ls
       if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
       let ue ← p.toUE
@@ -9420,11 +9457,12 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       -- steps exceeds the size bound of `nf4` for a quadruple pole)
       -- (a89: each step checked as one identity of polynomials in `T` over `Q[x]`, the
       -- derivatives on the polynomials, `uDecideHP`; quintuple poles 11 s before)
-      match (Uni.uDecideHP bU ue).map (·, true) |>.orElse fun _ ↦
+      -- (a92: `uDecideHP2`: the size gate after the cancellation, the link read exactly)
+      match (Uni.uDecideHP2 bU ue).map (·, true) |>.orElse fun _ ↦
           (Uni.uDecideHS bU ue).map (·, false) with
       | some (b, hp) =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of " ++ (if hp then "uDecideHP" else "uDecideHS") ++
+          "[certified decision: the value of " ++ (if hp then "uDecideHP2" else "uDecideHS") ++
             " on the expression with exp(k*b) the " ++
             "k-th power of T = exp(b): e = e1 sqrt(a), e1 with a pole of order m >= 2 at a " ++
             "constant T = c. F = sum beta sqrt(a)/(T - c)^k and the remainder e' with simple " ++
@@ -9437,7 +9475,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "uDecideHS_spec; uDecideHP: e = (N0/D0) sqrt(a) checked in normal forms, then each " ++
             "step as the identity 2 a V^2 D' N = D D' (2 a (U'V - U V') + U V a') + 2 a V^2 D N' " ++
             "of polynomials in T over Q[x] with T' = eta T, V, D, D' nonzero by their factors, " ++
-            "step_val, chainP_spec, hermP_ok, uDecideHP_spec)]"]
+            "step_val, chainP_spec, hermP_ok, uDecideHP_spec; uDecideHP2: e read exactly as " ++
+            "N/(A^j prod D_i) sqrt(a)^b (rdE_val) and the link N D0 = N0 A^j prod D_i checked " ++
+            "as polynomials, the factor A = sqrt(a)^2 nonzero unless sqrt(a) = 0 (chainP3_spec, " ++
+            "hermP3_ok, uDecideHP2_spec)]"]
       | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,

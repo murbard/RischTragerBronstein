@@ -3483,3 +3483,139 @@ of 52.
 4. The link `e = (N₀/D₀)√a` and the factors other than `T − c` still use `zeroNF`; with several
    distinct poles the remainder's factor `R` goes through `nzT` (`√(e³ˣ − eˣ + x²)/((eˣ − 2)⁵(eˣ + 1))`:
    5.4 s).
+
+## Session 20 (a92: the degree lemma for the pole-free odd family, the Hermite link read exactly; 2026-12-02, clone `rtb-a92` at b473d5e)
+
+### Result
+
+* **The degree lemma** (session 19, "Left" 1): for `θ² = A(t)`, `t` an exponential on top of the
+  tower, `A` squarefree of odd degree, `A(0)` not a constant times a square, and `B ≠ 0` with
+  `deg_t B < deg_t A` (or `deg_t B = deg_t A` and `B(0) = 0`), the Risch equation
+  `y′ + ½ (A′/A) y = B/A` of `∫ B θ/A` has no solution in `Fₘ(t)`: proved
+  (`Differential.halfRde_no_sol`, then `MTower.halfRde_none`, `rdeOKFr_half_false`), and used in
+  `keNeg`, which answers *not elementary* where `keDecide` would solve that equation (`prdeExpC`,
+  `peOutC`, the products of denominators: 7–23 s or no end). No solver is run; the kernel of
+  `z′ + ½ (a₀′/a₀) z = 0` (`prdeC` at the level below, cheap) is still computed.
+  `1/√(eˣ + 2 log x + x)`: 7.4 s → 47 ms (`--ref`, the same in the four modes);
+  `1/√(e³ˣ + 2 log x + x)`: 9.8 s → 48 ms. The refusals of `xlRefuse` that are now decided (all
+  *not elementary*, 38–75 ms): `1/√(eˣ + log x + x²)`, `1/√(eˣ + log² x + x)`, `x/√(eˣ + log² x + x)`,
+  `1/√(eˣ + log x/x)`, `1/√(eˣ·log x + x)`, and with `deg B = deg A`, `B(0) = 0`:
+  `eˣ/√(eˣ + 2 log x + x)`, `eˣ/√(e³ˣ + 2 log x + x)`, `eˣ/√(eˣ + log x + x²)`; with two multiples
+  of `x` (read as powers of `eˣ`): `1/√(log x + eˣ + e³ˣ)`. a89's sweep (102 inputs, `--ref`, 20 s):
+  72 decided (a89's run: 54), 29 refused at once (a89: 43), no timeout (a89: 4 at 30 s:
+  `1/√(eˣ + log(x+1))`, `x/√(eˣ + log(x+1))`, `eˣ/√(e³ˣ + 2 log x + x)`, now *not elementary* in
+  0.07–0.09 s, and `1/∛(eˣ + log(x+1))`, now refused at once), slowest 1.26 s (a89: 9.8 s);
+  `agents/a92/sweep_ref.out`.
+* **The quintuple E vector** (session 19, "Left" 3): `(θ/(eˣ − 2)⁴)′` is *elementary* (0.45 s
+  `--ref`; default 4.1 s, the antiderivative awaited as for a88's E vector; main: no answer, more
+  than 40 s). Two causes: `hpProp`'s size gate (12 coefficients) is applied before the
+  cancellation, and `SE.split` writes `1/(2θ(T − 2)⁵)` as `θ/(4(T − 2)¹⁰ A)` (13 coefficients);
+  and the link `e = (N₀/D₀)√a` of `hermP` by `zeroNF` fails with `√a` in a denominator.
+* **Several poles** (session 19, "Left" 4): `√(e³ˣ − eˣ + x²)/((eˣ − 2)⁵(eˣ + 1))`: 4.8 s → 4.5 s
+  (`--ref`). The diagnosis of session 19 was wrong: profiled (`sample`, compiled), the time is
+  in the untrusted proposal `hpProp` (1.6 s: `HM.stepsS`, the divisions by `T − c` over `ℚ(x)` in
+  `cancelLin`) and in the decision of the remainder `relDHQ` (2.0 s: `uDecideSPAQ`, `uSPPDq`,
+  `uSPPPq`); the link and the factor checks take 30 ms. The link and the radicand factor are now
+  polynomial checks anyway (below); the two real costs are upstream of this session's files.
+* **Constant curves with irrational poles** (session 19, "Left" 2): not decided; still refused at
+  once (`constRefuse`). Tried: the a83 route with its gate removed (`uDecideE0G` of
+  `quartProp` + `biratRun uDecideSHF`) on `√(e⁴ˣ + eˣ + 2)/(e²ˣ − 2)`: no answer within 400 s
+  (interpreter). The split of the residue divisor along the `ℚ`-basis of the residues needs the
+  theorem of `superFrontPts` (`supPtsFrontH_specI`) restated for a divisor whose points lie over
+  different number fields (one `NF M` and one `ι0 : NF M →+* Kc` today); not attempted.
+
+### 1. The degree lemma (`KEDeg.lean`)
+
+`K = F(t)`, `t′ = η t`, `e′ ≠ r η e` for `r > 0`, `e ≠ 0` (no new constants), every monic
+irreducible `p ≠ t` normal. **`halfRde_no_sol`**: no `y ∈ K` with `y′ + ½(A′/A) y = B/A` under the
+hypotheses above (`2A(0) e′ + A(0)′ e ≠ 0` for `e ≠ 0` is "`A(0)` not a constant times a square"):
+
+* `halfRde_regularAt`: `y` is regular at every normal prime `p` (`rde_pole_bound_res` with the
+  residue `ρ = ½` when `p ∣ A`, `0` otherwise; never a positive integer);
+* `y tᵏ` is regular at `t` for `k` the negative part of `ord_t y`, so `y = N/tᵏ`
+  (`exists_polynomial_of_regularAt`), and `2A(N′ − kηN) + A′N = 2Btᵏ` in `F[t]`;
+* top coefficient, `b = deg N ≥ k`, `deg B < deg A + b − k`: `w = lc(A) lc(N)²`,
+  `w′ = −(2(b − k) + deg A) η w`, an odd multiple (`hη` on `w⁻¹`); so `b ≤ k`, and `b < k` unless
+  `deg B = deg A`;
+* bottom coefficient, `j = ord_t N < k`: `w = A(0) N_j²`, `w′ = 2(k − j) η w`; so `j ≥ k`;
+* `j = b = k`: the coefficient `k` gives `2A(0) N_k′ + A(0)′ N_k = 2B(0) = 0`: excluded.
+
+In the tower (`MTower.halfRde_none`): `K = Fₘ⟮t⟯` as in `MTRdeEK` (`isFractionRing_adjoin_simple`,
+`normal_exp`, `MixHyp.homX` with `−r`); `rdeOKFr_half_false`: the plain branch of `keDecideC` is
+`false` (the kernel condition from `halfKer_complete` and the empty `find?`). `keNeg` (`k = 0`,
+`l = 1`, `B ≠ 0`, the degrees, the kernel empty): `some false`; **`keNeg_correct`**:
+`keDecideC … = some false` by the lemma, then `keDecideC_correct`.
+
+### 2. The front ends (`UnifiedXLDeg.lean`)
+
+`frontSqrtENeg` (= `frontSqrtE` with `keNeg`, exponential case only), **`frontSqrtENeg_sound`**,
+`frontSqrtENeg_data`; `frontSqrtSumNeg` (`some false` only; **`frontSqrtSumNeg_sound`**: an
+elementary `e₀ + e₁θ` has an elementary `e₁θ`, `kl_componentsW`); `frontSqrtAutoNeg`,
+**`frontSqrtAutoNeg_sound`** (`SE.split_spec`, `theta_notMem`); `runSqrtNeg` (the tower of
+`runSqrtTower`, `tower_core`), **`runSqrtNeg_spec`**; `uDecideNegS` (one square root),
+`uDecideXLD` (gated by `xlFamily`: `uDecideNegS`, else `swapE uDecideNegS`), **`uDecideXLD_spec`**.
+CLI: `PE.xlDeg?` (the parsed expression, else the reading of `exp(k b)` as powers of `exp(b)` as in
+`powP`), `xlDegText`; `refTextE`: in `xlS`, before the refusal; `Main.lean`: `xlDegText` before
+`xlRefuseText` (default and strict modes).
+
+### 3. The Hermite link read exactly (`UnifiedHermiteP2.lean`)
+
+`hpProp2`: `hpProp` with the gate after the cancellation (≤ 12 coefficients; ≤ 24 before),
+the candidates deduplicated and `cancelLin2`/`stepsS2` (stop at the first failed division;
+untrusted). `rdE t r A`: `e` read as `N/(Aʲ ∏ Dᵢ) · θᵇ` (`θ⁻¹ = θ/A`; sums with equal
+denominators, or with `Aʲ = 1` and the denominators put on the list `ob` of polynomials that
+must not vanish); **`rdE_val`**. `Fac.ok3`: a `gen` factor equal to `A` passes at once (nonzero
+when `θ ≠ 0`); `chainP3`, **`chainP3_spec`** (the denominators nonzero only when `θ ≠ 0`; when
+`θ = 0` every `(N/D)θ` is `0`). `hermP3`: the link is the identity `N D₀ = N₀ Aʲ ∏ Dᵢ` in `ℚ[x][T]`
+(`ob` by `facsOK`, the `Dᵢ` and `D₀` by `facsOK3`); **`hermP3_ok`**. `uDecideHP2 b`: `hermP3`, else
+`hermP`, on `hpProp2`; **`uDecideHP2_spec`**. `powP`: `uDecideHP2` in place of `uDecideHP` (its
+proposals contain those of `hpProp`), then `uDecideHS`.
+
+### Proved (standard axioms; 3 new files; nothing upstream edited)
+
+* `Mixed/KEDeg.lean`: `Differential.phi_C_half`, **`halfRde_regularAt`**, **`halfRde_no_sol`**;
+  **`MTower.halfRde_none`**, **`MTower.rdeOKFr_half_false`**, `keNeg`, **`MTower.keNeg_correct`**.
+* `Mixed/UnifiedXLDeg.lean`: `frontSqrtENeg`, `frontSqrtENeg_data`, **`frontSqrtENeg_sound`**,
+  `frontSqrtSumNeg`, `frontSqrtSumNeg_e1`, **`frontSqrtSumNeg_sound`**, `frontSqrtAutoNeg_split`,
+  **`frontSqrtAutoNeg_sound`**; `Uni.runSqrtNeg`, **`runSqrtNeg_spec`**, `uDecideNegS`,
+  `uDecideNegS_ok`, `uDecideXLD`, `uDecideXLD_ok`, **`uDecideXLD_spec`**.
+* `Mixed/UnifiedHermiteP2.lean`: `HP.cancelLinGo`, `cancelLin2`, `stepsS2`, `hpProp2` (untrusted);
+  `bprod`, `bpow`, `Rd`, `rdE`, `bev_one`, `bev_bprod`, `bev_bpow`, `prod_ne_zero_of`,
+  **`rdE_val`**; `Fac.ok3`, `facsOK3`, `fac_ne3`, `prodF_ne3`, `facsOK3_ne`, `chainP3`,
+  **`chainP3_spec`**, `hermP3`, **`hermP3_ok`**; `uDecideHP2`, `uDecideHP2_ok`,
+  **`uDecideHP2_spec`**.
+* CLI (`CLI/Parse.lean`): two imports; `PE.xlDeg?`, `xlDegText` (new hunk); `refTextE`: one line in
+  `xlS`; `powP`: `uDecideHP2` for `uDecideHP` (and the certificate text). `Main.lean`: one line.
+  `--nocert` runs the same code; the proposals (`expLast`, `hpProp2`, the candidates `cs`) enter
+  only through `swapRun`'s `zeroNF`, `facsOK`/`facsOK3`, `idOK` and the identity of the link.
+
+### Checked independently (`agents/a92/chk/check92.py`; sympy)
+
+1. The degree lemma: the hypotheses (odd degree, squarefree over `ℚ(x, L)`, `A(0)` with a factor
+   of odd multiplicity, the degree of `B`) and the ansatz `y = Σ_{i=-2..2} Σ_{j≤2} N_ij(x) Lʲ tⁱ/x⁴`:
+   no solution for the 8 N vectors; the controls `B = A′/2` solvable.
+2. The quintuple E vector: `f − (√a/(eˣ − 2)⁴)′ = 0` (sympy `simplify`).
+3. Two poles (a79o's `checkH`): the squared residue of the remainder at `T = 2` is not constant.
+
+### Benchmarks (clone `rtb-a92`, 2138 vectors of main plus 10 new; two modes at a time)
+
+Final binary, the machine shared with a93 and a94 (load 7 to 9). `bench.py 20`: ok 2148, wrong 0,
+timeout 0 (1180.8 s; slowest 10.13 s, a `∛(5e²ˣ + 2eˣ + 1)` vector of main). `--total`: ok 2148,
+wrong 0, timeout 0, outside 0 (1292.0 s; slowest 9.51 s, the same family). `--ref` and
+`60 --nocert`: running at hand-off (`/tmp/a92/b_ref.out`, `/tmp/a92/b_nocert.out` on the Mac).
+Main's totals (another load): 1095, 1189, 661, 593 s. The new vectors: 0.07–0.11 s (the degree
+lemma), 4.1 s (the quintuple E vector, default and `--total`; 0.45 s `--ref`), 6.7–6.9 s (two poles,
+default/`--total` under load; 4.5 s `--ref`). a89's family vectors: 7–10 s → 0.08 s.
+
+### Left
+
+1. `1/√(eˣ + log² x)` (`A(0)` a square: the torsion branch, still refused), the cube roots
+   `1/∛(eˣ + 2 log x + x)` (13 of the 29 refusals of the sweep: the same lemma for `θ³ = A`, with
+   the residues `⅓, ⅔`, would decide them), even degree in `eˣ` (`e²ˣ + eˣ + log x`), and
+   `eˣ/√(eˣ + 2 log x + x)`-like inputs with `B(0) ≠ 0` and `deg B = deg A` (a Risch equation in
+   `Fₘ` for `N_k`, `n′ + (a_d′/(2a_d) + dη/2) n = b_d/a_d`, then the rest; not done).
+2. Constant curves with irrational poles: see "Result".
+3. Several poles: the proposal over `ℚ(x)` (a Laurent expansion at `T = c` would give the `bₖ`
+   without the full fractions) and `relDHQ` on the remainder (upstream).
+4. `keNeg` takes `k = 0` only (`B/(tᵏ A)` with `k > 0` needs the bottom coefficient as a Risch
+   equation in `Fₘ`).
