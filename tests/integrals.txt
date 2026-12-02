@@ -2039,3 +2039,36 @@ N | (x*exp(3*x) - 4*x*exp(x) - 2*exp(3*x) + 10*exp(2*x) - 8*exp(x))/(((exp(x) - 
 N | (x*exp(3*x) - 6*x*exp(x) - 2*exp(3*x) + 10*exp(2*x) - 12*exp(x))/(((exp(x) - 3)*(exp(x) - 2))*sqrt(x^2*exp(2*x) + exp(3*x) - 5*exp(2*x) + 6*exp(x))) + x/sqrt(x^2*exp(2*x) + exp(3*x) - 5*exp(2*x) + 6*exp(x))
 E | (x*exp(3*x) - 4*x*exp(x) - 2*exp(3*x) + 10*exp(2*x) - 8*exp(x))/(((exp(x) - 4)*(exp(x) - 1))*sqrt(x^2*exp(2*x) + exp(3*x) - 5*exp(2*x) + 4*exp(x)))
 E | (x*exp(3*x) - 6*x*exp(x) - 2*exp(3*x) + 10*exp(2*x) - 12*exp(x))/(((exp(x) - 3)*(exp(x) - 2))*sqrt(x^2*exp(2*x) + exp(3*x) - 5*exp(2*x) + 6*exp(x)))
+
+# a78: two terms of one character that are both not elementary, over the bases Q(i)(x)(log(alpha x + beta)) and Q(i)(x)(exp x): the parametric rule (xlPair_spec: rde_top_logBase, no_rde_of_prde, prde_const_unique; xbPair_spec: rde_window_expBase); no hypothesis on the constants
+N | log(x)*cos(x^2)+cos(x^2+1)/x
+N | log(x)*cos(x^2)+x*log(x)*cos(x^2+1)
+N | log(x)^2*cos(x^2)+log(x)*cos(x^2+1)
+N | log(x)*cos(x^2)+x^2*log(x)*cos(x^2+1)
+N | log(x)*sin(x^2)/x+cos(x^2+2)
+N | log(2*x+1)*cos(x^3)+x*cos(x^3+1)
+N | x*cos(exp(x))*cos(x)+cos(exp(x)+1)*cos(x)
+N | x*cos(exp(x))*cos(x)+cos(exp(x)+1)*cos(x)/x
+N | cos(exp(x))*cos(x)+x*sin(exp(x)+2)*cos(x)
+N | log(x)*exp(x^2)+exp(x^2+1)/x
+# a78: a class of two terms that is elementary for one value of the constant only (not_hei_pair_const, runTrigNK_spec): not elementary under the hypothesis m_t/m_s + c != 0 named in the answer (m_t/m_s = e^h, h a nonzero number of Q(i): true by Lindemann-Weierstrass)
+N | cos(x^2)+cos(x^2+1)
+N | cos(x^2)+x^2*cos(x^2+1)
+N | sin(x^2)-2*cos(x^2+3)
+N | log(x)*cos(x^2)+log(x)*cos(x^2+1)
+N | log(x)*cos(x^2)+2*log(x)*sin(x^2+1)
+N | x*cos(exp(x))*cos(x)+x*cos(exp(x)+1)*cos(x)
+N | x*cos(exp(x))*cos(x)+2*x*sin(exp(x)+1)*cos(x)
+# a78: over Q(i)(x)(exp x), exponents free of exp(x) after cancellation between the nodes and coefficients that vanish after merging (tDecideXBC2: qDec, zeroC, from the value of the code rdP_val, rdV_val)
+N | x*sin(x+exp(x))*sin(exp(x))
+N | sin(x+exp(x))*sin(exp(x))
+N | x*cos(exp(x))*cos(x)*cos(exp(x)+x)
+N | x*(cos(x+exp(x))*cos(exp(x))-sin(x+exp(x))*sin(exp(x)))
+E | x*(cos(x+exp(x))*cos(exp(x))+sin(x+exp(x))*sin(exp(x)))
+E | cos(x+exp(x))*cos(exp(x))+sin(x+exp(x))*sin(exp(x))
+E | (1+2*exp(x))*(cos(x+exp(x))*cos(exp(x))-sin(x+exp(x))*sin(exp(x)))
+E | 2*sin(exp(x))*cos(exp(x))*cos(x)+(1-2*sin(exp(x))^2)*sin(x)+x*(2*exp(x)*(cos(exp(x))^2-sin(exp(x))^2)*cos(x)-2*sin(exp(x))*cos(exp(x))*sin(x)-4*exp(x)*sin(exp(x))*cos(exp(x))*sin(x)+(1-2*sin(exp(x))^2)*cos(x))
+# a78: the same without sine and cosine (runRealK_spec): exp(x^2) + exp(x^2+1) = (1 + e) exp(x^2), not elementary under the hypothesis exp(x^2+1)/exp(x^2) + 1 != 0
+N | exp(x^2)+exp(x^2+1)
+N | exp(x^2)-3*exp(x^2+2)
+N | log(x)*exp(x^2)+log(x)*exp(x^2+1)

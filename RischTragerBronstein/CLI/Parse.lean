@@ -40,6 +40,9 @@ import RischTragerBronstein.Mixed.UnifiedExpPolyClass
 import RischTragerBronstein.Mixed.UnifiedExpSumBase
 import RischTragerBronstein.Mixed.UnifiedSumReal
 import RischTragerBronstein.Mixed.UnifiedExpPolyParam
+import RischTragerBronstein.Mixed.UnifiedPairLog
+import RischTragerBronstein.Mixed.UnifiedExpSumBase2
+import RischTragerBronstein.Mixed.UnifiedPairExp
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
@@ -7417,6 +7420,21 @@ def PE.radsSplit (p : PE) : Bool :=
           (CPoly.ratRootsF f).length == (CPoly.trim f).length - 1
     | none => false
 
+/-- (Display only.) An expression without its factors `1` and its terms `0`. -/
+def ueTidy : Uni.UE → Uni.UE
+  | .mul a b =>
+    let a' := ueTidy a
+    let b' := ueTidy b
+    if a' = .cst 0 || b' = .cst 0 then .cst 0
+    else if a' = .cst 1 then b' else if b' = .cst 1 then a' else .mul a' b'
+  | .add a b =>
+    let a' := ueTidy a
+    let b' := ueTidy b
+    if a' = .cst 0 then b' else if b' = .cst 0 then a' else .add a' b'
+  | .inv a => .inv (ueTidy a)
+  | .neg a => .neg (ueTidy a)
+  | e => e
+
 /-- The expression of the parser with the same tree. -/
 def ueToPE : Uni.UE → PE
   | .x => .x
@@ -9738,13 +9756,17 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let bk := trigBasesOf p.trigArgs
       let bs ← bk.1.mapM PE.toUE
       let e ← p.toUTN bk.2
-      let b ← Uni.tDecideXBC bs e
+      let b ← Uni.tDecideXBC2 bs e
       pure (b, [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
           "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
           "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
           "i = root(-1, 2)", ans b,
-        "[certified decision: the value of tDecideXBC on the parsed expression: " ++ xbText ++
-          " (tDecideXBC_spec, xbDecideC_spec, runTrigN_spec: in every differential field with " ++
+        "[certified decision: the value of tDecideXBC2 on the parsed expression: " ++ xbText ++
+          "; a term whose coefficient vanishes identically is 0 (zeroC: the numerators of " ++
+          "its code, rdV_val), and a term whose exponent is free of v after cancellation " ++
+          "between the nodes is decided with the polynomial of the combination of the " ++
+          "arguments (qcV_lin, qOfV: the shape expExp or Tower.decideExp)" ++
+          " (tDecideXBC2_spec, xbDecideC2_spec, runTrigN_spec: in every differential field with " ++
           "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading and the " ++
           "splitting are inside the theorem)]"])
     let trigXBt : Thunk (Option (Bool × List String)) := Thunk.mk trigXB0
@@ -9788,6 +9810,92 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     let trigXLn : Unit → Option (List String) := fun _ ↦
       (trigXLt.get.filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
     let trigXLe : Unit → Option (List String) := fun _ ↦ trigXLt.get.map (·.2)
+    -- two terms of one character that are both not elementary, over the bases `ℚ(i)(x)(log u)`
+    -- and `ℚ(i)(x)(eˣ)` (`log x cos x² + cos(x² + 1)/x`, `x cos(eˣ) cos x + cos(eˣ + 1) cos x`):
+    -- the class is `(a_s + K a_t) m_s` with a constant `K = m_t/m_s` that the equations do not
+    -- determine; *not elementary* when no constant `K` makes it elementary (`xlPair_spec`,
+    -- `xbPair_spec` with the answer `some none`: no hypothesis)
+    let pairHd : String :=
+      s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+        "multiples of " ++ ", ".intercalate ((trigBasesOf p.trigArgs).1.map PE.str) ++
+        ", read with sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each " ++
+        "argument b, i = root(-1, 2)"
+    let pairText : String :=
+      "the reading through exp(i b_j) with one node i is a sum of terms a m, m a monomial in " ++
+        "the exponential nodes, a in the base field; two terms a_s m_s, a_t m_t of one " ++
+        "non-zero character whose other class-mates are elementary: m_t = K m_s with a " ++
+        "constant K that the equations of the nodes do not determine, and if the sum is " ++
+        "elementary so is the merged class (a_s + K a_t) m_s (class2_merge, from the " ++
+        "splitting theorem over the base)"
+    -- (computed once for the two places in the chain; nothing is computed when no two terms
+    -- have the same non-zero character)
+    let pairT : Thunk (Option (Option Uni.UE × String)) := Thunk.mk fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      (((Uni.tDecideXPK bs e).map
+          (·, "tDecideXPK (tDecideXPK_spec, xpPair_spec: exponentials of polynomials over " ++
+            "Q(i), each term decided by Tower.decideExp; c proposed by the parametric Risch " ++
+            "equation)")).orElse
+        fun _ ↦ (Uni.tDecideXLK bs e).map
+          (·, "tDecideXLK (tDecideXLK_spec, xlPair_spec: over the base Q(i)(x)(v), " ++
+            "v = log(alpha x + beta), each term decided by Tower.decide3 of the shape " ++
+            "expPrim; the coefficients are polynomials in v of degree <= n over Q(i)(x), and " ++
+            "a solution y in C(x)(v) of y' + chi y = a_s + K a_t gives a solution in C(x) of " ++
+            "the equation of the coefficients of v^n (rde_top_logBase: the leading " ++
+            "coefficients of y = P(v)/D(v)), a parametric Risch equation over C(x): either " ++
+            "it has no solution (CPoly.prdeRationalG, complete over every extension of the " ++
+            "constants: no_rde_of_prde), or it has one, (c, z), the equation of the top " ++
+            "coefficient of a_t alone has none, so that K = -c is the only candidate " ++
+            "(prde_const_unique), and the term (a_s - c a_t) m_s is decided not elementary " ++
+            "(exists_rde_of_sum_logBase))")).orElse
+        fun _ ↦ (Uni.tDecideXBK bs e).map
+          (·, "tDecideXBK (tDecideXBK_spec, xbPair_spec: over the base Q(i)(x)(v), " ++
+            "v = exp(a1(x)), each term decided by Tower.decide3 of the shape expArgExp or " ++
+            "expExp; when the character chi has degree d >= 1 in v, its part free of v is " ++
+            "not an integer multiple of a1', and the coefficients a_s, a_t are polynomials " ++
+            "in v over Q(i)(x) whose monomials lie in a window of width < d, a solution y in " ++
+            "C(x)(v) of y' + chi y = a_s + K a_t is a Laurent polynomial in v whose equation " ++
+            "has its highest and lowest terms d apart or more, so a_s + K a_t = 0, excluded " ++
+            "when a_s and a_t are not proportional over the constants (rde_window_expBase, " ++
+            "rde_window_exp; exists_rde_of_sum_expBase))")
+    let trigPU : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← pairT.get
+      match r with
+      | none =>
+        pure [pairHd, ans false,
+          "[certified decision: the value of " ++ nm ++ " on the parsed expression: " ++
+            pairText ++ "; no constant K makes the class elementary: the parametric Risch " ++
+            "equation y' + chi y = a_s + K a_t over the base has no solution (K, y) " ++
+            "(pairFind_spec, runTrigNK_spec with no hypothesis: in every differential field " ++
+            "with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading and the " ++
+            "splitting are inside the theorem)]"]
+      | some _ => none
+    -- the same when the class is elementary for exactly one value of the constant
+    -- (`cos x² + cos(x² + 1)`: is `e^{i} = −1`?): `(a_s − c a_t) m_s` is elementary for a
+    -- `c ∈ ℚ(i)` and `a_t m_t` is not, so the class is elementary exactly when
+    -- `m_t/m_s = −c`; *not elementary* under the hypothesis `m_t/m_s + c ≠ 0`, named in the
+    -- answer (`tDecideXPK_spec`, `tDecideXLK_spec`, `tDecideXBK_spec`, `runTrigNK_spec`)
+    let trigPK : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← pairT.get
+      match r with
+      | none => none
+      | some w =>
+        let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        pure [pairHd, ans false,
+          "[certified decision under the hypothesis that the constant W = " ++ ws ++
+            " is not zero (W = m_t/m_s + c: the exponents of the two monomials differ by a " ++
+            "nonzero constant h in Q(i), so that m_t/m_s is e^h for the functions, " ++
+            "transcendental by the Lindemann-Weierstrass theorem, and c is in Q(i); a " ++
+            "hypothesis of the theorem, not an axiom): the value of " ++ nm ++
+            " on the parsed expression: " ++ pairText ++ "; (a_s - c a_t) m_s is elementary " ++
+            "and a_t m_t is not (the decisions of the two terms), so the class " ++
+            "(a_s - c a_t) m_s + (K + c) a_t m_s is elementary exactly when K = -c " ++
+            "(not_hei_pair_const, pairFind_spec); the hypothesis is asked for the " ++
+            "realization of the reading built in the theorem, i a square root of -1 in an " ++
+            "extension, exp(i b_j) = C_j + i S_j (runTrigNK_spec: in every differential " ++
+            "field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
     -- sums of exponentials of polynomials without sine and cosine, over `ℚ(x)` or over
     -- `ℚ(x)(log(αx + β))` (`exp(x²) + x exp(x² + 1)`, `log x (exp(x²) + x exp(x² + 1))`): the
     -- deciders over `ℚ(i)` on `e + 0 · cos(0)` (`runReal_spec`); at the end of the chain
@@ -9795,7 +9903,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       if !p.trigArgs.isEmpty then none
       let ue ← p.toUE
       if (Uni.expNodes ue).isEmpty then none
-      let (b, nm) ← ((Uni.xpDecideRP ue).map
+      let (b, nm) ← (((Uni.xpDecideRP ue).map
           (·, "xpDecideRP (xpDecideRP_spec, xpDecideP_spec: a sum of terms a(x) m, m a " ++
             "monomial in the exponential nodes, each term decided by Tower.decideExp; for two " ++
             "terms of one character, the parametric Risch equation without solution, " ++
@@ -9803,7 +9911,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         fun _ ↦ (Uni.xlDecideR ue).map
           (·, "xlDecideR (xlDecideR_spec, xlDecide_spec: a sum of terms a(x, v) m, " ++
             "v = log(alpha x + beta), m a monomial in the exponential nodes, each term decided " ++
-            "by Tower.decide3 of the shape expPrim; hasElementaryIntegral_term_of_sum_logBase)")
+            "by Tower.decide3 of the shape expPrim; hasElementaryIntegral_term_of_sum_logBase)")).orElse
+        fun _ ↦ (Uni.xlDecideUR ue).map
+          (·, "xlDecideUR (xlDecideUR_spec, xlPair_spec: two terms of one character over " ++
+            "Q(i)(x)(log(alpha x + beta)), the parametric Risch equation of the coefficients " ++
+            "of the highest power of the logarithm, rde_top_logBase, no_rde_of_prde)")
       pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans b,
         "[certified decision: the value of " ++ nm ++ " on the parsed expression: the integral " ++
           "of the sum splits by the characters (the logarithmic derivatives of the monomials); " ++
@@ -9813,6 +9925,38 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "makes a pair of terms of one character elementary; the deciders have their " ++
           "constants in Q(i): i is adjoined inside the theorem (runReal_spec: runTrigN on " ++
           "e + 0*cos(0))]"]
+    -- the same when a class of two terms is elementary for one value of the constant only
+    -- (`exp(x²) + exp(x² + 1)`: is `e = −1`?): *not elementary* under the hypothesis
+    -- `m_t/m_s + c ≠ 0` (`runRealK_spec`, `xpPair_spec`, `xlPair_spec`)
+    let sumXK : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      if (Uni.expNodes ue).isEmpty then none
+      let (r, nm) ← ((Uni.runRealK Uni.xpPair ue).map (·, "runRealK xpPair (xpPair_spec)")).orElse
+        fun _ ↦ (Uni.runRealK (Uni.xlPair true) ue).map (·, "runRealK xlPair (xlPair_spec)")
+      match r with
+      | none =>
+        pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
+          "[certified decision: the value of " ++ nm ++ " on the parsed expression: two " ++
+            "terms of one character; no constant factor between their monomials makes the " ++
+            "class elementary (pairFind_spec; runRealK_spec: runTrigNK on e + 0*cos(0))]"]
+      | some w =>
+        let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
+          "[certified decision under the hypothesis that the constant W = " ++ ws ++
+            " is not zero (W = m_t/m_s + c: the exponents of the two monomials differ by a " ++
+            "nonzero constant h in Q(i), so that m_t/m_s is e^h for the functions, " ++
+            "transcendental by the Lindemann-Weierstrass theorem, and c is in Q(i); a " ++
+            "hypothesis of the theorem, not an axiom): the value of " ++ nm ++
+            " on the parsed expression: two terms a_s m_s, a_t m_t of one non-zero " ++
+            "character whose other class-mates are elementary, m_t = K m_s with a constant " ++
+            "K that the equations of the nodes do not determine; (a_s - c a_t) m_s is " ++
+            "elementary and a_t m_t is not (the decisions of the two terms), so the class " ++
+            "(a_s - c a_t) m_s + (K + c) a_t m_s is elementary exactly when K = -c " ++
+            "(not_hei_pair_const, pairFind_spec); the deciders have their constants in " ++
+            "Q(i): i is adjoined inside the theorem (runRealK_spec: runTrigNK on " ++
+            "e + 0*cos(0); the hypothesis is asked for the realizations of the reading, " ++
+            "i^2 = -1, exp(i*0) = 1)]"]
     -- sines and cosines beside dependent exponentials (`cos(e^{2x} + eˣ) sin 3x`,
     -- `e^{2x} cos(eˣ) sin x`, `e⁻ˣ sin(eˣ) − cos(eˣ)`): the dependent exponentials and roots
     -- of the arguments and of the parts without sine and cosine written as powers of one node
@@ -9836,8 +9980,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         fun _ ↦ (Uni.trigDep Uni.tDecideXPP bs e).map
           (·, "tDecideXPP (tDecideXPP_spec: a sum of exponentials of polynomials over Q(i), " ++
             "split by characters, each term decided by Tower.decideExp)")).orElse
-        fun _ ↦ (Uni.trigDep Uni.tDecideXBC bs e).map
-          (·, "tDecideXBC (tDecideXBC_spec: a sum of exponentials exp(i r), r in Q[x, v], " ++
+        fun _ ↦ (Uni.trigDep Uni.tDecideXBC2 bs e).map
+          (·, "tDecideXBC2 (tDecideXBC2_spec: a sum of exponentials exp(i r), r in Q[x, v], " ++
             "v = exp(a1(x)), over the base Q(i)(x)(v), split by characters, each term " ++
             "decided by Tower.decide3 of the shape expArgExp)")
       pure (b, [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
@@ -10391,11 +10535,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match ((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
-        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigDn).orElse trigTT).orElse trigXPs).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
+        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigDn).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse asnL).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXK with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

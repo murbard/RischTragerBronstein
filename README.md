@@ -2197,10 +2197,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1854 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1562 s in total, `--total` 1601 s, `--ref` 829 s,
-`--nocert` 684 s, the slowest 13 to 15 s — `⁶√(2x⁶+1)` and a cube root over `eˣ` (beside two agents' benchmarks: in
-`--ref` the old vectors take a median 1.31 times as long as in the previous run, in the other modes about 1.0); at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
+**Counts** (`tests/integrals.txt`, 1882 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1403 s in total, `--total` 1492 s, `--ref` 625 s,
+`--nocert` 577 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)` (two modes at a time, beside one agent's benchmark); at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
@@ -2222,15 +2221,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1376 complete certified answers** (30 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 392
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1402 complete certified answers** (31 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 393
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1854 of 1854** correctly, none outside the class (1601 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1882 of 1882** correctly, none outside the class (1492 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3267,6 +3266,65 @@ without sine and cosine** (`UnifiedSumReal.lean`): the deciders have their const
 `0` has the sine `0` and the cosine `1` in every field), so `exp(x²) + x exp(x² + 1)`,
 `exp(x²) + exp(x² + 1)/x`, `log x exp(x²) + 2x log x exp(x² + 1) + exp(x² + 1)/x` are decided
 (`xpDecideRP_spec`, `xlDecideR_spec`; at the end of the chain of the reference function).
+
+**Two terms of one character that are both not elementary: the parametric rule over the bases, answers
+where the value of a constant decides, and the value of the code of a tree over a base** (after that;
+`Mixed/ExpSumPair.lean`, `ExpSumRde.lean`, `ExpSumPrde.lean`, `UnifiedTrigNK.lean`, `UnifiedPairCore.lean`,
+`UnifiedPairV.lean`, `UnifiedPairPoly.lean`, `UnifiedPairLog.lean`, `UnifiedPairExp.lean`,
+`UnifiedExpSumBase2.lean`): `log x cos x² + cos(x² + 1)/x`, `log x cos x² + x² log x cos(x² + 1)`,
+`x cos(eˣ) cos x + cos(eˣ + 1) cos x`, `log x exp(x²) + exp(x² + 1)/x` are not elementary **without any
+hypothesis on the constants**; `cos x² + cos(x² + 1)`, `cos x² + x² cos(x² + 1)`,
+`log x cos x² + log x cos(x² + 1)`, `x cos(eˣ) cos x + x cos(eˣ + 1) cos x`, `exp(x²) + exp(x² + 1)` are not
+elementary **under a hypothesis named in the answer** (`e^{i(x²+1)}/e^{ix²} + 1 ≠ 0`, …); `x sin(x + eˣ) sin(eˣ)`,
+`x cos(eˣ) cos x cos(eˣ + x)` are not elementary and `x (cos(x + eˣ) cos(eˣ) + sin(x + eˣ) sin(eˣ))`, the
+derivative of `x sin(2eˣ + x)` written with `sin²(eˣ)` are elementary. Two terms `a_s m_s`, `a_t m_t` whose
+monomials have one character differ by a constant `K = m_t/m_s` that the equations of the nodes do not
+determine; `class2_merge` (`ExpSumPair.lean`: the proof of `rde_of_class2`, for any base and any conclusion
+of the splitting theorem) reduces the sum to the merged class `(a_s + K a_t) m_s`. `pairFind`
+(`pairFind_spec`, for any base: a splitting theorem over a subfield of coefficients, the decisions of the
+terms, sound tests of the characters) then answers in two ways. (1) *No constant works*: a test `unc s t`
+given by the base excludes `(a_s + K a_t) m_s` elementary for every constant `K` of every extension. Over
+`C(x)(v)`, `v = log(x − a)`: the coefficients are polynomials in `v` of degree `≤ n` over `ℚ(i)(x)`, and a
+solution `y ∈ C(x)(v)` of `y′ + χ y = a_s + K a_t` gives a solution in `C(x)` of the equation of the
+coefficients of `vⁿ` (`rde_top_logBase`: the leading coefficients of `y = P(v)/D(v)`, the derivation does
+not raise the degree, `hom_base'`) — a parametric Risch equation over `C(x)`, decided by
+`CPoly.prdeRationalG`: no solution (`no_rde_of_prde`), or a solution `(c, z)` while the top coefficient of
+`a_t` alone has none, so that `K = −c` is the only candidate (`rde_of_prde`, `prde_const_unique`), and the
+term `(a_s − c a_t) m_s` is decided *not elementary*. Over `C(x)(v)`, `v = exp a₁(x)`: when the character
+`χ = ∑ χₖ vᵏ` has degree `d ≥ 1` in `v`, `χ₀ ∉ ℤ a₁′` and the monomials of `a_s`, `a_t` lie in a window of
+width `< d`, a solution is a Laurent polynomial `Y/vᴺ` (`rde_regularAt_of_normal` at the normal primes)
+and the highest and the lowest terms of `Y′ − N a₁′ Y + χ Y` are `d` apart or more, so `a_s + K a_t = 0`
+(`rde_window_exp`, `rde_window_expBase`), excluded when `a_s`, `a_t` are not proportional over the constants
+(`nonProp`: a nonzero minor of the coefficients, `coef_lin_zero`). The splitting theorems over the two bases
+are restated with the Risch equation of the term kept (`exists_rde_of_sum_expBase`,
+`exists_rde_of_sum_logBase`). (2) *One constant works*: `(a_s − c a_t) m_s` is elementary for a `c ∈ ℚ(i)`
+(proposed by the parametric equation or by the quotient `a_s/a_t` at a rational point, and checked by the
+decision of that term) and `a_t m_t` is not; the class is `(a_s − c a_t) m_s + (K + c) a_t m_s`, elementary
+exactly when `K = −c` (`not_hei_pair_const`). The answer is *not elementary* under the hypothesis
+`W = m_t/m_s + c ≠ 0`, an explicit expression in the nodes printed in the certificate line; the deciders
+give it only when the exponents of the two monomials differ by a nonzero constant `h ∈ ℚ(i)`, so that
+`m_t/m_s = e^h` for the functions and the hypothesis holds by the Lindemann–Weierstrass theorem (it is an
+argument of the theorem, `hw`, never an axiom). `runTrigNK_spec` (`UnifiedTrigNK.lean`) is `runTrigN_spec`
+for a decider correct under such a hypothesis (`UOKN`): the hypothesis is asked for the realization of the
+reading built in the proof (`i` a square root of `−1` in an extension `M`, `exp(i bⱼ) ↦ Cⱼ + i Sⱼ`).
+`xpPair`, `xlPair`, `xbPair` (`xpPair_spec`, `xlPair_spec`, `xbPair_spec`; `tDecideXPK_spec`,
+`tDecideXLK_spec`, `tDecideXBK_spec`; `xlDecideU_ok`, `xbDecideU_ok : UOK`, the answers without hypothesis)
+are the three instances, `runRealK` (`runRealK_spec`) their use on an input without sine and cosine;
+nothing is computed when no two terms have the same non-zero character. The
+conditional answers stand in the chain where `tDecideSN` (Lindemann) stands, just before it, and like it
+they are given in the three modes. `UnifiedPairV.lean` reads a tree over `x`, `i` and a base node as a
+polynomial in the base with coefficients in `ℚ(i)[x]`, or as a quotient by a polynomial in `x`, with the
+value of the code (`rdP_val`, `rdV_val`, `qcV_lin`, `evV_dVx`): the statement that `arg_w₃` proves
+internally for the codes of `Tower.decide3`, proved here independently for lists of `CPoly`. With it `xbDecideC2` (`UnifiedExpSumBase2.lean`, `xbDecideC2_spec`, `tDecideXBC2_spec`, replacing
+`xbDecideC` in the tool) decides a term whose exponent is free of `v` only after cancellation between the
+nodes (`qDec`: the polynomial of the combination of the arguments, then the shape `expExp` or
+`Tower.decideExp`) and a term whose coefficient vanishes identically (`zeroC`). Still refused: classes with
+three or more terms that are not elementary (the `m`-parameter solver), coefficients outside the window over
+`eˣ` (`x cos(eˣ) cos x + x eˣ cos(eˣ + 1) cos x`: the full parametric Laurent recursion), the levels below
+the top over the logarithm, the conditional answers under `trigDep`,
+the term `a(x, v) e^{cx}`, `c ∉ ℚ` (`x eˣ cos²(eˣ) cos x`: the field `C(x)(v)(vⁱ)`), and two nodes whose
+arguments add up to a third (`exp(i(x + eˣ)) exp(i eˣ)` beside `exp(i(x + 2eˣ))`: a relation between three
+nodes, outside `normDep`) (design notes §10).
 
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now

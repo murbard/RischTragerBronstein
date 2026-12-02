@@ -723,3 +723,156 @@ reading has the extra node `exp(i · 0)` of character zero and terms with the co
    term `a(x, v) e^{cx}`, `c ∉ ℚ`, in the variable `v`, `hspan` by a linear functional, characters modulo
    `ℤ · lv` (also needed for `exp(x log x)` over the logarithm), merging indices after `normDep`, the
    tangent kind for denominators and curves.
+
+## 10. a78: the parametric rule over the bases, answers where the constants decide, the value of the code
+
+### 10a. The merged class, for any base (`Mixed/ExpSumPair.lean`, `UnifiedPairCore.lean`)
+
+Items 1 and 3 of §9g start from one statement. **`class2_merge`**: for a subfield `S` of coefficients
+containing the constants and a splitting theorem with an arbitrary conclusion `Q` (`split`: in a list
+with pairwise distinct characters and coefficients in `S`, a term of non-zero character satisfies `Q`
+when the sum is elementary), two terms `s`, `s'` of one non-zero character whose other class-mates are
+elementary: if the sum is elementary there is a constant `K` with `K m_s = m_{s'}` and
+`Q (a_s + K a_{s'}) m_s`. It is the proof of `rde_of_class2` (§9d) with `RX x` and the Risch conclusion
+abstracted.
+
+`pairFind nz same diff dT cand unc ns l` (`pairFind_spec`) works on the decisions of the terms:
+
+* gate of a pair `(s, t)`: distinct exponent vectors, `nz s`, `same t s`, every other term is `s`, `t`,
+  of another character (`diff`) or elementary; nothing is computed (no term is decided) when no two
+  terms have one non-zero character;
+* **`some none`** (*not elementary*, no hypothesis) when `unc s t`: the base proves that
+  `(a_s + K a_t) m_s` is not elementary for every constant `K` (hypothesis `hunc` of the spec);
+* **`some (some w)`** (*not elementary* when `w ≠ 0`), `w = m_t/m_s + c` as an expression (`monoU`,
+  `cstU`): `t` is decided not elementary and `(a_s − c a_t) m_s` elementary, for a `c ∈ ℚ(i)` of the
+  list `cand s t`. **`not_hei_pair_const`**: the class is `(a_s − c a_t) m_s + (K + c) a_t m_s`.
+
+`cand` is only a proposal (the decision of the term `(s.1, a_s − c a_t)` checks it): the constant of
+`prdeRationalG` over `C(x)` (`candP`), the quotient `a_s/a_t` at `x = 2`, `v = 3` (`candE`, `evQi`), the
+constant of the parametric equation of the top coefficients over the logarithm (`candL`). The deciders
+propose a `c` only when the exponents of the two monomials differ by a **nonzero** constant
+(`trim (q_t − q_s)` of length `1`; `etaB` over `eˣ`), so that the hypothesis is true for the functions.
+
+### 10b. The hypothesis on the realization of the reading (`Mixed/UnifiedTrigNK.lean`; item 1 of §9g)
+
+`UOKN D`: an answer `some r` of `D : UE → Option (Option UE)` means *not elementary* in every
+realization in which `UE.val x ρ w ≠ 0` when `r = some w`. **`runTrigNK_spec`** is `runTrigN_spec` for
+such a `D` (the proof is the same up to the call of `D`): the hypothesis of the theorem is
+
+    ∀ w, r = some w → ∀ (M : Type) [Field M] (φ : E →+* M) (i : M), i ^ 2 = -1 →
+      ∀ ρ' : UE → M, ρ' κ = i → (∀ j < n, ρ' (exp(κ bⱼ)) = φ (C j) + i * φ (S j)) →
+        (∀ s ∈ nodes, ρ' s = φ (ρ s)) → UE.val (φ x) ρ' w ≠ 0
+
+i.e. `w` does not vanish in any realization of the reading that extends the given one. For
+`cos x² + cos(x² + 1)`: `w = exp(κ(x² + 1))/exp(κ x²) + 1`, i.e. `(C₂ + i S₂)(C₁ − i S₁) + 1 ≠ 0`
+for both square roots `i` of `−1`: `e^{±i} ≠ −1`. The predicate is not translated to `S`, `C` by the
+tool; the certificate line prints `W` and the reason why it holds for the functions (`m_t/m_s = e^h`,
+`h ∈ ℚ(i)` nonzero: Lindemann–Weierstrass). The hypothesis is weaker than the one of `tDecideSN`
+(`cos h` transcendental): one non-vanishing per answer. Like `tDecideSN`, the route is part of
+`refTextE` (`trigPK`, just before `trigS`), so the three modes give the answer with its hypothesis.
+
+`runRealK D e = runTrigNK D [0] (e + 0 · cos 0)` (`runRealK_spec`, `UnifiedPairPoly.lean`) is `runReal`
+(§9e) for `UOKN`: `exp(x²) + exp(x² + 1)`, `log x exp(x²) + log x exp(x² + 1)` (`sumXK`, at the end of
+the chain; the hypothesis is asked for `ρ′ κ = i`, `ρ′ (exp(κ · 0)) = 1`, `ρ′ = φ ∘ ρ` on the nodes).
+
+### 10c. Necessary conditions for `y′ + χ y = a` in `C(x)(v)` (`Mixed/ExpSumRde.lean`; item 3 of §9g)
+
+A parametric `decide3` was not needed. The splitting theorems are restated with the Risch equation kept
+(`exists_rde_of_sum_expBase`, `exists_rde_of_sum_logBase`: the last lines of the proofs of §8b, §9a), and
+two necessary conditions are proved for an arbitrary field of constants; both are *linear* in the
+right-hand side, which is what the parameter needs.
+
+* **`rde_top_logBase`** (`v = log(x − a)`, `μ ≠ 0` a polynomial in `x`): if `y′ + μ y = ∑_{k ≤ n} cₖ vᵏ`
+  (`cₖ ∈ C(x)`) has a solution `y ∈ C(x)(v)`, then `z′ + μ z = cₙ` has a solution `z ∈ C(x)`. Proof:
+  `y = P(v)/D(v)`, `D P′ − P D′ + μ P D = A D²`; the coefficient of degree `deg P + deg D` of the left
+  side is `d² (z′ + μ z)`, `z = lc P / lc D`, non-zero by `hom_base'`; so `deg P − deg D = deg A` and
+  `z′ + μ z = lc A` (if `deg A < n`, `cₙ = 0` and `z = 0`). No normality argument (the proof of
+  `hom_logBase` with a right-hand side).
+* **`rde_window_exp`** (`t′ = η t` transcendental over `F`, `G ∈ F[t]`, `e′ + (G₀ + r η) e ≠ 0` for
+  `e ≠ 0`, `r ∈ ℤ`): if `y′ + G(t) y = B(t)` has a solution in `F(t)` and two monomials of `B` are always
+  less than `deg G` apart, then `B = 0`. Proof: `y tᴺ` is a polynomial `Y` (`rde_regularAt_of_normal`
+  at the primes other than `X`, any `N` beyond the order at `X`; `exists_polynomial_of_regularAt`);
+  `Y′ − N η Y + G Y = B tᴺ`; the coefficient at the trailing degree `o` of `Y` is
+  `Y_o′ + (G₀ + (o − N) η) Y_o ≠ 0` and the one at `deg Y + deg G` is `lc G · lc Y ≠ 0`.
+  `rde_window_expBase` is the statement in `C(x)(v)` with lists of coefficients (`hsum`,
+  `exists_poly_of_list`).
+
+The deciders:
+
+* `uncL` (`UnifiedPairLog.lean`): `rdV` of the two coefficients, the top numerators `N_s`, `N_t`, and
+  `prdeRationalG χ 1 (N_s D_t) (N_t D_s) (D_s D_t)`: `none` ⟹ no `K` (`no_rde_of_prde`); `some (c, z)`
+  with `prdeRationalG χ 1 (N_t D_s) 0 (D_s D_t) = none` ⟹ `K = −c` (`rde_of_prde`,
+  `prde_const_unique`, `Mixed/ExpSumPrde.lean`), and then the decision *not elementary* of the term
+  `(a_s − c a_t) m_s` closes the case (`log x cos x² + x² log x cos(x² + 1)`: `c = −2i`).
+* `uncB` (`UnifiedPairExp.lean`): the exponent `Q = ∑ cⱼ aⱼ` (`qcV`, `rdP` of the arguments), the
+  character `S = dVx a₁′ 0 Q` (`evV_dVx`: `(∑ qₖ vᵏ)′ = ∑ (qₖ′ + k a₁′ qₖ) vᵏ`), `d = |S| − 1` with
+  `S_d ≠ 0`, `notIntMul S₀ a₁′` (a coefficient `j` with `a₁′ⱼ = 0 ≠ S₀ⱼ`, or with `S₀ⱼ/a₁′ⱼ` and its
+  opposite not natural numbers, `HasNatTest`), `winOK d` (the degrees in `v` with a nonzero numerator in
+  `a_s` or `a_t`), `nonProp` (a nonzero `2 × 2` minor of the coefficients of `D_t N_s`, `D_s N_t`: from
+  `a_s + K a_t = 0`, `coef_lin_zero` gives `u + K w = 0` for every pair of coefficients).
+  `x cos(eˣ) cos x + cos(eˣ + 1) cos x`: `χ = i(±1 ± v)`, `d = 1`, both coefficients of degree `0`.
+
+### 10d. The value of the code (`Mixed/UnifiedPairV.lean`; item 1 of §8e) and `xbDecideC2`
+
+`rdP base e` reads a polynomial tree over `x`, `i`, the base node (inverses of rational constants
+allowed) as a list of `CPoly (NF)` — the coefficients of the powers of the base —, `rdV base e` a tree
+with inverses of subtrees free of the base as (numerators, denominator in `x`); `rdP_val`, `rdV_val`:
+the value of the tree is `evV` of the code. These are independent of `arg_w₃` (lists of `CPoly`, not
+`GPoly (GFrac R)`), 500 lines with `addV`, `mulV`, `dVx`, `lcomb`.
+
+`UnifiedExpSumBase2.lean`: `decTB2 = zeroC`, then `decTB`, then `qDec`:
+
+* `zeroC`: the numerators of `rdV` of the coefficient are zero polynomials ⟹ the term is `0`;
+* `qDec`: `Q = qcV` of the exponent vector, `qOfV Q = some q` (the coefficients of positive degree in
+  `v` vanish) ⟹ the character is `q′(x)` (`qcV_lin`, `qOfV_val`) and the term is decided by
+  `Tower.decide3` of the shape `expExp` (`termDecEq`) or by `Tower.decideExp` (`termDecXq`), with the
+  theorems `decide3_expExp_exps`, `decideExp_chain` of §8c — whatever the nodes are one by one
+  (`exp(i(x + v))/exp(i v)`).
+
+`xbForC2_spec` is `xbForC_spec` with `hT` extended; `xbDecideC2`, `tDecideXBC2` replace `xbDecideC`,
+`tDecideXBC` in the tool (also under `trigDep`), and `xbPair` uses `decTB2`. Items 4 and 5 of §8d are
+closed: `x sin(x + eˣ) sin(eˣ)`, `x cos(eˣ) cos x cos(eˣ + x)` (not elementary),
+`x (cos(x + eˣ) cos(eˣ) + sin(x + eˣ) sin(eˣ))` (`= x cos x`: one coefficient vanishes, the other
+exponent is `±ix` after cancellation), the derivative of `x sin(2eˣ + x)` written with `sin²(eˣ)`.
+
+### 10e. Times
+
+`rtb --ref --time` on the Mac under load: 60–120 ms for the pairs over `C(x)`, 110–330 ms over the
+logarithm, 0.6–1.3 s over `eˣ` (the terms are decided once by `tDecideXBC2`, once by the pair route:
+8 terms, `decide3` each). The pair routes are computed once for their two places in the chain
+(`pairT`).
+
+### 10f. Limits
+
+* **Three or more terms of one character that are not elementary** (`cos x² + cos(x² + 1) + sin(x² + 2)`
+  is still answered by `tDecideSN`): `pairFind` asks every other class-mate to be elementary. Needs
+  `class_merge` for a list (same proof) and the `m`-parameter form of `prdeRationalG`; over the bases
+  the two necessary conditions are already linear in any number of parameters.
+* **Over `eˣ`, coefficients outside the window** (`x cos(eˣ) cos x + x eˣ cos(eˣ + 1) cos x`: degrees
+  `0` and `1`, `d = 1`): the full parametric recursion on the Laurent coefficients of `Y` is needed
+  (from the top: `χ_d Y_g = B_{g+d}`, …), i.e. the parametric form of `integrateExpArgExp`. Also
+  `χ₀ ∈ ℤ a₁′` (`x cos(eˣ) + x cos(eˣ + 1)`: `χ = ± i v`, `χ₀ = 0`; `rde_window_exp` wants
+  `G₀ + r η ≠ 0` for every `r`) and coefficients with denominators in `v`.
+* **Over the logarithm, below the top coefficient**: when the equations of the top coefficients of
+  `a_s` and of `a_t` are both solvable, the constraint is at a lower power of `v`; the recursion
+  `y_j′ + χ y_j = a_j − (j + 1) y_{j+1}/(x − a)` with `y_{j+1}` affine in `K` is not implemented.
+* **Conditional answers under `trigDep`** (a `TOK` for answers under a hypothesis) are not given, nor
+  the unconditional pair rule there (`tDecideXLU_tok`, `tDecideXBU_tok` exist and are not hooked).
+* **Item 3 of §8d** (`x eˣ cos²(eˣ) cos x`: the term `x v e^{ix}`, the field `C(x)(v)(vⁱ)`): not done;
+  the reading in the variable `v` (shape `hexpPrim` over `C(v)`, `t₁ = log v`) is unchanged from §8e.
+* **Three nodes with additive arguments** (`2 sin(x + eˣ) sin(eˣ) + cos(x + 2eˣ) = cos x`): the
+  monomials `exp(i(x + v)) exp(i v)` and `exp(i(x + 2v))` differ by a constant that is `1` only for the
+  functions; `normDep` merges powers of one node, not sums of arguments. With the conditional rule the
+  class would be answered under `K ≠ −c` — false here (`K = 1 = −c`): the gate "the exponents differ by
+  a nonzero constant" refuses it, correctly. Merging the indices (§7e item 3) is the fix.
+
+### 10g. Next steps, in order
+
+1. `class_merge` for `m` terms and the `m`-parameter solver over `C(x)`; the top/window conditions over
+   the bases with `m` parameters.
+2. The parametric Laurent recursion over `eˣ` and the lower coefficients over the logarithm (a
+   parametric `integrateExpArgExp`/`integrateExpPrim`, or the recursion on the codes of §10d).
+3. The pair rules under `trigDep` (`TOK` and its analogue for `UOKN`).
+4. Unchanged: the term `a(x, v) e^{cx}`, `c ∉ ℚ`, in the variable `v`; `hspan` by a linear functional;
+   characters modulo `ℤ · lv`; merging indices after `normDep` (now also for sums of arguments); the
+   tangent kind for denominators and curves.
