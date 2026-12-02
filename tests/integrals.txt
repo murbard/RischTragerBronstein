@@ -2324,3 +2324,17 @@ N | asin(x)^2*asin(2*x)
 N | x*asin(x)*asin(2*x)/sqrt(1-x^2)
 N | acos(x)^2*acos(2*x)
 N | asin(x)*asin(2*x)^2
+
+# a91: integer relations between the arguments, then a class rule under W != 0 (TL.trigLinK with the TOKN deciders: 2 sin(x+e^x) sin(e^x) + 2 cos(x+2e^x) + cos(x+2e^x+1) = cos x + cos(x+2e^x) + cos(x+2e^x+1), not elementary under W = 1 + e^(-i) != 0, Lindemann-Weierstrass); the 2x basis (cos(e^x+x) cos(e^x-x)); real exponentials exp(r), r in Q[x, e^x], beside the base exp(x) (tDecideXBR2)
+N | 2*sin(x+exp(x))*sin(exp(x))+2*cos(x+2*exp(x))+cos(x+2*exp(x)+1)
+N | x*(2*sin(x+exp(x))*sin(exp(x))+2*cos(x+2*exp(x))+cos(x+2*exp(x)+1))
+N | exp(x)*(2*sin(x+exp(x))*sin(exp(x))+2*cos(x+2*exp(x))+cos(x+2*exp(x)+1))
+N | sin(x+exp(x))*cos(exp(x))+sin(x+2*exp(x))+sin(x+2*exp(x)+1)
+N | x*(2*sin(x^2+x)*sin(x)+2*cos(x^2+2*x)+cos(x^2+2*x+1))
+E | 2*exp(x)*cos(exp(x)+x)*cos(exp(x)-x)-exp(x)*cos(2*x)+(2*cos(exp(x)+x)*cos(exp(x)-x)-cos(2*x)-cos(2*exp(x)))/x
+E | (2*sin(exp(x)+x)*cos(exp(x)-x)-sin(2*x)-sin(2*exp(x)))/x+exp(x)*cos(2*exp(x))
+N | exp(x*exp(x))*cos(exp(x))
+N | exp(x*exp(x))*cos(x)
+N | exp(x^2+exp(x))*cos(exp(x))
+N | exp(x*exp(x))*cos(exp(x))*cos(x)
+E | exp(x)*exp(x*exp(x))*((1+x)*sin(exp(x))+cos(exp(x)))

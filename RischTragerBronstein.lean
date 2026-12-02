@@ -2275,3 +2275,5 @@ import RischTragerBronstein.Mixed.UnifiedKappa
 import RischTragerBronstein.Mixed.UnifiedQ4Gate
 import RischTragerBronstein.Mixed.UnifiedTrigLin
 import RischTragerBronstein.Mixed.UnifiedExpSumBaseR
+import RischTragerBronstein.Mixed.UnifiedTrigLinK
+import RischTragerBronstein.Mixed.UnifiedExpSumBaseR2

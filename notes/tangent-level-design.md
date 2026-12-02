@@ -1378,3 +1378,148 @@ not handle `exp(i·…)` towers); the tool's answers are the theorems.
 2. `gateR` with exponents in `ℚ[x, v]` (the functional on the coefficients of `ℚ[x][v]` of positive total
    degree; `ev2_inj` gives the injectivity).
 3. The MT tangent kind for denominators in two exponentials (§14d).
+
+## 15. a91: the class rules after the linearization, the `2x` basis, real exponents in `ℚ[x, v]`
+
+### 15a. `TOKNR`: the deciders under `W ≠ 0` after the linearization (`Mixed/UnifiedTrigLinK.lean`; item 1 of §14g)
+
+`2 sin(x + eˣ) sin(eˣ) + 2 cos(x + 2eˣ) + cos(x + 2eˣ + 1)` was *outside*: in the reading the class of
+character `i(1 + 2v′)` has the three monomials `τ₀τ₁`, `τ₂`, `τ₃` (`τⱼ = exp(i bⱼ)`), with the quotient
+`τ₂/(τ₀τ₁)` a constant of exponent `0` (the gate `lw` of the conditional rules refuses it, and in the
+reading semantics it is arbitrary), and `trigLin` (`TOK` deciders only) cannot use `W ≠ 0`. After the
+linearization it is `cos x + cos(x + 2v) + cos(x + 2v + 1)` (`v = eˣ`), whose class
+`{e^{i(x+2v)}, e^{i(x+2v+1)}}` is `(1 + e^{i}) e^{i(x+2v)}/2` up to the conjugate: *not elementary* under
+`W = 1 + e^{−i} ≠ 0`.
+
+* **`TL.LinHyp x ρ bs ns S C w`** — the hypothesis in the function semantics: for every field `M`,
+  `φ : E →+* M`, `i² = −1`, every `ρ′` with `ρ′ κ = i`, `ρ′(exp(i u)) = ∏ (φ Cⱼ + i φ Sⱼ)^{βⱼ}` (`zpow`)
+  for each node `exp(i u)` of `w` and an integer vector `β` with `val u = ∑ βⱼ val bⱼ`, and `ρ′ = φ ∘ ρ`
+  on the nodes `ns`: `val w ≠ 0`. For the real functions (`M` the complex functions, `ρ′(exp(i u)) =
+  exp(i u)`), this is `W ≠ 0` for the constant `W` the expression denotes.
+* **`TL.TOKNR T`**: `TOKN` with `TrigRel` and the hypothesis as `LinHyp` (for the arguments of the
+  input and the nodes of its shadow).
+* **`TL.linRunK T`**, **`TL.linRunK_toknr : TOKN T → TOKNR (linRunK T)`**: the plan and the checks of
+  `linRun`, then `T` on the new expression; an answer `some w` is kept only when every node `exp(i u)`
+  of `w` has `u` in the new argument list (`tauIn`, `untau`, `chkW`): then `u = arg m`, `β = γₘ` (its
+  vector, `hargv`), and `ρ′(exp(i u)) = φ(C′ₘ) + i φ(S′ₘ)` is the image of `pw γₘ` under the
+  multiplicative map `qimg : a + b i ↦ φ a + i φ b` of `E[i]` to `M` (`qimg_mul`, `qimg_zp`: the
+  conjugate is the inverse because `S² + C² = 1`; `qimg_pw`). The rest of the proof is that of
+  `linRun_tokr` (the new sines and cosines, their equations, generation, the value).
+* **`TL.trigDepKR_spec`**: `trigDepK` for a `TOKNR` decider (`TrigRel` carried to the normal form as in
+  `trigDepR_spec`, the hypothesis passed to the normal form as in `trigDepK_spec`).
+* **`TL.trigLinK T`** = `trigDepK (linRunK T)` when `depOK`, else `linRunK T`; **`TL.trigLinK_spec`**
+  (for `T : TOKN`, under `RealizesF`, `TrigRel`, and `LinHypT` — `LinHyp` for the normal form of
+  `normDep` when it applies — when `r = some w`) and `TL.trigLinK_none_spec` (no hypothesis).
+
+CLI: `trigLK` last in the chain (after `trigL`), gated by one `trigLin` with a trivial decider (the plan
+must exist and pass its checks), then `tDecideXBMK`, `tDecideXBCK`, `tDecideXPMK`, `tDecideXPCK`,
+`tDecideXLMK`, `tDecideXLCK` (`XBMK` first: 2.1 s against 2.8 s for `XBCK` on the targets). The printed `W`
+uses the new arguments (`exp(i*(x + 2*exp(x) + 1))`), and the hypothesis is stated with
+`exp(i u) = ∏ (C_j + i S_j)^(g_j)`.
+
+Decided now (not elementary under `W ≠ 0`, Lindemann–Weierstrass): `2 sin(x + eˣ) sin(eˣ) + 2 cos(x + 2eˣ) +
+cos(x + 2eˣ + 1)` and the same times `x` or `eˣ` (6.0–6.2 s, of which 4.3 s are the routes before, which
+all fail), `sin(x + eˣ) cos(eˣ) + sin(x + 2eˣ) + sin(x + 2eˣ + 1)` (`W = 1 + (2/3) e^{i}`, 6.2 s),
+`x(2 sin(x² + x) sin x + 2 cos(x² + 2x) + cos(x² + 2x + 1))` (over `ℚ(i)(x)`, 0.6 s). Without the
+linearization the existing conditional routes already answer when the merged monomials differ by a nonzero
+constant (`2 sin(x + eˣ) sin(eˣ) + cos(x + 2eˣ + 1)`, `W = τ₃/(τ₀τ₁) − 1`, whose value for the functions is
+`e^{i} − 1`); the new route is needed when a class mixes a relation of exponent `0` with a constant shift.
+On the inputs tried, the answers without hypothesis after the linearization (`some none`) were already
+given by the direct `XBMK` (the relation forcing a constant to vanish does not need `lw`).
+
+### 15b. The `2x` basis (item 2 of the task; §14f, second item): no new code
+
+Every term of `TL.lin` is `A cos(β·b) + B sin(β·b)` with `β` an integer vector, so every argument of the
+new expression is in the lattice `ℤb₁ + … + ℤbₙ`; a finer basis (`x` from `eˣ + x`, `eˣ − x`) would only be
+needed to relate an argument of the lattice to one outside it, which cannot occur: the new expression only
+contains lattice elements, and the deciders take `2x` (or `2eˣ`) as an argument as well as `x` (the
+characters are `2i`, `2iv′`). Two lattice elements whose difference is a constant are distinct arguments
+whose quotient the class rules treat as before (`W ≠ 0`). Examples (all in main already, now vectors):
+`2eˣ cos(eˣ + x) cos(eˣ − x) − eˣ cos 2x + (2 cos(eˣ + x) cos(eˣ − x) − cos 2x − cos(2eˣ))/x` (`= eˣ cos(2eˣ)`,
+*elementary*, `trigL`, 3.5 s: the class `{e^{2ix}}` has the coefficient `1/x` that is not elementary alone,
+so the direct deciders refuse), `(2 sin(eˣ + x) cos(eˣ − x) − sin 2x − sin(2eˣ))/x + eˣ cos(2eˣ)` (E, 3.5 s);
+`cos(eˣ + x) cos(eˣ − x)`, `2 cos(eˣ + x) cos(eˣ − x) − cos 2x`, `2 cos(eˣ + x) cos(eˣ − x) − 2 cos² x` (N) and
+`2eˣ(cos(eˣ + x) cos(eˣ − x) − cos² x)` (E) are decided directly by `tDecideXBC2` (0.1–1.3 s).
+
+### 15c. Real exponents in `ℚ[x, v]` (`Mixed/UnifiedExpSumBaseR2.lean`; item 2 of §14g)
+
+`exp(x eˣ) cos(eˣ)`: `gateR` admitted `exp r` for `r ∈ ℚ[x]` only.
+
+* `rd2` (`rd2_val`): `r` as a list of coefficients in `v` over `ℚ[x]` (`evV` with `algebraMap ℚ E`);
+  `gateR2 base N`: `N = exp r`, `kfreeP base r`, `rd2 base r` defined.
+* The functional `φ : List (List ℚ)` on the coefficients `c_{j,a}` of `xᵃ vʲ`, with `φ₀₀ = 0` (`dot2`;
+  `findPhi2`: Gram–Schmidt on the flattened coefficient vectors without the constant one, untrusted;
+  `phiOK2` checks `φ(r) = 0` for every real exponent, `φ(a₁) ≠ 0`, `φ₀₀ = 0`).
+* **`lin_kappaR2`**: a combination of the characters is `(W(x, v))′ + i s` with `φ(W) = 0` (`dot2_addV`,
+  `dot2_smulV`, `dot2_negV` through `dot2_lin` on `toPoly` of the coefficients).
+* **`ker2`**: if `(Q(x, v))′ = 0` then `Qⱼ = 0` for `j ≥ 1` and `Q₀′ = 0`. `(Q(x,v))′ = (dVx a₁′ 0 Q)(x, v)`
+  (`evV_dVx`), `x`, `v` algebraically independent (`ev2_inj` through `T2 : List (CPoly ℚ) → ℚ[X][X]`,
+  `evV_T2`, `T2_coeff`, `evV_inj2`), the coefficient `j` is `Qⱼ′ + j a₁′ Qⱼ` (`dVx_getD`), which is nonzero
+  for `Qⱼ ≠ 0`, `j ≥ 1` (`deriv_add_ne`: the degree of `j a₁′ Qⱼ` is at least that of `Qⱼ`, that of `Qⱼ′`
+  smaller).
+* `hspan`: `W′ + i s = n a₁′` gives `n a₁′ − W′ = 0` (`kappa_span`), so `Q = n a₁ − W` has a constant value,
+  `dot2_eq_zero_of` (only `c₀₀` may be nonzero, and `φ₀₀ = 0`) gives `n φ(a₁) = φ(W) = 0`.
+* **`xbForR2_spec`**: the proof of `xbForR_spec`, only `hgsB` (now `W` a list) and `hspan` changed;
+  `xbDecideR2` (each exponential of a rational polynomial as the base, only when a real exponential
+  has the base in its exponent: `hasRealV`), **`tDecideXBR2`** (`tDecideXBR2_spec`, `tDecideXBR2_tok`).
+  CLI: `trigXBR2` after `trigXBR`, and `tDecideXBR2` in `trigL` after `tDecideXBR`.
+
+Decided now (*not elementary*, 0.07–0.11 s; outside before): `exp(x eˣ) cos(eˣ)`, `exp(x eˣ) cos x`,
+`exp(x² + eˣ) cos(eˣ)`, `exp(x eˣ) cos(eˣ) cos x`. The elementary `eˣ exp(x eˣ)((1 + x) sin(eˣ) + cos(eˣ))`
+(`= (exp(x eˣ) sin(eˣ))′`) was already decided by `nestXDecideN`; `exp(x eˣ)((1 + x) eˣ cos x − sin x)` is
+decided *elementary* by `tDecideXBR2` (checked by `#eval`) but `--ref` does not reach it within 100 s (a
+route before it is slow on this input; the default mode answers in 0.6 s by `Lev`), so it is not a vector.
+Without sine and cosine these inputs are decided by `uDecideS` already.
+
+### 15d. Two arguments in a denominator (task 4: assessment, no code)
+
+`x/(2 + cos(eˣ) cos x)`: after the reading, `4τ₁τ₂(2 + cos v cos x) = (τ₁² + 1)τ₂² + 8τ₁τ₂ + (τ₁² + 1)`, a
+quadratic in `τ₂ = e^{ix}` over `F = ℚ(i)(x, v, τ₁)`, `τ₁ = e^{iv}`, irreducible over `F` (the discriminant
+`64τ₁² − 4(τ₁² + 1)²` is not a square), coprime to `τ₂` (normal). A decision needs, over the tower
+`F(τ₂)` of height 4: Hermite reduction (trivial here, squarefree), the Rothstein–Trager resultant
+`R(z) = res_{τ₂}(D, A − z D′)` in `F[z]` and the test whether its monic form has constant coefficients
+(a non-constant coefficient certifies *not elementary*: the roots of `R` are the residues, constants if
+elementary), and for the elementary case the recursion one level down, over `F` itself.
+The library has the residue criterion over any `F[X]` (`Liouville/ResidueCriterion.lean`,
+`residue_criterion`, `SimplePoles.residues_of_liouville`) and the residue test for the generic
+polynomials of the computable towers (`Computable/GResidueTest.lean`, `residueCheck_iff`), but
+`Tower.decide3` stops at height 3 and has no denominator in the top two exponentials. The cheapest route
+would be a *not elementary* certificate only: the monic resultant computed in `F[z]` (polynomials in
+four variables `x, v, τ₁, z` over `ℚ(i)`), a coefficient with a nonzero derivative, and a theorem
+"elementary over `E` ⟹ the residues at a normal prime of `F[τ₂]` are constants" with the constants of
+`F(τ₂)` equal to those of `ℚ(i)` (the structure theorem for `x, v, τ₁, τ₂`, which the splitting theorems
+already prove for the Laurent case). Estimate: the transcendence and constants part reuses
+`transcendental_expBase`-type lemmas (one new level), the residue part `residue_criterion` (a bridge from
+`HasElementaryIntegral` through Liouville's theorem in the form of `residues_of_liouville` over the
+algebraic closure of the constants), the computation a resultant over `ℚ(i)[x, v, τ₁]` (new, with a checked
+Bézout identity). Several sessions; no cheap route found (the linearization leaves a denominator in two
+exponentials, and the change `u = tan(x/2)` does not remove `cos(eˣ)`).
+
+### 15e. Times and vectors
+
+12 vectors (`# a91`), the four modes on the final binary, 2110 of 2110, wrong 0, timeout 0 (on the Mac,
+two modes at a time, load average about 6 from the other agents): default 1172 s (main 1031 s), `--total`
+1285 s (1125 s), `--ref` 649 s (607 s), `--nocert` 590.5 s (543 s); the slowest vectors (9.96 s, 11.0 s
+under load) are not new; the a87 vectors took 1.8–2.8 s against 0.5–1.9 s alone, so the difference is the
+load (no existing vector reaches `trigLK`, and `trigXBR2` returns at once without a real exponential whose
+exponent has the base). New vectors: the four task-1 vectors over `eˣ` 7.3–8.2 s (default, under load),
+6.2–7.1 s (`--ref`, `--nocert`), about 6 s alone; the others under 4.6 s. sympy
+(workstation): the product-to-sum identities of the 5 task-1 vectors and of the 2 task-2 vectors
+(`expand_trig` on the exponential form, `simplify` to 0), the class terms `c e^{iθ}` (`c = 1, x, eˣ`,
+`θ = x + 2eˣ`; `x e^{i(x²+2x)}`) non-elementary by `risch_integrate` with `i` replaced by 3 and 5 (sympy
+does not take `exp(i·…)` towers), the other classes elementary; the task-3 E vector by `F′ − f = 0`, the
+N vectors' characters `exp(x eˣ ± i eˣ)`, `exp(x eˣ + ix)`, `exp(x² + eˣ + i eˣ)`, `exp(x eˣ + i(eˣ ± x))`
+non-elementary (`i` by 3 and 5). The conditional answers hold under `W ≠ 0` (`W = 1 + e^{−i}` or
+`1 + (2/3)e^{i}`), Lindemann–Weierstrass.
+
+### 15f. Limits and next steps
+
+* `trigLK` costs 2–3 s on the targets after the 4.3 s of the routes before it; most of it is the padding
+  `0·cos bⱼ` of the unused old arguments, whose zero terms the class deciders still decide
+  (`cos x + cos(x + 2eˣ) + cos(x + 2eˣ + 1)` is decided in 1.2 s, with the two zero paddings in 4.3 s). A
+  padding-aware reading (dropping zero terms before the class finder) would remove it.
+* The hypothesis `W` is kept only when its nodes `exp(i u)` are arguments of the new list (always the
+  case for the six deciders on the targets).
+* `gateR2`: the real exponent must be a polynomial in `x` and the base with rational coefficients;
+  `exp(x eˣ + 1/x)` (a rational function) and exponents with logarithms are refused.
+* The tangent kind (§15d).

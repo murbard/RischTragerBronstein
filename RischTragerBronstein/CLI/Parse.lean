@@ -162,6 +162,8 @@ import RischTragerBronstein.Mixed.UnifiedAsinTPD
 import RischTragerBronstein.Mixed.UnifiedAsinXP
 import RischTragerBronstein.Mixed.UnifiedTrigLin
 import RischTragerBronstein.Mixed.UnifiedExpSumBaseR
+import RischTragerBronstein.Mixed.UnifiedTrigLinK
+import RischTragerBronstein.Mixed.UnifiedExpSumBaseR2
 
 /-!
 # Text input for the integrator
@@ -11226,9 +11228,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let bk := trigBasesOf p.trigArgs
       let bs ← bk.1.mapM PE.toUE
       let e ← p.toUTN bk.2
-      let (b, nm) ← ((((((Uni.TL.trigLin Uni.tDecideXBC2 bs e).map
+      let (b, nm) ← (((((((Uni.TL.trigLin Uni.tDecideXBC2 bs e).map
           (·, "tDecideXBC2 (tDecideXBC2_tok)")).orElse
         fun _ ↦ (Uni.TL.trigLin Uni.tDecideXBR bs e).map (·, "tDecideXBR (tDecideXBR_tok)")).orElse
+        fun _ ↦ (Uni.TL.trigLin Uni.tDecideXBR2 bs e).map
+          (·, "tDecideXBR2 (tDecideXBR2_tok)")).orElse
         fun _ ↦ (Uni.TL.trigLin Uni.tDecideXPP bs e).map (·, "tDecideXPP (tDecideXPP_tok)")).orElse
         fun _ ↦ (Uni.TL.trigLin Uni.tDecideEH bs e).map (·, "tDecideEH (tDecideEH_tok)")).orElse
         fun _ ↦ (Uni.TL.trigLin Uni.tDecideNA bs e).map (·, "tDecideNA (tDecideNA_tok)")).orElse
@@ -11250,6 +11254,62 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "RealizesF, and prod (C_j + i S_j)^(m_j) = 1 in E[i] whenever sum m_j b_j = 0, " ++
           "TrigRel, true of sin and cos of functions; the new arguments get the values " ++
           "prod (C_j + i S_j)^(g_j) of their vectors g)]"]
+    -- integer relations between the arguments, then a class rule under `W ≠ 0` (a91;
+    -- `2 sin(x + eˣ) sin(eˣ) + 2 cos(x + 2eˣ) + cos(x + 2eˣ + 1)`): `TL.trigLinK` with the
+    -- deciders of `TOKN` (`TL.trigLinK_spec`); after `trigL`, gated by the plan (one `trigLin`
+    -- with a trivial decider)
+    let trigLK : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      if (Uni.TL.trigLin (fun _ _ ↦ some true) bs e).isNone then none
+      let (r, nm, txt) ← ((((((Uni.TL.trigLinK Uni.tDecideXBMK bs e).map
+          (·, "tDecideXBMK (tDecideXBMK_tok)", multiKText)).orElse
+        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXBCK bs e).map
+          (·, "tDecideXBCK (tDecideXBCK_tok)", pairText)).orElse
+        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXPMK bs e).map
+          (·, "tDecideXPMK (tDecideXPMK_tok)", multiKText)).orElse
+        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXPCK bs e).map
+          (·, "tDecideXPCK (tDecideXPCK_tok)", pairText)).orElse
+        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXLMK bs e).map
+          (·, "tDecideXLMK (tDecideXLMK_tok)", multiKText)).orElse
+        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXLCK bs e).map
+          (·, "tDecideXLCK (tDecideXLCK_tok)", pairText)
+      let hd : String := s!"integrand = {p.str}, an expression in the sines and the cosines " ++
+        "of the multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", written as a sum " ++
+        "of terms A cos(m.b) + B sin(m.b), m an integer vector (product to sum), the " ++
+        "arguments m.b with equal normal forms over x and the nodes merged into one argument " ++
+        "(old or new), dependent exponentials first written as powers of one node (normDep), " ++
+        "then read with sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each " ++
+        "argument b, i = root(-1, 2)"
+      let lk : String := "the value of TL.trigLinK on the parsed expression: the plan of " ++
+        "normDep checked by DepPlan.ok, the linear form TL.lin, each relation sum m_j b_j = " ++
+        "+-b' and the value of each new argument checked by the zero Laurent normal form over " ++
+        "x and the nodes (TL.zt, Plan.ok), then " ++ nm ++ " on the result: " ++ txt
+      let sem : String := "in every differential field with S_j' = b_j' C_j, " ++
+        "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the " ++
+        "exponential nodes and the roots of one radicand are powers of one branch, RealizesF, " ++
+        "and prod (C_j + i S_j)^(m_j) = 1 in E[i] whenever sum m_j b_j = 0, TrigRel, true of " ++
+        "sin and cos of functions"
+      match r with
+      | none =>
+        pure [hd, ans false,
+          "[certified decision in the function semantics: " ++ lk ++ "; no constant makes " ++
+            "the class elementary (TL.trigLinK_spec with no hypothesis: " ++ sem ++ ")]"]
+      | some w =>
+        let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        pure [hd, ans false,
+          "[certified decision in the function semantics under the hypothesis that the " ++
+            "constant W = " ++ ws ++ " is not zero (W = m_t/m_s + c for two terms, " ++
+            "W = c_0 + sum c_u m_u/m_s for a class reduced on the pivot s: the exponents of " ++
+            "the monomials differ pairwise by nonzero constants h in Q(i), so that W is a " ++
+            "combination of exponentials of distinct algebraic numbers with coefficients in " ++
+            "Q(i), not zero by the Lindemann-Weierstrass theorem; a hypothesis of the " ++
+            "theorem, not an axiom, asked with exp(i u) = prod (C_j + i S_j)^(g_j) for " ++
+            "u = sum g_j b_j, the value of W for the real functions): " ++ lk ++
+            " (TL.trigLinK_spec, TL.linRunK_toknr: the hypothesis W is kept only when its " ++
+            "nodes exp(i u) have arguments u in the new list; " ++ sem ++ ")]"]
     -- real exponentials beside the base `v = exp(a₁)` (a87; `e^{x²} x cos(eˣ) cos x`): the
     -- splitting theorem over `ℚ(i)(x)(v)` with `exp(r)`, `r ∈ ℚ[x]`, as generators, `hspan` by a
     -- checked linear functional (`tDecideXBR_spec`); last in the chain but for `trigL`
@@ -11273,11 +11333,35 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "kappa_span); split by characters, each term decided by Tower.decide3 " ++
           "(xbForR_spec, the proof of xbForC2_spec; tDecideXBR_spec: runTrigN, in every " ++
           "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
-    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    -- real exponentials of `ℚ[x, v]` beside the base `v = exp(a₁)` (a91; `exp(x eˣ) cos(eˣ)`): the
+    -- functional on the non-constant monomials `xᵃ vʲ` (`tDecideXBR2_spec`); after `trigXBR`
+    let trigXBR2 : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      let b ← Uni.tDecideXBR2 bs e
+      pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
+          "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+          "i = root(-1, 2)", ans b,
+        "[certified decision: the value of tDecideXBR2 on the parsed expression: the reading " ++
+          "through exp(i b_j) with one node i is a sum of terms a m, m a monomial in the " ++
+          "exponential nodes exp(i r), r in Q[x, v], and exp(r), r in Q[x, v] (real), over the " ++
+          "base Q(i)(x)(v), v = exp(a1(x)) one of the exponentials of rational polynomials; " ++
+          "no integer combination of the characters is a nonzero multiple of a1' (hspan): a " ++
+          "linear functional on the coefficients of the non-constant monomials x^a v^j " ++
+          "vanishing on the real exponents r and not on a1, found by Gram-Schmidt and checked " ++
+          "(phiOK2, lin_kappaR2), and a polynomial in x and v with a constant value has no " ++
+          "non-constant monomial (ker2: Q_j' + j a1' Q_j = 0, the degrees); split by " ++
+          "characters, each term decided by Tower.decide3 (xbForR2_spec, the proof of " ++
+          "xbForR_spec; tDecideXBR2_spec: runTrigN, in every differential field with " ++
+          "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ ((asn2 u).orElse asnTPa).orElse asnXPa).orElse asnL).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigL with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
