@@ -2197,9 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 2056 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 954 s in total, `--total` 1050 s, `--ref` 551 s,
-`--nocert` 498 s, the slowest under 9 s in every mode — `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, `∛(x²+1) eˣ` (two modes at a time); at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+**Counts** (`tests/integrals.txt`, 2069 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1124 s in total, `--total` 1229 s, `--ref` 740 s,
+`--nocert` 672 s, the slowest 11 to 11.7 s — `∛(x²+1) eˣ`, `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` (the four modes at once beside two agents' benchmarks; at 2056 vectors,
+two modes at a time, the default took 954 s and the slowest was under 9 s); at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2223,7 +2224,7 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1552 complete certified answers** (30 more after a change of variable made by the tool) —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1566 complete certified answers** (29 more after a change of variable made by the tool) —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 419
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2231,7 +2232,7 @@ displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **2056 of 2056** correctly, none outside the class (1050 s, the slowest 9 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **2069 of 2069** correctly, none outside the class (1229 s under load, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3137,6 +3138,27 @@ two primitives on an elliptic function field (`acos x acos 2x`: the polynomial p
 integral plus multiples of the arcsines), the Risch equation `b′ + b/√(9 − x²) = 1/√(4 − x²)` on the
 biquadratic field (`exp(asin(x/3))/√(4 − x²)`, which the automorphism `√(4 − x²) ↦ −√(4 − x²)`
 reduces to a rational one over the line of the first conic), or primitives over `√(1 − x⁴)`.
+**Two arcsines over a compositum of genus 1** (after that; `Mixed/AsinTPCore.lean`,
+`Mixed/UnifiedAsinTP.lean`, in the shape of `uDecideS_spec`): `acos(x) acos(2x)` lives on the
+compositum of two conics of genus `1`. Over the line `w` of the first conic (`asnDC`) the integrand is a
+polynomial in two arctangents with coefficients in `F = ℚ(w, y)`, `y² = P(w)` a quartic, one
+arctangent with a derivative in `ℚ(w)`, the other in `ℚ(w) y`. An untrusted reduction removes the
+leading terms by limited integration in `F` (an ansatz for each part in `y`), and the identity
+`e = (q H)′ + R` is checked in the normal forms of `UnifiedAsinEx` (`tpChk_val`). A remainder in `F` is
+decided by `uDecideS` in its own field, the arctangents put back by `zsum_spec` (`tp1_ok`, both
+answers): `acos(x) acos(2x)`, `x² asin(x) asin(2x)`, `asin(x) asin(x/2)` are not elementary (the remainder
+`(8x² − 5)/(2√((1 − x²)(1 − 4x²)))` of the first has a nonzero class of the second kind). Otherwise
+the leading coefficient of `R` is refuted (`tp_not_elem`): Liouville's theorem at the two primitives
+(`lead_cond`, the coefficient equations of `coeffs_step_primitive`) forces it to be `d′ + k_b η_b + k_t η_t`,
+`d ∈ F`, and that relation fails in its even part under `y ↦ −y` (a proper fraction with squarefree
+denominator not proportional to `η_e`: `even_cert`) or in its odd part (`d₁′ P + d₁ P′/2` never has a
+simple pole at a prime not dividing `P`: `no_simple_pole`, `odd_cert`); the same two certificates prove
+the two arctangents transcendental. `x acos(x) acos(2x)` (the coefficient `(3/16) η` of the second
+arcsine at the first), `asin(x) asin(x + 1)/(x + 1)`, `asin(x) asin(x + 1)/√(1 − x²)` are not elementary
+(`tp2At_spec`, `asnTPS_spec`). 54 of the 75 inputs of the arcsine cluster are now decided in the four
+modes; `eˣ acos(x) acos(x + 1)` (a Risch equation over the tower) and `exp(asin(x/3))/√(4 − x²)` (the
+Risch equation `b′ + b/√(9 − x²) = 1/√(4 − x²)`, whose reduction by `y ↦ −y`, `QuadSplit.quadConj`, still
+needs the exponential step over `F(θ)` and the transcendence of `e^θ`) remain.
 
 **Trigonometric functions of transcendental or non-linear arguments** (after that sweep;
 `Mixed/UnifiedNestEx.lean`, `nestXDecide_spec`, elementary answers only, same statement as

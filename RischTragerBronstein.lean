@@ -2262,6 +2262,8 @@ import RischTragerBronstein.Mixed.UnifiedMultiLog
 import RischTragerBronstein.Mixed.UnifiedPairLauM
 import RischTragerBronstein.Mixed.UnifiedMultiExp
 import RischTragerBronstein.Mixed.UnifiedAsin2
+import RischTragerBronstein.Mixed.AsinTPCore
+import RischTragerBronstein.Mixed.UnifiedAsinTP
 import RischTragerBronstein.Mixed.UnifiedBirat
 import RischTragerBronstein.Mixed.UnifiedHermiteQ
 import RischTragerBronstein.Mixed.KEEvenWK

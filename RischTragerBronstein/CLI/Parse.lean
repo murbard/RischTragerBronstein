@@ -154,6 +154,7 @@ import RischTragerBronstein.Mixed.UnifiedBirat
 import RischTragerBronstein.Mixed.UnifiedHermiteQ
 import RischTragerBronstein.Mixed.KEEvenWK
 import RischTragerBronstein.Mixed.UnifiedAsin2
+import RischTragerBronstein.Mixed.UnifiedAsinTP
 
 /-!
 # Text input for the integrator
@@ -10953,6 +10954,22 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "(dzRun_ok), then a non-constant residue at a rational value of the arctangent " ++
             "over the curve of that radical (resAtanUD_spec, not_elementary_prim_curve; " ++
             "asnRes_spec)]"]
+    -- two arcsines over two conics of genus 1 (`acos(x) acos(2x)`): the first conic read on a
+    -- line, integration by parts checked, the remainder decided by `uDecideS` or the leading
+    -- coefficient refuted (`asnTPS_spec`)
+    let asnTPa : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      if !Uni.asnTPGate ue then none
+      let b ← Uni.asnTP (fun g ↦ Uni.uDecideS (uSearchU search g) g) ue
+      pure ["integrand = " ++ p.str, ans b,
+        "[certified decision: the value of asnTP on the parsed expression: the first conic " ++
+          "read on a line through a rational point (asnDC_ok), the second radical normalized " ++
+          "(RNG.rnRun_ok, dzRun_ok), then e = (q H)' + R checked in normal forms (tpChk_val) " ++
+          "with H, R polynomials in the two arctangents (the reduction untrusted); R without " ++
+          "arctangents decided by uDecideS in its field, the nodes put back (zsum_spec, " ++
+          "tp1_ok), or the leading coefficient of R not of the form d' + k1 eta1 + k2 eta2 " ++
+          "by its even or its odd part in y (tp_not_elem, tp2At_spec) (asnTPS_spec)]"]
     -- last: arctangents with one square root of a quadratic polynomial (or two square roots of
     -- linear polynomials), the conic read on a line through a rational point, the arctangents
     -- carried along as primitives over the line (`atan(x)/(x² + 1)^(3/2)`; `conPEarly` leaves
@@ -11134,7 +11151,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
-        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse asn2).orElse asnL).orElse conAt).orElse trigC).orElse
+        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (asn2 u).orElse asnTPa).orElse asnL).orElse conAt).orElse trigC).orElse
         nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]

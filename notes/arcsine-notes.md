@@ -118,3 +118,99 @@ Main (7fdefd1) → final, 60 s per run (default/total have their own 16 s limit)
   the automorphism of the differential field in Lean, which is the missing piece.
 * Its example `x asin(x)/√(4 − x²)` (polynomial part, second kind on `E`) and `asin(x/2)/√(1 − x²)`
   (residues at the places over infinity) are further targets for a primitive over the compositum.
+
+
+# a86 (session 18): two arcsines over a compositum of genus 1
+
+Clone `~/src/rtb-a86` on the Mac at main 3472cc1. New files `RischTragerBronstein/Mixed/AsinTPCore.lean`
+(the theory, no expressions) and `RischTragerBronstein/Mixed/UnifiedAsinTP.lean` (the decider on unified
+expressions); changed `CLI/Parse.lean` (one attempt `asnTPa` after `asn2`), `RischTragerBronstein.lean`
+(two imports), `tests/integrals.txt` (13 vectors).
+
+## The cluster
+
+Six of the seven two-primitive inputs of the list are now decided in the four modes, all *not
+elementary*: `acos x acos 2x`, `x acos x acos 2x`, `x² asin x asin 2x`, `asin x asin(x+1)/(x+1)`,
+`asin x asin(x+1)/√(1−x²)`, `acos x acos(x+1)/√(1−x²)` (0.1–3.7 s). Not decided: `eˣ acos x acos(x+1)`
+(an exponential over the tower: the Risch equation `b′ + b = t₁t₂` over `K(t₁, t₂)`, `K` of genus 1;
+outside the gate, it fails as before), and `exp(asin(x/3))/√(4−x²)` (task 2, not done, see below).
+The cluster: 48 → 54 of 75 decided in the four modes (21 left).
+
+## What was built
+
+At the level of the line `w` of the first conic (`asnDC`, then `RNG.rnRun`, `dzRun`), the integrand is a
+polynomial in two arctangents with coefficients in `F = ℚ(w, y)`, `y² = P(w)`, `P` a squarefree quartic:
+`θ_e = atan u`, `u ∈ ℚ(w)`, with `θ_e′ = η_e ∈ ℚ(w)` (even under `σ: y ↦ −y`), and `θ_o = atan(v y)`
+with `θ_o′ = η_o ∈ ℚ(w) y` (odd).
+
+* **The reduction** (`TP.reduce`, untrusted, exact rational arithmetic in `CPoly`): the leading term
+  `a θ_b^i θ_t^j` (largest degree in `θ_t`, then in `θ_b`) is removed by `a = h′ + δ_b η_b (+ δ_t η_t when
+  i = 0)`, `h ∈ F` found by an ansatz `h = N/D` (`D` the denominator of `a` with each multiplicity lowered
+  by one; even and odd parts in `y` apart, the odd one through `h′ + h P′/(2P)`), the linear system
+  solved by `EXS.solveLin`. When no such `h` exists with the allowed constants, the same with both
+  constants reduces the leading coefficient to `δ η` (needed for `x acos x acos 2x`, whose coefficient
+  `(3/16) η_o + (−w s/8)′` has a triple pole before that step).
+* **The check** (`tpChkG`, `tpChkG_val`): `lhs − R ≡ q H′` in the normal forms of `UnifiedAsinEx` (`dnf`,
+  `nfF`, `propG`, the radical relations of `e`), so `e = (q H)′ + R` in every field realizing the nodes.
+  Used three times: for the integrand (`tpChk`), and for `θ_o′` itself
+  (`lhs = q_n/(m_q M_q) · y⁻¹`, `H = θ_o`, `R = 0`: `θ_o′ = q⁻¹ · …`).
+* **Remainder in `F`** (`tp1`, `tp1_ok`, `tpRem_ok`): `∫ e` elementary iff `∫ g`, `g` decided by `D₀`
+  (`uDecideS` with the mode's search) in the field of its own nodes, the arctangents put back with
+  `zsum_spec` (each is the arctangent of an element of the field before it). Both answers.
+  `acos x acos 2x`, `x² asin x asin 2x` (and the new `asin x asin 2x`, `asin x asin(x/2)`, …): the
+  remainder `(8x² − 5)/(2 y)`-type is decided not elementary by `uDecideS` on the quartic curve.
+* **Leading coefficient refuted** (`AsinTPCore.lean`, `tp_not_elem`; `tp2At`, `tp2At_spec`):
+  - `lead_cond`: with `θ_b` transcendental over `F` and `θ_t` over `F(θ_b)`, a Liouville form of
+    `R = ∑ c_{ij} θ_b^i θ_t^j` forces its leading coefficient `a = d′ + k_b η_b + k_t η_t`, `k_t = 0`
+    when `i₀ > 0` (`coeffs_step_primitive` at `θ_t`, then at `θ_b`; `liouville_step_primitive` for the
+    degree `0` cases);
+  - `split_rel`: `d = d₀ + d₁ y` (`quad_decomp_mem`, `y ∉ C(w)` by `no_sqrt`), the even part
+    `a₀ = d₀′ + k_e η_e` and the odd part `a₁ P = d₁′ P + d₁ P′/2 + k_o q_o` (`quad_unique`);
+  - `even_cert`: `a₀ = Q′ + A/L`, `η_e = N/L` (`L` squarefree, proper), `A ≠ k N`
+    (`eq_zero_of_deriv_eq_proper_fraction`); the witness `A_i N_j ≠ A_j N_i` when `k_e` may be nonzero;
+  - `odd_cert`, `no_simple_pole`, `simple_pole_data`: `d₁′ P + d₁ P′/2` has no simple pole at a prime
+    `π ∤ P` (a pole of order `k` of `d₁` gives one of order `k + 1`: `isUnitAt_deriv_pole`), while
+    `N/(m M₁) − κ q_n/q_d` has one along every prime factor of `m` (`m` squarefree, prime to `M₁`, `N`,
+    `P`, and to `q_d` when `k_o` may be nonzero);
+  - the transcendence of the two arctangents from the same two certificates (`η_e ∉ D(F) + C η_o`:
+    even part; `η_o ∉ D(F) + C η_e`: odd part, the simple pole of `η_o` along the factor `m_q` of its
+    denominator, `1 + w²` in the examples), `transcendental_primitive`,
+    `transcendental_second_primitive`; the field `F = T.F 0` of `exists_kumBase` (as in `ResAlgPrim`).
+  `asin x asin(x+1)/(x+1)`: leading coefficient `1/(x+1)·dx/dw` (even part, a simple pole not
+  proportional to `η_e`); `asin x asin(x+1)/√(1−x²)`: after `θ_e²θ_o/2`, the coefficient `−η_o/2` of
+  `θ_e²` (odd part); `x acos x acos 2x`: `(3/16) η_o` at `θ_e` (odd part, the pole `1 + w²`).
+* `asnTP D₀ = asnDC (RNG.rnRun (dzRun (TP.tpD D₀)))`, `asnTPS_spec` (for every search); gate
+  `asnTPGate` (two arctangents, the other nodes square roots of polynomials of degree ≤ 2 in two classes
+  with `2 < branchN`).
+
+## Independent check (sympy, `py/indep.py`)
+
+The same reduction re-implemented at the `x` level over `ℚ(x, s₁, s₂)` with `sympy.integrate` for the
+limited integrations: `e = H′ + g` checked; for the remainders in `F` the `s₁ s₂` component
+`ω = g₃ s₁s₂ dx` has no finite poles, zero residues at the four points at infinity, and nonzero periods
+(e.g. `asin x asin 2x`: `ω = (8x² − 5)/(2y) dx`, half-periods `−3.3412…`, `0.2735… i`), so it is not exact
+and, being residue-free, not elementary; for `x acos x acos 2x`, `x asin x asin 2x`: the coefficient of
+`θ₁` is `h′ + (3/16) η₂` (`h = ∓x s₂/8`), the forbidden constant nonzero; `asin x asin 2x/√(1−4x²)`:
+`(1/2) η₂` at `(1, 1)`; the `(x+1)`, `x²+1` and `t₁′` inputs: a leading coefficient `1/(x+1)`,
+`1/(x²+1)`, `−η₂/2` without limited integral (a logarithm, an arctangent, `asin(x+1)` itself).
+
+## Not done
+
+* **Task 2** (`exp(asin(x/3))/√(4−x²)`): `QuadSplit.quadConj` is the automorphism `y ↦ −y` of a
+  quadratic extension commuting with the derivation, and `hasElementaryIntegral_quadConj_iff`
+  transfers the question; what is missing is the rest of Method B: the exponential step
+  (`∫ a T` elementary over `F(θ)(T)` iff `b′ + θ′ b = a` in `F(θ)`), the transcendence of `T = e^θ`
+  over `F(θ)` (`nθ′` not a logarithmic derivative: residues `±n i` at `w = ±i`), the Risch equation
+  in the primitive extension (`b ∈ F`), then the odd part `b₁′ + (P′/(2P) + θ′) b₁ = a₁` over `C(w)`
+  refuted by a simple pole of `a₁` where the coefficient is regular (`no_simple_pole` adapts).
+  Estimated 800+ lines; not started.
+* **Task 3** (fail-fast gates): not started.
+* `asin(x)² asin(2x)`, `x asin x asin 2x/√(1−x²)`: in the gate, undecided (3–4 s, no answer).
+
+## Lessons
+
+* `rcases ⟨-, …⟩` clears a component *and the hypotheses that depend on it*: name it `_e`.
+* `split at h` on a `match` whose branches contain `let … := if ev then …` splits the `if` first;
+  keep the tested data in a separate function (`tp2Core`) and write the checks right-nested
+  (`a && (b && …)`) so that one flat `obtain ⟨…⟩` destructures them.
+* `set y := ρ … with hy` does not rewrite hypotheses obtained later: `rw [← hy] at h`.
