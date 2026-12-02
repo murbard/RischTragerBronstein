@@ -139,6 +139,8 @@ import RischTragerBronstein.Mixed.UnifiedSupG
 import RischTragerBronstein.Mixed.UnifiedAsinN
 import RischTragerBronstein.Mixed.UnifiedSqrtLevels
 import RischTragerBronstein.Mixed.UnifiedSqrtEven
+import RischTragerBronstein.Mixed.UnifiedSqrtQuick
+import RischTragerBronstein.Mixed.UnifiedRootPoleP
 import RischTragerBronstein.Mixed.UnifiedSqrtEvenK
 import RischTragerBronstein.Mixed.UnifiedSqrtBranch
 import RischTragerBronstein.Mixed.UnifiedSqrtBranchP
@@ -8204,6 +8206,64 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     match nestQ with
     | some ls => ls
     | none =>
+    -- one square root over the powers of one exponential and nothing else: the routes that
+    -- fail fast (`uDecideSQ`: the Manin certificates with poles, the pole-free deciders of odd
+    -- and of even degree; a bounded certificate search over ℚ(x) or a Risch equation, no
+    -- torsion oracle), before every other route: the proposals of antiderivatives
+    -- (`rtDecideE`, `rexDecideN`, `rtDecide`) take seconds to minutes on exact derivatives on
+    -- such curves (`(xθ)′`, `θ² = x t² + t + x + 1`: 12 s, and 0.1 s here). The coefficient
+    -- of the root in lowest terms and its poles are those of `Uni.sqrtRedQ`, computed
+    -- without a gcd in ℚ(x)[t] (`(x²θ + θ/t)′`, `θ² = t⁴ − t + x²`, as one fraction: the
+    -- reduction of `sqrtPACands` takes 45 s, and three routes ran it: 143 s; 0.5 s here), and
+    -- the front ends get the reduced coefficient, checked against the split of the
+    -- expression (`runSqrtG`; a square root in a denominator with a pole is decided, where
+    -- the front ends refuse the split as it is). The order is the tool's; the answer is the
+    -- value of a function with its theorem
+    let sqUE : Option (Uni.UE × String) := do
+      if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+      if p.radicands.any (fun (r : ℕ × PE) ↦ r.1 != 2) then none
+      let es ← p.expArgs.mapM PE.polyArg?
+      let bE ← polyBase es
+      let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+      let bU ← (PE.ofPoly bE).toUE
+      let up ← p.toUP kE
+      let ue := up.read bU
+      if (ue.nodes.eraseDups.filter fun (s : Uni.UE) ↦ s.isExpLog).length ≠ 1 then none
+      -- (not first when the squarefree test of the radicand by the front ends is expected
+      -- to take long, `Uni.sqrtLight`: the order of main then)
+      if !Uni.sqrtLight ue then none
+      pure (ue, if es.dedup.length < 2 then "" else
+        ", an expression in the exponentials of the multiples of " ++ polyStr bE)
+    -- one radical over the exponentials of at least two multiples of one polynomial
+    let depExpRad : Bool := p.trigArgs.isEmpty && p.radicands.length == 1 &&
+      ((do
+        let es ← p.expArgs.mapM PE.polyArg?
+        let _ ← polyBase es
+        pure (decide (2 ≤ es.dedup.length))).getD false)
+    -- (the expression on which `uDecideSQ` was run: the later routes do not repeat its parts)
+    let sqRan : Uni.UE → Bool := fun (ue : Uni.UE) ↦
+      (sqUE.map fun (u : Uni.UE × String) ↦ u.1) == some ue
+    let powQ : Option (List String) := do
+      let u ← sqUE
+      let b ← Uni.uDecideSQ u.1
+      pure [s!"integrand = {p.str}" ++ u.2, ans b,
+        "[certified decision: the value of uDecideSQ on the expression with exp(k*b) the k-th " ++
+          "power of exp(b): e = e1 sqrt(a) over one exponential t, decided by the first of: " ++
+          "uSPPFq (e1 in lowest terms and its poles, computed by the library, sqrtRedQ, and " ++
+          "checked, compsAgree: the " ++
+          "Manin certificates frontSqrtPellL for a combination of at least two poles, " ++
+          "frontSqrtPellD for a radicand of odd degree, frontSqrtPellE for even degree); " ++
+          "uDecideKP (no pole at a finite t other than 0, odd degree: the Manin certificate " ++
+          "at the point above t = 0, then the Risch equation y' + (a'/(2a)) y = e1, " ++
+          "keDecidePell_correct); uDecideKE (no pole, even degree: on a conic the two explicit " ++
+          "logarithms and a parametric Risch equation, keConic_correct; in degree at least 4 " ++
+          "the Manin certificates at 0 for a and its reversed polynomial, then the Risch " ++
+          "equation, keDecideEv0_correct), both on the reduced e1 and then on e1 as it is; " ++
+          "no torsion oracle (pRun_spec, runSqrtG_spec, uSPPFq_spec, uKq_spec, " ++
+          "uDecideSQ_spec)]"]
+    match powQ with
+    | some ls => ls
+    | none =>
     -- the parsed expression itself
     let direct : Option (List String) :=
       match p.toUE with
@@ -8404,7 +8464,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- (`√(x^x - x)`): an exact derivative modulo the radical relation, the radicand known
         -- nonzero by elimination, elementary (`rexDecideN_spec`); before the readings in a root
         -- of `x`, whose total decisions take minutes on such inputs
-        match (if Uni.rexEarlyN ue then Uni.rexDecideN ue else none) with
+        -- (not with one radical over the exponentials of several multiples of one polynomial:
+        -- there the proposals take the dependent exponentials as independent atoms, and their
+        -- systems take from 10 s to minutes, `√(e³ˣ − 5e²ˣ + 4eˣ + x²)/(x(eˣ − 1)(e³ˣ − 4))`;
+        -- the same proposals after `normDep`, `rexDecideD`, come before this point)
+        match (if Uni.rexEarlyN ue && !depExpRad then Uni.rexDecideN ue else none) with
         | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of rexDecideN on the parsed expression: (q F)' plus " ++
               "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
@@ -8523,17 +8587,42 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- `sqrtTowerP` of the tool's search runs the torsion oracle of the curve without a
         -- limit (`√(T(T − 1)(T − 4) + x²)/(x(T − 1)(T − 4))`, `T = e²ˣ`, written with the one
         -- exponential `exp(2x)`: no answer within 100 s, and 0.2 s by the certificate)
-        match Uni.uDecideSPPF ue with
+        -- (the reduced coefficient and its poles by `Uni.sqrtRedQ`, without a gcd; not again
+        -- after `uDecideSQ`)
+        match (if sqRan ue || Uni.sqrtHeavy ue then none
+            else Uni.uSPPFq (Uni.sqrtRedQ ue) ue) with
         | some b => some ["integrand = " ++ p.str, ans b,
-            "[certified decision: the value of uDecideSPPF on the parsed expression: " ++
-              "e = e1 sqrt(a) over one exponential or logarithm, the poles of e1 computed by " ++
-              "the library (polesOf) and checked, decided by the Manin certificates alone: " ++
+            "[certified decision: the value of uSPPFq on the parsed expression: " ++
+              "e = e1 sqrt(a) over one exponential or logarithm, e1 in lowest terms and its " ++
+              "poles computed by the library (sqrtRedQ) and checked (compsAgree, runSqrtG), " ++
+              "decided by the Manin certificates alone: " ++
               "frontSqrtPellL (a combination of at least two poles), frontSqrtPellD (a " ++
               "radicand of odd degree), frontSqrtPellE (even degree); no torsion oracle " ++
-              "(uDecideSPPF_spec)]"]
+              "(runSqrtG_spec, uSPPFq_spec)]"]
         | none =>
-        match (if sC then Uni.uDecideS (if search then uSearch p else fun _ _ ↦ none) ue
-            else Uni.uDecideSC (if search then uSearch p else fun _ _ ↦ none) ue) with
+        -- a root of index 3, 4, 6 over one logarithm with poles of its components: the
+        -- components in lowest terms in the logarithm, checked against the split of the
+        -- expression (`uDecideRPL`); the certificate `rootTowerX` of the search below takes the
+        -- components as they are, and its front ends refuse `∛(log²x − log x + x)/(x(log x − 2))`
+        match Uni.uDecideRPL ue with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecideRPL on the parsed expression: a root of " ++
+              "index 3, 4 or 6 over one logarithm, the components in lowest terms and their " ++
+              "poles computed by the library (reduceT, polesOf) and checked (compsAgree), " ++
+              "decided by frontRootSumP, else frontRootSumX, over Q(zeta_n) " ++
+              "(frontRootAutoPG_sound, frontRootAutoXG_sound, uDecideRPL_spec)]"]
+        | none =>
+        -- a square root over one exponential with poles, the radicand of degree 3 or 4 with
+        -- constant coefficients (a constant curve of genus 1): no certificate search. The
+        -- certificate `sqrtTowerP` of the tool's search runs the torsion oracle over the tower
+        -- (18 s on `√(T(T − 1)(T − 4) + 1)/((T − 1)(T − 4))`, `T = eˣ`), and `uDecideE0` below
+        -- decides `g(exp x)` as `g(v)/v` on the curve over ℚ (2 s). (Degree 5 and more:
+        -- `constP`.) A gate of the tool, no part of a theorem
+        -- (and none on a radicand too heavy for the front ends, `Uni.sqrtHeavy`)
+        let srchS := search && !(Uni.sqrtPConstCurveD 3 ue && !Uni.sqrtPConstCurveD 5 ue) &&
+          !Uni.sqrtHeavy ue
+        match (if sC then Uni.uDecideS (if srchS then uSearch p else fun _ _ ↦ none) ue
+            else Uni.uDecideSC (if srchS then uSearch p else fun _ _ ↦ none) ue) with
         | some b => some ["integrand = " ++ p.str, ans b,
             if !sC then
               "[certified decision: the value of uDecideSC on the parsed expression: the radicand " ++
@@ -8541,7 +8630,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
                 "x = (a + b v^k)/(c + d v^k) computed by the library (covCandsL) with the " ++
                 "residue-free certificate first, then uDecideS (uDecideSC_spec: correct for " ++
                 "every search)]"
-            else if search then
+            else if srchS then
               "[certified decision: the value of uDecideS on the parsed expression, the tool's " ++
                 "certificate search being its search argument (uDecideS_spec, uDecideS_total: " ++
                 "correct and total on uClass for every search)]"
@@ -8960,50 +9049,61 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       -- the poles related among themselves, which no certificate reading one pole decides, and
       -- it comes first because it has no bound and no torsion oracle: with fewer than two poles
       -- it stops at once, and otherwise it costs one certificate search, with or without success
-      match Uni.uDecideSPPL ue with
+      -- (the reduced coefficient and its poles by `Uni.sqrtRedQ`, once; after `uDecideSQ` on
+      -- this expression only what it did not run: the deciders with a torsion oracle of
+      -- `uSPPPq`, and `uDecideRPF`)
+      -- (a radicand whose squarefree test by the front ends does not end in a reasonable
+      -- time, `Uni.sqrtHeavy`: none of them is run)
+      if Uni.sqrtHeavy ue then none
+      let cq := Uni.sqrtRedQ ue
+      let ran := sqRan ue
+      match (if ran then none else Uni.uSPPLq cq ue) with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideSPPL on the expression with exp(k*b) the " ++
+          "[certified decision: the value of uSPPLq on the expression with exp(k*b) the " ++
             "k-th power of exp(b): e = e1 sqrt(a) over one exponential, at least two poles of " ++
-            "e1, computed by the library (polesOf) and checked, decided by frontSqrtPellL: " ++
+            "e1, computed by the library (sqrtRedQ) and checked, decided by frontSqrtPellL: " ++
             "the Manin certificate kxPellLOK for a combination of the poles, a linear " ++
             "relation on the multiplicities of every principal divisor supported at the " ++
             "poles and above exp(b) = 0, the orders at infinity free, which the residue " ++
-            "divisor violates (pRun_spec, uDecideSPPL_spec)]"]
+            "divisor violates (pRun_spec, uSPPLq_spec)]"]
       | none =>
-      match Uni.uDecideSPPD ue with
+      match (if ran then Uni.uSPPPq cq ue else Uni.uSPPDq cq ue) with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideSPPD on the expression with exp(k*b) the " ++
+          "[certified decision: the value of uSPPDq on the expression with exp(k*b) the " ++
             "k-th power of exp(b): e = e1 sqrt(a) over one exponential or logarithm, the poles " ++
-            "of e1 computed by the library (polesOf) and checked, decided by frontSqrtPellD, " ++
+            "of e1 computed by the library (sqrtRedQ) and checked, decided by frontSqrtPellD, " ++
             "the Manin certificate with diff steps kxPellDOK for any number of poles, then by " ++
             "frontSqrtPPell, the cubic solver kxDecideNC below an exponential and the algebraic " ++
             "Manin certificate kxPellOK for a radicand of odd degree with one pole (pRun_spec, " ++
-            "uDecideSPPD_spec)]"]
+            "uSPPDq_spec, uSPPPq_spec)]"]
       | none =>
       -- a radicand of even degree in the exponential (two places at infinity, or one that is
       -- not rational): a non-constant residue, or the same certificate with the orders at
       -- infinity free (`kxDecidePellE`)
-      match Uni.uDecideSPPE ue with
+      match (if ran then none else Uni.uSPPEq cq ue) with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideSPPE on the expression with exp(k*b) the " ++
+          "[certified decision: the value of uSPPEq on the expression with exp(k*b) the " ++
             "k-th power of exp(b): e = e1 sqrt(a) over one exponential, a of even degree in " ++
-            "it, the poles of e1 computed by the library (polesOf) and checked, decided by " ++
+            "it, the poles of e1 computed by the library (sqrtRedQ) and checked, decided by " ++
             "frontSqrtPellE: a pole whose squared residue is not constant, or the Manin " ++
             "certificate with diff steps kxPellEOK, which excludes every relation between " ++
             "the class of the poles, P+ - P- above exp(b) = 0 and the difference of the " ++
-            "places at infinity (pRun_spec, uDecideSPPE_spec)]"]
+            "places at infinity (pRun_spec, uSPPEq_spec)]"]
       | none =>
       -- no pole at a finite `exp(b) ≠ 0`, a radicand of odd degree: the class of the points
       -- above `exp(b) = 0` of infinite order by the Manin certificate at that one point, then
       -- the Risch equation `y′ + ½ (A′/A) y = e₁` (`keDecidePell`); it fails at once when
       -- there is a pole, and after the failed certificate search otherwise
-      match Uni.uDecideKP ue with
+      -- (on the coefficient in lowest terms first, `uKPq`, `runSqrtG_spec`)
+      match (if ran || Uni.sqrtOdd ue == some false then none
+          else (Uni.uKPq cq ue).orElse fun _ ↦ Uni.uDecideKP ue) with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideKP on the expression with exp(k*b) the " ++
+          "[certified decision: the value of uKPq / uDecideKP on the expression with " ++
+            "exp(k*b) the " ++
             "k-th power of exp(b): e = e1 sqrt(a) over one exponential t, a of odd degree in " ++
             "t with a(0) nonzero, e1 without pole at a finite t other than 0; the difference " ++
             "of the two points above t = 0 is of infinite order by the Manin certificate " ++
@@ -9027,10 +9127,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       -- excluded also when the leading coefficient is not a square, or have rank one over a
       -- unit found by at most three steps of the continued fraction of the square root,
       -- checked (then the parametric Risch equation with the column of the unit)
-      match Uni.uDecideKEK ue with
+      -- (session 15: not on a radicand of odd degree, where it fails after the squarefree
+      -- test; on the coefficient in lowest terms first, `uKEq`, `runSqrtG_spec`, unless
+      -- `uDecideSQ` ran it; then `uDecideKEK`, whose unit cases `uDecideSQ` does not have)
+      match (if Uni.sqrtOdd ue == some true then none
+          else (if ran then none else Uni.uKEq cq ue).orElse fun _ ↦ Uni.uDecideKEK ue) with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideKEK on the expression with exp(k*b) the " ++
+          "[certified decision: the value of uKEq / uDecideKEK on the expression with " ++
+            "exp(k*b) the " ++
             "k-th power of exp(b): e = e1 sqrt(a) over one exponential t, a of even degree in " ++
             "t with a(0) nonzero, e1 without pole at a finite t other than 0; a logarithm of " ++
             "a Liouville form has no zero or pole at a finite t other than 0 " ++
@@ -9088,23 +9193,32 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         let up ← p.toUP kE
         let ue := up.read bU
         let rd := ", an expression in the exponentials of the multiples of " ++ polyStr bb
-        match (if bb = bE then none else Uni.uDecideSPAK ue) with
+        -- (session 15: `uDecideSPAQ`, `uDecideLauFQ` first, on the coefficient in lowest
+        -- terms computed without a gcd; nothing on a radicand too heavy for the squarefree
+        -- test of the front ends, `Uni.sqrtHeavy`, `Uni.lauHeavy`)
+        let hv := Uni.sqrtHeavy ue || Uni.lauHeavy bU ue
+        match (if bb = bE || hv then none
+            else (Uni.uDecideSPAQ ue).orElse fun _ ↦ Uni.uDecideSPAK ue) with
         | some b =>
           pure [s!"integrand = {p.str}" ++ rd, ans b,
-            "[certified decision: the value of uDecideSPAK on the expression with exp(k*b) " ++
+            "[certified decision: the value of uDecideSPAQ / uDecideSPAK on the expression " ++
+              "with exp(k*b) " ++
               "the k-th power of exp(b), exp(-k*b) its inverse: e = e1 sqrt(a) over one " ++
               "exponential, decided as by the route for the positive multiples (uDecideSPPL, " ++
               "uDecideSPPD, uDecideSPPE with the poles of e1, uDecideKP, uDecideKEK without " ++
-              "pole; pRun_spec, uDecideSPAK_spec)]"]
+              "pole; pRun_spec, uDecideSPAQ_spec, uDecideSPAK_spec)]"]
         | none =>
-          let b ← Uni.uDecideLauFK bU ue
+          if hv then none
+          let b ← (Uni.uDecideLauFQ bU ue).orElse fun _ ↦ Uni.uDecideLauFK bU ue
           pure [s!"integrand = {p.str}" ++ rd, ans b,
-            "[certified decision: the value of uDecideLauFK on the expression with exp(k*b) " ++
+            "[certified decision: the value of uDecideLauFQ / uDecideLauFK on the expression " ++
+              "with exp(k*b) " ++
               "the k-th power of T = exp(b), exp(-k*b) its inverse: the radicand a of the " ++
               "square root read as a Laurent polynomial in T (lauT_val), a = T^m a' with m " ++
               "even, and sqrt(a) replaced by sqrt(a') T^(m/2), the new root generating the " ++
               "same field (lau_core); then uDecideSPAK (uDecideSPPL, uDecideSPPD, " ++
-              "uDecideSPPE, uDecideKP, uDecideKEK; pRun_spec, uDecideLauFK_spec)]"]
+              "uDecideSPPE, uDecideKP, uDecideKEK; pRun_spec, uDecideLauFQ_spec, " ++
+              "uDecideLauFK_spec)]"]
     -- the input of `powP` whose radicand `T^m N(T)` in `T = exp(b)` has `m` and `m + deg N`
     -- both odd (`Uni.brGate`): the place above `T = 0` and the place at infinity are branch
     -- points, and neither `T` nor `1/T` gives a model with a non-zero constant term. Without
@@ -9128,6 +9242,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let up ← p.toUP kE
       let ue := up.read bU
       if !Uni.brGate bU ue then none
+      -- (session 15: nothing on a radicand too heavy for the front ends)
+      if Uni.sqrtHeavy ue then none
       match Uni.uDecideBr bU ue with
       | some b =>
         pure [s!"integrand = {p.str}, an expression in the exponentials of the multiples of " ++
@@ -9168,6 +9284,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         let bHU ← (PE.ofPoly bH).toUE
         let upH ← p.toUP kH
         let ueH := upH.read bHU
+        if Uni.sqrtHeavy ueH || Uni.lauHeavy bHU ueH then none
         let b ← (Uni.uDecideSPAK ueH).orElse fun _ ↦ Uni.uDecideLauFK bHU ueH
         pure [s!"integrand = {p.str}, an expression in the exponentials of the multiples of " ++
             polyStr bH, ans b,
@@ -9243,10 +9360,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       pure (up.read bU, if es.dedup.length < 2 then "" else
         ", an expression in the exponentials of the multiples of " ++ polyStr bE)
     let constCurve : Unit → Bool := fun _ ↦
-      ((powUE ()).map fun (u : Uni.UE × String) ↦ Uni.sqrtPConstCurve u.1).getD false
+      ((powUE ()).map fun (u : Uni.UE × String) ↦ Uni.sqrtPConstCurveD 5 u.1).getD false
     let constP : Unit → Option (List String) := fun _ ↦ do
       let u ← powUE ()
-      if !Uni.sqrtPConstCurve u.1 then none
+      if !Uni.sqrtPConstCurveD 5 u.1 then none
       let b ← Uni.uDecideCH u.1
       pure [s!"integrand = {p.str}" ++ u.2, ans b,
         "[certified decision: the value of uDecideCH on the expression with exp(k*b) the k-th " ++
@@ -9256,9 +9373,29 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "and the orders of " ++
           "the reduced class proposed by Cantor's algorithm and checked by the tests of " ++
           "principality modulo the primes (torsOracleH_spec; pRun_spec, uDecideCH_spec)]"]
+    -- the input of `powP` whose radicand in `exp(b)` has constant coefficients and degree 3 or
+    -- 4 (a constant curve of genus 1), with a pole: `g(exp x)` as `g(v)/v` on the curve over ℚ
+    -- (`uDecideE0`), before `powP` and `dep`, whose torsion oracles run over the tower
+    -- (`√(e³ˣ − 5e²ˣ + 4eˣ + 1)/((eˣ − 1)(eˣ − 4))`: 25 s by `depDecide`, 2 s here)
+    let constE : Unit → Option (List String) := fun _ ↦ do
+      let u ← powUE ()
+      -- (with one exponential the expression is the parsed one: `direct` ran `uDecideE0`)
+      if u.2.isEmpty then none
+      if !(Uni.sqrtPConstCurveD 3 u.1 && !Uni.sqrtPConstCurveD 5 u.1) then none
+      let b ← Uni.uDecideE0 (uSearchU search (Uni.expSubE u.1)) u.1
+      pure [s!"integrand = {p.str}" ++ u.2, ans b,
+        "[certified decision: the value of uDecideE0 on the expression with exp(k*b) the " ++
+          "k-th power of exp(b): g(exp x) decided as g(v)/v in the field of g (pRun_spec, " ++
+          "uDecideE0_spec)]"]
+    -- (one square root over the powers of one exponential whose radicand is too heavy for the
+    -- squarefree test of the front ends, `Uni.sqrtHeavy`: `powP` gives no answer, and the
+    -- certificates of `dep` and `pow` run the same front ends: no answer here either)
+    let heavyRad : Unit → Bool := fun _ ↦
+      ((powUE ()).map fun (u : Uni.UE × String) ↦ Uni.sqrtHeavy u.1).getD false
     let dep : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
       if constCurve () then none
+      if heavyRad () then none
       let ue ← p.toUE
       let b ← Uni.depDecide (uSearchU search) (!search) ue
       pure ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
@@ -9272,6 +9409,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     let pow : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
       if constCurve () then none
+      if heavyRad () then none
       let es ← p.expArgs.mapM PE.polyArg?
       if es.dedup.length < 2 then none
       let bE ← polyBase es
@@ -10535,7 +10673,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match (((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse xxr).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigDn).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse asnL).orElse conAt).orElse trigC).orElse

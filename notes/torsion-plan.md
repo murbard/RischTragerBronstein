@@ -2424,3 +2424,265 @@ main that takes 10 s there; it passed in the final run, 11.0 s.)
    with these coefficients.
 7. `keConicK` asks `z² a` rational (`ratValC`); a constant of the tower that is not rational
    cannot occur at level 0 over the line.
+
+## Session 15 (a76, speed; 2026-12-02, clone `rtb-a76`, developed at 27faae1, benchmarked at b3721c2, rebased on a91dab4 in `rtb-a76b`)
+
+### Result
+
+The standing goal: every input completes in a reasonable time, with an answer or without one.
+No new mathematics; the answers are those of functions with their theorems, reached sooner.
+
+| input | main | now |
+|---|---|---|
+| `√(T(T−1)(T−4)+1)/((T−1)(T−4))`, `T = eˣ` (constant elliptic curve, poles) | `--ref` 18.9 s, default: no answer (16 s limit) | `--ref` 2.0 s, default N at 2.5 s |
+| the same, expanded `√(e³ˣ−5e²ˣ+4eˣ+1)/…` | `--ref` 24.9 s (`depDecide`), default: no answer | 2.0 s (`uDecideE0`), default N at 2.5 s |
+| `(x²θ + θ/t)′`, `θ² = t⁴ − t + x²`, one fraction | `--ref` 143 s | 0.4 s (`uDecideSQ`) |
+| `(xθ)′`, `θ² = x t² + t + x + 1`, one fraction | `--ref` 12.7 s (`rtDecide`) | 0.1 s (`uDecideSQ`) |
+| a failed search with two poles over `ℚ(x, log x)` (`√(e³ˣ−eˣ+log²x)/(log x (e²ˣ−1))`) | 12.0 s | 5.6 s |
+| `∛(log²x − log x + x)/(x (log x − 2))` | `--ref`: outside (1.7 s) | N, 0.2 s (`uDecideRPL`) |
+| `(2x eˣ − x − 2eˣ + 2)/((eˣ − 1) √(x² + 4e²ˣ − 2eˣ))` (a root in a denominator, a pole) | `--ref`: outside; default N (uncertified line) | N, 0.1 s, four modes |
+| `rtb --total` on an input outside the total integrators whose reference decision is slow | 30 s and more (no limit) | stops at 16 s |
+| default and `--total` on an input that only the reference decision answers, *not elementary* | 8.1 s (the wait for the full answer) | the time of `--ref` plus 0.3 s |
+
+### Where the time went (found with `sample PID`)
+
+1. **`TW.reduceT` / `TW.polesOf`** (the candidates `sqrtPACands` of every decider with poles):
+   Euclid's algorithm in `ℚ(x)[T]` on the numerator and the denominator of the coefficient of
+   the root, with rational functions normalised at each step. 45 s on the single fraction
+   `(x²θ + θ/t)′` (degree 5 over degree 5), and `uDecideSPPL`, `uDecideSPPD`, `uDecideSPPE`
+   each ran it: the 143 s of session 13 "Left" 6 were three reductions, not the routes before
+   `uDecideKE`. On five vectors of main (a69's relation cases) the same reduction takes 13 to
+   41 s; they were answered by `relPE` before any decider with poles.
+2. **`sqrtTowerP`** of the tool's search (item 1): the torsion oracle over the tower, 17 s, on a
+   curve with constant coefficients where `uDecideE0` decides on the curve over `ℚ`.
+3. **`rexDecideN`** on the parsed expression with the exponentials `exp(kx)` as independent
+   atoms: 10 s with three of them, more than 300 s with five
+   (`…/((2x(eˣ−2)) √((e⁴ˣ+1)² − x(eˣ−1)²))`).
+4. **The front ends refuse a coefficient that is not in lowest terms.** `SE.split` writes
+   `G/((T−1)√a)` as `G(T−1)√a/((T−1)² a)`; `runSqrtPD`, `runSqrtPEv`, `runSqrtPL` hand this to
+   the front ends, `kxOK` fails, and the reference function was outside its class on every
+   input with a square root in a denominator and a pole, while the tool's own route (which
+   reduces the coefficient, without a theorem about the reduction) answered.
+5. **`GPoly.squarefreeCheck`** inside the front ends (verified code, a gcd on the codes): from
+   0.1 s to more than a minute on radicands of degree 7 with three coefficients in `x`.
+6. `Main.lean`: after the time limit, `rtb --total` ran `refText` once more, without a limit,
+   when the total integrators answered "outside the class".
+
+### What was built (standard axioms; 2 new files, 3 existing files changed)
+
+* `Mixed/UnifiedSqrtQuick.lean` (new).
+  - `TW.reduceFast T isExp A e` (untrusted): the coefficient in lowest terms and its poles
+    without a gcd of numerator and denominator: constant roots of the denominator among
+    `ptCands` by evaluation, a remaining factor (its squarefree part) of degree ≤ 2 solved, the
+    common powers of `T`, of the radicand and of the linear factors divided out exactly, the
+    numerator and the radicand tested coprime at a rational `x₀`; the old functions only when
+    an unsplit factor or the radicand is not found coprime to the numerator. `sqrtRedQ e`: the
+    node, the reduced coefficient, the poles (`none` when the radicand is not a polynomial in
+    `T`). On the 454 vectors with a square root over `exp`/`log` the poles are those of
+    `sqrtPACands` wherever the old function ends within 20 s (5 do not), except 7 Laurent
+    radicands, where the old candidates were refused by the front ends anyway (`dcheck.out`).
+  - **`runSqrtG F aU e₁ cs e`**, **`runSqrtG_spec`**: `e = e₁′√a` by `SE.split`, the given
+    `e₁` checked equal to `e₁′` in the tower of `spE a e₁ cs` (`compsAgree`, a zero test on the
+    codes; `compsAgree_spec`), then the front end `F a e₁ cs`. For every `F` with the two
+    theorems of `frontSqrtPellD` (`FrontOK`: soundness and `√a ∉` tower): `frontSqrtPellD`,
+    `frontSqrtPellE`, `frontSqrtPellL`, `frontSqrtPPell N`, `frontSqrtKP`, `frontSqrtKE`.
+  - `uSPPLq`, `uSPPDq`, `uSPPPq`, `uSPPEq`, `uSPPFq`, `uKq` on a candidate
+    `c : Option (UE × EE × List EE)`, each correct for every `c` (`…_spec`, the shape of
+    `uDecideS_spec`); **`uDecideSQ`** = `uSPPFq`, then `uKq` (`uKPq`, `uKEq` on the reduced
+    coefficient when there is one, else `uDecideKP`, `uDecideKE`; only the decider of the
+    parity of the degree when `sqrtOdd` reads it, since each runs the squarefree test of the
+    radicand before it looks at the degree), **`uDecideSQ_spec`**; **`uDecideSPAQ`**
+    (`uDecideSPA` on the same data), **`uDecideLauFQ`**, with their theorems.
+  - gates (nothing proved, no decision uses them): `sqrtPConstCurveD d` (`sqrtPConstCurve`
+    with the degree as an argument, after the syntactic test `sqrtConstRad`: the front end
+    behind the gate runs its squarefree test, seconds on some radicands), `sqrtHeavy` (the
+    remainder sequence of the radicand and its derivative in `T` exceeds the sizes 2500:
+    `uDecideSQ` and `uDecideSPAQ` give no answer, and the tool runs no front end),
+    `sqrtLight` (the remainder sequence of the radicand and
+    its derivative has small coefficients: the squarefree test of the front ends is fast).
+* `Mixed/UnifiedRootPoleP.lean` (new): `frontRootAutoPG`, `frontRootAutoXG` (the components
+  `es` checked against `SE.splitN` by `compsAgree`, then `frontRootSumP` / `frontRootSumX`),
+  **`frontRootAutoPG_sound`**, **`frontRootAutoXG_sound`**; `runRootTowerG`,
+  **`runRootTowerG_spec`**; `rootPCandsL` (one root of index 3, 4, 6 over one logarithm, the
+  components reduced by `reduceT`, their poles); `uDecideRPL`, **`uDecideRPL_spec`**. The
+  analogue over a logarithm of `uDecideRPF` (item 4: the certificate `rootTowerX` took the
+  components as they are). The candidates exist only when a coefficient of the radicand
+  depends on `x`, and with the first three residue data of the tool's list: on a radicand
+  with constant coefficients (`1/(x(1 + ∛log x))`, decided by `uDecideL0` in 0.1 s) the
+  front ends fail after 12 to 23 s (first benchmark of this session: one timeout).
+* `Mixed/KXPellLDecide.lean` (changed, untrusted code only): `sclLC m v`, the scaling of a
+  vector of codes of level `m + 1` (lcm of the denominators over the gcd of the numerators, as
+  polynomials in the generator over the field of level `m`), passed to `pellLSearchC` at the
+  levels above 0 in `pellLFind`. `kxDecidePellL_correct` rebuilt, unchanged.
+* `CLI/Parse.lean` (`refTextE`):
+  1. `powQ`, first after `relPE` and `nestQ`: one square root, no trigonometric function, the
+     exponentials of the multiples of one polynomial, one exponential node in the reading,
+     `sqrtLight`: the value of `uDecideSQ` on the reading.
+  2. `direct`: `uSPPFq (sqrtRedQ ue)` for `uDecideSPPF`; `uDecideRPL` before `uDecideS`; no
+     certificate search in `uDecideS` on a constant curve of degree 3 or 4 with a pole
+     (`sqrtPConstCurveD 3`, not `5`); `rexDecideN` not run early on one radical over several
+     multiples of one exponential argument (`depExpRad`; `rexDecideD`, the same proposals
+     after `normDep`, comes before); no certificate search and no `uSPPFq` on a heavy
+     radicand (`sqrtHeavy`).
+  3. `powP`: the poles and the reduced coefficient computed once (`sqrtRedQ`), `uSPPLq`,
+     `uSPPDq`, `uSPPEq`, `uKPq`/`uDecideKP`, `uKEq`/`uDecideKE`; after `powQ` on the same
+     expression only `uSPPPq` (the deciders with a torsion oracle) and `uDecideRPF`.
+  4. `powL`: `uDecideSPAQ`, `uDecideLauFQ`. `constP`, `dep`, `pow`: the gate with the fast
+     poles; `powP`, `dep`, `pow` give no answer on a heavy radicand (`heavyRad`). `constE` (new, before `powP`): `uDecideE0` on the reading in powers of one
+     exponential for a constant curve of degree 3 or 4 with a pole.
+* `Main.lean`: the reference decision is not run again without a limit when it was consulted
+  under the limit (`refTried`); an answer *not elementary* of the decision routes that run
+  beside the full answer is taken as soon as it is ready (`isNotElem` in `withTwo`,
+  `withThree`: there is no antiderivative to wait for), not after the 8 s given to the full
+  answer.
+
+`--nocert` uses the same code: `sqrtRedQ` is library code whose output enters through
+`compsAgree` and the checks of the front ends on the poles.
+
+### The four slowest vectors (coordinator's request, default mode near its 16 s limit under load)
+
+Profiles in `--ref`; none is a matter of route order, and no gate was found.
+
+| vector | time | where |
+|---|---|---|
+| `(eˣ+1)(5eˣ−1)∛(5e²ˣ+2eˣ+1)/(2(eˣ−1)(5e²ˣ+2eˣ+1))` | 9 to 11 s | `uDecideRPF` → `kyDecideR3F` → `kyRelBranchF` → `kySolveRCF`: the relation branch itself, from the first second to the last |
+| `∛(x²+1) eˣ` | 9 to 11 s | `runRadTower` → `frontIntegrate` → `curveRdeG` → `rdeColsG`, `scaledWs`, then `CPoly.nullBasis` of `Kron.genResCert`: the Risch equation on the curve |
+| `∛(x³+x+1)` | 8 s | `uDecideS`, the first pass of `kumCertsT` (pass 0 answers after 7.7 s; passes 1 to 5 would take 0.5 s each and give nothing): a third in the search (`kumData`), two thirds in the certificate it runs (`supPtsFrontC` → `superLogDecide`) |
+| `root(2x⁶+1, 6)` | 11 s | the same search; `KumCert.run`, `quotCheckT`, `supMobFrontA`, `nfZeta` |
+
+What does help them in the default mode: nothing here (they are answered by the full
+computation or by the reference decision, whichever ends first, both running the same
+decider). Under load the default mode runs three computations side by side; these four are the
+ones whose single decider takes most of the limit.
+
+### Heavy radicands (a77's inputs)
+
+`GPoly.squarefreeCheck` of the front ends (a gcd on the codes, verified code) is where
+`1/√(e⁸ˣ + x e⁵ˣ + e³ˣ + x eˣ + x² + 1)` and `1/√(x e⁸ˣ + … + x² + 1 + x)` spend their
+time; every front end starts with it, and the pole-free deciders of both parities, on the
+reduced and on the unreduced coefficient, each ran it. The remainder sequence of the radicand
+and its derivative in `ℚ(x)[T]` (untrusted, `TW.prsLight`, abandoned beyond a cap) has the
+coefficient sizes `5, 8, 29, 63, 279, 2136, 5437` there, `5, 11, 12, 12, 53, 729, 2279` for
+`e⁷ˣ − x e⁵ˣ + (x−1)eˣ + x²` (no answer in 30 s), `4, 11, 28, 187, 1204` for the vector
+`e⁷ˣ − x e³ˣ + (x−1)eˣ + x²` (4 s), `5, 7, 59` for `e⁸ˣ − eˣ + x²` (2 s). `sqrtHeavy` (sum
+beyond 2500) keeps every square-root route of `refTextE` off such an input:
+
+| input | main | now |
+|---|---|---|
+| `1/√(e⁸ˣ + x e⁵ˣ + e³ˣ + x eˣ + x² + 1)` | no end (minutes) | outside, 23 s (`--ref`, `--nocert`) |
+| `1/√(x e⁸ˣ + x e⁵ˣ + e³ˣ + x eˣ + x² + 1 + x)` | more than 150 s | outside, 17 s |
+| `√(e⁷ˣ − x e⁵ˣ + (x−1)eˣ + x²)/(x(eˣ−1))` | no answer in 30 s | outside, 5 s |
+| `1/√((e⁴ˣ + eˣ + 1)² + x)` | outside after 46 s | outside after 1.7 s |
+
+The 17 to 23 s that remain are the gate itself, evaluated by several routes (the remainder
+sequence up to the cap takes 1 to 2 s on these radicands) and the proposals before them.
+The last input is light (`5, 6, 28, 16, 28, 28, 133`) but its test takes 10 s in the front
+end, and four deciders ran it; `uKq` now runs one. It has a Pell unit, so nothing in this tree
+answers it (a77's unit route does). Not done: `D(log U + xθ)` with poles at a branch point
+(17 s in the normal forms of `relRun`): a77's code is not in this tree and no input was given.
+
+### Item 3: the scaling of the codes
+
+`sclLC` in `pellLSearchC` at level `m + 1`: the failed search with two poles over
+`ℚ(x, log x)` goes from 12.0 s to 5.6 s; the successes are unchanged (0.4 to 0.7 s; the two
+vectors at 5 and 6 s are decided by `runSqrtPD`, whose search `pellDFind` runs the
+prolongation `pellDSearch`). Tried and withdrawn: `pellDSearchC` with `sclLC` at level `m + 1`
+in `pellDFind` before `pellDSearch`: the search by the connection does not end within its
+bound there and the prolongation runs after it (7.2 s became 15 s). Where the remaining 5.6 s
+of the failed search go was not examined further (the profile is flat over `connD`, `loopL`,
+`rankD`, `sclLC` and `normC`).
+
+### The sweep
+
+400 inputs made from the vectors of `tests/integrals.txt` (`gen.py 76 400`: coefficients,
+exponents, multiples of the arguments, the index of a root, `exp ↔ log`, nesting, signs), four
+modes, 30 s. The table (`sweep_table.out`) has a row for every input that takes over 10 s in a
+mode or is answered in one mode and not in another, on main or on the final binary.
+
+On the binary after the first fixes, of the 400: 253 answered alike by the four modes within
+10 s (203 N, 50 E), 105 answered by no mode within 10 s (parse rejections, outside), 42
+others. The 149 inputs that were not "four equal answers within 10 s" were run again on main
+(27faae1) and on the final binary: 49 rows, all 49 a problem on main, 34 on the final binary.
+
+* 11 inputs that main does not answer in at least one mode are answered *not elementary* in
+  the four modes, in 0.1 to 7 s: square roots over an exponential with a pole and the root
+  in a denominator (the reduced coefficient, `runSqrtG`), e.g.
+  `(2x eˣ − x − 2eˣ + 2)/((eˣ − 1)√(x² + 4e²ˣ − 2eˣ))`,
+  `((7x−1)e²ˣ − 5x + 2)/((e²ˣ−1)√(e⁷ˣ − e⁵ˣ + x⁵))`,
+  `…/((2x(eˣ−2))√((e⁴ˣ+1)² − x(eˣ−1)²))` (no end on main: `rexDecideN`), and
+  `root(e⁵ˣ − e³ˣ + x², 4)/(x(eˣ+1))` (26 s on main: `rexDecideN` before `uDecideRPF`).
+* 4 are faster without a change of answer (outside in 0.1 to 6 s, from 15 to 30 s).
+* `--total` ends at its 16 s where it ran to the 30 s limit of the sweep.
+* Remaining, 34 rows: about fifteen where `--ref`/`--nocert` do not end in 30 s (the causes are under
+  "Left": Euclid in the searches, the torsion oracles of `depDecide` and `rootXrun`, the
+  Risch solver over two transcendentals, `covDecide` on `∛(x²(x²−1))`, sums of square roots,
+  a75's trigonometric classes); about ten answered by the default mode alone (its routes without a
+  unified counterpart: `atan` towers, uncertified pole lines); the rest are outside in every
+  mode with the default mode at its limit.
+
+### Benchmarks (clone `rtb-a76` at b3721c2 with the patch, 1762 vectors of main plus 21 new; two modes at a time)
+
+Final binary, alone on the machine but for the other agents (load 3 to 6):
+
+`bench.py 20`: ok 1783, wrong 0, timeout 0 (1024.6 s; the 1762 vectors of main 1010.2 s;
+slowest 11.03 s, `root(2x^6+1, 6)`). `--total`: ok 1783, wrong 0, timeout 0, outside 0
+(1153.8 s; 1125.7 s; slowest 11.46 s). `--ref`: ok 1783, wrong 0, timeout 0, outside 0
+(542.0 s; 533.7 s; slowest 11.68 s). `60 --nocert`: ok 1783, wrong 0, timeout 0, outside 0
+(502.4 s; 494.0 s; slowest 11.12 s).
+
+Control, the binary before the last gates against main b3721c2 built in the same clone, the
+eight runs four at a time under load 8 to 12 (`control/`), on the 1762 vectors of main:
+default 1232.6 s against 1491.9 s, `--total` 1347.6 s against 1674.4 s, `--ref` 565.9 s
+against 607.6 s, `--nocert` 527.6 s against 567.8 s. The gain of the default modes is the
+*not elementary* taken at once (about 35 vectors went from 8.1 s to 0.4 s). The four slowest
+vectors are unchanged (9 to 11 s).
+
+### Rebase on a91dab4 (a77 and a78 merged; clone `rtb-a76b`)
+
+The patch (`rebase/parse_patch.py`) meets a77's edits in three places of `refTextE`, resolved
+as follows and built: in `powP`
+`(if Uni.sqrtOdd ue == some true then none else (if ran then none else Uni.uKEq cq ue).orElse fun _ ↦ Uni.uDecideKEK ue)`
+(after `uDecideSQ` the unit cases of `uDecideKEK` still run); in `powL`
+`(Uni.uDecideSPAQ ue).orElse fun _ ↦ Uni.uDecideSPAK ue` and
+`(Uni.uDecideLauFQ bU ue).orElse fun _ ↦ Uni.uDecideLauFK bU ue`, behind
+`hv := Uni.sqrtHeavy ue || Uni.lauHeavy bU ue` (`lauHeavy`, new: `sqrtHeavy` of the expression
+after `lauData`); `powB`: `if Uni.sqrtHeavy ue then none` at its head and
+`sqrtHeavy ueH || lauHeavy bHU ueH` before its last step. Nothing of a78 is touched (the diff
+removes 34 lines, all of them the calls replaced above). On a91dab4:
+`1/√(e⁸ˣ + x e⁵ˣ + e³ˣ + x eˣ + x² + 1)` outside after 23 s and
+`1/√(x e⁸ˣ + … + 1 + x)` after 17 s (main: no answer in 60 s);
+`1/√((e⁴ˣ + eˣ + 1)² + x)` N in 9.4 s (main 10.1 s), `√(eˣ + e⁻ˣ + x)` N in 0.1 s,
+`1/√(2e²ˣ − 2eˣ + x²)` N in 0.2 s, as on main.
+
+Benchmarks in `rtb-a76b` (1882 vectors of main plus 21 new; two modes at a time; main's totals
+on a91dab4 in brackets): `bench.py 20`: ok 1903, wrong 0, timeout 0, 1088.3 s, of which the
+1882 of main 1074.1 s [1403 s]; `--total`: ok 1903, wrong 0, timeout 0, outside 0, 1213.0 s,
+1185.0 s [1492 s]; `--ref`: ok 1903, wrong 0, timeout 0, outside 0, 563.9 s, 555.7 s [625 s];
+`60 --nocert`: ok 1903, wrong 0, timeout 0, outside 0, 525.8 s, 516.8 s [577 s]. Slowest
+`root(2x^6+1, 6)`, 10.4 to 11.2 s.
+
+### Left
+
+1. **`TW.tpGcd` in the searches**: `towerSearch` (the library's search of `uDecideS`, used by
+   `--nocert`) and the tool's `reduceT`/`polesOf` in `uSearch` still reduce by Euclid's
+   algorithm in `ℚ(x)[T]`: `(…)/((x²+1) √((e³ˣ+x)² + x² + 1))` does not end in 30 s in
+   `depDecide` (as on main). `TW.reduceFast` could replace both.
+2. **`GPoly.squarefreeCheck`** in the front ends: `√(e⁷ˣ − x e⁵ˣ + (x−1)eˣ + x²)/(x(eˣ−1))`
+   has no answer (the gate `sqrtHeavy` only makes it fail in 5 s). A squarefree certificate
+   (Bézout coefficients proposed, one identity checked) would remove the gcd from the
+   verified code and decide these inputs. The gate is evaluated once per route; a single
+   evaluation handed to the routes would bring the 17 to 23 s of the heaviest inputs down.
+3. **Constant curves of degree 4 with poles** (`√(e⁴ˣ+eˣ+2)/(e²ˣ−4)`): `uDecideE0` gives no
+   answer and `depDecide` runs the torsion oracle of the curve over `ℚ` (no answer in 40 s, as
+   on main). `uDecideCH` from degree 3 does not answer it either (tried).
+4. **Pole-free square roots over two transcendentals** (`1/√(eˣ + 2 log x + x)`), **cube roots
+   over an exponential without pole** (`1/∛(x e²ˣ + eˣ + 1)`): the Risch solver at the higher
+   level and the torsion oracle `torsWith` of `rootXrun` (no answer in 30 s in `--ref`, as on
+   main).
+5. `uDecideLauM` (`sqrtPMCands`, `runSqrtPM`) still hands the unreduced coefficient to the
+   front ends; `runSqrtG` applies there as it is.
+6. The default mode still takes an answer *elementary* of the reference decision only after
+   8 s when its own computation is not finished (it waits for an antiderivative): `--total`
+   answers `(x²θ + θ/t)′` at 8.1 s, `--ref` in 0.4 s.
+7. Algebraic inputs found by the sweep, not touched: `(4x²+1)∛(x²(x²−1))/(x(x²+1))` (default
+   N in 2 s, `--ref` no answer in 30 s: `covDecide`), `1/(√((x+1)³+1) + √(x³−2))` (no mode).

@@ -2197,9 +2197,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1882 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1403 s in total, `--total` 1492 s, `--ref` 625 s,
-`--nocert` 577 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)` (two modes at a time, beside one agent's benchmark); at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
+**Counts** (`tests/integrals.txt`, 1903 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1088 s in total, `--total` 1213 s, `--ref` 564 s,
+`--nocert` 526 s, the slowest about 11 s in every mode — `⁶√(2x⁶+1)` (two modes at a time; session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors); at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
@@ -2221,7 +2221,7 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1402 complete certified answers** (31 more after a change of variable made by the tool) —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1425 complete certified answers** (29 more after a change of variable made by the tool) —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 393
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2229,7 +2229,7 @@ displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1882 of 1882** correctly, none outside the class (1492 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1903 of 1903** correctly, none outside the class (1213 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3665,6 +3665,42 @@ each needs:
   prolongation of the certificates. Not yet: several poles related among themselves or a double pole at a
   branch point, a relation `μ(P₊ − P₋) ~ λ(∞₊ − ∞₋)` defined over the tower (`A(0)` a square and no
   certificate at 0), units beyond three steps of the continued fraction.
+  **Speed and failing fast** (session 15): no new decider, the same theorems reached sooner. (1) The
+  deciders for one square root over an exponential take the coefficient `e₁` of the root in lowest terms
+  in the exponential; the library computed it by Euclid's algorithm in `ℚ(x)[T]`, 45 s on the single
+  fraction `(x²θ + θ/t)′`, `θ² = t⁴ − t + x²`, and three deciders ran it (143 s in `--ref`).
+  `UnifiedSqrtQuick.TW.reduceFast` finds the constant roots of the denominator by evaluation, solves a
+  remaining factor of degree at most 2 and divides the common factors out exactly, without a gcd of
+  numerator and denominator (untrusted; the same poles as before on the 454 vectors with a square root
+  over `exp`/`log`, wherever the old function ends). (2) The reduced coefficient is now what the verified
+  front ends receive: `runSqrtG_spec` checks it against the split of the expression by a zero test in
+  the tower (`compsAgree`), for every front end with the theorems of `frontSqrtPellD`. Before, the
+  unified deciders handed over the split as it is, which the front ends refuse when a square root stands
+  in a denominator beside a pole (`G/((T − 1)√a)` is split as `G(T − 1)√a/((T − 1)² a)`):
+  `(2x eˣ − x − 2eˣ + 2)/((eˣ − 1)√(x² + 4e²ˣ − 2eˣ))` was outside the reference function and is now
+  *not elementary* in the four modes (0.1 s). (3) `uDecideSQ_spec`: the three Manin certificates and the
+  pole-free deciders of odd and even degree as one function, with no torsion oracle, run first on one
+  square root over the powers of one exponential when the radicand is light (`sqrtLight`, a gate): the
+  exact derivatives `(x²θ + θ/t)′` and `(xθ)′`, `θ² = x t² + t + x + 1`, take 0.4 s and 0.1 s (143 s and
+  12.7 s). (4) Gates, none part of a theorem: no certificate search with the torsion oracle over the
+  tower on a constant curve of genus 1 with poles (`√(T(T − 1)(T − 4) + 1)/((T − 1)(T − 4))`, `T = eˣ`:
+  2 s by `uDecideE0`, from 18.9 s, and the default mode now answers; also in the expanded form, 25 s
+  before); the proposals `rexDecideN` are not run on dependent exponentials taken as independent atoms
+  (10 s to more than 5 minutes); no front end on a radicand whose remainder sequence with its derivative
+  is beyond a size bound (`sqrtHeavy`: the squarefree test of the front ends, verified code, does not end
+  in minutes on `1/√(e⁸ˣ + x e⁵ˣ + e³ˣ + x eˣ + x² + 1)`, which is now outside after 23 s), and only the
+  pole-free decider of the parity of the degree. (5) Cube, fourth and sixth roots over a logarithm with poles: the
+  components in lowest terms, checked (`UnifiedRootPoleP.uDecideRPL_spec`, the analogue of `uDecideRPF`):
+  `∛(log²x − log x + x)/(x(log x − 2))` is *not elementary* in `--ref` (outside before). (6) The search of
+  the certificate of a combination of poles over other nodes scales its vectors (`sclLC`): a failed search
+  with two poles over `ℚ(x, log x)` takes 6 s, from 12 s. (7) `rtb`: a *not elementary* of the decision
+  routes is printed as soon as it is ready (8 s before, the wait for an antiderivative), and `--total`
+  no longer runs the reference decision a second time without a limit; the benchmark of the default mode
+  goes from 1492 s to 1233 s on the vectors of main (same machine, same load), `--ref` from 608 s to 566 s.
+  A sweep of 400 inputs derived from
+  the test vectors (four modes, 30 s) lists what remains slow: the squarefree test of the front ends on
+  radicands of degree 7 with several coefficients in `x`, Euclid's algorithm in the certificate searches
+  of `uDecideS`, constant curves of degree 4 with poles, pole-free roots over two transcendentals.
   The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a

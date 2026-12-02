@@ -13,7 +13,8 @@ torsion oracle. `kxPellLOK_not_elementary`: then the integral is not elementary.
 
 `pellLFind` (untrusted): over `ℚ(x)` (level `0`, codes without the generator of the curve) the
 search `pellLSearchC` in the fast arithmetic of `PellFast.lean`; otherwise the same search on
-the codes of the level, within a bound on their size.
+the codes of the level, within a bound on their size, at a level above `0` with the steps
+scaled by `sclLC` (a failed search with two poles over `ℚ(x, log x)`: 6.5 s, from 12 s).
 
 `kxDecidePellL`: *not elementary* when `kxPellLOK` passes; `kxDecidePellL_correct`. With one
 pole the certificate is that of `kxPellEOK` (a multiple of `(1, c, c², …)`), hence the gate.
@@ -31,10 +32,25 @@ section Check
 
 variable (Fc : BPoly ℚ) [Fact (Irreducible (toPoly (fKc Fc)))] (ks : (m : ℕ) → KindC m)
 
+/-- **The scaling of a vector of codes of level `m + 1`** (untrusted): `lcm` of the denominators
+over the `gcd` of the numerators, as polynomials in the generator of the level over the field of
+level `m` (`Fast.sclFR` over `ℚ(x)`), so that the scaled vector has polynomial entries without
+a common factor in the generator. -/
+def sclLC (m : ℕ) (v : List (LC (m + 1))) : LC (m + 1) :=
+  let cs := v.map fun q ↦ RFC.canon (K := KF Fc m) (trC Fc (m + 1) q)
+  let L : CPoly (KF Fc m) := cs.foldl (fun L c ↦
+    let g := CPoly.trim (CPoly.egcd L c.2).1
+    if CPoly.isZero g then L else (CPoly.divMod (CPoly.mul L c.2) g).1) [1]
+  let G : CPoly (KF Fc m) := cs.foldl (fun G c ↦
+    if CPoly.isZero (CPoly.trim c.1) then G else if CPoly.isZero G then c.1
+    else CPoly.trim (CPoly.egcd G c.1).1) []
+  if CPoly.isZero G then (MO Fc ks (m + 1)).one else unTr Fc (m + 1) (RFC.mk L G)
+
 /-- **The search for the certificates of combinations** (untrusted; `pellLChk` checks its
 results): the steps and the pairs `(mu, ν)`. Over `ℚ(x)` in the fast arithmetic; at a higher
-level, or with the generator of the curve in a code, the same search on the codes, without
-scaling, every code of size at most 150 (`szLC`). -/
+level the same search on the codes, every step scaled to polynomial entries in the generator
+of the level (`sclLC`), every code of size at most 150 (`szLC`); with the generator of the
+curve in a code at level `0`, without scaling. -/
 def pellLFind : (m : ℕ) → GPoly (LC m) → ℕ → List (LC m) → List (LC m) →
     Option (List (StepD (LC m)) × List (List (LC m) × List (LC m)))
   | 0, A, g, ts, cs =>
@@ -47,7 +63,7 @@ def pellLFind : (m : ℕ) → GPoly (LC m) → ℕ → List (LC m) → List (LC 
       pellLSearchC (MO Fc ks 0) (normC Fc 0) (szLC 0) 150 (fun _ ↦ (MO Fc ks 0).one) A g ts cs
   | m + 1, A, g, ts, cs =>
     pellLSearchC (MO Fc ks (m + 1)) (normC Fc (m + 1)) (szLC (m + 1)) 150
-      (fun _ ↦ (MO Fc ks (m + 1)).one) A g ts cs
+      (sclLC Fc ks m) A g ts cs
 
 /-- The abscissae of the poles. -/
 def kxPellCs (m : ℕ) (cs : List (LC m)) : List (LC m) :=

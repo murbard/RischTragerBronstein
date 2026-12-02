@@ -11,8 +11,9 @@ runs the total integrator with its antiderivative witness on one radical, whatev
 **Time limit** (default mode): the full answer and the decision routes alone
 (`integrateTextQuick`, no antiderivative search) are computed side by side. The full answer is
 taken if it is ready within 8 s; otherwise the decision alone, as soon as it is ready and within
-16 s of the start; then `no answer within the time limit`. A third computation, a certified
-antiderivative alone (`towerText`: `trigAnti`, `atanAnti`, `towerAnti`), runs beside them: when
+16 s of the start; then `no answer within the time limit`. A decision "not elementary" of the
+decision routes is taken as soon as it is ready (there is no antiderivative to wait for).
+A third computation, a certified antiderivative alone (`towerText`: `trigAnti`, `atanAnti`, `towerAnti`), runs beside them: when
 the full answer is not ready after 2 s, its answer is taken as soon as there is one. `--no-limit` removes the limit. The
 procedures are total functions; the limit is about patience, not termination.
 -/
@@ -31,6 +32,11 @@ def withLimit (ms : Nat) (f : Unit → List String) : IO (Option (List String)) 
     IO.sleep step
     if step < 20 then step := step + 1
   return none
+
+/-- Is the answer "not elementary"? Such an answer of the decision routes is final: the full
+computation has no antiderivative to add to it. -/
+def isNotElem (ls : List String) : Bool :=
+  ls.any fun (l : String) ↦ l.trimLeft.startsWith "not elementary"
 
 /-- The full answer `f` if it is ready within `ms1` milliseconds; otherwise the quick answer `g`
 (started at the same time, in its own thread) if it is ready within `ms2` milliseconds of the
@@ -51,6 +57,10 @@ def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
     let dt := (← IO.monoMsNow) - t0
     -- the quick computation starts only when the full one is not immediate
     if tg.isNone && dt > 300 then tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
+    -- "not elementary" from the quick computation: taken at once (not after `ms1`)
+    if let some t := tg then
+      if ← IO.hasFinished t then
+        if isNotElem t.get then return (some (t.get, false), true)
     if dt > ms1 then
       match tg with
       | some t => if ← IO.hasFinished t then return (some (t.get, true), true)
@@ -84,6 +94,10 @@ def withThree (ms0 ms1 ms2 : Nat) (f g : Unit → List String) (h : Unit → Opt
     if tg.isNone && dt > 300 then
       tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
       th := some (Task.spawn (prio := .dedicated) fun _ ↦ h ())
+    -- "not elementary" from the quick computation: taken at once (not after `ms1`)
+    if let some t := tg then
+      if ← IO.hasFinished t then
+        if isNotElem t.get then return (some (t.get, false), true)
     if dt > ms0 then
       if let some t := th then
         if ← IO.hasFinished t then
@@ -128,6 +142,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
   let mut late := false
+  -- (the reference decision was consulted within the time limit: it is not run again below)
+  let mut refTried := false
   -- the curve front end: the certificate search as in the mode (`--nocert`: none; `--ref`: none
   -- with `RTB_NOSEARCH=1`), the certificate data unless `--nocert`
   let srch := !nocert && (!reference || (← IO.getEnv "RTB_NOSEARCH").isNone)
@@ -149,6 +165,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       let (r, left) ← withTwo 8000 16000 (fun _ ↦ totalText s)
         (fun _ ↦ refOr s fun _ ↦ totalText s false true)
       late := left
+      refTried := true
       match r with
       | some (ls, false) =>
         -- the full answer without a decision: the reference decision in the time left
@@ -163,6 +180,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       let (r, left) ← withThree 2000 8000 16000 (fun _ ↦ integrateText s)
         (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s)
       late := left
+      refTried := true
       match r with
       | some (ls, false) =>
         -- the full answer without a decision: the reference decision in the time left
@@ -173,11 +191,14 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
       | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
   -- an input that these routes do not answer: the value of the one function `uDecideS`
-  -- (`uDecide0` with algebraic constants), as `--ref` prints it
+  -- (`uDecide0` with algebraic constants), as `--ref` prints it; not under the time limit,
+  -- where the reference decision ran beside the answer or after it (`refOr`, `orRefLate`) and
+  -- did not answer within the limit: running it here again, without a limit, made
+  -- `rtb --total` exceed its 16 s on inputs outside the class of the total integrators
   let failed : Bool := lines.any fun (l : String) ↦
     l.startsWith "unsupported" || l.startsWith "outside the class"
   let lines :=
-    if !reference && !nocert && failed then
+    if !reference && !nocert && failed && !refTried then
       let r := refText s
       if r.any (fun (l : String) ↦ l.startsWith "outside the class" ||
           l.startsWith "parse error") then lines else r
