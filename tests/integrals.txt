@@ -1910,3 +1910,38 @@ N | sqrt(exp(-2*x)+exp(-4*x)+log(x))/(exp(-x)-2)
 N | 1/sqrt(exp(4*x)-exp(3*x)+x^2*exp(2*x))
 N | 1/sqrt(exp(2*x)-exp(3*x)+x^2*exp(4*x))
 N | exp(x)/sqrt(exp(6*x)-exp(3*x)+x^2*exp(2*x))
+# a75: sums of exponentials of polynomials over Q(i)(x)(log(alpha x + beta)): tDecideXL (the base C(x)(log), hasElementaryIntegral_term_of_sum_logBase; each term by Tower.decide3 of the shape expPrim)
+N | log(x)*cos(x)*cos(x^2)
+N | log(x)*cos(x)*exp(x^2)
+N | x*log(x)*cos(x)*cos(x^2)
+N | cos(x^2)*log(x)+sin(x)/x
+N | log(x)^2*cos(x)*cos(x^2)
+N | log(2*x+3)*cos(x)*sin(x^2)
+N | cos(x)*sin(x^2)/log(x)
+N | cos(x)*cos(x^2)*(log(x)+1)
+N | log(x)*cos(x)^2*cos(x^2)
+N | log(x)*exp(x^2)*sin(x)*cos(x^3)
+N | log(x)*cos(x)^2+cos(x^2)/x
+E | cos(x)*sin(x^2)/x-log(x)*sin(x)*sin(x^2)+2*x*log(x)*cos(x)*cos(x^2)
+E | exp(x^2)*cos(x)*(2*x*log(x)+1/x)-exp(x^2)*log(x)*sin(x)
+E | sin(x^2+1)/x+2*x*log(x)*cos(x^2+1)
+E | cos(x)*cos(x^2)*(log(x)+1)-x*log(x)*sin(x)*cos(x^2)-2*x^2*log(x)*cos(x)*sin(x^2)
+# a75: the same with several terms of one character over the logarithm (hei_term_of_class): no hypothesis on the constants
+N | cos(x^2)*log(x)+sin(x^2+1)/x+2*x*log(x)*cos(x^2+1)
+N | log(x)*cos(x)*cos(x^2)+cos(x)*sin(x^2+1)/x-log(x)*sin(x)*sin(x^2+1)+2*x*log(x)*cos(x)*cos(x^2+1)
+# a75: several terms of one character over the base Q(i)(x)(exp x): tDecideXBC (xbDecideC_spec)
+N | x*cos(exp(x)+1)*cos(x)+exp(x)*sin(exp(x))*cos(x)+cos(exp(x))*sin(x)
+N | x*cos(exp(x))*cos(x)+exp(x)*sin(exp(x)+2)*cos(x)+cos(exp(x)+2)*sin(x)
+E | exp(x)*sin(exp(x)+1)*cos(x)+cos(exp(x)+1)*sin(x)+exp(x)*sin(exp(x))*cos(x)+cos(exp(x))*sin(x)
+# a75: two terms of one character that are both not elementary, the parametric Risch equation without solution (xpPar_spec: no constant factor makes the class elementary); no hypothesis on the constants
+N | cos(x^2)+cos(x^2+1)/x
+N | cos(x^3)+x*cos(x^3+1)
+N | cos(x^3)+x*sin(x^3+2)
+N | cos(x)*cos(x^2)/x+cos(x)*cos(x^2+1)
+N | sin(x^2)/x+cos(x^2+1)/x^2
+N | cos(x^2)+cos(x^2+1)/x+2*x*sin(x^2+2)
+# a75: sums of exponentials without sine and cosine, i adjoined inside the theorem (runReal_spec): classes of one character over Q(x) and over Q(x)(log x)
+N | exp(x^2)+x*exp(x^2+1)
+N | exp(x^2)+exp(x^2+1)/x
+N | exp(x^3)+x*exp(x^3+1)
+N | log(x)*exp(x^2)+2*x*log(x)*exp(x^2+1)+exp(x^2+1)/x

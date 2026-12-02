@@ -601,3 +601,125 @@ generators is `Fl x (gs.map Prod.fst ++ bs)`, so `Fl`, `lin`, `mono`, `Ind`, `Ou
 5. `hspan` by a linear functional (real exponentials beside the base) and characters modulo `ℤ · lv`.
 6. Unchanged from §7e: the parametric term decision, merging indices after `normDep`, the speed of
    `xpar`, the tangent kind for denominators and curves.
+
+## 9. a75: the base `C(x)(log x)`, classes of one character over any base, the parametric equation
+
+### 9a. The base `C(x)(v)`, `v = log(x − a)` (`Mixed/ExpSumBaseLog.lean`; item 3 of §8e)
+
+`ExpSumBase.lean` is used as it stands with `bs = [v]`, `v′ (x − a) = 1`, `a` a constant, and the
+group `A` of the characters inside the polynomials in `x`. The two missing facts are proved for an
+arbitrary field of constants (the constants grow in the elementary extension, so no certificate over
+`ℚ(i)` can be used):
+
+* `no_prim_inv`: no `b ∈ C(x)` has `b′ (x − a) = 1`. With `b = P/D`:
+  `(x − a)(P′ D − P D′) = D²`; `(x − a) P′` has degree `≤ deg P` and coefficient `deg P · lc P` there, so
+  the coefficient of degree `deg P + deg D` of the left side is `(deg P − deg D) lc P lc D`: if
+  `deg P ≠ deg D` the degrees `deg P + deg D` and `2 deg D` differ, if `deg P = deg D` the coefficient
+  vanishes while `lc D² ≠ 0`. (The order at infinity; no factorization, no residue.)
+* `transcendental_logBase` (`transcendental_primitive`), and **`hom_logBase`**: `e′ = μ e`, `μ ≠ 0` a
+  polynomial in `x`, `e ∈ C(x)(v)` ⟹ `e = 0`. Not the proof sketched in §8d (polynomial part of a
+  logarithmic derivative): `e = P(v)/D(v)`, `D P′ − P D′ = μ P D` in `C(x)[X]` with `X′ = 1/(x − a)`;
+  the derivation does not raise the degree and the coefficient of degree `deg P + deg D` gives
+  `d p′ − p d′ = μ p d` for the leading coefficients, i.e. `(p/d)′ = μ (p/d)` in `C(x)`: `hom_base'`.
+* **`hasElementaryIntegral_term_of_sum_logBase`**: the copy of the theorem of §8b; no hypothesis
+  `hspan` (the generators are exponentials of polynomials in `x`, `GenP`).
+
+Not covered: exponents in `C[x][v]` (`x^x = exp(x log x)` beside sines: `e′ = μ e` then has the solutions
+`(x − a)ⁿ`, the characters must be taken modulo `ℤ/(x − a)`, as `ℤ · lv` in §8d), and other primitives
+(`atan x`, `log` of a polynomial of degree `≥ 2`: `no_prim_inv` is the affine case; in general the
+statement is "`u′/u` is not a derivative in `C(x)`" for every constant field, a residue argument).
+
+### 9b. The decider (`Mixed/UnifiedExpSumLog.lean`)
+
+* `Tower.decide3_expPrim_exps`: the shape `expPrim` (`t₁′ = En/Ed`, `t₂ = exp a(x)`) decided in the
+  subfield `Kc(x, t₁, t₂)` is the decision in the field with further exponentials of polynomials
+  (`hasElementaryIntegral_elementary_iff`), as `decide3_expExp_exps`.
+* `toMEn base`, `xparN`, `XOKN`, `grpXN_spec`: `toMEb`/`xparB` of §8c with a base node that is an
+  exponential **or a logarithm**.
+* `gDecL` (a tree over `x`, `v`, `t^c`, `t^c = exp(∑ cⱼ pⱼ)`): `decide3` of `expPrim` with the
+  certificates; `termDecL` for a term of non-zero character, `zDecL` for a coefficient alone (the first
+  unit vector with certificates), `decTL`; `clsAns` is the class rule of §7b.
+* `xlFor u e`: nodes `i`, `log u`, exponentials of polynomials over `ℚ(i)`; `primChk` gives
+  `(log u)′ = En/Ed`, `affChk` wants `En/Ed = c/(b + c x)` (so `u = αx + β` up to a rational factor) and
+  the proof takes `a = −b/c`. `xlDecide` = `xlFor` for the unique primitive node; `tDecideXL` =
+  `runTrigN xlDecide` under `xcount ≤ 256`.
+* Times measured on the test inputs (`rtb --ref --time`): 26–141 ms, 4–8 terms.
+
+### 9c. Classes of one character over any base (`Mixed/ExpSumClass.lean`; item 2 of §8e)
+
+**`hei_term_of_class`**: for a subfield `S` of coefficients containing the constants and a splitting
+theorem given as a hypothesis (`split`: in a list with pairwise distinct characters and coefficients in
+`S`, a term of non-zero character is elementary when the sum is), a list `T` with pairwise distinct
+exponent vectors, `s ∈ T` of non-zero character such that every other term of `T` with the character of
+`s` is elementary: `HasElementaryIntegral (∑ T) → HasElementaryIntegral s`. The proof of `xpDecideC_spec`
+(`HasElementaryIntegral.sub`, `exists_class_groups_S`) stated once; it is used by `xlFor_spec` and by
+**`xbForC_spec`** (`Mixed/UnifiedExpSumBaseClass.lean`: `xbFor` with `clsAnsB`, the characters compared
+by `chZero` of differences; `xbDecideC`, `tDecideXBC` replace `xbDecide`, `tDecideXB` in the tool, also
+under `trigDep`). `x cos(eˣ + 1) cos x + eˣ sin(eˣ) cos x + cos(eˣ) sin x` is not elementary without a
+hypothesis on `e^{i}`.
+
+### 9d. Two terms of one character that are both not elementary: the parametric form (item 2 of §7e)
+
+The subspace `V = {(K₁, …, K_m) : (∑ Kⱼ aⱼ) m₁ elementary}` of §7b, for `m = 2` and the base `C(x)`:
+
+* `exists_rde_of_sum_poly` (`Mixed/ExpSumParam.lean`): `liou_split_dep` with the empty base
+  (`BaseOK x [] A` from `hom_base'`), kept in its Risch form: in an extension `E` of the field there is
+  `y ∈ C_E(x)` with `y′ + χ y = a_w`.
+* **`rde_of_class2`**: two terms `s`, `s'` of one non-zero character, the other terms of that character
+  elementary; `K = m_{s'}/m_s` is a constant, the two terms are merged into `(a_s + K a_{s'}) m_s`, the
+  other terms of the class removed, the classes grouped: `y′ + χ y = a_s + k a_{s'}` with `k` a constant
+  of `E`.
+* **`no_rde_of_prde`**: `CPoly.prdeRationalG χ 1 A₀ A₁ D = none` excludes
+  `y′ + χ y = A₀/D + k A₁/D`, `y ∈ C_E(x)`, for **every** constant `k` of `E`
+  (`prdeRationalG_complete` is stated over an extension `S` of the constants; here
+  `S = constants E`, `K = C_E(x) = Frac(S[X])` inside `E`, as in `hom_base'`).
+* `xpPar` (`Mixed/UnifiedExpPolyParam.lean`): `frK` (a coefficient as a quotient of polynomials over
+  `ℚ(i)`), `noComb`, `pairN`; *not elementary* when a term `s` of non-zero character is not elementary,
+  some other term `t` has its character, the parametric equation of `(s, t)` has no solution, and the
+  remaining terms of the class are elementary. So `V ∩ {K_s ≠ 0} = ∅` is proved **without any
+  hypothesis on the constants**. `xpDecideP` = `xpDecideC` then `xpPar`; `tDecideXPP`, `xpDecideRP`.
+* Decided now without the transcendence of `cos 1`: `cos x² + cos(x² + 1)/x`,
+  `cos x³ + x cos(x³ + 1)`, `sin(x²)/x + cos(x² + 1)/x²`, `cos x cos(x²)/x + cos x cos(x² + 1)`.
+* When the solver returns `(c, y)`: `V` is the line `K_{s'}/K_s = −c` (it is not `C²`, the terms being
+  not elementary), and the class is elementary iff the constant `m_{s'}/m_s` **is** `−c`
+  (`cos x² + cos(x² + 1)`: `c = 1`, `e^{i} = −1`?; `cos x² + x² cos(x² + 1)`: `e^{i} = 2i`?). In the
+  abstract semantics (`Realizes`) both cases occur, so there is no answer; under the function semantics
+  the constant is `e^{iη}` and the statement needed is only `e^{iη} ≠ −c` for the explicit
+  `c ∈ ℚ(i)` — a per-instance hypothesis much weaker than the transcendence used by `tDecideSN`. It was
+  not added: the hypothesis is about the realization of the *reading* (`ρ′` of `runTrigN_spec`), so it
+  needs a `runTrigN_spec` whose decider is correct under a predicate of `ρ′` and the translation of the
+  predicate to `S`, `C` (`K = (C₂ + i S₂)(C₁ − i S₁)`); `tDecideSN` keeps answering these inputs.
+
+### 9e. Inputs without sine and cosine (`Mixed/UnifiedSumReal.lean`)
+
+`xpDecide*`, `xlDecide` want the node `i`. `runReal D e = runTrigN D [0] (e + 0 · cos 0)`:
+`runTrigN_spec` with `S = 0`, `C = 1` for the argument `0` (`runReal_spec`, for every `UOK D`); the
+reading has the extra node `exp(i · 0)` of character zero and terms with the coefficient `0`. `xlDecideR`,
+`xpDecideRP` at the end of the chain of `refTextE` (`sumX`): `exp(x²) + x exp(x² + 1)`,
+`exp(x²) + exp(x² + 1)/x`, `log x exp(x²) + 2x log x exp(x² + 1) + exp(x² + 1)/x`.
+
+### 9f. Limits
+
+* The parametric rule is for **two** terms and the base `C(x)`: `prdeRationalG` has one parameter and
+  rational-function coefficients. Classes with three terms that are not elementary need the
+  `m`-parameter solver (the linear system of `prdeSolveGen` with `m` columns and its completeness over an
+  extension of the constants); over the bases `C(x)(eˣ)`, `C(x)(log x)` the parametric equation lives
+  inside `integrateExpArgExp`/`integrateExpPrim` and is not exported.
+* Conditional answers on the value of the constants (§9d, last item) for the bases with `x` outside:
+  `log x cos x² + log x cos(x² + 1)` and `x cos(eˣ) cos x + x cos(eˣ + 1) cos x` have no answer
+  (`tDecideSN` reads one polynomial base and decides over `ℚ(i)(μ)(x)` with at most two exponentials).
+* Items 3–5 of §8d are unchanged (`x eˣ cos²(eˣ) cos x`; `x sin(x + eˣ) sin(eˣ)`; the zero test of a
+  coefficient with `v`).
+* `xlFor`: one logarithm of an affine function; exponents free of the logarithm.
+
+### 9g. Next steps, in order
+
+1. `runTrigN_spec` with a predicate on the realization of the reading, then the hypothesis
+   `m_{s'}/m_s ≠ −c` for classes whose parametric equation has a solution (§9d), over the three bases.
+2. The `m`-parameter form of `prdeRationalG` (`V` for classes of any size: not elementary for every
+   constant iff `V` lies in a coordinate hyperplane).
+3. The parametric equation over `C(x)(log x)` and `C(x)(eˣ)` (a parametric `decide3`).
+4. Unchanged from §8e: the value of the code of a tree exported from `arg_w₃` (items 4, 5 of §8d), the
+   term `a(x, v) e^{cx}`, `c ∉ ℚ`, in the variable `v`, `hspan` by a linear functional, characters modulo
+   `ℤ · lv` (also needed for `exp(x log x)` over the logarithm), merging indices after `normDep`, the
+   tangent kind for denominators and curves.
