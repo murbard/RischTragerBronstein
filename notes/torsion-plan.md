@@ -3619,3 +3619,154 @@ default/`--total` under load; 4.5 s `--ref`). a89's family vectors: 7–10 s →
    without the full fractions) and `relDHQ` on the remainder (upstream).
 4. `keNeg` takes `k = 0` only (`B/(tᵏ A)` with `k > 0` needs the bottom coefficient as a Risch
    equation in `Fₘ`).
+
+## Session 20 (a94, speed; 2026-12-02, clone `rtb-a94` at b473d5e)
+
+### Result
+
+No new decider; the same decisions, reached sooner. Four new files (standard axioms), two existing
+files changed (`CLI/Parse.lean`, `RischTragerBronstein.lean`: imports). On the 2138 vectors,
+`--ref` with full outputs saved for main and for the final binary: **no answer changes**; the
+only differences of text are the names of the new functions in the certificates (67 vectors:
+`tDecideXBCK → tDecideXBCKM` 20, `tDecideXLCK → tDecideXLCKM` 16, `tDecideXPCK → tDecideXPCKM`
+10, `subTX → subTXG` 8, `trigDepK` with the new inner names 6, the five `TL.trigLinK` answers
+now through `tDecideXBMKZ` 5, `tDecideXBMK → tDecideXBMKZ` 2); `--ref` total 658.8 s → 587.2 s
+in that run.
+
+| input | main | now |
+|---|---|---|
+| `exp(x*exp(x))*((1+x)*exp(x)*cos(x)-sin(x))` (a91's input) | `--ref` more than 100 s, `--nocert` more than 180 s (stopped) | E in 0.08 s (`trxH`, four modes; default 0.54 → 0.14 s) |
+| `2*sin(x+exp(x))*sin(exp(x))+2*cos(x+2*exp(x))+cos(x+2*exp(x)+1)` and the 3 others of `TL.trigLinK` over `ℚ(i)(x)(eˣ)` | 6.0 to 6.3 s, every mode | 1.2 s |
+| `x*cos(exp(x))*cos(x)+cos(exp(x)+1)*cos(x)+cos(exp(x)+2)*cos(x)` | 5.6 s | 2.5 s |
+| `x*cos(exp(x))*cos(x)+x*cos(exp(x)+1)*cos(x)+x*cos(exp(x)+2)*cos(x)` | 7.4 s | 3.6 s |
+| `x*exp(x)*cos(exp(x))+x*cos(exp(x)+1)+cos(exp(x)+2)/x` (and the `sin` one) | 2.9 s | 1.8 s |
+| the `TL.trigLin` answers with merged arguments (`(2 sin(eˣ+x) cos(eˣ−x) − sin 2x − sin 2eˣ)/x + …`, …) | 1.5 to 3.7 s | 0.07 to 0.5 s |
+| arcsines and arctangents through the tool's tower proposal (`3*exp(asin(3*x))/sqrt(1-9*x^2)`, `x*exp(asin(x^2))/sqrt(1-x^4)`, …, about 100 vectors) | `--ref` 0.3 to 1.9 s | 0.1 s to 1.2 s less each |
+
+### Where the time went (target 1: the top 100 by the sum over the four modes)
+
+The top 100 sum to 1350 s of the 3529 s of the four baselines. By cause:
+
+1. **Low in the import graph (not touched, see "Left")**: the torsion oracles of `uDecideCH`
+   (`√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` and four others: 5 vectors, 26.5 s of `--ref`), `NFK.modInvK` in
+   `uDecideRPF` (the two `∛(5e²ˣ + 2eˣ + 1)` vectors), `CPoly.nullBasis` (`∛(x² + 1) eˣ`,
+   `ibpDecide`), the certificate search `kumCertsT` (`root(2x⁶+1, 6)`, `∛(x³+x+1)`; inside the
+   answering route also for `∛(x (x−1)²)/(x+1)` (`uDecideInv`: 5 s, the inner search of the
+   reversed curve), `1/(1+∛(tan x))` (`tDecTanX`), `root(x²+x+2, 4)/x` (`uSwapDecide`)),
+   `EllAlgo` in `uRun0` (`eˣ/(e³ˣ + sin x)` and five others), the front end of `uDecideLauM`.
+   Each of these is the answering route itself, not a route failing before it.
+2. **The class deciders of the sines and cosines** (`tDecideXBCK`, `tDecideXBMK`, the pair and
+   multi routes, `trigLK`): `Tower.chZero` on the code of a character, compiled from its tree,
+   asked again for the same pairs by `pairGate`, `pairU`, `pairK`, `clsCands2`, `multiRule`
+   (profile of `x cos(eˣ) cos x + cos(eˣ + 1) cos x + cos(eˣ + 2) cos x`: 4 s of 5.6 s); and on
+   inputs whose arguments satisfy an integer relation, these deciders on the expression as given
+   (pairs, multi: 3 to 5 s) before `trigL`/`trigLK`, which answer after the linearization.
+3. **The tool's tower proposal `towerPropU`** (arcsines, arccosines, arctangents with radicals:
+   most of the `--ref` − `--nocert` difference of 66 s on 108 vectors): the basis of up to 600
+   products evaluated at 470+ points by `evDM` on each product tree (every factor, and the
+   modular inverse of every denominator, again for every product), and the proposal computed
+   twice (`rtDecidePR` in `direct` and in `twr`).
+4. **The default and `--total` modes' wait for an antiderivative**: 41 vectors are answered
+   *elementary* by the reference decision in 0.03 to 1.2 s and wait 4 s (`msE`) for the full
+   computation (145 s of the default total, 121 s of `--total`). Run alone (`--no-limit`), the
+   full computation takes 3.5 to 13 s on 13 of them and more than 30 s on 22. The profiles are
+   the work that produces the antiderivative, not routes failing before it: `kumAuto`/`kumCertsT`
+   on the binomials `x⁻¹(3 − x²)^{8/5}`, `hypMobFront` (`superLogDecide`, torsion) on the real
+   quartics and sextics `(−5x² − 6x − 3)/((2x + 1)√(−x⁴ − …))`, `GenAnti.gCheck` of
+   `towerAnti` on `x 2ˣ sin x` (6.5 s), `GPoly.hermiteLoop` on `log(cos x)/cos² x`,
+   `supPtsFrontC` on the Möbius radicals, `lam2Decide` on the `2ˣ, 3ˣ` quotients. Only the
+   policy (`msE`) would shorten them; not changed (a81: from 2 s, 15 more vectors lose their
+   antiderivative).
+5. 77 vectors answered at 1.0 s by the certified antiderivative alone (`msH`): with
+   `RTB_MSH=300` they save 18 s in the default mode, with one output changed
+   (`log(log(log x))/(x log x)`: the antiderivative of `towerText` instead of the full one, both
+   certified). Not changed.
+6. The `--ref` input of a91 (target 3): `tsub` (`subTX`, `u = tan(x/2)` after the change of
+   variable `u = x`) ran `exDecide`, whose linear system (`EXS.sysRows`, untrusted) multiplies
+   every column by the product of the nine distinct denominators of the columns (2 to 15 terms
+   each, `(1 + u²)ᵏ` written out): tens of millions of products.
+
+### What was built
+
+* `Mixed/UnifiedExGate.lean` (new; target 3): `EXS.sysCost` (the products of terms that
+  `sysRows` would form, capped), `EXS.candsG` (`cands` with no proposal when that number exceeds
+  `exBound = 400000`), `exDecideG`, **`exDecideG_spec`** (the proof of `exDecide_spec`: every
+  proposal is checked by `exCheck`), `chainUG`, **`chainUG_ok`**, `subDTG`, **`subDTG_ok`**,
+  `subTXG`, **`subTXG_spec`** (the statement of `subTX_spec`). `tsub` runs `subTXG`: on a91's
+  input it gives no answer at once and `trx` (`trxH`) answers *elementary* in 0.08 s. The eight
+  vectors answered by `subTX` are answered alike (their systems are tiny).
+* `Mixed/UnifiedTrigMerge.lean` (new, a gate, no theorem): `TL.linMerges bs e`: the plan of
+  `TL.linPlan` (after `normDep` as `trigLin` does) uses a relation between the arguments (two
+  terms of vectors other than `±β` on one argument, a vector other than `±eⱼ` on the old argument
+  `j`, a nonzero vector with the zero form). `refTextE`: `trigME` (`trigL`, then `trigLK`, on
+  such inputs) after `trigXLn`, before `trigPU` (the class deciders on the expression as given).
+  Placed before `trigN` in a first version, it took 7 vectors answered by `tDecideXPP`/
+  `tDecideXBC2` (`sin x sin x² sin(x² + x)`) into the function semantics: moved after `trigXLn`,
+  where no answer or certificate changes.
+* `Mixed/UnifiedMultiExpZ.lean` (new; target 2): `zeroSyn` (`0`, a product with a factor zero, a
+  sum of zeros, the opposite of a zero), **`zeroSyn_val`**, `nzT`, **`sum_filter_nzT`** (the sum
+  of the terms is that of the terms kept); `xbMultiForKZ`: `xbMultiForK` with the groups of
+  coefficient syntactically zero dropped before the class rule (the bridge: the list keeps its
+  invariant, its distinct monomials and its sum — three `have`s replace `grpXB_spec` in the proof,
+  the rest is the proof of `xbMultiForK_spec`) and the tests of the characters read from tables
+  (`memoGet1_fun`, `memoGet2_fun` turn them back into the tests); **`xbMultiForKZ_spec`**,
+  `xbMultiKZ_ok`, **`tDecideXBMKZ_spec`**, **`tDecideXBMKZ_tok`**. Used by `trigLK` (the
+  padding `0 · cos bⱼ` of the unused old arguments gives two groups of coefficient zero each:
+  on the four vectors, 4 of the 8 groups, each decided by `Tower.decide3` and paired with every
+  other) and by the multi routes (`multiKT`, `depMultiKT`).
+* `Mixed/UnifiedClassMemo.lean` (new): `memoTab1`, `memoTab2`, `memoGet1`, `memoGet2` (a table
+  of suspended tests for the characters of the terms, built where the finder is called),
+  **`memoGet1_eq`**, **`memoGet2_eq`**, `memoGet1_fun`, `memoGet2_fun`; `memoF F` (the finder with
+  the three tests read from the tables), **`memoF_ok`** (`FindOK F → FindOK (memoF F)`);
+  `xpClassM`, `xlClassM`, `xbClassM` (`memoF classFind`), **`xpClassM_ok`**, **`xlClassM_ok`**,
+  **`xbClassM_ok`**, `tDecideXPCKM`, `tDecideXLCKM`, `tDecideXBCKM`, **`tDecideXPCKM_tok`**,
+  **`tDecideXLCKM_tok`**, **`tDecideXBCKM_tok`**. Used by `pairT`, `depPairT` and `trigLK`.
+* `CLI/Parse.lean`:
+  - `basisDM`, `mulDM` (a94): the values of `evDM` on the basis of `towerProp` and `towerAnti` at
+    a point, each factor evaluated once and the products folded as the basis is (the same
+    arithmetic, the same failures within the first 600 elements: the same rows, the same
+    proposal); `twP` (a `Thunk`): `towerPropU p 470` computed at most once in `refTextE`;
+  - `tsub`: `subTXG`; `trigME` in the chain; `pairT`, `depPairT`, `multiKT`, `depMultiKT`,
+    `trigLK`: the deciders above, the certificates naming them.
+
+`--nocert` uses no proposal of the tool here: `twP` is under `cert` as before; the gate of
+`exDecideG` and `linMerges` choose routes, they propose nothing.
+
+### Target 4 (the slowest vectors): not touched
+
+The costs found by a81 are in verified code low in the import graph. Dependants in the closure
+of `CLI/Parse.lean` (1751 modules): `Computable/NullSpace.lean` (`CPoly.nullBasis`) 1154,
+`Algebraic/NullSearch.lean` 920, `Algebraic/SupRedOrder.lean` 756, `Computable/NFK.lean`
+(`NFK.modInvK`) 455, `Mixed/KumSearch.lean` (`kumCertsT`) 182. With at most three `lean`
+processes on a shared Mac the first four are hours of rebuild each, and the statements must
+stay: an incremental echelon form for `nullBasis` needs a proof that it equals the current one
+(a `csimp` lemma in the same file), not a local change; the torsion oracle over `ZMod p` is used
+through Mathlib's instances in generic code. No gain was clear enough for that cost in this
+session. They remain the slowest vectors (8.4 to 8.7 s).
+
+### Benchmarks (clone `rtb-a94`, final binary beside main's b473d5e binary, the same mode side by side, one mode at a time, machine load 5 to 8 from the other agents)
+
+| mode | final | main (same load) | main (brief, no load) |
+|---|---|---|---|
+| `bench.py 20` | ok 2138, wrong 0, timeout 0, **1015.6 s**, slowest 10.41 s; complete certified answers 1620 | 1172.9 s, slowest 9.26 s; 1618 | 1095 s |
+| `--total` | ok 2138, wrong 0, timeout 0, outside 0, **1124.6 s**, slowest 10.59 s; 1670 | 1277.4 s, slowest 9.98 s; 1668 | 1189 s |
+| `--ref` | ok 2138, wrong 0, timeout 0, outside 0, **597.0 s**, slowest 8.53 s | 668.7 s, slowest 8.72 s | 661 s |
+| `60 --nocert` | ok 2138, wrong 0, timeout 0, outside 0, **555.3 s**, slowest 9.63 s | 604.8 s, slowest 9.39 s | 593 s |
+
+The slowest vectors are those of target 4, unchanged (the differences are the load: run one after
+the other after the benchmarks, `(eˣ+1)(5eˣ−1)∛(5e²ˣ+2eˣ+1)/…` takes 8.4 to 8.7 s with both
+binaries, three times each, default and `--total`). The default modes gain two complete certified
+answers: the antiderivative search `towerAnti` uses `basisDM` too, and two full answers now come
+within the limits. Some vectors answered at 1.0 s by `towerText` (`msH`) are now answered by the
+full computation before 1 s (`sin x/√(1 + cos² x)` 1.23 → 0.58 s, `√3/(4e x² + e)` 2.2 → 0.25 s):
+the same decision, the full answer's text.
+
+### Left
+
+1. Target 4, as above.
+2. The default modes' 4 s wait on 41 vectors (policy `msE`) and the 1 s wait on 77 (`msH`).
+3. `pairU` and the term decisions `decTB2` still take about 1 s on the three-term classes
+   (`x cos(eˣ) cos x + …`); `classFind` computes `l.map fun s ↦ (s, dT s)` four times (the
+   compiler may share it; not checked).
+4. `uDecideInv`'s inner search on `∛(x (x−1)²)/(x+1)` (5 s of 6.7): tried first on radicands
+   with factors of different multiplicities; no gain (the time is in the answering route), withdrawn.

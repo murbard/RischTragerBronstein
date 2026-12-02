@@ -162,6 +162,10 @@ import RischTragerBronstein.Mixed.UnifiedAsinTPD
 import RischTragerBronstein.Mixed.UnifiedAsinXP
 import RischTragerBronstein.Mixed.UnifiedAsinTX
 import RischTragerBronstein.Mixed.UnifiedCstGen
+import RischTragerBronstein.Mixed.UnifiedExGate
+import RischTragerBronstein.Mixed.UnifiedTrigMerge
+import RischTragerBronstein.Mixed.UnifiedMultiExpZ
+import RischTragerBronstein.Mixed.UnifiedClassMemo
 import RischTragerBronstein.Mixed.UnifiedTrigLin
 import RischTragerBronstein.Mixed.UnifiedExpSumBaseR
 import RischTragerBronstein.Mixed.UnifiedTrigLinK
@@ -5155,6 +5159,32 @@ def prM (r i : ℕ) : ℕ :=
   step (step (step ((r * 11400714819323198485 + i * 13787848793156543929 + 88172645463325252) % m)))
     % modP
 
+/-- (a94) `evDM` of a product from the values of its two factors (the arithmetic of `evDM` on
+`ME.mul`). -/
+def mulDM (u v : Option (ℕ × ℕ)) : Option (ℕ × ℕ) := do
+  let a ← u
+  let b ← v
+  pure (a.1 * b.1 % modP, (a.2 * b.1 % modP + a.1 * b.2 % modP) % modP)
+
+open GenAnti in
+/-- (a94) **The values of `evDM` on the basis of `towerProp`** at one point, each factor evaluated
+once: the products folded as the basis is (an entry with the empty name is no factor), the first
+`lim` elements. The same values as `evDM` on the trees of the basis, which evaluated every factor
+(and the inverse of every denominator, a modular power) once per element. -/
+def basisDM (vals dvals : Array ℕ) (facs : List (List (ME × String))) (denF : List (ME × String))
+    (lim : ℕ) : List (Option (ℕ × ℕ)) :=
+  let pv : List (Option (ℕ × ℕ) × Bool) := facs.foldl
+    (fun (acc : List (Option (ℕ × ℕ) × Bool)) (fs : List (ME × String)) ↦
+      let fv : List (Option (ℕ × ℕ) × Bool) := fs.map fun (f : ME × String) ↦
+        (evDM vals dvals f.1, f.2 = "")
+      acc.flatMap fun (a : Option (ℕ × ℕ) × Bool) ↦ fv.map fun (f : Option (ℕ × ℕ) × Bool) ↦
+        (if f.2 then a.1 else if a.2 then f.1 else mulDM a.1 f.1, f.2 && a.2))
+    [(evDM vals dvals (ME.cst 1), true)]
+  let dv : List (Option (ℕ × ℕ) × Bool) := denF.map fun (f : ME × String) ↦
+    (evDM vals dvals f.1, f.2 = "")
+  (pv.flatMap fun (a : Option (ℕ × ℕ) × Bool) ↦ dv.map fun (f : Option (ℕ × ℕ) × Bool) ↦
+    if f.2 then a.1 else mulDM a.1 f.1).take lim
+
 open GenAnti in
 /-- **The candidate of `towerAnti` as a proposal** (untrusted): the same search in the tower of
 the integrand, the part `v` and the logarithms `c log D` of the candidate, when it has no sums
@@ -5251,7 +5281,8 @@ def towerProp (p0 : PE) (nMax : ℕ := 1000) : Option (Tw × ME × List (ME × M
     let dvals ← tw.dAt.foldlM (fun (acc : Array ℕ) (d : ME) ↦ do
       let v ← evDM vals acc d
       pure (acc.push v.1)) (#[] : Array ℕ)
-    let bs ← basis.mapM fun (m : ME × String) ↦ (evDM vals dvals m.1).map (·.2)
+    -- (a94) each factor evaluated once (`basisDM`: the values of `evDM` on the basis)
+    let bs ← (basisDM vals dvals facs denF 600).mapM fun (o : Option (ℕ × ℕ)) ↦ o.map (·.2)
     let ls ← logs.mapM fun (md : ME × ME × String) ↦ do
       let v ← evDM vals dvals md.2.1
       let mv ← evDM vals dvals md.1
@@ -5410,7 +5441,8 @@ def towerAnti (p0 : PE) : Option (List String) := do
     let dvals ← tw.dAt.foldlM (fun (acc : Array ℕ) (d : ME) ↦ do
       let v ← evDM vals acc d
       pure (acc.push v.1)) (#[] : Array ℕ)
-    let bs ← basis.mapM fun (m : ME × String) ↦ (evDM vals dvals m.1).map (·.2)
+    -- (a94) each factor evaluated once (`basisDM`: the values of `evDM` on the basis)
+    let bs ← (basisDM vals dvals facs denF 600).mapM fun (o : Option (ℕ × ℕ)) ↦ o.map (·.2)
     let ls ← logs.mapM fun (md : ME × ME × String) ↦ do
       let v ← evDM vals dvals md.2.1
       let mv ← evDM vals dvals md.1
@@ -8378,6 +8410,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     | some ls => ls
     | none =>
     let ans (b : Bool) : String := if b then "elementary" else "not elementary"
+    -- (a94) the proposal of the tool's tower search, computed at most once for the two routes
+    -- that check it (`rtDecidePR` in `direct` and in `twr`; seconds on the arcsines)
+    let twP : Thunk (Option (Uni.UE × List (ℚ × Uni.UE))) := Thunk.mk fun _ ↦ towerPropU p 470
     -- the certificates of the routes that check the tool's candidate in the tower
     let twMsg : String :=
       "[certified decision: the value of rtDecidePR on the parsed expression, the proposal F, " ++
@@ -8588,7 +8623,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- `AXS.cands` (`u t/u′`), which do not contain such products and take up to 20 s each on
         -- these inputs. The proposal is the tool's (not the library's): not with `--nocert`
         match (if cert && Uni.RTX.atanRadGate ue then
-            (towerPropU p 470).bind fun (FL : Uni.UE × List (ℚ × Uni.UE)) ↦
+            twP.get.bind fun (FL : Uni.UE × List (ℚ × Uni.UE)) ↦
               ((Uni.RTX.rtDecidePR FL.1 FL.2 ue).map (·, false)).orElse fun _ ↦
                 (Uni.RTX.rtDecidePRD FL.1 FL.2 ue).map (·, true)
           else none) with
@@ -10084,14 +10119,18 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         | _ => none)
       let (k, xs) ← subKOf? b0
       let te ← PE.toTEb b0 k.b p
-      let b ← Uni.subTX (uSearchU search) radC k te
+      -- (a94) `exDecide` with a size bound on its linear system (`subTXG`, `exDecideG`): on
+      -- `exp(x eˣ)((1 + x) eˣ cos x − sin x)` the system of `exDecide` had tens of millions of
+      -- terms and `--ref` ran for minutes
+      let b ← Uni.subTXG (uSearchU search) radC k te
       pure [s!"integrand = {p.str}, read with u = {b0.str}: x = {xs}, S = sin u, C = cos u, " ++
           "then t = tan(u/2)", ans b,
-        "[certified decision: the value of subTX on the parsed expression (subTX_spec: in every " ++
+        "[certified decision: the value of subTXG on the parsed expression (subTXG_spec: in every " ++
           "differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1, b the argument; the " ++
           "change of variable u = b with the derivation (b')^(-1) d/dx, x and the nodes read in " ++
           "u; then t = tan(u/2) and uDecideX, uDecide0, hexpDecide, epDecide, ldDecide or " ++
-          "exDecide, the nodes of x put back by subG_spec)]"]
+          "exDecideG (exDecide with a size bound on its linear system), the nodes of x put " ++
+          "back by subG_spec)]"]
     -- sines and cosines of several independent polynomial arguments: one node `i` and the
     -- exponentials `exp(i bⱼ)` (`tDecideN_spec`)
     let trigN : Unit → Option (List String) := fun _ ↦ do
@@ -10374,15 +10413,17 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let bk := trigBasesOf p.trigArgs
       let bs ← bk.1.mapM PE.toUE
       let e ← p.toUTN bk.2
-      (((Uni.tDecideXPCK bs e).map
-          (·, "tDecideXPCK (tDecideXPCK_spec, xpPairG_spec: exponentials of polynomials over " ++
+      (((Uni.tDecideXPCKM bs e).map
+          (·, "tDecideXPCKM (tDecideXPCKM_tok: tDecideXPCK with the tests of the characters " ++
+            "computed once, memoF_ok; tDecideXPCK_spec, xpPairG_spec: exponentials of polynomials over " ++
             "Q(i), each term decided by Tower.decideExp; c proposed by the parametric Risch " ++
             "equation y' + chi y = a_s - c a_t over C(x), which also gives the pairs that no " ++
             "constant makes elementary: no solution (no_rde_of_prde), or one solution (c, y) " ++
             "while the equation of a_t alone has none (prde_const_unique) and the term " ++
             "(a_s - c a_t) m_s is decided not elementary)")).orElse
-        fun _ ↦ (Uni.tDecideXLCK bs e).map
-          (·, "tDecideXLCK (tDecideXLCK_spec, xlPairG_spec: over the base Q(i)(x)(v), " ++
+        fun _ ↦ (Uni.tDecideXLCKM bs e).map
+          (·, "tDecideXLCKM (tDecideXLCKM_tok: tDecideXLCK with the tests of the characters " ++
+            "computed once, memoF_ok; tDecideXLCK_spec, xlPairG_spec: over the base Q(i)(x)(v), " ++
             "v = log(alpha x + beta), each term decided by Tower.decide3 of the shape " ++
             "expPrim; the coefficients are polynomials in v of degree <= n over Q(i)(x), and " ++
             "a solution y in C(x)(v) of y' + chi y = a_s + K a_t gives a solution in C(x) of " ++
@@ -10393,8 +10434,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "coefficient of a_t alone has none, so that K = -c is the only candidate " ++
             "(prde_const_unique), and the term (a_s - c a_t) m_s is decided not elementary " ++
             "(exists_rde_of_sum_logBase))")).orElse
-        fun _ ↦ (Uni.tDecideXBCK bs e).map
-          (·, "tDecideXBCK (tDecideXBCK_spec, xbPairG_spec: over the base Q(i)(x)(v), " ++
+        fun _ ↦ (Uni.tDecideXBCKM bs e).map
+          (·, "tDecideXBCKM (tDecideXBCKM_tok: tDecideXBCK with the tests of the characters " ++
+            "computed once, memoF_ok; tDecideXBCK_spec, xbPairG_spec: over the base Q(i)(x)(v), " ++
             "v = exp(a1(x)), each term decided by Tower.decide3 of the shape expArgExp or " ++
             "expExp; when the character chi has degree d >= 1 in v, its part free of v is " ++
             "not an integer multiple of a1', and the coefficients a_s, a_t are polynomials " ++
@@ -10603,10 +10645,13 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let bs ← bk.1.mapM PE.toUE
       let e ← p.toUTN bk.2
       if !Uni.depOK (e.shadow bs) then none
-      (((Uni.trigDepK Uni.tDecideXPCK bs e).map (·, "tDecideXPCK (tDecideXPCK_spec)")).orElse
-        fun _ ↦ (Uni.trigDepK Uni.tDecideXLCK bs e).map
-          (·, "tDecideXLCK (tDecideXLCK_spec)")).orElse
-        fun _ ↦ (Uni.trigDepK Uni.tDecideXBCK bs e).map (·, "tDecideXBCK (tDecideXBCK_spec)")
+      -- (a94) the class deciders with the tests of the characters computed once (`memoF`)
+      (((Uni.trigDepK Uni.tDecideXPCKM bs e).map
+          (·, "tDecideXPCKM (tDecideXPCKM_tok, memoF_ok, tDecideXPCK_spec)")).orElse
+        fun _ ↦ (Uni.trigDepK Uni.tDecideXLCKM bs e).map
+          (·, "tDecideXLCKM (tDecideXLCKM_tok, memoF_ok, tDecideXLCK_spec)")).orElse
+        fun _ ↦ (Uni.trigDepK Uni.tDecideXBCKM bs e).map
+          (·, "tDecideXBCKM (tDecideXBCKM_tok, memoF_ok, tDecideXBCK_spec)")
     let depPairHd : String :=
       s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
         "multiples of " ++ ", ".intercalate ((trigBasesOf p.trigArgs).1.map PE.str) ++
@@ -10678,8 +10723,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           (·, "tDecideXPMK (tDecideXPMK_spec, xpMultiK_spec)")).orElse
         fun _ ↦ (Uni.tDecideXLMK bs e).map
           (·, "tDecideXLMK (tDecideXLMK_spec, xlMultiK_spec)")).orElse
-        fun _ ↦ (Uni.tDecideXBMK bs e).map
-          (·, "tDecideXBMK (tDecideXBMK_spec, xbMultiK_spec)")
+        fun _ ↦ (Uni.tDecideXBMKZ bs e).map
+          (·, "tDecideXBMKZ (tDecideXBMKZ_tok: tDecideXBMK with the tests of the characters " ++
+            "computed once and the terms of coefficient zero dropped, xbMultiForKZ_spec; " ++
+            "tDecideXBMK_spec, xbMultiK_spec)")
     let depMultiKT : Thunk (Option (Option Uni.UE × String)) := Thunk.mk fun _ ↦ do
       if p.trigArgs.isEmpty then none
       let bk := trigBasesOf p.trigArgs
@@ -10689,7 +10736,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       (((Uni.trigDepK Uni.tDecideXPMK bs e).map (·, "tDecideXPMK (tDecideXPMK_tok)")).orElse
         fun _ ↦ (Uni.trigDepK Uni.tDecideXLMK bs e).map
           (·, "tDecideXLMK (tDecideXLMK_tok)")).orElse
-        fun _ ↦ (Uni.trigDepK Uni.tDecideXBMK bs e).map (·, "tDecideXBMK (tDecideXBMK_tok)")
+        fun _ ↦ (Uni.trigDepK Uni.tDecideXBMKZ bs e).map
+          (·, "tDecideXBMKZ (tDecideXBMKZ_tok, xbMultiForKZ_spec)")
     let multiNoHyp : String :=
       "; the relation is c_0 = 0 with c_0 nonzero: no constants make the class elementary"
     let multiHyp (ws : String) : String :=
@@ -11296,7 +11344,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     let twr : Unit → Option (List String) := fun _ ↦ do
       let ue ← p.toUE
       if !cert || !Uni.RTX.atanGate ue then none
-      let (F, Ls) ← towerPropU p 470
+      let (F, Ls) ← twP.get
       match Uni.RTX.rtDecidePR F Ls ue with
       | some b => pure ["integrand = " ++ p.str, ans b, twMsg]
       | none =>
@@ -11424,18 +11472,21 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let bs ← bk.1.mapM PE.toUE
       let e ← p.toUTN bk.2
       if (Uni.TL.trigLin (fun _ _ ↦ some true) bs e).isNone then none
-      let (r, nm, txt) ← ((((((Uni.TL.trigLinK Uni.tDecideXBMK bs e).map
-          (·, "tDecideXBMK (tDecideXBMK_tok)", multiKText)).orElse
-        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXBCK bs e).map
-          (·, "tDecideXBCK (tDecideXBCK_tok)", pairText)).orElse
+      -- (a94) `tDecideXBMKZ`: the terms `0 · cos bⱼ` of the unused old arguments, two terms of
+      -- coefficient zero each in the reading, dropped before the class rule
+      let (r, nm, txt) ← ((((((Uni.TL.trigLinK Uni.tDecideXBMKZ bs e).map
+          (·, "tDecideXBMKZ (tDecideXBMKZ_tok: tDecideXBMK with the terms of coefficient " ++
+            "zero dropped, xbMultiForKZ_spec)", multiKText)).orElse
+        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXBCKM bs e).map
+          (·, "tDecideXBCKM (tDecideXBCKM_tok, memoF_ok)", pairText)).orElse
         fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXPMK bs e).map
           (·, "tDecideXPMK (tDecideXPMK_tok)", multiKText)).orElse
-        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXPCK bs e).map
-          (·, "tDecideXPCK (tDecideXPCK_tok)", pairText)).orElse
+        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXPCKM bs e).map
+          (·, "tDecideXPCKM (tDecideXPCKM_tok, memoF_ok)", pairText)).orElse
         fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXLMK bs e).map
           (·, "tDecideXLMK (tDecideXLMK_tok)", multiKText)).orElse
-        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXLCK bs e).map
-          (·, "tDecideXLCK (tDecideXLCK_tok)", pairText)
+        fun _ ↦ (Uni.TL.trigLinK Uni.tDecideXLCKM bs e).map
+          (·, "tDecideXLCKM (tDecideXLCKM_tok, memoF_ok)", pairText)
       let hd : String := s!"integrand = {p.str}, an expression in the sines and the cosines " ++
         "of the multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", written as a sum " ++
         "of terms A cos(m.b) + B sin(m.b), m an integer vector (product to sum), the " ++
@@ -11470,6 +11521,17 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "u = sum g_j b_j, the value of W for the real functions): " ++ lk ++
             " (TL.trigLinK_spec, TL.linRunK_toknr: the hypothesis W is kept only when its " ++
             "nodes exp(i u) have arguments u in the new list; " ++ sem ++ ")]"]
+    -- (a94) arguments with an integer relation used by the linearization
+    -- (`TL.linMerges`: `2 sin(x + eˣ) sin(eˣ) + 2 cos(x + 2eˣ) + cos(x + 2eˣ + 1)`): `trigL`, then
+    -- `trigLK`, before the class deciders on the expression as given, which read the arguments
+    -- as independent nodes and take seconds to give no answer (a gate of the tool)
+    let trigME : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      if !Uni.TL.linMerges bs e then none
+      (trigL ()).orElse trigLK
     -- real exponentials beside the base `v = exp(a₁)` (a87; `e^{x²} x cos(eˣ) cos x`): the
     -- splitting theorem over `ℚ(i)(x)(v)` with `exp(r)`, `r ∈ ℚ[x]`, as generators, `hspan` by a
     -- checked linear functional (`tDecideXBR_spec`); last in the chain but for `trigL`
@@ -11517,9 +11579,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "characters, each term decided by Tower.decide3 (xbForR2_spec, the proof of " ++
           "xbForR_spec; tDecideXBR2_spec: runTrigN, in every differential field with " ++
           "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
-    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
-        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
+        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigME).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (((asn2 u).orElse asnTPa).orElse asnXPa).orElse fun _ ↦
           (asnP1Text p search).orElse fun _ ↦ axBCText p).orElse asnL).orElse conAt).orElse trigC).orElse
         nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK with

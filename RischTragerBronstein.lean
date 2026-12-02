@@ -2286,3 +2286,7 @@ import RischTragerBronstein.Mixed.UnifiedHermiteP
 import RischTragerBronstein.Mixed.KEDeg
 import RischTragerBronstein.Mixed.UnifiedXLDeg
 import RischTragerBronstein.Mixed.UnifiedHermiteP2
+import RischTragerBronstein.Mixed.UnifiedExGate
+import RischTragerBronstein.Mixed.UnifiedTrigMerge
+import RischTragerBronstein.Mixed.UnifiedMultiExpZ
+import RischTragerBronstein.Mixed.UnifiedClassMemo

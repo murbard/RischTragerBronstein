@@ -2198,8 +2198,8 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
 **Counts** (`tests/integrals.txt`, 2174 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1133 s in total, `--total` 1222 s, `--ref` 686 s,
-`--nocert` 605 s, the slowest under 9 s in every mode (two modes at a time, load 3 to 5); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 974 s in total, `--total` 1056 s, `--ref` 601 s,
+`--nocert` 555 s, the slowest under 9 s in every mode (two modes at a time; session 20's memo tables, gates and route order took the default mode from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2223,15 +2223,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1649 complete certified answers** (30 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 438
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1650 complete certified answers** (30 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 437
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **2174 of 2174** correctly, none outside the class (1222 s, the slowest 9 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **2174 of 2174** correctly, none outside the class (1056 s, the slowest 9 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -4042,6 +4042,29 @@ Constant curves whose poles are irrational are still refused at once.
   again for every new column), the torsion oracle over `ZMod p`, `NFK.modInvK` and
   `EllAlgo.modInv`, low in the import graph (`∛(x²+1) eˣ`, the two `∛(5e²ˣ+2eˣ+1)` vectors and
   `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, 7 to 9 s).
+  **Speed, the class deciders and the tower proposal** (session 20): no new decider; the same
+  decisions, reached sooner, with no answer changed on the 2138 vectors. (1) The class deciders of
+  the sines and the cosines (`classFind`, `multiRuleK`) asked `Tower.chZero` again and again for
+  the same pairs of characters, each time on a code compiled from its tree: the tests are now read
+  from tables of suspended values built for the characters of the terms (`memoF`, **`memoF_ok`**:
+  `FindOK F → FindOK (memoF F)`; `tDecideXPCKM`, `tDecideXLCKM`, `tDecideXBCKM` and their `TOKN`
+  theorems), `x cos(eˣ) cos x + x cos(eˣ + 1) cos x + x cos(eˣ + 2) cos x` from 7.4 s to 3.6 s.
+  (2) `TL.trigLinK` keeps the unused old arguments as terms `0 · cos bⱼ`, two terms of
+  coefficient zero each in the reading, which `xbMultiForK` decided and paired with every other:
+  `xbMultiForKZ` drops the groups whose coefficient is syntactically zero before the class rule
+  (**`xbMultiForKZ_spec`**: the dropped terms have the value `0`, `sum_filter_nzT`; the field is
+  still that of the whole expression), and arguments with an integer relation go to
+  `trigL`/`trigLK` before the class deciders on the expression as given (`TL.linMerges`, a gate):
+  `2 sin(x + eˣ) sin(eˣ) + 2 cos(x + 2eˣ) + cos(x + 2eˣ + 1)` from 6.0 s to 1.2 s in every mode.
+  (3) The tool's tower proposal (`towerProp`, the arcsines and arctangents with radicals) evaluated
+  each of its 600 products, and the modular inverse of each denominator, again for every product
+  and at every point, and was computed twice: the products are now folded from the values of
+  their factors (`basisDM`, the same rows) and the proposal is shared (`twP`):
+  `3 exp(asin 3x)/√(1 − 9x²)` from 1.9 s to 0.7 s in `--ref`. (4) `exp(x eˣ)((1 + x) eˣ cos x − sin x)`
+  ran for minutes in `--ref` and `--nocert`: `subTX` gave `exDecide` a linear system over the
+  product of nine denominators of `u = tan(x/2)`; `exDecideG` gives no proposal above a size bound
+  (**`subTXG_spec`**, the statement of `subTX_spec`) and the input is *elementary* in 0.08 s in
+  the four modes (`trxH`).
   The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a
