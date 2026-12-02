@@ -2257,3 +2257,6 @@ import RischTragerBronstein.Mixed.UnifiedPairLau
 import RischTragerBronstein.Mixed.PrdeMulti
 import RischTragerBronstein.Mixed.UnifiedClassMulti
 import RischTragerBronstein.Mixed.UnifiedAsin2
+import RischTragerBronstein.Mixed.UnifiedBirat
+import RischTragerBronstein.Mixed.UnifiedHermiteQ
+import RischTragerBronstein.Mixed.KEEvenWK

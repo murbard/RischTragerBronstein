@@ -2197,9 +2197,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 2018 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 911 s in total, `--total` 996 s, `--ref` 518 s,
-`--nocert` 454 s, the slowest under 9 s in every mode — `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, `∛(x²+1) eˣ` (two modes at a time); at 1999 vectors
+**Counts** (`tests/integrals.txt`, 2045 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 956 s in total, `--total` 1049 s, `--ref` 550 s,
+`--nocert` 491 s, the slowest about 9 s in every mode — `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, `∛(x²+1) eˣ` (two modes at a time, beside one agent's benchmark); at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2223,15 +2223,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1519 complete certified answers** (30 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 414
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1541 complete certified answers** (30 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 419
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **2018 of 2018** correctly, none outside the class (996 s, the slowest 9 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **2045 of 2045** correctly, none outside the class (1049 s, the slowest 9 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3826,6 +3826,29 @@ each needs:
   remainder decided by the routes with simple poles (`uDecideH_spec`):
   `√(e³ˣ + xe²ˣ − 2xeˣ)/(eˣ − 2)²` is not elementary (0.25 s, a squared residue that is not constant), the
   derivative of `xθ/(t − 2) + θ` on the same curve is elementary.
+  **Constant quartics, `W₀` over `ℚ(√κ)`, triple poles** (session 17, a83). (1) *A birational
+  change of model checked by zero tests* (`UnifiedBirat.biratRun_spec`): an expression in `v` with
+  one node `r` is read in a new variable `X` with a new root `W = √P(X)`, the data (`X`, `W` as
+  expressions in `v, r`; `v`, `r` as expressions in `X, W`) proposed by untrusted code and only the
+  identities `W² = P(X)`, `v = V(X, W)`, `r = Y(X, W)` checked by `REL.zeroNF`; `X′ ≠ 0` follows
+  (otherwise `W` and `v` would be constants), the field is generated by `X, W`, and the decision
+  of any decider on `e(V, Y) · V′` with the derivation rescaled by `1/X′` is the decision of `e`.
+  With it a square root of a quartic with rational coefficients over `exp x` (`g(v)/v`, two places
+  at infinity) is read on a cubic model (`EllQuarticSq`'s `X = y − g(v)`, `W = h(v)X − c′`, after
+  `v = x₀ + 1/T` at a rational root or a rational point) and decided by the front end of one place
+  at infinity over the field of the poles with the torsion oracle by proposal
+  (`uDecideSHF_spec`, `uDecideCQ4_spec`): `√(e⁴ˣ + eˣ + 2)/(e²ˣ − 4)` and nine more are *not
+  elementary* in the four modes (1 to 3.5 s; checked independently by the reduced orders of
+  `P − P̄` modulo three primes). (2) *`W₀` over `ℚ(√κ)`* (`KEEvenWK.keDecideEvWK_correct`): when
+  `A(0) = κ β²`, `κ` a rational non-square, the function with different orders above `t = 0` is
+  `√κ p + q θ` with `p + q √(A/κ)` over the tower; in the lifted realization either `√κ` is there
+  and its column is `√κ/κ` times a column over the tower (`col_scaleQ`), or `A(0)` is not a square
+  and the orders above `0` are equal (`eqOrd_of_nonsquare`); `exp(x)/sqrt(exp(4*x)+x*exp(2*x)+2)`
+  is *not elementary*, `(√2/4)(log((√2 p + θ)/(√2 p − θ)))′` elementary (`uDecideKEWK_spec`).
+  (3) *Triple poles*: the remainder of the Hermite step decided by the deciders on the data of
+  `sqrtRedQ` first (`UnifiedHermiteQ.uDecideHQ_spec`): `√(e³ˣ − eˣ + x²)/(eˣ − 2)³` is *not
+  elementary* (0.8 s; no answer before). Not yet: the relation case with `√κ` at a pole, a Pell
+  unit over `ℚ(√κ)`, quadruple poles, constant quartics with poles at irrational points.
   **Speed, repeated work** (session 16): no new decider; the compiled code of three verified
   functions replaced by equal ones (`csimp` lemmas), a filter of the certificate search, and the
   time limits of `rtb`. (1) The normal forms of the unified expressions (`Uni.AX`, `Uni.LD`,
