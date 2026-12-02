@@ -158,6 +158,8 @@ import RischTragerBronstein.Mixed.UnifiedKappa
 import RischTragerBronstein.Mixed.UnifiedQ4Gate
 import RischTragerBronstein.Mixed.UnifiedAsin2
 import RischTragerBronstein.Mixed.UnifiedAsinTP
+import RischTragerBronstein.Mixed.UnifiedTrigLin
+import RischTragerBronstein.Mixed.UnifiedExpSumBaseR
 
 /-!
 # Text input for the integrator
@@ -11191,11 +11193,67 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    -- integer relations between the arguments (a87; `2 sin(x + eˣ) sin(eˣ) + cos(x + 2eˣ)`,
+    -- `x sin(x + eˣ) sin(eˣ)`): the product-to-sum linear form, the arguments with equal
+    -- normal forms over `x` and the nodes merged, `normDep` first (`TL.trigLin_spec`, in the
+    -- function semantics of the exponentials and of the sines and cosines); last in the chain
+    let trigL : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      let (b, nm) ← ((((((Uni.TL.trigLin Uni.tDecideXBC2 bs e).map
+          (·, "tDecideXBC2 (tDecideXBC2_tok)")).orElse
+        fun _ ↦ (Uni.TL.trigLin Uni.tDecideXBR bs e).map (·, "tDecideXBR (tDecideXBR_tok)")).orElse
+        fun _ ↦ (Uni.TL.trigLin Uni.tDecideXPP bs e).map (·, "tDecideXPP (tDecideXPP_tok)")).orElse
+        fun _ ↦ (Uni.TL.trigLin Uni.tDecideEH bs e).map (·, "tDecideEH (tDecideEH_tok)")).orElse
+        fun _ ↦ (Uni.TL.trigLin Uni.tDecideNA bs e).map (·, "tDecideNA (tDecideNA_tok)")).orElse
+        fun _ ↦ (Uni.TL.trigLin Uni.tDecideEHA bs e).map (·, "tDecideEHA (tDecideEHA_tok)")
+      pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", written as a sum of " ++
+          "terms A cos(m.b) + B sin(m.b), m an integer vector (product to sum), the arguments " ++
+          "m.b with equal normal forms over x and the nodes merged into one argument (old or " ++
+          "new), dependent exponentials first written as powers of one node (normDep), then " ++
+          "read with sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each " ++
+          "argument b, i = root(-1, 2)", ans b,
+        "[certified decision in the function semantics: the value of TL.trigLin on the parsed " ++
+          "expression: the plan of normDep checked by DepPlan.ok, the linear form TL.lin, " ++
+          "each relation sum m_j b_j = +-b' and the value of each new argument checked by the " ++
+          "zero Laurent normal form over x and the nodes (TL.zt, Plan.ok), then " ++ nm ++
+          " on the result (TL.trigLin_spec: in every differential field with S_j' = b_j' C_j, " ++
+          "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the " ++
+          "exponential nodes and the roots of one radicand are powers of one branch, " ++
+          "RealizesF, and prod (C_j + i S_j)^(m_j) = 1 in E[i] whenever sum m_j b_j = 0, " ++
+          "TrigRel, true of sin and cos of functions; the new arguments get the values " ++
+          "prod (C_j + i S_j)^(g_j) of their vectors g)]"]
+    -- real exponentials beside the base `v = exp(a₁)` (a87; `e^{x²} x cos(eˣ) cos x`): the
+    -- splitting theorem over `ℚ(i)(x)(v)` with `exp(r)`, `r ∈ ℚ[x]`, as generators, `hspan` by a
+    -- checked linear functional (`tDecideXBR_spec`); last in the chain but for `trigL`
+    let trigXBR : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      let b ← Uni.tDecideXBR bs e
+      pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
+          "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+          "i = root(-1, 2)", ans b,
+        "[certified decision: the value of tDecideXBR on the parsed expression: the reading " ++
+          "through exp(i b_j) with one node i is a sum of terms a m, m a monomial in the " ++
+          "exponential nodes exp(i r), r in Q[x, v], and exp(r), r in Q[x] (real), over the " ++
+          "base Q(i)(x)(v), v = exp(a1(x)) one of the exponentials of rational polynomials; " ++
+          "no integer combination of the characters is a nonzero multiple of a1' (hspan): a " ++
+          "linear functional on the coefficients of positive degree vanishing on the real " ++
+          "exponents r and not on a1, found by Gram-Schmidt and checked (phiOK, lin_kappaR, " ++
+          "kappa_span); split by characters, each term decided by Tower.decide3 " ++
+          "(xbForR_spec, the proof of xbForC2_spec; tDecideXBR_spec: runTrigN, in every " ++
+          "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (asn2 u).orElse asnTPa).orElse asnL).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigL with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

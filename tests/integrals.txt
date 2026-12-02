@@ -2294,3 +2294,18 @@ N | sqrt(exp(3*x)-exp(x)+x^2)/(exp(x)-2)^4
 N | sqrt(exp(3*x)-exp(x)+x^2)/(exp(x)-3)^4
 N | x*sqrt(exp(3*x)-exp(x)+x^2)/(exp(x)-2)^4
 E | ((3*exp(3*x)-exp(x)+2*x)*(exp(x)-2) - 6*exp(x)*(exp(3*x)-exp(x)+x^2))/(2*sqrt(exp(3*x)-exp(x)+x^2)*(exp(x)-2)^4)
+
+# a87: integer relations between the arguments of the sines and the cosines (product to sum, the arguments merged by their normal forms over x and the nodes; prod (C_j + i S_j)^(m_j) = 1 when sum m_j b_j = 0, TrigRel, with normDep: the function semantics); real exponentials exp(r(x)) beside the base exp(x) (hspan by a checked linear functional)
+E | 2*sin(x+exp(x))*sin(exp(x))+cos(x+2*exp(x))
+N | x*sin(x+exp(x))*cos(exp(x))-x*sin(x+2*exp(x))
+E | 2*sin(x+exp(x)+1)*sin(exp(x))+cos(x+2*exp(x)+1)
+E | 2*cos(x+exp(2*x))*cos(exp(x)^2)-cos(x+2*exp(2*x))
+E | exp(x)*(2*sin(x+exp(x))*sin(exp(x))+cos(x+2*exp(x)))
+E | x*sin(x+exp(2*x))*cos(exp(x)^2)-x*sin(x+2*exp(2*x))/2
+N | cos(exp(x)+x)*cos(exp(x)-x)
+E | exp(x^2)*(2*x*(2*sin(x+exp(x))*sin(exp(x))+cos(x+2*exp(x)))-sin(x))
+N | exp(x^2)*x*cos(exp(x))*cos(x)
+N | exp(x^2)*cos(exp(x))
+N | exp(x^2+x)*cos(exp(x))*cos(x)
+N | exp(-x^2)*cos(exp(x))*sin(x)
+N | exp(x^2)*x*cos(exp(x))^2*cos(x)

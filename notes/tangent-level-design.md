@@ -1248,3 +1248,133 @@ all 11.
 2. The levels below `n − 1` over the logarithm with several parameters: the solutions of the top equations
    as linear forms (`prdeConsL` returns them), the recursion `y_j′ + χ y_j = a_j − (j + 1) y_{j+1} v′`.
 3. Merging the indices after `normDep` for arguments related by a `ℚ`-linear relation (item 2 of §12f).
+
+## 14. a87: integer relations between the arguments, real exponentials beside the base
+
+### 14a. The function semantics of the sines and the cosines (`Mixed/UnifiedTrigLin.lean`)
+
+`2 sin(x + eˣ) sin(eˣ) + cos(x + 2eˣ)` is `cos x` because `b₀ + b₁ = b₂` for the arguments
+`b₀ = x + eˣ`, `b₁ = eˣ`, `b₂ = x + 2eˣ`. Under the equations alone (`Sⱼ′ = bⱼ′ Cⱼ`, `Cⱼ′ = −bⱼ′ Sⱼ`,
+`Sⱼ² + Cⱼ² = 1`) the quotient `exp(i b₂)/(exp(i b₀) exp(i b₁))` is an arbitrary constant of modulus 1 and
+the answer depends on it (it was *outside*; `x sin(x + eˣ) cos(eˣ) − x sin(x + 2eˣ)` likewise). The real
+functions satisfy
+
+* **`TL.TrigRel x ρ bs S C`**: for every integer vector `β` with `∑ βⱼ val(bⱼ) = 0`,
+  `∏ (Cⱼ + i Sⱼ)^{βⱼ} = 1` in `E[i] = QuadraticAlgebra E (−1) 0` (the product of the pairs, the conjugate
+  for negative exponents, `TL.zp`; no field extension: `E[i]` is a ring even when `−1` is a square in
+  `E`). It is the analogue of `ExpRel` for `exp(i b)`, stated about the sines and the cosines only.
+
+Constants: a relation `∑ βⱼ bⱼ = c`, `c ∈ ℚ` nonzero, is **not** asked for. Arguments that differ by a
+constant stay distinct arguments (`sin(x + eˣ + 1) sin(eˣ)` gives the arguments `x + 1`, `x + 2eˣ + 1`),
+whose quotients `exp(i c)` the existing deciders already treat as constants of the field (the class rules,
+or `W ≠ 0` under Lindemann–Weierstrass, §10b, §13a); no new constant hypothesis was needed for the targets.
+
+### 14b. The linearization (product to sum) and the plan
+
+* **`TL.lin n`**: an expression of `UTN` polynomial in the sines and the cosines (an inverse only of a part
+  without them) is a list of terms `(β, A, B)`, value `A·Re(∏ τⱼ^{βⱼ}) + B·Im(∏ τⱼ^{βⱼ})` (`TL.lfVal`, `pw`).
+  Products by `TL.tmul` (`cos α cos β = (cos(α + β) + cos(α − β))/2`, …; a factor with `β = 0` multiplies
+  the coefficients), terms with equal `β` merged (`mergeL`), `β` with a negative first coordinate replaced
+  by `−β` with the sine coefficient negated (`normT`); at most 400 products, 64 terms.
+  **`TL.lin_val`**: the value of the form is the value of the expression (only `Sⱼ² + Cⱼ² = 1` is used,
+  for `zp_add`).
+* **The plan** (`TL.linPlan`, untrusted): each `β·b` in the Laurent normal form `LD.nf` over the atoms `x`
+  and the nodes of the shadow, made canonical (`lkey`: exponents `m − M`, sorted, the first coefficient
+  positive, `normKey`); equal keys are one argument: an old argument when its key matches, otherwise a new
+  one rebuilt from the key (`rebuild`: `x` for `(x + eˣ) − eˣ`, `2·exp(x)·exp(x) + x`, …) with the vector
+  `γ` of the first term of its group; the zero key is the constant `1` (the term `A`). The new expression
+  (`buildE`) is the sum of `A cos(b′ₘ) ± B sin(b′ₘ)` over the terms, plus `0·cos bⱼ` for the old arguments
+  that are not used and `0·s` for the nodes of the input that disappeared (so the field is generated as
+  before and the argument list is `bs ++ new`).
+* **The checks** (`Plan.ok`): `lin` recomputed; each new argument has the value `γ·b` (`TL.zt`: the zero
+  normal form of `γ·b − b′`, `zt_spec` from `LD.nf_val`, the atoms nonzero by `nzAt_ne`); each term,
+  `β·b ∓ γₘ·b` has the zero normal form (or `β·b` for the zero argument); the nodes of the new shadow are
+  exactly those of the old one (both inclusions).
+* **`TL.linRun_tokr`**: `TOK T → TOKR (linRun T)`, `TOKR` being `TOK` with `TrigRel` added. The new
+  arguments get the values `S′ₘ = Im pw(γₘ)`, `C′ₘ = Re pw(γₘ)` (equal to `Sₘ`, `Cₘ` for the old ones,
+  `pw_vunit`); their equations come from the derivative in `E[i]` (`qd_pw`:
+  `(∏ τⱼ^{βⱼ})′ = i (∑ βⱼ bⱼ′) ∏ τⱼ^{βⱼ}`), the norm from `pw β · conj(pw β) = pw 0 = 1`; each term is
+  rewritten by `TrigRel` (`pw_of_rel`: `pw(β ∓ γ) = 1` gives `pw β = pw γ` or its conjugate).
+* **`TL.trigDepR_spec`**: the proof of `trigDep_spec` for a `TOKR` decider (`TrigRel` is carried to the
+  normal form of `normDep`: the arguments keep their values). **`TL.trigLin T`** = `trigDep (linRun T)`
+  when `depOK`, else `linRun T`; **`TL.trigLin_spec`**: for `T` correct (`TOK`), an answer is the decision
+  in every differential field with `RealizesF` (exponentials and roots) and `TrigRel` (sines and cosines).
+
+Decided now (each in 0.1–1.9 s, most of it the routes before): `2 sin(x + eˣ) sin(eˣ) + cos(x + 2eˣ)` (E),
+`x sin(x + eˣ) cos(eˣ) − x sin(x + 2eˣ)` (N), `2 sin(x + eˣ + 1) sin(eˣ) + cos(x + 2eˣ + 1)` (E),
+`2 cos(x + e^{2x}) cos((eˣ)²) − cos(x + 2e^{2x})` (E, `normDep` first), `eˣ(2 sin(x + eˣ) sin(eˣ) + …)` (E),
+`x sin(x + e^{2x}) cos((eˣ)²) − x sin(x + 2e^{2x})/2` (E). `cos(eˣ + x) cos(eˣ − x)` and
+`x sin(x + eˣ) sin(eˣ)` were already decided by `tDecideXBC2` (the cancellation of §8d is handled by
+`qDec`, a82); the first is added to the test file, the second was there.
+
+### 14c. Real exponentials beside the base (`Mixed/UnifiedExpSumBaseR.lean`; §8d item 6, item 5 of §8e)
+
+`e^{x²} x cos(eˣ) cos x`: two exponentials of rational polynomials, so `xbDecideC2` refused it
+(`baseNodes` must be a single node), and `kappa_span` proves `hspan` only for characters in `i·ℚ[x, v]`.
+
+* `gateR`: a node `exp r`, `r ∈ ℚ[x]` (`polyOfQ`), is admitted as a generator beside the `exp(i r)`,
+  `r ∈ ℚ[x, v]`; its character `r′` is in `PXV`, `r ∈ RXV` is its antiderivative (`hgsB`).
+* **`hspan` by a linear functional**: `φ` on the coefficients of positive degree (`dotH`, `lphi`),
+  `φ(r) = 0` for every real exponent `r`, `φ(a₁) ≠ 0` (`findPhi`: Gram–Schmidt over `ℚ`, untrusted;
+  `phiOK` checks it). A combination of the characters is `W′(x) + i s`, `W ∈ ℚ[x]`, `φ(W) = 0`,
+  `s ∈ ℚ[x, v]` (`lin_kappaR`); if `W′ + i s = n a₁′` then `n a₁′ − W′ = 0` (else `kappa_span` with
+  `n = 1` and the left side as `l` gives `1 = 0`), so `derivative(n a₁ − W) = 0` in `ℚ[X]` (`x` is
+  transcendental, `ev2_inj` on constant polynomials) and `n φ(a₁) = φ(W) = 0` (`lphi_of_derivative_zero`).
+* **`xbForR_spec`**: the proof of `xbForC2_spec` with only `hgsB` and `hspan` changed (everything else,
+  the term deciders `decTB2` included, is unchanged); `xbDecideR` tries every exponential of a rational
+  polynomial as the base when there are at least two; **`tDecideXBR`** (`tDecideXBR_spec`,
+  `tDecideXBR_tok`) = `runTrigN xbDecideR` under `xcount ≤ 256`.
+
+Decided now (0.06–0.25 s): `e^{x²} x cos(eˣ) cos x`, `e^{x²} cos(eˣ)`, `e^{x² + x} cos(eˣ) cos x`,
+`e^{−x²} cos(eˣ) sin x`, `e^{x²} x cos²(eˣ) cos x` (all N); with `trigLin`:
+`e^{x²}(2x(2 sin(x + eˣ) sin(eˣ) + cos(x + 2eˣ)) − sin x)` = `(e^{x²} cos x)′` (E).
+
+### 14d. Sines and cosines in a denominator (task 3: assessment)
+
+One argument in a denominator is already decided by `tDecideAE` (a53/a56: `b ∈ ℚ(x)[t₁]`, the reading
+through `exp(i b)` and `decide3`): `x/(1 + cos²(eˣ))`, `1/(2 + cos eˣ)`, `x eˣ/(1 + cos²(eˣ))`,
+`x/(2 + cos(x + eˣ))` (N), `eˣ/(2 + cos eˣ)` (E). Two arguments in a denominator
+(`x/(2 + cos(eˣ) cos x)`, `x/(2 + sin(x + eˣ) sin(eˣ))`) remain *outside*: after the reading the integrand
+is a rational function of two exponentials `τ₁ = exp(i eˣ)`, `τ₂ = exp(i x)` over `ℚ(i)(x)(eˣ)`, not a
+Laurent polynomial, so the splitting theorem does not apply; one needs the Risch algorithm over a tower of
+height 4 with a denominator in the two top generators (Hermite reduction and the residue criterion in
+`τ₂` over `C(x, v, τ₁)`, whose constant field and logarithmic parts are not covered by `Tower.decide3`).
+The linearization does not help (the denominator stays a polynomial in two exponentials); a cheap proved
+route was not found. This is still the MT tangent kind of §1b / item 5 of §7e.
+
+### 14e. The tool, times, vectors
+
+`refText`: `trigXBR` (the direct `tDecideXBR`) and `trigL` (`TL.trigLin` with `tDecideXBC2`, `tDecideXBR`,
+`tDecideXPP`, `tDecideEH`, `tDecideNA`, `tDecideEHA` in this order) **at the end of the chain**, after
+`sumXMK`: only inputs that every other route refuses reach them, so the 2056 vectors of main are not
+slowed (the chain before them is unchanged). Gates: `lin` fails at once on a sine or a cosine under an
+inverse and beyond 400 products or 64 terms; `xbDecideR` needs two exponentials of rational polynomials
+and returns at once otherwise. 13 vectors (`# a87`), checked in the four modes; the identities of the E
+vectors checked by sympy (`f − F′ = 0`); the N vectors are sums of terms of distinct characters whose
+Risch equations sympy's `risch_integrate` reports non-elementary with `i` replaced by 3 and by 5 (it does
+not handle `exp(i·…)` towers); the tool's answers are the theorems.
+
+### 14f. Limits
+
+* `TrigRel` merges only arguments whose `ℚ`-combination is **zero** as a formal Laurent polynomial in `x`
+  and the nodes (after `normDep`); a relation through the dependence of nodes that `normDep` does not
+  normalize (`log`, roots of different radicands) is not found.
+* The new arguments are integer combinations of the old ones (in the lattice they generate): `x` from
+  `(x + eˣ) − eˣ` yes, but `x` from `cos(eˣ + x)` and `cos(eˣ − x)` only as `2x` (a finer basis would need
+  a square root of `exp(2ix)`, an algebraic extension; not needed so far: the products only produce sums and
+  differences).
+* `trigLin` is wired to the `TOK` deciders only; the classes with constants of the `TOKN` deciders
+  (`trigDepK`, `W ≠ 0`) are not run after the linearization (a `TOKNR` version of `linRun` would carry the
+  hypothesis on the realization of the reading of the new expression).
+* `gateR` admits real exponents in `ℚ[x]` only (not `ℚ[x, v]`: `exp(x eˣ)` beside `eˣ`), and no real
+  exponential whose exponent is in the span of `a₁` (`exp(2x)` beside `eˣ` is `normDep`'s case; `exp(x/2)`
+  is the half base of §6c).
+* Denominators with two arguments (§14d).
+
+### 14g. Next steps
+
+1. `TOKNR`: the linearization before `tDecideXBMK`, `tDecideXPMK`, `tDecideXLMK` (classes whose answer
+   needs `W ≠ 0`, with constant shifts `sin(x + eˣ + 1) sin(eˣ) + …`).
+2. `gateR` with exponents in `ℚ[x, v]` (the functional on the coefficients of `ℚ[x][v]` of positive total
+   degree; `ev2_inj` gives the injectivity).
+3. The MT tangent kind for denominators in two exponentials (§14d).
