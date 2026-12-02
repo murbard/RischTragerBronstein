@@ -214,3 +214,110 @@ and, being residue-free, not elementary; for `x acos x acos 2x`, `x asin x asin 
   keep the tested data in a separate function (`tp2Core`) and write the checks right-nested
   (`a && (b && …)`) so that one flat `obtain ⟨…⟩` destructures them.
 * `set y := ρ … with hy` does not rewrite hypotheses obtained later: `rw [← hy] at h`.
+
+
+
+# a90 (session 19): the exponential of an arcsine over a compositum of genus 1; second-kind leading coefficients
+
+Clone `~/src/rtb-a90` on the Mac at main 889cf5d. New files `RischTragerBronstein/Mixed/AsinExCore.lean`
+(the theory, no expressions), `Mixed/UnifiedAsinXP.lean` (the decider for `exp(c·asin)`),
+`Mixed/UnifiedAsinTPD.lean` (the second-kind leading coefficient for two arcsines); changed
+`CLI/Parse.lean` (`asnTPa` now calls `asnTP3`; a new attempt `asnXPa` after it), `RischTragerBronstein.lean`
+(three imports), `tests/integrals.txt` (14 vectors).
+
+## The cluster
+
+`exp(asin(x/3))/√(4 − x²)` is now decided (not elementary) in the four modes, 0.1–1.6 s. The cluster:
+54 → 55 of 75 decided in the four modes (20 left: `exp(x) acos x acos(x+1)` (task 3, not done),
+`acos(x²)²/(x+1)`, `exp(asin(x²))` and a41#157/#158 (one radical of genus 1, `√(1 − x⁴)`),
+`acos(√x) acos(x)/x` (three square roots), the three-primitive inputs #1486, #829, #822, and the "rest"
+list of a84 (#1507, #581, #544, #704/#705, #793/#794, #1107, …)). `und30_new.tsv` in the scratch dir has
+the four-mode answers of a84's 30 undecided inputs on the final binary.
+
+## Task 1: `exp(asin(x/3))/√(4 − x²)` (a86's plan, shortened)
+
+The reading of the conic of the arcsine on a line `w` (`asnDC`; `uDecideConP` tries every square root
+in turn, and the decider refuses a reading where `θ′` is odd, so the conic of the arcsine is the one
+kept) gives `F = ℚ(w, y)`, `y² = P(w)` (genus 1), `θ = atan u` with `θ′ = r_e/s_e ∈ ℚ(w)` and
+`τ = exp(c θ)`, `τ′ = η τ`, `η = c θ′ ∈ ℚ(w)`; the integrand is a Laurent polynomial in `τ` over `F`.
+
+The tower is taken in the order `F ⊂ F(τ) ⊂ F(τ)(θ)` (not `F(θ)(τ)` as in a86's plan): the integrand
+does not contain `θ`, so Liouville's theorem at `θ` over `F(τ)` (`liouville_step_primitive`) only moves
+a constant multiple of `θ′ ∈ F` into the `τ⁰` term, and Liouville at `τ` over `F`
+(`rde_step_exponential_laurent`) gives `b ∈ F` directly: no "solution in `F(θ)` lies in `F`" step.
+What is proved (`EXC.ex_not_elem`):
+
+* `τ` transcendental over `F` (`transcendental_exponential`): `b′ = m η b` in `F` splits into
+  `b₀′ = m η b₀` and `b₁′ + b₁ p′/(2p) = m η b₁`; the norm `b₁² p` satisfies `z′ = 2 m η z`; both
+  `b₀ = 0` and `z = 0` by `hyperexpW_homogeneous` (the monomial certificate of `η`; the residues
+  `∓ i c` at `w = ±i` are not rational), `hom_zero`;
+* `θ` transcendental over `F(τ)`: a derivative `θ′ = d′`, `d ∈ F(τ)`, gives one with `d ∈ F`
+  (`liouville_step_exponential` with an empty sum), whose even part `θ′ = d₀′` is refuted by
+  `even_cert` (`s_e` squarefree, `deg r_e < deg s_e`);
+* the even and odd parts of `b′ + k η b = c_k` (`k = j − n ≠ 0`):
+  `b₀′ + k η b₀ = c₀ₖ` and `b₁′ + (p′/(2p) + k η) b₁ = c₁ₖ` in `ℚ(w)`, refuted by the verified solver
+  `rdeRationalW` returning `none` (`rdeRationalW_complete`, through `rde_none`, `even_none`,
+  `odd_none`; the homogeneous equations by `hyperexpMonomialCheck` of `kη` (`scaleMu`) and of
+  `H_n/H_d = p′/(2p) + kη`).
+
+No automorphism `y ↦ −y` is needed: the decomposition `d = d₀ + d₁ y` (`decomp`, `quad_decomp_mem`)
+and its uniqueness (`uniq`, `no_sqrt`) suffice. 600 lines with the decider.
+
+The decider (`UnifiedAsinXP`): `xev` (untrusted) reads the integrand as a Laurent polynomial in `τ`
+(`exp(g)` with `g` a rational multiple of `atan u`, `linC`, proved `linC_val`); the check
+`e ≡ (∑ cⱼ τʲ)/τⁿ` is `tpChkG` (a86's normal forms handle the exponential atom and its inverse). Not
+elementary (`xpNo`): one power whose even or odd Risch equation has no solution. Otherwise (`xpE`) all
+the Risch equations are solved (`rdeRationalW`, untrusted there), `e = (q H)′ + g` is checked
+(`tpChk_val`) and `g` (the `τ⁰` coefficient, in `F`) is decided by `uDecideS` (`tpRem_ok`): elementary
+`√(4 − x²) e^{asin x} + asin(x/2)` and the not elementary `… + 1/(√(1−x²)√(4−x²))` (first kind).
+Gate `asnXPGate`: one exponential, one arctangent, square roots of polynomials of degree ≤ 2 in two
+classes with `2 < branchN`.
+
+## Task 2: second-kind leading coefficients (`asin(x)² asin(2x)`, `x asin x asin 2x/√(1 − x²)`)
+
+No Weierstrass model was needed. Where a86's reduction stops, Liouville forces the leading coefficient
+`a = d′ + k_b θ_b′ + k_t θ_t′` with `d ∈ F` (`lead_cond`); the right side has the antiderivative
+`d + k_b θ_b + k_t θ_t ∈ E(Const K)`, so `∫ a` would be elementary over `E`
+(`hasElementaryIntegral_iff_liouvilleIn` backwards). Hence: **if `∫ a` is not elementary, neither is
+`∫ e`** (`TPC.tp_not_elem_D`: `tp_not_elem` with the certificate replaced by
+`¬HasElementaryIntegral a`). The decision of `∫ a` is the existing `uDecideS` on the quartic curve
+(the same that decides a86's remainders), the nodes of `e` put back (`TP.rem_ans`, from `tpRem_ok`);
+`tp3At_spec`, `asnTP3 = asnDC (RNG.rnRun (dzRun (tpD3 D₀)))`, `tpD3 = tpD ∘ orElse tp3`. The four
+vectors `asin(x)² asin(2x)`, `x asin x asin 2x/√(1−x²)`, `acos(x)² acos(2x)`, `asin(x) asin(2x)²` are
+decided in 0.4–4.7 s. The r4 note (`agy/r4/answer.md`) was read; its Weierstrass map and Hermite
+identity are not used (the route above needs neither the curve model nor `l(O) = 1`).
+
+## Task 3 (`exp(x) acos x acos(x+1)`): not done
+
+Analysis: with the tower `F ⊂ F(T) ⊂ F(T)(θ₁) ⊂ F(T)(θ₁)(θ₂)` (`T = eˣ` first, as in task 1) the
+transcendence steps are those of task 1 and a86 (`liouville_step_exponential` with an empty sum turns
+`θ₁′ = d′`, `d ∈ F(T)`, into `d ∈ F`), and `lead_cond` is generic over the base field, so it applies
+over `F(T)`: after `H = T θ₁ θ₂` the leading coefficient at `θ₂¹` is `−T θ₁′ ∈ F[T]`, and
+`−T θ₁′ − k η = d′`, `d ∈ F(T)`, gives (`rde_step_exponential_poly`, `j = 1`) `b′ + b = −θ₁′` in `F`,
+whose odd part `b₁′ + (p′/(2p) + 1) b₁ = …` is refuted by `odd_none` (`η = 1`: `hyperexpMonomialCheck`
+passes by `deg G_d ≤ deg G_n`). Missing: a reduction with coefficients in `F[T, T⁻¹]` (each limited
+integration a family of Risch equations per power of `T`), its check, and the core theorem (a variant
+of `tp_not_elem` over `F(T)`); estimated 500 lines.
+
+## Independent checks (sympy, `py/`)
+
+* `indep_xp.py` (no code shared with Lean): the Risch equation `b′ + c θ′ b = g` over
+  `ℚ(x, s₁, s₂)`, split in the four components, searched with denominators `(A₁A₂ den g)^m`, `m ≤ 3`,
+  numerators of degree ≤ 12: no solution for the seven N vectors; the companion gives
+  `b = √(4 − x²)` (derivative checked).
+* `indep_tp.py` (a86's reduction): the four task-2 vectors stop at a leading coefficient
+  `c₃ s₁s₂` with `c₁ = c₂ = c₀ = 0`, `ω = (8x² − 5) dx/y` (resp. `−2(x² − 1) dx/y`), no finite poles,
+  residue `0` at infinity, nonzero periods (`−6.682…`, `0.547… i`; `2.935…`, `0.945… i`): a residue-free
+  differential with a nonzero period has no elementary integral.
+
+## Lessons
+
+* A `classical` at the top of a long proof made `residuePolyW_smul … : … (smul kq Gn) …` fail to unify
+  (`whnf` timeout): the `DecidableEq ℚ` instance of the statement and the classical one differ inside
+  `rdeRationalW`. Keep `classical` out of proofs that mention the computable checks.
+* A `(kernel) deterministic timeout` came from `⟨algebraMap F F⟮τ⟯ f, rfl⟩` and `rfl` closing
+  `algebraMap F⟮τ⟯ K (algebraMap F F⟮τ⟯ c) = algebraMap F K c` inside an argument of
+  `liouville_step_primitive` over `F⟮τ⟯` with `F = T.F 0`: `IsScalarTower.algebraMap_apply` instead.
+  Bisect kernel timeouts by replacing the tail of the proof with `sorry` (each run 1–3 min).
+* Lower `maxHeartbeats` (600000) while developing: with 3200000 a looping elaboration ran 25 minutes
+  at 10 GB before the alarm; `kill` of the stray `lean` was refused by the permission classifier.

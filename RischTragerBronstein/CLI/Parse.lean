@@ -158,6 +158,8 @@ import RischTragerBronstein.Mixed.UnifiedKappa
 import RischTragerBronstein.Mixed.UnifiedQ4Gate
 import RischTragerBronstein.Mixed.UnifiedAsin2
 import RischTragerBronstein.Mixed.UnifiedAsinTP
+import RischTragerBronstein.Mixed.UnifiedAsinTPD
+import RischTragerBronstein.Mixed.UnifiedAsinXP
 import RischTragerBronstein.Mixed.UnifiedTrigLin
 import RischTragerBronstein.Mixed.UnifiedExpSumBaseR
 
@@ -11006,15 +11008,37 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       if !p.trigArgs.isEmpty then none
       let ue ← p.toUE
       if !Uni.asnTPGate ue then none
-      let b ← Uni.asnTP (fun g ↦ Uni.uDecideS (uSearchU search g) g) ue
+      let b ← Uni.asnTP3 (fun g ↦ Uni.uDecideS (uSearchU search g) g) ue
       pure ["integrand = " ++ p.str, ans b,
-        "[certified decision: the value of asnTP on the parsed expression: the first conic " ++
+        "[certified decision: the value of asnTP3 on the parsed expression: the first conic " ++
           "read on a line through a rational point (asnDC_ok), the second radical normalized " ++
           "(RNG.rnRun_ok, dzRun_ok), then e = (q H)' + R checked in normal forms (tpChk_val) " ++
           "with H, R polynomials in the two arctangents (the reduction untrusted); R without " ++
           "arctangents decided by uDecideS in its field, the nodes put back (zsum_spec, " ++
           "tp1_ok), or the leading coefficient of R not of the form d' + k1 eta1 + k2 eta2 " ++
-          "by its even or its odd part in y (tp_not_elem, tp2At_spec) (asnTPS_spec)]"]
+          "by its even or its odd part in y (tp_not_elem, tp2At_spec), or because uDecideS " ++
+          "finds no elementary integral of that coefficient, a class of the second kind " ++
+          "(tp_not_elem_D, tp3At_spec) (asnTP3S_spec)]"]
+    -- (a90) the exponential of an arcsine beside a second conic of genus 1
+    -- (`exp(asin(x/3))/√(4 − x²)`): the conic of the arcsine read on a line, the integrand a
+    -- Laurent polynomial in `τ = exp(c θ)` over `ℚ(w, y)`; a Risch equation without solution in
+    -- its even or odd part (`ex_not_elem`), else all solved and the remainder decided
+    -- (`asnXPS_spec`)
+    let asnXPa : Unit → Option (List String) := fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      if !Uni.asnXPGate ue then none
+      let b ← Uni.asnXP (fun g ↦ Uni.uDecideS (uSearchU search g) g) ue
+      pure ["integrand = " ++ p.str, ans b,
+        "[certified decision: the value of asnXP on the parsed expression: the conic of the " ++
+          "arcsine read on a line through a rational point (asnDC_ok), the second radical " ++
+          "normalized (RNG.rnRun_ok, dzRun_ok), the integrand checked equal to a Laurent " ++
+          "polynomial in tau = exp(c theta) over Q(w, y) in normal forms (tpChkG_val); for a " ++
+          "power j the even or the odd part in y of b' + j eta b = c_j has no solution in Q(w) " ++
+          "by the verified solver rdeRationalW, with the monomial certificate of eta (tau " ++
+          "transcendental over Q(w, y), theta over Q(w, y)(tau); ex_not_elem, xpNo_spec), or " ++
+          "all solved, e = (q H)' + g checked and g decided by uDecideS in its field (tpRem_ok, " ++
+          "xpE_ok) (asnXPS_spec)]"]
     -- last: arctangents with one square root of a quadratic polynomial (or two square roots of
     -- linear polynomials), the conic read on a line through a rational point, the arctangents
     -- carried along as primitives over the line (`atan(x)/(x² + 1)^(3/2)`; `conPEarly` leaves
@@ -11252,7 +11276,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
-        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (asn2 u).orElse asnTPa).orElse asnL).orElse conAt).orElse trigC).orElse
+        trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ ((asn2 u).orElse asnTPa).orElse asnXPa).orElse asnL).orElse conAt).orElse trigC).orElse
         nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigL with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
