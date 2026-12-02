@@ -2,6 +2,7 @@ import RischTragerBronstein.Mixed.UnifiedPairV
 import RischTragerBronstein.Mixed.UnifiedPairPoly
 import RischTragerBronstein.Mixed.UnifiedExpSumBase2
 import RischTragerBronstein.Mixed.ExpSumRdeEdge
+import RischTragerBronstein.Mixed.UnifiedPairLau
 
 /-!
 # Sums of exponentials over `ℚ(i)(x)(eˣ)`: two terms of one character
@@ -120,16 +121,26 @@ def edgeB (p' : CPoly (NFC.NF f)) (S : List (CPoly (NFC.NF f)))
           (wt.1.getD lo []) wt.2)
         (CPoly.mul (CPoly.mul us.2 (S.getD d [])) (CPoly.mul us.2 (S.getD d []))))
 
-/-- **No constant `K` and no `y ∈ C(x)(v)`** with `y′ + χ y = a_s + K a_t`: the window rule, or
-the edge of the window. -/
+/-- **The Laurent recursion** (`lauCons`, `UnifiedPairLau.lean`): `d ≥ 1`, `S_d ≠ 0`,
+`S₀ + r p′ ≠ 0` for the negative integers `r`, at most three coefficients of the solution, and a
+condition `U + K W = 0` of the low degrees that no constant `K` satisfies. -/
+def lauOK (p' : CPoly (NFC.NF f)) (S : List (CPoly (NFC.NF f)))
+    (us wt : List (CPoly (NFC.NF f)) × CPoly (NFC.NF f)) : Bool :=
+  decide (0 < S.length - 1) && !isZero (S.getD (S.length - 1) []) &&
+    intOK f (S.getD 0 []) p' (-1) && decide (max us.1.length wt.1.length ≤ S.length + 2) &&
+    (lauCons p' S us wt).any fun UW ↦ noK f UW.1 UW.2
+
+/-- **No constant `K` and no `y ∈ C(x)(v)`** with `y′ + χ y = a_s + K a_t`: the Laurent
+recursion, the window rule, or the edge of the window. -/
 def uncB (base : UE) (p' : CPoly (NFC.NF f)) (ns : List UE) (s t : XT) : Bool :=
   match rdV f base s.2, rdV f base t.2, qcV f base ns s.1 with
   | some us, some wt, some Q =>
     !isZero ((dVx p' 0 Q).getD ((dVx p' 0 Q).length - 1) []) &&
+      (lauOK f p' (dVx p' 0 Q) us wt ||
       (notIntMul f ((dVx p' 0 Q).getD 0 []) p' &&
         winOK f ((dVx p' 0 Q).length - 1) us.1 wt.1 && nonProp f us.1 us.2 wt.1 wt.2 ||
       edgeB f p' (dVx p' 0 Q) us wt ((dVx p' 0 Q).length - 1) (loV f us.1 wt.1)
-        (max us.1.length wt.1.length - 1))
+        (max us.1.length wt.1.length - 1)))
   | _, _, _ => false
 
 lemma notIntMul_spec (u w : CPoly (NFC.NF f)) (h : notIntMul f u w = true) (r : ℤ) :
@@ -294,12 +305,32 @@ def candEd (p' : CPoly (NFC.NF f)) (base : UE) (ns : List UE) (s t : XT) : List 
     else []
   | _, _, _ => []
 
-/-- `candB`, then the constant of the edge identity (`candEd`), under the same gate. -/
+/-- The constants of the conditions of the Laurent recursion (`lauCons`): `c = U_j/W_j` at the
+first coefficient `j` with `W_j ≠ 0` (`x e²ˣ cos(eˣ) + cos(eˣ + 1)`: `K = 1`, `c = −1`). A
+proposal only. -/
+def candLau (p' : CPoly (NFC.NF f)) (base : UE) (ns : List UE) (s t : XT) : List (ℚ × ℚ) :=
+  match rdV f base s.2, rdV f base t.2, qcV f base ns s.1 with
+  | some us, some wt, some Q =>
+    if 0 < (dVx p' 0 Q).length - 1 &&
+        max us.1.length wt.1.length ≤ (dVx p' 0 Q).length + 2 then
+      ((lauCons p' (dVx p' 0 Q) us wt).filterMap fun UW : CPoly (NFC.NF f) × CPoly (NFC.NF f) ↦
+        match (List.range UW.2.length).find?
+            (fun j ↦ !decide (UW.2.getD j (0 : NFC.NF f) = (0 : NFC.NF f))) with
+        | some j =>
+          let c : NFC.NF f := UW.1.getD j (0 : NFC.NF f) / UW.2.getD j (0 : NFC.NF f)
+          some ((c.1.getD 0 0 : ℚ), (c.1.getD 1 0 : ℚ))
+        | none => none).filter fun pq ↦ !decide (pq = (0, 0))
+    else []
+  | _, _, _ => []
+
+/-- `candB`, then the constants of the edge identity (`candEd`) and of the Laurent recursion
+(`candLau`), under the same gate. -/
 def candB2 (k : Bool) (p' : CPoly (NFC.NF f)) (base : UE) (ns : List UE) (s t : XT) :
     List (ℚ × ℚ) :=
   if k && (match etaB base ns (List.zipWith (· - ·) t.1 s.1) with
       | some pq => !decide (pq = (0, 0))
-      | none => false) then candE base s t ++ candEd f p' base ns s t
+      | none => false) then
+    candE base s t ++ candEd f p' base ns s t ++ candLau f p' base ns s t
   else []
 
 end Dec
@@ -758,43 +789,53 @@ theorem xbPairForG_spec (F : Finder) (hF : FindOK F) (k : Bool) (a1 e : UE) (r :
         obtain rfl := Option.some.inj hb'
         exact hT s _ h1
       · -- the exponent is free of the base after cancellation
-        unfold qDec at hb'
-        obtain ⟨Q, hQ, hb'⟩ := Option.bind_eq_some_iff.mp hb'
-        obtain ⟨q, hq, hb'⟩ := Option.bind_eq_some_iff.mp hb'
-        have hlq := hlinQ s.1 Q q hQ hq
         split at hb'
-        · rename_i b2 h2
-          obtain rfl := Option.some.inj hb'
-          obtain ⟨t, ht, h2⟩ := Option.bind_eq_some_iff.mp h2
-          unfold termDecEq at h2
-          split_ifs at h2 with hcert
-          obtain rfl := Option.some.inj h2
-          have key := Tower.decide3_expExp_exps (R := NFC.NF fIae) (Kc := Kc) (E := E)
-            (fun _ ↦ rfl) p q (fun _ ↦ NFC.mk fIae [0, 1]) hcert
-            hC hconst ι x v (Differential.mono gs s.1) hιc hx hvι hv0
-            (by rw [Differential.XP.mono_deriv' gs s.1 hgs2, hlq]) (hm0 s.1) (ns.map ρ)
-            (by rw [← hgdef]; exact hts) (genT _) (ME.mul t (ME.atom 2))
-          have hv' : (ME.mul t (ME.atom 2)).ev (Tower.envEE ι x v (Differential.mono gs s.1)
-              (fun _ ↦ NFC.mk fIae [0, 1])) = tvx x ρ ns s := by
-            rw [ME.ev, hvc s.2 t _ ht, tvx, hgsdef, mono_gsOf]
-            rfl
-          rw [hv'] at key
-          exact key
-        · unfold termDecXq at hb'
-          obtain ⟨t, ht, hb'⟩ := Option.bind_eq_some_iff.mp hb'
-          split_ifs at hb' with hda
-          obtain rfl := Option.some.inj hb'
-          have key := Tower.decideExp_chain (R := NFC.NF fIae) (Kc := Kc) (E := E) (fun _ ↦ rfl)
-            q hda hC hconst ι x (Differential.mono gs s.1) hιc hx
-            (by rw [Differential.XP.mono_deriv' gs s.1 hgs2, hlq]) (hm0 s.1)
-            (ns.map ρ ++ [v]) (hchain _ ns fun _ h ↦ h) (genX _)
-            (fun _ ↦ NFC.mk fIae [0, 1]) (ME.mul t (ME.atom 1))
-          have hv' : (ME.mul t (ME.atom 1)).ev (Tower.envE ι x (Differential.mono gs s.1)
-              fun _ ↦ NFC.mk fIae [0, 1]) = tvx x ρ ns s := by
-            rw [ME.ev, toMEc_val x ρ _ rfl hιg s.2 t ht, tvx, hgsdef, mono_gsOf]
-            rfl
-          rw [hv'] at key
-          exact key
+        · rename_i b3 h3
+          cases hb'
+          revert h3
+          intro hb'
+          unfold qDec at hb'
+          obtain ⟨Q, hQ, hb'⟩ := Option.bind_eq_some_iff.mp hb'
+          obtain ⟨q, hq, hb'⟩ := Option.bind_eq_some_iff.mp hb'
+          have hlq := hlinQ s.1 Q q hQ hq
+          split at hb'
+          · rename_i b2 h2
+            obtain rfl := Option.some.inj hb'
+            obtain ⟨t, ht, h2⟩ := Option.bind_eq_some_iff.mp h2
+            unfold termDecEq at h2
+            split_ifs at h2 with hcert
+            obtain rfl := Option.some.inj h2
+            have key := Tower.decide3_expExp_exps (R := NFC.NF fIae) (Kc := Kc) (E := E)
+              (fun _ ↦ rfl) p q (fun _ ↦ NFC.mk fIae [0, 1]) hcert
+              hC hconst ι x v (Differential.mono gs s.1) hιc hx hvι hv0
+              (by rw [Differential.XP.mono_deriv' gs s.1 hgs2, hlq]) (hm0 s.1) (ns.map ρ)
+              (by rw [← hgdef]; exact hts) (genT _) (ME.mul t (ME.atom 2))
+            have hv' : (ME.mul t (ME.atom 2)).ev (Tower.envEE ι x v (Differential.mono gs s.1)
+                (fun _ ↦ NFC.mk fIae [0, 1])) = tvx x ρ ns s := by
+              rw [ME.ev, hvc s.2 t _ ht, tvx, hgsdef, mono_gsOf]
+              rfl
+            rw [hv'] at key
+            exact key
+          · unfold termDecXq at hb'
+            obtain ⟨t, ht, hb'⟩ := Option.bind_eq_some_iff.mp hb'
+            split_ifs at hb' with hda
+            obtain rfl := Option.some.inj hb'
+            have key := Tower.decideExp_chain (R := NFC.NF fIae) (Kc := Kc) (E := E) (fun _ ↦ rfl)
+              q hda hC hconst ι x (Differential.mono gs s.1) hιc hx
+              (by rw [Differential.XP.mono_deriv' gs s.1 hgs2, hlq]) (hm0 s.1)
+              (ns.map ρ ++ [v]) (hchain _ ns fun _ h ↦ h) (genX _)
+              (fun _ ↦ NFC.mk fIae [0, 1]) (ME.mul t (ME.atom 1))
+            have hv' : (ME.mul t (ME.atom 1)).ev (Tower.envE ι x (Differential.mono gs s.1)
+                fun _ ↦ NFC.mk fIae [0, 1]) = tvx x ρ ns s := by
+              rw [ME.ev, toMEc_val x ρ _ rfl hιg s.2 t ht, tvx, hgsdef, mono_gsOf]
+              rfl
+            rw [hv'] at key
+            exact key
+        · -- the base in the coefficient: level by level in `v`
+          exact vDec_tvx fIae x ρ ι hιg hιc hx a1 v lv hvdef p hv0 hlvdef hv hl hl0 hlp inj₁ ns
+            (by rw [← hgsdef]; exact fun g' hg' ↦ (hgsB g' hg').1)
+            (by rw [← hgsdef]; exact hspan) (by rw [← hgsdef]; exact gen)
+            (by rw [← hgsdef]; exact hlinQ) s b' hb'
   have hcoefR : ∀ s ∈ l', UE.val x ρ s.2 ∈ Differential.XB.RXV x v := fun s hs ↦ by
     obtain ⟨-, t, ht⟩ := g1 s hs
     rw [hvdef]
@@ -908,6 +949,24 @@ theorem xbPairForG_spec (F : Finder) (hF : FindOK F) (k : Bool) (a1 e : UE) (r :
         _ * evV (ψ.comp ι) (ψ x) (ψ v) us.1 + _ * evV (ψ.comp ι) (ψ x) (ψ v) wt.1
       rw [heq]
       ring
+    rcases Bool.or_eq_true _ _ |>.mp hrule with hlau | hrule
+    · -- the Laurent recursion
+      unfold lauOK at hlau
+      simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hlau
+      obtain ⟨⟨⟨⟨hd1, hSd1⟩, hint⟩, -⟩, hany⟩ := hlau
+      obtain ⟨UW, hUW, hnk⟩ := List.any_eq_true.mp hany
+      refine noK_spec fIae _ _ hnk (ψ.comp ι) (ψ K) fun i ↦ ?_
+      refine lauCons_spec (ψ.comp ι) hιc' (ψ x) hx' (ψ v) (ψ lv)
+        ((map_ne_zero_iff _ ψ.injective).mpr hv0) (by rw [hψd, hv, map_mul]) (CPoly.deriv p)
+        hlvE ((map_ne_zero_iff _ ψ.injective).mpr hl0) hinj' S hd1
+        (fun h0 ↦ by
+          rw [(CPoly.isZero_iff _).mpr (hinj' _ h0)] at hSd1
+          cases hSd1)
+        (fun r hr h0 ↦ by
+          refine intOK_spec fIae _ _ _ hint r (by omega) (hinj' _ ?_)
+          rw [eval₂_add, eval₂_mul, eval₂_C, map_intCast, ← hlvE]
+          exact h0)
+        us wt hu1 hw1 (ψ K) hK' y hy (by rw [hqsdef, hcsdef] at hsum; exact hsum) UW hUW i
     rcases Bool.or_eq_true _ _ |>.mp hrule with hwr | hedge
     · simp only [Bool.and_eq_true] at hwr
       obtain ⟨⟨hnim, hwin⟩, hnp⟩ := hwr

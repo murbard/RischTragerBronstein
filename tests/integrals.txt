@@ -2179,3 +2179,20 @@ N | sqrt(exp(3*x)-exp(x)+x^2)/(exp(x)-2)^2
 N | sqrt(exp(4*x)+(2+x)*exp(2*x)+1)/(exp(x)-1)^2
 E | (-2*x*exp(2*x) + 4*x*exp(x) + exp(4*x) - 5*exp(3*x) - 4*exp(2*x) + 4*exp(x))/((2*(exp(x) - 2)^2)*sqrt(x*exp(2*x) - 2*x*exp(x) + exp(3*x)))
 E | (-2*x^2*exp(2*x) + 4*x^2*exp(x) + 3*x*exp(4*x) - 13*x*exp(3*x) + 4*x*exp(2*x) + 4*x*exp(x) + 3*exp(5*x) - 9*exp(4*x) + 2*exp(3*x) + 12*exp(2*x) - 8*exp(x))/((2*(exp(x) - 2)^2)*sqrt(x*exp(2*x) - 2*x*exp(x) + exp(3*x)))
+# a82: a term a(x, v) exp(q(x)) with the base v = exp(x) in the coefficient, decided level by level in v (vDec in decTB2, vDec_tvx: the Risch equation of the term from exists_rde_of_sum_expBase); the parametric Laurent recursion over exp(x) when chi_0 + r a1' != 0 for the negative integers r only (rde_poly_expBase, lauCons_spec in uncB; candLau proposes the constant of the conditional rule); classes of three or more terms of one character over C(x) with unrelated coefficients, the parametric Risch equation with several parameters (CPoly.prdeRationalM, no_rde_of_prdeM, hei_class_red, multiRule_spec: xpMultiR, tDecideXPM), no hypothesis
+N | x*exp(x)*cos(exp(x))^2*cos(x)
+E | x*exp(x)*cos(x)*sin(exp(x))^2+x*exp(x)*cos(x)*cos(exp(x))^2
+N | x*exp(x)*cos(x)*cos(exp(x))^2+exp(x)*cos(exp(x))
+E | x*exp(x)*cos(x)*cos(exp(x))^2-x*exp(x)*cos(x)*cos(2*exp(x))/2
+N | x*exp(2*x)*sin(x)*cos(exp(x))^2
+N | x*exp(x)*cos(exp(x))+x*cos(exp(x)+1)
+N | x*exp(2*x)*cos(exp(x))+cos(exp(x)+1)
+N | x*exp(x)*sin(exp(x))+x*sin(exp(x)+1)
+N | x*exp(x)*cos(exp(x))+x^2*cos(exp(x)+1)
+N | x*exp(2*x)*cos(exp(2*x))+x*exp(x)*cos(exp(2*x)+1)
+N | x*cos(exp(2*x))+x*exp(x)*cos(exp(2*x)+1)
+N | exp(x^2)+exp(x^2+1)/x+exp(x^2+2)/(x+1)
+N | cos(x^2)+cos(x^2+1)/x+cos(x^2+2)/(x+1)
+N | exp(x^2)/x+exp(x^2+1)/x^2+exp(x^2+2)/(x-1)
+N | exp(x^2)+exp(x^2+1)/x+exp(x^2+2)/(x+1)+exp(x^2+3)/(x-1)
+N | sin(x^2)+cos(x^2+1)/x+sin(x^2+2)/(x+1)

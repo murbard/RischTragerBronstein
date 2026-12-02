@@ -2252,3 +2252,7 @@ import RischTragerBronstein.Mixed.UnifiedSqrtBranchP
 import RischTragerBronstein.Mixed.KXBranchL
 import RischTragerBronstein.Mixed.UnifiedSqrtBranchL
 import RischTragerBronstein.Mixed.UnifiedHermite
+import RischTragerBronstein.Mixed.ExpSumRdePoly
+import RischTragerBronstein.Mixed.UnifiedPairLau
+import RischTragerBronstein.Mixed.PrdeMulti
+import RischTragerBronstein.Mixed.UnifiedClassMulti

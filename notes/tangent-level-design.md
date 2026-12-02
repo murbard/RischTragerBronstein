@@ -1013,3 +1013,120 @@ term, then the lowest term, where `y_L′ + (L ± i) y_L = 0` has no rational so
 3. The `m`-parameter solver (`prdeRationalG` with a list of right-hand sides) for classes with
    unrelated coefficients.
 4. Unchanged: merging indices after `normDep` (also for sums of arguments); the tangent kind.
+
+## 12. a82: `vDec` in the term decision over `eˣ`, the Laurent recursion over `eˣ`, classes with unrelated coefficients over `C(x)`
+
+### 12a. A coefficient with the base and an exponent free of it (`UnifiedExpSumBase2.lean`; item 3 of §8d, item 2 of §11h)
+
+`decTB2` = `zeroC`, `decTB`, `qDec`, then **`vDec`** (§11c). **`vDec_tvx`** is `vDec_spec` for a term `s`
+of the reading: the Risch equation of the term alone, `hrde` of `vDec_spec`, comes from
+`exists_rde_of_sum_expBase` with the one-term list `[(s.1, a_s)]` (the character `q′ ≠ 0` is the non-zero
+character; `hgsB`, `hspan`, `gen` are those of the context). Both proofs that unfold `decTB2`
+(`xbForC2_spec`, `xbPairForG_spec`) get a fourth branch `vDec_tvx …`; the old `qDec` branch is unchanged
+under a `split`. So `tDecideXBC2`, the pair and class routes over `eˣ` and `trigDep tDecideXBC2` all use it.
+
+* `x eˣ cos²(eˣ) cos x`: the terms `x v e^{±ix}/4` (`q′ = ±i`, `a₁′ = 1`, `vⁱ` — refused by `expExp`)
+  are elementary by `vDec` (level `j = 1`: `z′ + (±i + 1) z = x/4`, a polynomial solution), and
+  `x v e^{i(±x ± 2v)}/8`, alone in its class, is not (`expArgExp`): *not elementary*. Also
+  `x eˣ cos x cos²(eˣ) + eˣ cos(eˣ)`, `x e²ˣ sin x cos²(eˣ)` (through `normDep`).
+* `x eˣ cos x (sin²(eˣ) + cos²(eˣ))`, `x eˣ cos x cos²(eˣ) − x eˣ cos x cos(2eˣ)/2`: the coefficients of
+  `e^{i(±x ± 2v)}` vanish (`zeroC`), the terms `x v e^{±ix}` are elementary by `vDec`: *elementary*.
+
+### 12b. The Laurent recursion over `eˣ` (`ExpSumRdePoly.lean`, `UnifiedPairLau.lean`; item 1 of §11h)
+
+* **`Differential.rde_poly_exp`** (`t′ = η t` transcendental over `F`, `deg G = d ≥ 1`,
+  `e′ + (G₀ + r η) e ≠ 0` for `e ≠ 0` and **the negative integers `r` only**): a solution `y ∈ F(t)` of
+  `y′ + G(t) y = B(t)`, `B` a polynomial, is a polynomial `Z(t)` with `Z_k = 0` when `deg B < k + d` and
+  `Z_k′ + k η Z_k + (G Z)_k = B_k` for every `k`. Proof: `Y = y tᴺ` is a polynomial (as in
+  `rde_window_exp`); at the trailing degree `o`, `o < N` would give the homogeneous equation at
+  `o − N < 0`, so `tᴺ ∣ Y`; the leading coefficient `lc G · lc Y` gives `deg Z + d ≤ deg B`; the
+  coefficients of `Y′ − N η Y + G Y = B tᴺ` at `k + N` give the equations.
+  **`Differential.XB.rde_poly_expBase`**: the statement in `C(x)(v)` with lists, the convolution written
+  `∑_{j ≤ d} [j ≤ k] S_j z_{k−j}` (`sum_range_ite_of_coeff`).
+* The equations of the degrees `k ≥ d` give `z_{k−d} = (B_k − z_k′ − k a₁′ z_k − ∑_{j<d} S_j z_{k−j})/S_d`:
+  the solution is determined by the right-hand side, affine in the constant `K` of `B = a_s + K a_t`. No
+  Risch equation is solved at any level when `d ≥ 1` — only the equations of the degrees `k < d` remain,
+  and they are linear identities in `K`. (For `d = 0` the levels decouple, `rde_deg0_expBase`; that is
+  `vDec`, one parameter-free equation per level.)
+* `lauL` computes `z_{c−1}, …, z₀` from the top (`c = max(|a_s|, |a_t|) − d`) as affine forms `a + K b` of
+  rational functions over `ℚ(i)` (`RF`: numerator and denominator, no gcd; `AF`; the only division is by
+  `S_d`), `lauR` is the equation of the degree `k` minus its right-hand side, `lauCons` the pairs
+  `(U_k, W_k)` of cross-multiplied numerators for `k < d`. **`Uni.lauCons_spec`**: for every solution
+  `y ∈ C(x)(v)` and constant `K`, `U_k + K W_k = 0` coefficient by coefficient (induction from the top:
+  the computed forms evaluate to the coefficients of the solution, `evAF`, their denominators are
+  nonzero by construction, `dnAF`).
+* `uncB` (`UnifiedPairExp.lean`) is now **`lauOK`** or the window rule or the edge rule: `d ≥ 1`, `S_d ≠ 0`,
+  `intOK S₀ a₁′ (−1)` (`S₀ + r a₁′ ≠ 0` for `r ≤ −1`), `c ≤ 3` (the denominators square at each level),
+  and a pair `(U, W)` that no constant satisfies (`noK`). `candLau` (in `candB2`, under its gate): the
+  constant `c = U_j/W_j` at the first `j` with `W_j ≠ 0`, a proposal for the conditional rule, checked by
+  the decision of `(a_s − c a_t) m_s`.
+* `x eˣ cos(eˣ) + x cos(eˣ + 1)`: `χ = i v`, `B = (x v + K x)/2`; the degree 1 gives `z₀ = −ix/2`, the
+  degree 0 asks `z₀′ = K x/2`, impossible: *not elementary*, no hypothesis. Also `x eˣ sin(eˣ) + x sin(eˣ + 1)`,
+  `x eˣ cos(eˣ) + x² cos(eˣ + 1)`, and with `d = 2` after `normDep` `x e²ˣ cos(e²ˣ) + x eˣ cos(e²ˣ + 1)`,
+  `x cos(e²ˣ) + x eˣ cos(e²ˣ + 1)` (`χ₀ = 0`: the edge rule needs `χ₀ + 0 · a₁′ ≠ 0`). 
+  `x e²ˣ cos(eˣ) + cos(eˣ + 1)`: `z₁ = −ix/2`, `z₀ = (1 + x)/2`, the degree 0 asks `K = 1`; `candLau` proposes
+  `c = −1`, the term `(a_s + a_t) m_s` is decided elementary and `a_t m_t` not, and the answer is *not
+  elementary* under `W = m_t/m_s − 1 ≠ 0` (`e^{i} ≠ 1`, Lindemann–Weierstrass), through `trigDepK`.
+
+### 12c. Classes with unrelated coefficients over `C(x)` (`PrdeMulti.lean`, `UnifiedClassMulti.lean`; item 3 of §11h)
+
+* `CPoly.prdeConsL` (**`prdeConsL_complete_map`**): `P₁ Y′ + P₀ Y = A₀ − ∑ cⱼ Aⱼ` for some constants? The
+  loop `odeLoopGen` once per right-hand side; the residual of the combination is the combination of the
+  residuals. This is proved from `odeLoopGen_prel` (one parameter) used twice — with the identity of `S`
+  (`loop_lin`: the loop over `S` is linear) and with the extension `ι` (`loop_map`) — by induction on the
+  list (`loop_lcomb`), so the step lemma is not redone for lists; then `linSolve` on the residuals (with
+  the homogeneous track when there is one, `limitedCrit`), complete over every extension of the constants
+  (`linSolve_complete_map`). `prdeConsFull`, **`prdeRationalM`** (`prdeRationalM_complete`) are
+  `prdeSolveFull`, `prdeRationalG` with a list of right-hand sides (`degL`, `lcombS_mulD`).
+* **`Differential.XB.no_rde_of_prdeM`**: `prdeRationalM χ 1 A₀ As D = false` excludes
+  `y′ + χ y = A₀/D + ∑ Kⱼ Aⱼ/D` (`sumKA`), `y ∈ C_E(x)`, for all constants `Kⱼ` of `E`.
+* **`Differential.XB.hei_class_red`**: `hei_class_sum` minus the class members that are elementary: the
+  merged term `(∑ a_u m_u/m_s) m_s` over the remaining members is elementary when the sum is.
+* `Uni.multiRule` (**`multiRule_spec`**, for any base; the context of `FindOK` and a test `uncM s R` that
+  excludes `(a_s + ∑_{u ∈ R} K_u a_u) m_s` elementary for all constants `K_u`): a pivot `s` of non-zero
+  character not decided elementary, every term `same` or `diff` of `s`, at least two other class-mates not
+  decided elementary (`multiR`). `uncPM`: the coefficients over one denominator (`frAcc`, `frAcc_spec`)
+  and `prdeRationalM` false. **`Uni.xpMulti`** (`xpMulti_spec`, `xpMulti_ok : UOK`; the reading of
+  `xpPairG`, and the gate "three terms of one non-zero character" before any term is decided),
+  `tDecideXPM` (`runTrigN`, `tDecideXPM_tok`), `xpMultiR` (`runReal`). CLI: `trigXPM` just after `trigPU`,
+  `sumXM` after `sumX`, before the conditional `sumXK`.
+* *Not elementary, no hypothesis*: `exp(x²) + exp(x² + 1)/x + exp(x² + 2)/(x + 1)`,
+  `cos x² + cos(x² + 1)/x + cos(x² + 2)/(x + 1)` (before: `tDecideSN`, under the transcendence of `cos 1`),
+  `sin x² + cos(x² + 1)/x + sin(x² + 2)/(x + 1)`, `exp(x²)/x + exp(x² + 1)/x² + exp(x² + 2)/(x − 1)`, and
+  four terms `… + exp(x² + 3)/(x − 1)`. Modulo the image of `y ↦ y′ + 2x y`, `C(x)` has the classes of `1`,
+  `1/x` and of the simple poles `1/(x − a)` (`1/x² ≡ 2`), so these coefficients are independent there.
+  When they are dependent (`exp(x²) + exp(x² + 1)/x + exp(x² + 2)(1 + 1/x)`) `prdeRationalM` finds a
+  solution and no answer is given (the class is elementary for one line of constants).
+
+### 12d. Times and vectors
+
+`rtb --time` on the Mac under the load of two benchmarks: `vDec` inputs 125–200 ms, the Laurent rule
+0.2–0.45 s, the classes with several parameters 40–230 ms. 16 vectors (`# a82`), all checked in the four
+modes; sympy's `risch_integrate` (on the input rewritten with `exp`) agrees on the 11 of §12b and §12c and
+fails on the 5 that mix `cos x` with `cos(eˣ)` ("non-rational coefficients"); of those, the two elementary
+ones are `x eˣ cos x` and `x eˣ cos x/2` (checked by sympy after `trigsimp`), and the three others were
+checked by hand on the Laurent recursion of the class `e^{i(x+2v)}` (`z₀ = −ix/16`, `z₀′ + i z₀ ≠ 0`;
+for `x e²ˣ sin x cos²(eˣ)`, `z₁`, then `z₀ ≠ 0` a polynomial with `z₀′ ± i z₀ ≠ 0`).
+
+### 12e. Limits
+
+* The rule with several parameters is over `C(x)` only. Over `C(x)(log)` and `C(x)(eˣ)` the conditions
+  (`rde_top_logBase`, `lauCons`) are linear in any number of parameters, but `lauCons` carries one
+  parameter and `uncL` uses the solver with one.
+* A dependent class (`V` a line or more) has no answer: the conditional answer would need `W` for every
+  point of `V`, a hypothesis on several numbers `e^h`.
+* `lauOK`: at most three coefficients (fractions without gcd); the conditions `U_k + K W_k = 0` are
+  tested one by one (`noK`), not as a system: two conditions each satisfiable by a different `K` are
+  refused (no input of the tests has `d ≥ 2` with two live conditions).
+* Item 4 of §11h, three nodes with additive arguments (`2 sin(x + eˣ) sin(eˣ) + cos(x + 2eˣ) = cos x`): not
+  done — the relation `exp(i(x + 2v)) = exp(i(x + v)) exp(i v)` holds for the functions only and must be a
+  `normDep` plan (linear relations between the arguments, not only multiples of one node).
+
+### 12f. Next steps, in order
+
+1. `lauCons` and the level below the top over the logarithm with a list of parameters (`prdeConsL` for the
+   logarithm's levels), and `multiRule` over the two bases.
+2. Merging the indices after `normDep` for arguments related by a `ℚ`-linear relation (item 4 of §11h).
+3. Unchanged: `hspan` by a linear functional (real exponentials beside the base); characters modulo
+   `ℤ · lv`; the tangent kind for denominators and curves. (Item 3 of §8d, the term `a(x, v) e^{q(x)}`
+   with `q′ ∈ ℚ(i) a₁′`, is closed by §12a.)

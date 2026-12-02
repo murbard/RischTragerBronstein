@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.UnifiedPairV
 import RischTragerBronstein.Mixed.UnifiedExpSumBaseClass
+import RischTragerBronstein.Mixed.UnifiedExpSumBaseV
 
 /-!
 # Sums of exponentials over `ℚ(i)(x)(eˣ)`: exponents and coefficients read from their codes
@@ -16,7 +17,10 @@ of a tree over `x`, `i` and the base `v = exp a₁(x)` (`rdP_val`, `rdV_val`, `q
 * **a coefficient that vanishes identically after the terms are merged** (`zeroC`: the
   numerators of its reading `rdV` are zero): the term is `0`, elementary.
 
-* `Uni.decTB2`: `zeroC`, then `decTB`, then `qDec`;
+* `Uni.decTB2`: `zeroC`, then `decTB`, then `qDec`, then `vDec` (a coefficient with the base
+  and an exponent free of it, `x eˣ e^{ix}` in `x eˣ cos²(eˣ) cos x`: the Risch equation of the
+  term from the splitting theorem `exists_rde_of_sum_expBase`, decided level by level in `v`;
+  `vDec_tvx`);
 * **`Uni.xbForC2`**, **`Uni.xbDecideC2`** (`xbDecideC2_spec`, `xbDecideC2_ok : UOK xbDecideC2`):
   `xbDecideC` with `decTB2`;
 * **`Uni.tDecideXBC2`** (`tDecideXBC2_spec`, `tDecideXBC2_tok`).
@@ -57,7 +61,7 @@ def qDec (base : UE) (p : CPoly (NFC.NF f)) (ns : List UE) (s : XT) : Option Boo
     | none => termDecXq f q s
 
 /-- The decision for one term: a coefficient that vanishes, then `decTB`, then an exponent free
-of the base after cancellation. -/
+of the base after cancellation, then the same with the base in the coefficient (`vDec`). -/
 def decTB2 (base : UE) (p : CPoly (NFC.NF f)) (ps : List (Option (CPoly (NFC.NF f))))
     (tAs : List ME) (ns : List UE) (s : XT) : Option Bool :=
   match zeroC f base s.2 with
@@ -65,7 +69,10 @@ def decTB2 (base : UE) (p : CPoly (NFC.NF f)) (ps : List (Option (CPoly (NFC.NF 
   | none =>
     match decTB f base p ps tAs s with
     | some b => some b
-    | none => qDec f base p ns s
+    | none =>
+      match qDec f base p ns s with
+      | some b => some b
+      | none => vDec f base p ns s
 
 end Dec
 
@@ -103,6 +110,52 @@ section Spec
 
 variable {Kc E : Type} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc]
   [Differential E] [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
+
+/-- **`vDec` for a term of a sum over the base `v = exp(a1)`**: the Risch equation of the term
+alone comes from the splitting theorem over `C(x)(v)` (`exists_rde_of_sum_expBase`, a list with
+one term). -/
+theorem vDec_tvx (f : CPoly ℚ) [Fact (Irreducible (toPoly f))] {L : Type} [Field L]
+    [Differential L] [CharZero L] (x : L) (ρ : UE → L)
+    (ι : NFC.NF f →+* L) (hιg : ι (NFC.mk f [0, 1]) = ρ UT.kap) (hιc : ∀ r, (ι r)′ = 0)
+    (hx : x′ = 1) (a1 : UE) (v lv : L) (hvdef : v = ρ (.exp a1)) (p : CPoly (NFC.NF f))
+    (hv0 : v ≠ 0) (hlvdef : lv = eval₂ ι x (derivative (toPoly p))) (hv : v′ = lv * v)
+    (hl : lv ∈ Differential.XP.PX x) (hl0 : lv ≠ 0)
+    (hlp : ∃ q ∈ Differential.XP.PX x, q′ = lv)
+    (inj : ∀ P : (NFC.NF f)[X], eval₂ ι x P = 0 → P = 0) (ns : List UE)
+    (hgsB : ∀ g' ∈ gsOf x ρ ns, g'.1 ≠ 0 ∧ g'.1′ = g'.2 * g'.1 ∧
+      g'.2 ∈ Differential.XB.PXV x v ∧ ∃ q ∈ Differential.XB.RXV x v, q′ = g'.2)
+    (hspan : ∀ (c : List ℤ) (n : ℤ), Differential.lin (gsOf x ρ ns) c = n * lv → n = 0)
+    (gen : ∀ z : L, z ∈ Subfield.closure
+      (insert x (insert v {t | t ∈ (gsOf x ρ ns).map Prod.fst}) ∪ {c : L | c′ = 0}))
+    (hlinQ : ∀ (c : List ℤ) (Q : List (CPoly (NFC.NF f))) (q : CPoly (NFC.NF f)),
+      qcV f (.exp a1) ns c = some Q → qOfV Q = some q →
+      Differential.lin (gsOf x ρ ns) c = eval₂ ι x (derivative (toPoly q)))
+    (s : XT) (b : Bool) (h : vDec f (.exp a1) p ns s = some b) :
+    HasElementaryIntegral (tvx x ρ ns s) ↔ b = true := by
+  have hgs2 : ∀ g' ∈ gsOf x ρ ns, g'.1 ≠ 0 ∧ g'.1′ = g'.2 * g'.1 := fun g' hg' ↦
+    ⟨(hgsB g' hg').1, (hgsB g' hg').2.1⟩
+  have htv : tvx x ρ ns s = UE.val x ρ s.2 * Differential.mono (gsOf x ρ ns) s.1 := by
+    rw [tvx, mono_gsOf]
+  rw [htv]
+  refine vDec_spec f x ρ ι hιg hιc hx (.exp a1) v hvdef p hv0 (by rw [hv, hlvdef])
+    (by rw [← hlvdef]; exact hl0) inj ns s b h _ ?_ ?_
+  · intro Q q hQ hq
+    rw [Differential.XP.mono_deriv' _ s.1 hgs2, hlinQ s.1 Q q hQ hq]
+  · intro Q q hQ hq hq0 hmem hE
+    obtain ⟨E', iF, iD, iC, ψ, hψd, y, hy, heq⟩ :=
+      Differential.XB.exists_rde_of_sum_expBase x hx v lv hv0 hv hl hl0 hlp _ hgsB hspan gen
+        [(s.1, UE.val x ρ s.2)] (fun q' hq' ↦ by rw [List.mem_singleton.mp hq']; exact hmem)
+        (List.nodup_singleton _) (s.1, UE.val x ρ s.2) (List.mem_singleton_self _)
+        (by
+          show Differential.lin _ s.1 ≠ 0
+          rw [hlinQ s.1 Q q hQ hq]
+          exact hq0)
+        (by
+          rw [List.map_singleton, List.sum_singleton]
+          exact hE)
+    refine ⟨E', iF, iD, iC, ψ, hψd, y, hy, ?_⟩
+    rw [← hlinQ s.1 Q q hQ hq]
+    exact heq
 
 set_option maxHeartbeats 6400000 in
 -- the number field `ℚ(i)` as a field of constants, the base, then the terms one by one
@@ -501,43 +554,53 @@ theorem xbForC2_spec (a1 e : UE) (ans : Bool) (h : xbForC2 a1 e = some ans)
         obtain rfl := Option.some.inj hb'
         exact hT s _ h1
       · -- the exponent is free of the base after cancellation
-        unfold qDec at hb'
-        obtain ⟨Q, hQ, hb'⟩ := Option.bind_eq_some_iff.mp hb'
-        obtain ⟨q, hq, hb'⟩ := Option.bind_eq_some_iff.mp hb'
-        have hlq := hlinQ s.1 Q q hQ hq
         split at hb'
-        · rename_i b2 h2
-          obtain rfl := Option.some.inj hb'
-          obtain ⟨t, ht, h2⟩ := Option.bind_eq_some_iff.mp h2
-          unfold termDecEq at h2
-          split_ifs at h2 with hcert
-          obtain rfl := Option.some.inj h2
-          have key := Tower.decide3_expExp_exps (R := NFC.NF fIae) (Kc := Kc) (E := E)
-            (fun _ ↦ rfl) p q (fun _ ↦ NFC.mk fIae [0, 1]) hcert
-            hC hconst ι x v (Differential.mono gs s.1) hιc hx hvι hv0
-            (by rw [Differential.XP.mono_deriv' gs s.1 hgs2, hlq]) (hm0 s.1) (ns.map ρ)
-            (by rw [← hgdef]; exact hts) (genT _) (ME.mul t (ME.atom 2))
-          have hv' : (ME.mul t (ME.atom 2)).ev (Tower.envEE ι x v (Differential.mono gs s.1)
-              (fun _ ↦ NFC.mk fIae [0, 1])) = tvx x ρ ns s := by
-            rw [ME.ev, hvc s.2 t _ ht, tvx, hgsdef, mono_gsOf]
-            rfl
-          rw [hv'] at key
-          exact key
-        · unfold termDecXq at hb'
-          obtain ⟨t, ht, hb'⟩ := Option.bind_eq_some_iff.mp hb'
-          split_ifs at hb' with hda
-          obtain rfl := Option.some.inj hb'
-          have key := Tower.decideExp_chain (R := NFC.NF fIae) (Kc := Kc) (E := E) (fun _ ↦ rfl)
-            q hda hC hconst ι x (Differential.mono gs s.1) hιc hx
-            (by rw [Differential.XP.mono_deriv' gs s.1 hgs2, hlq]) (hm0 s.1)
-            (ns.map ρ ++ [v]) (hchain _ ns fun _ h ↦ h) (genX _)
-            (fun _ ↦ NFC.mk fIae [0, 1]) (ME.mul t (ME.atom 1))
-          have hv' : (ME.mul t (ME.atom 1)).ev (Tower.envE ι x (Differential.mono gs s.1)
-              fun _ ↦ NFC.mk fIae [0, 1]) = tvx x ρ ns s := by
-            rw [ME.ev, toMEc_val x ρ _ rfl hιg s.2 t ht, tvx, hgsdef, mono_gsOf]
-            rfl
-          rw [hv'] at key
-          exact key
+        · rename_i b3 h3
+          cases hb'
+          revert h3
+          intro hb'
+          unfold qDec at hb'
+          obtain ⟨Q, hQ, hb'⟩ := Option.bind_eq_some_iff.mp hb'
+          obtain ⟨q, hq, hb'⟩ := Option.bind_eq_some_iff.mp hb'
+          have hlq := hlinQ s.1 Q q hQ hq
+          split at hb'
+          · rename_i b2 h2
+            obtain rfl := Option.some.inj hb'
+            obtain ⟨t, ht, h2⟩ := Option.bind_eq_some_iff.mp h2
+            unfold termDecEq at h2
+            split_ifs at h2 with hcert
+            obtain rfl := Option.some.inj h2
+            have key := Tower.decide3_expExp_exps (R := NFC.NF fIae) (Kc := Kc) (E := E)
+              (fun _ ↦ rfl) p q (fun _ ↦ NFC.mk fIae [0, 1]) hcert
+              hC hconst ι x v (Differential.mono gs s.1) hιc hx hvι hv0
+              (by rw [Differential.XP.mono_deriv' gs s.1 hgs2, hlq]) (hm0 s.1) (ns.map ρ)
+              (by rw [← hgdef]; exact hts) (genT _) (ME.mul t (ME.atom 2))
+            have hv' : (ME.mul t (ME.atom 2)).ev (Tower.envEE ι x v (Differential.mono gs s.1)
+                (fun _ ↦ NFC.mk fIae [0, 1])) = tvx x ρ ns s := by
+              rw [ME.ev, hvc s.2 t _ ht, tvx, hgsdef, mono_gsOf]
+              rfl
+            rw [hv'] at key
+            exact key
+          · unfold termDecXq at hb'
+            obtain ⟨t, ht, hb'⟩ := Option.bind_eq_some_iff.mp hb'
+            split_ifs at hb' with hda
+            obtain rfl := Option.some.inj hb'
+            have key := Tower.decideExp_chain (R := NFC.NF fIae) (Kc := Kc) (E := E) (fun _ ↦ rfl)
+              q hda hC hconst ι x (Differential.mono gs s.1) hιc hx
+              (by rw [Differential.XP.mono_deriv' gs s.1 hgs2, hlq]) (hm0 s.1)
+              (ns.map ρ ++ [v]) (hchain _ ns fun _ h ↦ h) (genX _)
+              (fun _ ↦ NFC.mk fIae [0, 1]) (ME.mul t (ME.atom 1))
+            have hv' : (ME.mul t (ME.atom 1)).ev (Tower.envE ι x (Differential.mono gs s.1)
+                fun _ ↦ NFC.mk fIae [0, 1]) = tvx x ρ ns s := by
+              rw [ME.ev, toMEc_val x ρ _ rfl hιg s.2 t ht, tvx, hgsdef, mono_gsOf]
+              rfl
+            rw [hv'] at key
+            exact key
+        · -- the base in the coefficient: level by level in `v`
+          exact vDec_tvx fIae x ρ ι hιg hιc hx a1 v lv hvdef p hv0 hlvdef hv hl hl0 hlp inj₁ ns
+            (by rw [← hgsdef]; exact fun g' hg' ↦ (hgsB g' hg').1)
+            (by rw [← hgsdef]; exact hspan) (by rw [← hgsdef]; exact gen)
+            (by rw [← hgsdef]; exact hlinQ) s b' hb'
   obtain ⟨dT, hdT⟩ : ∃ dT : XT → Option Bool,
       dT = decTB2 fIae (.exp a1) p (polysO fIae ns) tAs ns := ⟨_, rfl⟩
   rw [← hdT] at h hT2
