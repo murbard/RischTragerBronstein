@@ -2204,5 +2204,13 @@ import RischTragerBronstein.Mixed.UnifiedRel
 import RischTragerBronstein.Mixed.UnifiedRelProp
 import RischTragerBronstein.Mixed.KEPell
 import RischTragerBronstein.Mixed.UnifiedSqrtPell
+import RischTragerBronstein.Mixed.UnifiedSqrtPoleFast
+import RischTragerBronstein.Mixed.UnifiedSqrtLaurent
+import RischTragerBronstein.Mixed.UnifiedSqrtLevels
 import RischTragerBronstein.Mixed.UnifiedRelExact
 import RischTragerBronstein.Mixed.UnifiedRelPropE
+import RischTragerBronstein.Mixed.KEEvenCore
+import RischTragerBronstein.Mixed.PellConic
+import RischTragerBronstein.Mixed.KEEvenLogs
+import RischTragerBronstein.Mixed.KEEven
+import RischTragerBronstein.Mixed.UnifiedSqrtEven

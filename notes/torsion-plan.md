@@ -1774,3 +1774,302 @@ and `--nocert` (the slowest: degree 7, four poles, 8 coordinates).
 `bench.py 20`: ok 1636, wrong 0, timeout 0 (1298.4 s, slowest 12.40 s, the same).
 `--total`: ok 1636, wrong 0, timeout 0, outside 0 (1428.2 s, slowest 13.51 s, the same).
 Slowest new vector: 4.0 s `--ref` and `--nocert`, 5.8 s `--total`, 2.0 s default.
+
+## Session 13 (a71, pole-free, even degree; 2026-12-01, clone `rtb-a71` at 74462ab)
+
+### Result
+
+* **`1/sqrt(exp(2*x)-exp(x)+x^2)` and `sqrt(exp(2*x)-exp(x)+x^2)/(x*(exp(x)-1))` are decided
+  *not elementary* in the four modes** (0.25 to 0.55 s; main: outside / no answer). Genus 0 is
+  now decided in both directions when each of the leading and the constant coefficient of the
+  radicand is a square in the tower or not a constant times a square
+  (`1/√(e²ˣ + eˣ + x)`, `1/√(x e²ˣ + eˣ + 1)`, `1/√(x e²ˣ + eˣ + x + 1)`: not elementary).
+* **Pole-free integrands in even degree `≥ 4`** are decided in both directions when the two
+  Manin certificates pass: `1/√(e⁴ˣ − eˣ + x²)` (0.2 to 0.45 s), `e⁶ˣ` (0.6 to 0.85 s), `e⁸ˣ`
+  (2 s), `θ`, `θ/x`, `x/θ`, `e²ˣ/θ`: not elementary; `(θ e⁻ˣ)′`, `(xθ)′`: elementary.
+* **The remainders of the even-degree relation cases are decided** (session 12/a69 "Left" 1):
+  `D(½ log(U/Ū)) + 1/θ` and `+ x/θ` on `θ² = (e²ˣ+1)² − x(eˣ−1)²` are *not elementary*
+  (2.2 s, four modes; main: no answer).
+* No new certificate format. New mathematics formalised: the Liouville theorem for a pole-free
+  `G/θ` in any degree with an abstract family of logarithms; the classification of the Pell
+  data `p² − A q² = κ t^{2n}` on a conic; "no Pell unit" from the Manin certificate of the
+  reversed polynomial.
+
+### The statement
+
+`θ² = A(t)`, `t = exp(b)`, `A ∈ Fₘ[t]` squarefree, `A(0) ≠ 0`, `G/θ` with `G ∈ Fₘ[t, 1/t]/Aˡ`
+(no pole at a finite `t ≠ 0`). In a Liouville form `G/θ = v′ + ∑ cᵢ uᵢ′/uᵢ` with `ℚ`-independent
+constants the `uᵢ` have no zero and no pole at a finite place with `t ≠ 0` (`ke_prep`, which
+never used the parity). Let `Γ` be the group of such functions of `Fₘ(t, θ)`. Hypothesis
+`LogsIn W`: every `z ∈ Γ` has `z′/z ∈ Fₘ + ∑ⱼ ℚ · Wⱼ′/Wⱼ`. Then (`ke_liouville_logs`)
+
+    G/θ = (aθ)′ + ∑ⱼ eⱼ Bⱼ θ,   a ∈ Fₘ(t),  eⱼ constants,  Bⱼ θ the odd part of Wⱼ′/Wⱼ,
+
+i.e. `a′ + ½ (A′/A) a = G/A − ∑ eⱼ Bⱼ`: a parametric Risch equation over the tower, decided by
+the verified solver (`prdeC`, sound and complete with constant parameters: `RdeSpecK`). The
+"bounded degree of `B`" of the plan is not a separate statement: `a = B` is found, or excluded,
+by the Risch solver. Conversely each column `Bⱼ θ = Wⱼ′/Wⱼ − ½ N′/N` is elementary
+(`hei_colIn`), so the answer is an equivalence.
+
+`Γ` modulo constants has rank at most 3 (`t`, a function with divisor `P₊ − P₋ + …`, a Pell
+unit). Two cases are proved:
+
+1. **No logarithm** (`logsIn_of_certs`, any degree): `z ∈ Γ` with orders `r`, `s` at `P±`.
+   (i) `z² t^{−(r+s)}` has the finite divisor `(r − s)(P₊ − P₋)`, excluded for `r ≠ s` by
+   `CertD A g [0] 0` (`no_div_multi_gen`: the orders at infinity free). (ii) then `z t^{−s}` has
+   no finite zero or pole, so it is `p + qθ` with `p² − A q² = κ` (`pell_of_div_eq`: session
+   11's `pell_of_div` with the function in the conclusion). Reversing (`p̃ = X^{deg p} p(1/X)`,
+   …): `p̃² − Ã q̃² = κ X^{2 deg p}`, Pell data on the reversed curve with multiplicity
+   `deg p` at `0`, `q̃(0) = lc q ≠ 0`; `CertD Ã g [0] 0` gives `deg p = 0`
+   (`pell_multi_none_gen`, which asks nothing of `β` but `p̃(0) + q̃(0)β = 0`, `β ≠ 0`:
+   `β = −lc p/lc q`), so `q = 0` (`no_unit_of_certR`). Hence `z = γ tˢ`. The second certificate
+   is the "second certificate" of session 12 (a68, "Left" 4): the same checker on the reversed
+   coefficient list. Nothing about the derivation `η` enters either certificate.
+2. **Genus 0** (`logsIn_conic_gen`): `A = a t² + b t + c`, `b² ≠ 4ac`. With `a = s²`,
+   `c = β²`: `V∞ = θ + s t + b/(2s)` (norm `−κ∞`, `κ∞ = b²/(4a) − c`),
+   `V₀ = θ − β − (b/(2β)) t` (norm `−κ₀ t²`, `κ₀ = b²/(4c) − a`). For `z ∈ Γ`,
+   `w = (z t^{−s})²` (or `(z t^{−r})²`) has the finite divisor `2n (P±)`, so `w = p + qθ` with
+   `p² − A q² = κ t^{2n}`, and `PellConic.good_of_pell_gen`: such Pell data are
+   `γ tⁱ V₀ʲ V∞ᵏ`. Proof, on polynomials only: if `t | q` then `t | p`, divide; else
+   `p(0) = ∓β q(0) ≠ 0`, and with `ℓ = ±(β + (b/(2β)) t)`: `t² | (p − qℓ)(p + qℓ)` and
+   `t ∤ p − qℓ`, so `(p + qθ)(θ + ℓ) = t² (p₁ + q₁θ)` with norm `κκ₀ t^{2n−2}`; for `n = 0`
+   (a Pell unit, `good_of_unit`) `lc p = ±s lc q` and `(p + qθ)(s t + b/(2s) ∓ θ)` has a
+   smaller `deg p` (the product of the two candidates `p p₀ ∓ qA` has degree `≤ 2 deg p` and
+   one of them has degree `deg p + 1`). The exponents are those of the *square*, hence the
+   rational coefficients `j/2`, `k/2` in `LogsIn`: the group of `t, V₀, V∞` has index 2 in `Γ`
+   (`θ − s t + β` has divisor `P₋ − ∞₋` and norm `−(2sβ + b) t`), which costs nothing for
+   logarithmic derivatives.
+   When `a` is not a square in `Fₘ`: no Pell unit (`unit_trivial`: `lc p² = a lc q²`), no
+   `V∞`. When `c` is not a square in `Fₘ`: `n = 0` (`pell_of_div_eq` gives
+   `β = −p(0)/q(0) ∈ Fₘ` for `n > 0`), no `V₀`. (`SideI`, `Side0`; the missing logarithm is
+   replaced by `W = 1`, whose column is `0`.)
+
+Constants: the theorem is applied in the lifted realization of `ke_lift`, whose constants may
+be larger. "Not a square in every realization" is proved as in `ke_forward_N`: the equation
+`z′ + ½ (a′/a) z = 0` has no non-zero solution in the tower (`conSide_spec`, by
+`halfKer_complete`). When it has one, `z² a = κ ∈ ℚ` and `s = √κ / z` is in the tower iff `κ` is
+a rational square; otherwise (`a = 2`) the tool gives no answer (see "Left" 1).
+
+### Proved (standard axioms; 5 new files, 2304 lines; nothing upstream edited)
+
+* `Mixed/KEEvenCore.lean` (371): **`pell_of_div_eq`**; `LogsIn`; **`ke_liouville_logs`** (any
+  degree, any finite family of witnesses `W₀ⱼ + W₁ⱼ y` with non-zero norms).
+* `Mixed/PellConic.lean` (467, Mathlib only): `Good x V0 Vi` (the elements `γ xⁱ V₀ʲ V∞ᵏ`),
+  `polA`, `polP`, `polL`, `polP_sq`, `polL_sq`; **`good_of_unit`** (Pell units, any `V₀ ≠ 0`),
+  **`good_of_pell_gen`** (norm `κ X^{2n}`, any `V∞ ≠ 0` whose group contains the units),
+  `good_of_pell`, **`unit_trivial`**.
+* `Mixed/KEEvenLogs.lean` (537): **`no_unit_of_certR`**, **`logsIn_of_certs`**; `conic_core`,
+  `logsIn_conic` (both square roots in `C`, stated directly); `SideI`, `Side0`, `conic_unit`,
+  `conic_data`, **`logsIn_conic_gen`**.
+* `Mixed/KEEven.lean` (755): `MTower.ke_core_logs` (the tower version, columns
+  `logCol A W₀ W₁ 1`), `hcolPlain`; `kePellChkG`, `keDecideEv0`, **`ke_forward_ev0`**,
+  **`keDecideEv0_correct`**; `ratSqrt`, `conSide`, **`conSide_spec`**, `conP0`, `conPi`,
+  `conOK`, `keConic`, `ke_backward_two`, `ke_forward_two`, **`ke_forward_conic`**,
+  **`keConic_correct`**; `keDecideEven` (the conic when `deg A = 2`, else the certificates),
+  **`keDecideEven_correct`**: whenever it answers `some b`,
+  `HasElementaryIntegral (B/(tᵏ Aˡ) · θ) ↔ b = true`, with no hypothesis on the parity.
+* `Mixed/UnifiedSqrtEven.lean` (174): `keEvenSolve`, `frontSqrtKE` (session 11's
+  `frontSqrtPEvenWith` with no pole), **`frontSqrtKE_sound`**, `runSqrtKE`, `uDecideKE`,
+  **`uDecideKE_spec`** (the shape of `uDecideS_spec`), `uDecideKE_ok`; `relDK`, `uDecideRelXE`
+  (`uDecideRelX` with `uDecideKE` first on the remainders), **`uDecideRelXE_spec`**.
+* CLI (`CLI/Parse.lean`, 3 places): the import; `relPE` calls `uDecideRelXE`; `uDecideKE` in
+  `powP` after `uDecideKP`. `Main.lean` unchanged. `--nocert` uses the same code: the
+  certificates are proposed by `pellDFind` and enter through `pellDChk`, the square roots by
+  `conSide` and enter through the check `s² = a`.
+
+### Refusals (no answer from the new route)
+
+| input | why | `rtb` |
+|---|---|---|
+| `1/√(2e²ˣ − 2eˣ + x²)` | `a = 2`: `√2` is not in the tower, but is a constant | no answer / outside (as on main), 0.1 to 0.4 s |
+| `1/√((e²ˣ+1)² + x)`, `…(e²ˣ+eˣ+1)² + x` | a Pell unit: the reversed certificate does not exist | as on main (the E examples by `uDecideRelXE`) |
+| odd degree, a pole, `A(0) = 0` | the parity test of `frontSqrtPEvenWith`, the list of poles, `β₀ = 0` | the earlier routes |
+
+### Checked independently (`agents/a71/check.py`, `gen.py`, sympy; session 11's `dc.py`)
+
+1. The conic logarithms recomputed: on `t² − t + x²`, `G∞ = ((4x+1−4x²)t − 2x)/(1−4x²)`,
+   `G₀ = (2t − 4x³ + 4x² + x − 2)/(1 − 4x²)` (also by hand).
+2. `G = D(B) A + B D(A)/2 + c₁G∞ + c₂G₀` solved by an ansatz over `ℚ` (`B` with `t`-degrees
+   around those of `G`, coefficients with bounded numerators over the squared denominators):
+   no solution for `G = 1, x, A, t, A/x, 1/x, 1/t`, for a69's remainder
+   `((2x²−x−1)t − 2x³ + 3x²)/(2x²−x)` and for `G∞ + 1`; solvable with the expected constants
+   for `G∞` (`[1, 0]`), `G₀` (`[0, 1]`), `(xθ)′ + G₀`, `3G∞ − 2G₀ + (θ/t)′` (`[3, −2]`). The
+   same for `t² + xt + 1`, `x²t² + t + 1`, `4t² − t + x²`, `t² − t + x²` over `e^{x²}` and over
+   `e²ˣ` (all N), the constant conic `t² + t + 1` (E, `c₂ = 1`), and the one-sided cases
+   `t² + t + x`, `t² + 2t + x` (only `G∞`), `x t² + t + 1` (only `G₀`), `x t² + t + x + 1`
+   (none): N, control `G∞ + (xθ)′` E. By hand for `1/θ` on `t² − t + x²`: the top and the
+   bottom coefficient of `B` satisfy `b′ + (i+1) b = 0`, `x² b′ + (i x² + x) b = 0`, without
+   rational solution, so `B = 0`, and `c₁G∞ + c₂G₀ = 1` forces `c₁(4x + 1 − 4x²) + 2c₂ = 0`.
+3. Degree `≥ 4` without logarithms: `G = D(B)A + B D(A)/2` has no solution for `G = 1` on
+   `t⁴ − t + x²` (also `x, A, A/x, t²`; control `(xθ)′` solvable), `t⁶ − t + x²`,
+   `t⁸ − t + x²`, `t⁴ + t³ − 2t + x²`, `(t²+1)² − x(t−1)²` (`G = 1, x`).
+4. The two certificates by the sympy prolongation of session 11 (`dc.run(A, [0])`, the point
+   `0` in the span of the derivable rows): `t⁴ − t + x²` and its reverse (ranks 1, 2, 3 of 3),
+   `t⁶ − t + x²` (4 of 4), `t⁸ − t + x²` (5 of 5), `t⁴ + t³ − 2t + x²`, `(t²+1)² − x(t−1)²`,
+   each with its reverse. For `t⁴ − t + x²` the independence of `P₊ − P₋` and `∞₊ − ∞₋` is also
+   session 11's Mordell–Weil check by reduction (rank 3 at `x₀ = 2, 3`).
+5. The E vectors are printed from the antiderivative and compared numerically (30 digits,
+   three points) with its sympy derivative.
+
+### Measured (four modes: default, `--total`, `--ref`, `--nocert`)
+
+| input | times | route |
+|---|---|---|
+| `1/√(e²ˣ − eˣ + x²)` | 0.53, 0.50, 0.25, 0.26 s | `uDecideKE` (conic, two logarithms) |
+| `√(e²ˣ − eˣ + x²)/(x(eˣ − 1))` | 0.47, 0.50, 0.48, 0.47 s | `uDecideRelXE` (a69's proposal, remainder by `uDecideKE`) |
+| `1/√(e²ˣ + eˣ + x)`, `1/√(x e²ˣ + eˣ + 1)` | 0.35, 0.35, 0.11, 0.12 s | `uDecideKE` (one logarithm) |
+| `1/√(e⁴ˣ − eˣ + x²)` | 0.41, 0.47, 0.19, 0.17 s | `uDecideKE` (two certificates) |
+| `1/√(e⁶ˣ − eˣ + x²)`, `1/√(e⁸ˣ − eˣ + x²)` | 0.84, 0.85, 0.57, 0.56 s; 2.2, 2.2, 1.9, 1.9 s | the same |
+| `D(½ log(U/Ū)) + 1/θ` on `(e²ˣ+1)² − x(eˣ−1)²` | 2.2, 2.2, 2.3, 2.2 s | `uDecideRelXE` |
+| `D(3/2 log(V∞/V̄∞) − log(V₀/V̄₀) + θ/t)` on `t² − t + x²` | 3.5, 3.6, 2.7, 2.7 s | `uDecideKE`, elementary |
+
+New vectors (42: 31 N, 11 E), four modes: all correct; slowest 3.7 s (default and `--total`),
+2.9 s (`--ref`, `--nocert`).
+
+### Benchmarks (clone `rtb-a71`, 1619 vectors of main plus 42 new; two modes at a time)
+
+`bench.py 20`: ok 1661, wrong 0, timeout 0 (1274.7 s, slowest 10.98 s, `root(2x^6+1, 6)`, a
+vector of main). `--total`: ok 1661, wrong 0, timeout 0, outside 0 (1385.7 s, slowest 11.11 s,
+the same). `--ref`: ok 1661, wrong 0, timeout 0, outside 0 (518.2 s, slowest 10.82 s, the same).
+`60 --nocert`: ok 1661, wrong 0, timeout 0, outside 0 (479.5 s, slowest 10.53 s, the same).
+
+### Left
+
+1. **A square root that is a constant outside `ℚ` times an element of the tower**
+   (`1/√(2e²ˣ − 2eˣ + x²)`: `z² a = κ` with `κ` not a rational square). In the lifted
+   realization `√κ` exists and so does the logarithm; its column is `√κ` times a column over
+   the tower (`logCol` with `Â = A/κ`, as `keDecide` normalizes), so the decision is the same
+   parametric equation. Needed: `ke_lift` with two square roots (one for `a`, one for `c`) and
+   `SideI`/`Side0` with the scaled witness. `conSide` returns `none` there.
+2. **Degree `≥ 4` with a relation between `P₊ − P₋` and `∞₊ − ∞₋`** (a Pell unit, or
+   `μδ₀ + λδ∞ ~ 0`): a certificate fails and `keDecideEv0` gives no answer; only the elementary
+   side answers (a69's proposals). `ke_liouville_logs` takes the witness as it is; what is
+   missing is `LogsIn` for one witness, i.e. that `Γ` has rank 1 over it: e.g. when
+   `CertD A g [0] 0` passes (so `r = s`) and a Pell unit `U` is given, every unit `V` has
+   `V^{deg U} = γ U^{± deg V}` (the signed degree at `∞₊`, read on the leading coefficients
+   `lc p = ±s lc q`). Not written. No N example at hand that needs it.
+3. **`A(0) = 0`** (item 4 of the task): not done. `t ↦ 1/t`, `θ = φ t^{g}` turns it into the
+   reversed radicand, of the other parity with a non-zero constant term (even degree with
+   `A(0) = 0` becomes a68's odd case, odd degree with `A(0) = 0` becomes the even case of this
+   session), over `exp(−b)`; it needs that change of generator in the reading of the
+   expression (a different root node), which no existing piece provides.
+4. A rational part beside `e₁θ` (`e₀ ≠ 0`), as for `uDecideKP` (session 12, a68, "Left" 1).
+5. Levels above 0: the theorems hold at every level; the certificate search is fast only at
+   level 0 (`pellDFind`), `conSide` works at every level (`prdeC`).
+6. The order of the routes: `D(x²θ + θ/t)` on `t⁴ − t + x²` is answered *elementary* by
+   `uDecideKE` only after 143 s in `--ref` (the routes before it; an earlier clone gives no
+   answer within 200 s), and `D(xθ)` on `x t² + t + x + 1` after 12.7 s by `rtDecide`. Neither
+   is a vector. Running `uDecideKE` earlier would answer both at once.
+7. `KEEvenLogs.conic_core`, `logsIn_conic` (both square roots in `C`) are superseded by
+   `logsIn_conic_gen` and are not used by the decider.
+
+## Session 14 (a74, the reading in front of the square-root routes; 2026-12-01, clone `rtb-a74` at a980a2a)
+
+### 1. The hang of session 13, "Left" 4
+
+Input: `sqrt(exp(2*x)*(exp(2*x)-1)*(exp(2*x)-4)+x^2)/(x*(exp(2*x)-1)*(exp(2*x)-4))` (without a
+factor `exp(x)`: with it, the input has two exponentials, `direct` fails at once and `powP`
+answers). Sampled (`sample PID`): `refTextE → uDecideS → uSearch → frontSqrtAutoP → frontSqrtSumP
+→ frontSqrtPE → kxDecide → kxDecideC → torsOracleC → torsDecideR → prinTestK → colsNF →
+branchCN`. With one exponential node the parsed expression is in the class of `uDecideS`; the
+tool's search proposes `sqrtTowerP aU poles primes 30 2 N`, `N = 3, 6`, and its check runs the
+torsion oracle of the curve, which has no limit. The expanded radicand has `exp(6x)`, `exp(4x)`,
+`exp(2x)`: `direct` is outside its class and `powP` (certificates first) answers.
+
+Fix: `Uni.uDecideSPPF` (new, `UnifiedSqrtPoleFast.lean`) before that call of `uDecideS` in
+`direct`: on the first candidate of `sqrtPACands`, `runSqrtPL`, `runSqrtPD`, `runSqrtPEv`, and
+nothing else (no `uDecideSPP`, no oracle). 0.18 s in `--ref`/`--nocert` (was: no answer in
+100 s); the one-pole form `…/(x*(exp(x)-1))` 0.09 s (was 4.5 s). The order is the tool's; every
+function has its theorem. Nothing else was found to hang among unexpanded radicands of `sqrt`
+and `root(…, 3)` over `exp` and `log` (15 more inputs probed). One slow input of another kind
+remains, see "Left" 4.
+
+### 2. Negative multiples, `t ↦ 1/t`, `A(0) = 0`
+
+State on main: `exp(-k b)` is read `inv(exp(b)^k)` (`PE.toUP`), the base being the first
+exponential argument divided by the lcm of the ratios. Pure negative multiples worked (base
+`-x`); mixed signs gave a radicand that is not syntactically a polynomial, which the front ends
+refuse (they do not normalise the radicand: `(t + 1/t + x) t t` is refused too), and a radicand
+divisible by `t` is refused by every solver (`A(0) ≠ 0` is needed at an exponential).
+
+`UnifiedSqrtLaurent.lean`: `lauT T a` reads `a` as a list of terms `(cᵢ, kᵢ)`, `kᵢ ∈ ℤ` (sums,
+negations, products, inverses of monomials; `lauT_val`: `a = ∑ cᵢ τᵏⁱ` for `τ = ρ(T) ≠ 0`).
+`lauData b z a e`: `m = min kᵢ`, `a′ = [0·z +] ∑ cᵢ T^(kᵢ − m)` (`lauSum_val`: `τᵐ a′ = a`),
+`e′ = e[√a ↦ √a′ · T^(m/2)]`, with `m` even, `a′ ≠ a` syntactically, and checks on the nodes
+(the new root is new, the nodes of `e′` are those of `e` and the new root, and conversely).
+**`lau_core`**: a realization `ρ′` of the nodes of `e′` (`ρ′(√a′) = ρ(√a) τ^(−m/2)`), generating
+the same field, with `⟦e′⟧ρ′ = ⟦e⟧ρ`. So every decider with a theorem in the shape of
+`uDecideS_spec` applies to `e′`: `uDecideLauF b e` uses `uDecideSPA` (the chain of `powP` as one
+function: `uDecideSPPL`, `uDecideSPPD`, `uDecideSPPE`, `uDecideKP`).
+
+The change of generator `t ↦ 1/t` needs no theorem of its own: the tool reads with the base `−b`
+(`toUP` gives `exp(k b) = inv(exp(−b)^k)`), and `lauData` turns `s^(−d) N*(s)` into the reversed
+polynomial `N*`. Route `powL` (after `powP`): for the bases `b`, `−b`: with `−b`, `uDecideSPA`
+as it is; then `uDecideLauF`. With `a = tᵐ N(t)`, `N(0) ≠ 0`, `d = deg N`: read in `t` when `m`
+is even, in `1/t` when `m + d` is even; when both are odd, `t = 0` and infinity are both branch
+points and nothing reads it (`√(eˣ + e⁻ˣ + x)`, `√(e³ˣ + x eˣ)`).
+`A(0) = 0` (a71's remark): `√(e⁴ˣ + x eˣ)/(eˣ − 2)` is read in `s = e⁻ˣ` as
+`√(1 + x s³) s⁻²/(1/s − 2)` and decided; `√(e⁶ˣ + x eˣ + x e³ˣ)` (no pole) by `uDecideKP` on
+`1 + x s⁵ + x s³`. The pole-free genus 1 case (`√(e⁴ˣ + x eˣ)`) has no decider here (`uDecideKP`
+needs genus ≥ 2), and a71's `uDecideKE` is not in this clone: add it to `uDecideSPA` at the merge.
+
+### 3. Levels above `ℚ(x)`
+
+Assessment. The checkers and the theorems are generic in the level (`kxPellDOK`, `kxPellLOK` at
+any `m`); three things stopped the routes above `ℚ(x)`:
+(a) `sqrtPACands` exists for one exponential or logarithm only (`[T]`), so no pole was proposed;
+(b) the front ends build the tower from the nodes of `spE a e₁ cs` in the order of their first
+occurrence (radicand first) and solve at the last node: `√(e³ˣ − eˣ + log² x)` puts `log x` on
+top, `√(log² x + e³ˣ − eˣ)` puts `eˣ` on top; (c) `pellLFind` proposed nothing at `m + 1`
+(`pellDFind` already ran the bounded `pellDSearch` there).
+Done: (b) by `lauData` with the prefix `z` = the sum of the other nodes (`a′ = 0·z + …`, the
+same `lau_core`); (a) by `sqrtPMCands` (untrusted): the other nodes replaced by the polynomials
+`x^(i+2) + i + 3`, `TW.polesOf` over `ℚ(x)`, the constant poles kept; every decider checks the
+poles it is given (`divLins`); (c) `pellLFind` at `m + 1` (and at level 0 when a code involves
+the generator of the curve): `pellLSearchC` on the codes with `normC`, no scaling, codes of size
+at most 150 — the only edit of an existing library file (`KXPellLDecide.lean`, an untrusted
+function; its theorems are unchanged and were rebuilt). `uDecideLauM b z e` =
+`lauData`, then `runSqrtPM` on the candidates, else `uDecideKP`; **`uDecideLauM_spec`**.
+`runSqrtPM heavy aU cs e`: with ≥ 2 poles and another node in the radicand, `runSqrtPL` alone;
+otherwise `runSqrtPD`, `runSqrtPEv`, then `runSqrtPL` (≥ 2 poles) or `runSqrtPP` at the bounds
+1, 2 (one pole).
+
+Costs (the arithmetic on codes over `ℚ(x, log x)` is slow; `normC` reduces fractions through
+the generic field of constants): one pole, `log² x` in a quintic radicand, 5.6 s; two poles on
+`t⁴ − t² + log² x`, 4.8 s by the combination; a **failed** search with two poles, 12 s (L
+alone; with `runSqrtPD`/`runSqrtPEv` as well it was 31 to 45 s, hence the gate `heavy`; the cap
+on the code size does not help below 150, where the successes are lost too: at 60 the easy
+cases fail). With the other nodes only in the coefficient of the root, 0.3 to 0.5 s.
+The cheapest further gain is a scaling function for the codes (`scl`, the lcm of the
+denominators, as `Fast.sclFR` over `ℚ(x)`), then `pellDSearchC` at `m + 1` in `pellDFind`.
+
+Algebraic constants (`√2` in `A`): not cheap. The unified routes take `Fc` = the line; an
+expression with `√2` has two root nodes, and `sqrtPACands`/`tower_core` want exactly one. It
+needs a front end over the curve of the constants (`UnifiedConst`), not a proposal.
+
+### Checked independently
+
+* 16 of the 20 vectors are, as functions, equal to a form that a route existing before decides
+  (the expanded radicand; pure multiples of `−x`), up to the constant sign of the root:
+  `agents/a74/equiv_check.py` (ratio 1 at four points), the other form decided by `uDecideSPPD`,
+  `uDecideSPPL`, `uDecideSPPE`, `uDecideKP`, `uDecideS` (`equiv.txt`).
+* The six vectors over `log x`: the span of the derivable rows by prolongation in sympy with the
+  derivation `∂/∂x + (1/x) ∂/∂L` (`dcL.py`, `checkL.py` from a66's `dc.py`, a72's `check.py`):
+  the pole is read by a single row, or a combination has `W ≠ 0`, in each case; the relation
+  `θ/(L(t² − 1))` on `t³ − t + L²` has `W = 0`, and `rtb` gives no answer there.
+
+### Left
+
+1. Both `t = 0` and infinity branch points (`m` and `m + d` odd): no model with `A(0) ≠ 0` and
+   odd/even degree as the solvers want; needs the solvers at a branch point above `t = 0`.
+2. Over other nodes: the scaling of the codes; failed searches cost 12 s (two poles); relation
+   cases (`uDecideRelK`) are not tried there; poles that are not rational constants are not
+   proposed.
+3. Algebraic constants in the radicand (above).
+4. `sqrt(exp(x)*(exp(x)-1)*(exp(x)-4)+1)/((exp(x)-1)*(exp(x)-4))` (a **constant** elliptic
+   curve, poles): 18.9 s in `--ref` (the same `sqrtTowerP` oracle, then `uDecideE0` answers;
+   1.9 s in `--nocert`), and the default mode stops at its 16 s limit. The certificates do not
+   exist on a constant curve (`δA = 0`), so `uDecideSPPF` does not help; a gate like
+   `sqrtPConstCurve` (degree ≥ 5 there) for genus 1 in front of `uDecideS` would.
+5. `root(…, 3)` over a logarithm with a pole: decided by the default mode, outside in `--ref`
+   (`root(log(x)*(log(x)-1)+x,3)/(x*(log(x)-2))`); as on main.

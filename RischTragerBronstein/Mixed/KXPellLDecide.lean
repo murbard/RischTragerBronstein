@@ -12,7 +12,8 @@ the poles, with `g = ⌊deg A / 2⌋`. No condition on the parity of `deg A`, no
 torsion oracle. `kxPellLOK_not_elementary`: then the integral is not elementary.
 
 `pellLFind` (untrusted): over `ℚ(x)` (level `0`, codes without the generator of the curve) the
-search `pellLSearchC` in the fast arithmetic of `PellFast.lean`; no proposal otherwise.
+search `pellLSearchC` in the fast arithmetic of `PellFast.lean`; otherwise the same search on
+the codes of the level, within a bound on their size.
 
 `kxDecidePellL`: *not elementary* when `kxPellLOK` passes; `kxDecidePellL_correct`. With one
 pole the certificate is that of `kxPellEOK` (a multiple of `(1, c, c², …)`), hence the gate.
@@ -31,7 +32,9 @@ section Check
 variable (Fc : BPoly ℚ) [Fact (Irreducible (toPoly (fKc Fc)))] (ks : (m : ℕ) → KindC m)
 
 /-- **The search for the certificates of combinations** (untrusted; `pellLChk` checks its
-results): the steps and the pairs `(mu, ν)`. Over `ℚ(x)` only. -/
+results): the steps and the pairs `(mu, ν)`. Over `ℚ(x)` in the fast arithmetic; at a higher
+level, or with the generator of the curve in a code, the same search on the codes, without
+scaling, every code of size at most 150 (`szLC`). -/
 def pellLFind : (m : ℕ) → GPoly (LC m) → ℕ → List (LC m) → List (LC m) →
     Option (List (StepD (LC m)) × List (List (LC m) × List (LC m)))
   | 0, A, g, ts, cs =>
@@ -40,8 +43,11 @@ def pellLFind : (m : ℕ) → GPoly (LC m) → ℕ → List (LC m) → List (LC 
       (pellLSearchC Fast.ops id Fast.szFR 100000 Fast.sclFR AF g tsF csF).map fun p ↦
         (p.1.map fun s ↦ (s.1.map ofFR, s.2.1.map ofFR, s.2.2.map ofFR),
           p.2.map fun s ↦ (s.1.map ofFR, s.2.map ofFR))
-    | _, _, _ => none
-  | _ + 1, _, _, _, _ => none
+    | _, _, _ =>
+      pellLSearchC (MO Fc ks 0) (normC Fc 0) (szLC 0) 150 (fun _ ↦ (MO Fc ks 0).one) A g ts cs
+  | m + 1, A, g, ts, cs =>
+    pellLSearchC (MO Fc ks (m + 1)) (normC Fc (m + 1)) (szLC (m + 1)) 150
+      (fun _ ↦ (MO Fc ks (m + 1)).one) A g ts cs
 
 /-- The abscissae of the poles. -/
 def kxPellCs (m : ℕ) (cs : List (LC m)) : List (LC m) :=
@@ -52,7 +58,7 @@ search. -/
 def kxPellLOK (m : ℕ) (g : LC m) (A B : GPoly (LC m)) (kt l : ℕ) (cs : List (LC m)) : Bool :=
   decide (2 ≤ cs.length) && kxOK Fc ks m A B kt l cs && kxConst Fc ks m g A B kt l cs &&
   kxRepOK Fc ks m g A B kt l cs &&
-  match pellLFind Fc m A (degG (MO Fc ks m) A / 2) (kxPellTs Fc ks m cs)
+  match pellLFind Fc ks m A (degG (MO Fc ks m) A / 2) (kxPellTs Fc ks m cs)
       (kxPellCs Fc ks m cs) with
   | none => false
   | some p => p.2.any fun s ↦
