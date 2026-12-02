@@ -321,3 +321,123 @@ of `tp_not_elem` over `F(T)`); estimated 500 lines.
   Bisect kernel timeouts by replacing the tail of the proof with `sorry` (each run 1–3 min).
 * Lower `maxHeartbeats` (600000) while developing: with 3200000 a looping elaboration ran 25 minutes
   at 10 GB before the alarm; `kill` of the stray `lean` was refused by the permission classifier.
+
+
+
+# a93 (session 20): two arcsines and an exponential; one arcsine over `y² = 1 − x⁴`; constant nodes generalized
+
+Clone `~/src/rtb-a93` on the Mac at main b473d5e. New files `RischTragerBronstein/Mixed/AsinTXCore.lean`
+(the theory: `TXC.tx_not_elem`, `TXC.p1_not_elem`), `Mixed/UnifiedAsinTX.lean` (the deciders `TX.txD`,
+`asnTX`, `P1.p1D`), `Mixed/UnifiedCstGen.lean` (`cgen_core`, `cgN`, `axBC`); changed `CLI/Parse.lean` (three
+route functions `asnTXText`, `asnP1Text`, `axBCText` before `refTextE`; `asnTXText` called at the top of
+`refTextE`, the two others in the chain after `asnXPa`), `RischTragerBronstein.lean` (three imports),
+`tests/integrals.txt` (26 vectors).
+
+## The cluster
+
+58 of 75 decided in the four modes (17 left): `exp(x) acos x acos(x+1)` (N, 0.1–0.3 s; it took 30 s to
+reach "no answer" in `--ref` before), `acos(x²)²/(x+1)` (N, 0.2–2.2 s), a41#158 (E, 0.2–0.4 s, under the
+usual `RealBranch` of the two syntactic forms of `√(1 − x⁴)`). Left: `exp(asin(x²))`, a41#157,
+`acos(√x) acos(x)/x`, #1486, #829, #822, and a84's "rest" list (#1507, #581, #544, #704/#705, #793/#794,
+#1107, …).
+
+## Task 1: `eˣ acos x acos(x+1)` (a90's plan)
+
+After `asnDC` (the line `w` of the first conic), `RNG.rnRun`, `dzRun`: nodes `√P(w)` (`P` a squarefree
+cubic or quartic), `atan u_e` (`θ_e′ ∈ ℚ(w)`), `atan u_o` (`θ_o′ ∈ ℚ(w) y`) and `exp g`, `g ∈ ℚ(w)` (here
+`g = −2w/(1 + w²)`, `η = g′ = (2w² − 2)/(w² + 1)²`).
+
+* **The theorem** `TXC.tx_not_elem` (`Mixed/AsinTXCore.lean`): tower `F ⊂ F(τ) ⊂ F(τ)(θ_b) ⊂ F(τ)(θ_b)(θ_t)`.
+  `τ` transcendental over `F` (the proof of `ex_not_elem`: `hom_zero` on the even part and on the norm of
+  the odd part); a derivative in `F(τ)` of an element of `F` is one in `F` (`liouville_step_exponential`,
+  empty sum: `hlift`), so `θ_b`, `θ_t` are transcendental over `F(τ)`, `F(τ)(θ_b)` by a86's `even_cert`
+  / `odd_cert` (`hEnot1`, `hOnot1`); `lead_cond` (generic in the base) over `F₁ = F(τ)`; for the key
+  `(0, 0)` (no arctangent left) Liouville at `θ_t` then at `θ_b` (`liouville_step_primitive` twice),
+  which leaves a logarithmic sum in `F₁`; then `rde_step_exponential_laurent` over `F` with that sum:
+  for `m₀ ≠ n` a solution `b ∈ F` of `b′ + (m₀ − n) η b = a₀ₘ₀ + a₁ₘ₀ y`, whose even or odd part
+  `EXC.even_none` / `EXC.odd_none` refute. 650 lines; the first version compiled in 10 s on the Mac.
+* **The decider** (`TX`, `Mixed/UnifiedAsinTX.lean`): `xev` reads `e` as a polynomial in `θ_b, θ_t` with
+  coefficients Laurent polynomials in `τ` over `F` (`XPol`, keys `((i, j), k)`); `xreduce` removes the
+  leading term `(∑ₖ aₖ τᵏ) θ_b^i θ_t^j`: `hₖ′ + k η hₖ = aₖ` for `k ≠ 0` by `rdeRationalW` on the even and odd
+  parts (`solveK`), `a₀ = h₀′ + δ_b η_b (+ δ_t η_t)` by `TP.liF`; at `(0, 0)` only the powers `k ≠ 0`.
+  Not stuck: `e = (q H)′ + g` (`tpChk`), `g ∈ F` decided by `uDecideS` (`tpRem_ok`). Stuck: `tx2Core`
+  checks `e ≡ (q H)′ + R` with `R` grouped by keys (`gUE`, `groupR`, distinct keys, coefficients
+  expressions in `y`, `τ` only: `gOK`), `θ_e′` (`primChk`), `θ_o′` (`tpChkG`, a86's `oData`), `g′ = G_n/G_d`
+  (`gChk` on `ratOf g`), the monomial certificate of `η`, and one power `m₀` of the leading coefficient
+  with `txKey` (`XP.xpKey`'s check). `tx2Core_spec` → `tx_not_elem`. Both orders of the arctangents.
+* **The hook**: `asnTXGate` (two arctangents, one exponential, square roots of quadratics in two classes
+  with `2 < branchN`). In the chain after `asnXPa` the target answered N but only after 30 s (the routes
+  before spend it in `exDecide` on the readings: `sample` of the running `rtb` showed
+  `refTextE → exDecide → EXS.cands → sysRows/LD.mred`), so the route is a function `asnTXText` called at
+  the top of `refTextE`, right after `relPE`: 0.1 s in `--ref`, 0.3 s in the default mode.
+* Vectors: 10 N products (`exp(±x, ±2x)` times two arcsines/arccosines, powers 1–2, `x eˣ …`,
+  `/√(1 − x²)`), 4 E (exact derivatives, plus `1/√(1−x²)`, `eˣ√(1−x²) − x eˣ/√(1−x²)`, `x/√(1−x²)`), 3 N
+  with a remainder (`1/(√(1−x²)√(1−4x²))`, `eˣ/√(1−x²)` — the stuck key `(0, 0)` — and `eˣ/√(−x²−2x)`).
+
+## Task 2: one arcsine over `y² = 1 − x⁴`
+
+* **`acos(x²)²/(x+1)`** (`P1`): read in `x` directly (one node `√(1 − x⁴)`, one `atan(y/x²)` with
+  `θ′ = η₁ y` odd). `θ′` has no finite simple pole (`oData` gives `m_q = 1`): the obstruction is at the
+  places over `∞`, so a86's simple-pole certificate does not prove `θ` transcendental. Instead
+  (`TXC.p1_not_elem`): `θ′ = d′`, `d ∈ F`, gives the odd part `b′ + (p′/(2p)) b = η₁` in `ℚ(w)`, refuted by
+  the verified solver (`EXC.rde_none`; its homogeneous hypothesis proved by hand: `(b² p)′ = 0`, and
+  `(b p)² = c p` contradicts `no_sq_poly` for the squarefree `C c · p`); the monomial certificate cannot be
+  used (the residues `1/2` of `p′/(2p)` are rational). Then `coeffs_step_primitive` at `θ` over `F`: the
+  leading coefficient is `d′ + κ θ′`; its even part (`P′ + A/L`, `A ≠ 0`) or odd part (a simple pole,
+  `odd_cert`) refutes it. `tpChkG` only gives `θ′ = q⁻¹ η₁ y` for some `q ∈ ℚ`: the theorem takes the scale
+  `cq` (the equation for `d₁/cq`). Decider `P1.p1D` (`red1` with `TP.liF`, `p1Core`), hook `asnP1Text` in
+  the chain after `asnXPa`, gate `asnP1Gate` (exactly one arctangent and one square root of a polynomial
+  of degree ≥ 3). Vectors: `acos(x²)²/(x+1)`, `acos(x²)/(x+1)`, `asin(x²)/(x+1)`, `asin(x²)²/(x²+1)`,
+  `asin(x²)³/(x−2)`, `acos(x²)²/(x+1) + 1/√(1−(x²)²)`, all N.
+* **a41#158** (`UnifiedCstGen`): the existing `axB` (RealBranch for the two forms of `√(1 − x⁴)`, then
+  `axS`) decides the same integrand with `exp(1)` in place of `exp(2/3 + √6/2)`; with `√6` the certificate
+  search `AXS.cands` finds nothing, because `6` (like `3`) has no square root modulo its prime
+  `ℓ = 2147483489` (`3` is its non-residue `zNR`) and `point` fails at every seed. `cgen_core`: a node `r`
+  without `x` (an exponential, or a root of a nonzero rational) replaced by a fresh node `t = exp(k)`,
+  `k ∈ ℚ`; `e′ = repl r t e` is realized by `ρ′ n = val ρ (repl t r n)` (`ρ′ t = ρ r`: constant by
+  `cstX_deriv`, nonzero), generated over the field of constants of `E` (the nodes inside `r` are
+  constants), with the same value; any `UOK` decider on `e′` decides `e` (`cgRun_ok`, `cgN_ok`). `axBC =
+  brRun (cgN axS 3)`, `axBC_spec` under `RealBranch` of the original plan. Vectors: a41#158 and the same
+  with `√2/3`, `exp(√3)`.
+* **Not done**: `exp(asin(x²))` (`η = θ′` odd: the Risch equation over `F` is a coupled 2×2 system over
+  `ℚ(x)`, outside `rdeRationalW`; alternatively `u = x²` turns it into a90's setting
+  `exp(asin u)/(2√u)` over the compositum of `√u` and `√(1 − u²)`, but no verified substitution `u = x²`
+  with arctangent nodes exists — `chebDecide` has one for Chebyshev binomials only); a41#157 (after the
+  generalization `exp(√6/2)` and `exp(√6)` become independent constants, and the identity needs
+  `exp(√6) = exp(√6/2)²`, true only in the function semantics).
+* `asin(x²)²/(x+1) + 2x asin(x²)/(√(1−x⁴)(x+1))` is not decided: the input writes `√(1 − x⁴)` in a second
+  syntactic form, three nodes, outside `asnP1Gate` (a `brRun` around `p1D` would take it).
+
+## Task 3: not started.
+
+## Independent checks (sympy, `py/`)
+
+* `indep_tx.py` (no code shared with Lean): the reduction at the `x` level over `ℚ(x, s₁, s₂)` with
+  `T = e^{ax}`, each Risch equation split into the four components `s₁^i s₂^j`, searched with rational
+  ansatz: the 10 N products and N6 stop at `T¹ θ₁^p θ₂^q` with no solution in the component `s₁` (`h′ + a h
+  = ∓θ₁′`), N4 at `T¹` of the key `(0, 0)`; E1, E5 reduce to `0`, E2 to `1/√(1−x²)`, E7 to `x/√(1−x²)`
+  (elementary), N3 to `1/(√(1−x²)√(1−4x²))` (an elliptic integral of the first kind).
+* `indep_p1cg.py`: the a41#158 family is `d/dx atan(x² + asin(x²) + c)` (to 1e-160 at three points); the
+  P1 leading coefficients `1/(x+1)`, `1/(x²+1)`, `1/(x−2)` have nonzero residues (not derivatives in `ℚ(x)`).
+
+## Lessons
+
+* A route that answers in 0.1 s can still cost 30 s in its place in the chain: look at the time of the
+  `none` of the earlier routes (`sample PID` on the Mac, the PID from `$!`) before choosing the place.
+* `UE.noX` already exists (`UnifiedLogProd`, another meaning): name helpers after the file.
+* `congr 1` on `(val g)′ * τ = Gn/Gd * τ` ran into a `whnf` timeout; prove the factor separately and `rw`.
+* `exact hK1 _` failed to unify a coercion `↑(algebraMap F₁ F₁(b) z)` with `algebraMap F₁(b) K (…)` when
+  the argument was a metavariable; with the argument explicit it is accepted.
+
+## Benchmarks (final binary, clone, 2164 vectors, two modes at a time on a loaded Mac)
+
+| mode | result | total | main (2138) | new 26 vectors |
+|---|---|---|---|---|
+| default (20 s) | ok 2164, wrong 0, timeout 0 | 1225.1 s, slowest 9.93 s (an old vector) | 1095 s | 30.2 s, max 4.4 s |
+| `--total` (20 s) | ok 2164, wrong 0, timeout 0 | 1321.2 s, slowest 10.74 s (same) | 1189 s | 26.6 s |
+| `--ref` (20 s) | ok 2164, wrong 0, timeout 0 | 683.8 s, slowest 8.50 s | 661 s | 15.3 s, max 2.3 s |
+| `--nocert` (60 s) | ok 2164, wrong 0, timeout 0 | 618.0 s, slowest 8.59 s | 593 s | 12.1 s, max 2.2 s |
+
+The old vectors cost about 9 % more in the default and `--total` modes, the same slowest vector
+(`sqrt(exp(5*x)-exp(x)+2)/(exp(x)-1)`): the load average of the Mac was 8–9 (other agents); `--ref` and
+`--nocert` are within 2 %.
