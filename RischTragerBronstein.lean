@@ -2256,3 +2256,4 @@ import RischTragerBronstein.Mixed.ExpSumRdePoly
 import RischTragerBronstein.Mixed.UnifiedPairLau
 import RischTragerBronstein.Mixed.PrdeMulti
 import RischTragerBronstein.Mixed.UnifiedClassMulti
+import RischTragerBronstein.Mixed.UnifiedAsin2
