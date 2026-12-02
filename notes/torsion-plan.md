@@ -3312,3 +3312,174 @@ load): 954, 1050, 551, 498 s; the vectors over 7 s are main's (`∛(x²+1)eˣ`, 
    `uDecideKapKE`; `powL` would need it after `uDecideLauFWK`).
 5. `kapRun` is generic: other routes whose proposals need `√κ` (the pole solvers `kxDecide…` of
    odd degree with a point `(c, √κ s)`, the branch deciders) can be wrapped the same way.
+
+## Session 19 (a89: the exponential on top of the tower, `√κ` after the Laurent reading, Hermite steps as polynomial identities; 2026-12-02, clone `rtb-a89` at 889cf5d)
+
+### Result
+
+* **A root over `x`, `log x`, `eˣ` in a denominator** (session 18, "Left" 1):
+  `1/√(eˣ + 2 log x + x)`, `1/√(e³ˣ + 2 log x + x)` are *not elementary* in the four modes (7 s
+  and 9 s in `--ref` on an idle machine, 12–13 s with four runs side by side; main: no answer at
+  16 s, `--ref`/`--nocert` no end), `1/√(eˣ + x log x)` in 0.3 s (default 0.5 s). Not by a new
+  Risch solver: **the radicand is rewritten with its exponentials last**, so that the tower of
+  the nodes puts `eˣ` on top. The parsed order puts `log x` on top: the radicand is then of
+  degree 1 in `t = log x` over `ℚ(x)(eˣ)` and `kpDecideK`'s Risch equation over the logarithmic
+  level runs without end (`prdePrimC`, `peOutC`, the relations `mrel` over products of
+  denominators). With `eˣ` on top, `A = T + a₀` (`a₀ = 2 log x + x` not a square in
+  `ℚ(x)(log x)`) is pole-free of odd degree and `keDecide` answers (`nontors_of_nonsquare`, the
+  Risch equation over the exponential level). The cost of that Risch equation still grows fast
+  with `a₀` (`log x`: 0.3 s, `x³ log x`: 1.3 s, `log x + x`: 6 s, `log x + x²`: 12 s,
+  `log² x + x`: 23 s, `log x/x`, two powers of `eˣ`, `1/∛(eˣ + log x)`: no end), so the family is
+  gated: the light inputs are decided, the others **refused at once in the four modes** (no answer
+  in 50–130 ms).
+* **`W₀` and the unit over two quadratic fields after the Laurent reading** (session 18, "Left"
+  4): `exp(-x)/sqrt(2*exp(4*x)+x*exp(2*x)+3)` is *not elementary* (0.7 s; default 1.1 s; main:
+  outside), and so are `x e⁻ˣ/…` and `e⁻ˣ/√(3e⁴ˣ + xe²ˣ + 2)`: `powL` offers the normalized form
+  (`lauData`: `√(3T⁴ + xT² + 2) T⁻²`, `T = e⁻ˣ`) to a88's `uDecideKapKE`.
+* **Quintuple poles and heavier quadruple poles** (session 18, "Left" 3): each Hermite step is
+  checked as **one identity of polynomials in `T` over `ℚ[x]`**, the derivatives computed on the
+  polynomials, linked to the semantics by a proved bridge (`bev_der`, `step_val`). 10.9 s → 3.2 s
+  (`√(e³ˣ − eˣ + x²)/(eˣ − 2)⁵`; 4.3 s under load), 10.6 s → 2.9 s (`√(e⁴ˣ − eˣ + x²)/(eˣ − 2)⁴`),
+  3.5 s → 1.5 s (a88's quadruple pole); `--ref`, the same machine.
+* The odd-degree pole solvers and the branch deciders were probed with points over `ℚ(√2)`
+  (`√(e³ˣ − eˣ + 2x²)/(x(eˣ − 1))`, `√(e³ˣ − e²ˣ + 2x²eˣ)/(x(eˣ − 1))`, the E vector
+  `((3x−2)e²ˣ + 2 − x)/(√(e³ˣ − eˣ + 2x²)(e²ˣ − 1))` = `(1/√2)(log((θ − √2x)/(θ + √2x)))′`, its
+  analogue in `e⁻ˣ`, `+ 1/θ`): all already decided on main (a88's `uDecideKapRel` in `relPE`, the
+  squared residues); no wrapping was needed there.
+* The sweep (`agents/a89/sweep/final_sweep.txt`: 102 square and cube roots over `eˣ`, `e³ˣ`,
+  `x eˣ`, `log x`, `log(x + 1)`, with the numerators `1, x, eˣ, log x`; 30 s): 54 decided
+  (*not elementary*, at most 9.8 s in `--ref`, 10 s in the default mode, all the slow ones of the
+  form `eᵏˣ + c log x ± x`), 47 refused at once (no answer in 40 ms, all modes), `√(eˣ + log² x)`
+  outside / no answer at once (0.4 to 0.8 s). With the swap route but without the gate, 32 of
+  them gave no answer within 15–30 s in `--ref` (and more without the swap: every `1/√` and
+  `1/∛` with `eˣ` written first).
+* Not done: constant curves with irrational poles (see "Left").
+
+### 1. The radicand rewritten (`UnifiedSwapXL.lean`)
+
+`swapRun D n a a' e`: checks `root n a ∈ e.nodes`, `root n a' ∉ e.nodes`, the nodes of `a'` among
+those of `e`, `root n a'` a node of `ê = e[root n a ↦ root n a']` (`UE.subR`), every node of `e`
+`root n a` or a node of `ê`, and `a = a'` by `REL.zeroNF e (a − a')`; then `D ê`.
+**`swap_core`**, **`swapRun_ok`** (`UOK D → UOK (swapRun D n a a')`, every `a'`): the same field,
+`ρ' = ρ` with `ρ (root n a)` at the new node; `Realizes` by `UE.realizes_hom` with `φ = id` (the new
+root: `ρ(root n a)ⁿ = ⟦a⟧ = ⟦a'⟧`), the value by `UE.val_subR`, `Gen` by the node inclusions.
+No extension, no transcendence argument. The proposal `expLast` (untrusted) swaps the operands
+of sums and products so that those with an exponential come last. `swapE D` (one root node, a
+radicand with an exponential and a logarithm, `expLast a ≠ a`), `uDecideXLS = swapE uDecideTw`
+(the library's own search: the same in `--nocert`), **`uDecideXLS_spec`**.
+
+The gate (untrusted): `xlFamily` (one root node, its radicand a polynomial in `x`, `log x`,
+`exp(k x)` read by `xltOf` with both — a logarithm of another polynomial or an inverse of a
+polynomial in `x` marks it never light; the root in a denominator; no other denominator than
+expressions in `x` and the root; the other nodes `exp(k x)`, `log x`), `xlLight` (a square root, `c xⁱ Tᵈ + α log x + β`, `d` odd,
+`α ≠ 0`, `α, β ∈ ℚ[x]`, `deg β ≤ deg α + 1`, or `deg β ≤ deg α` with an exponential outside the
+root), `xlRefuse` (in the family and not light), `uDecideXLG` (`uDecideXLS` on the light inputs),
+**`uDecideXLG_spec`**. A light input already in the order `… + eˣ` is left to the routes of the
+parsed order (`swapE` gives none): the benchmark's `(1/x+exp(x))/(2*sqrt(log(x)+exp(x)))`.
+
+Hooked in `refTextE` after `q4`, before `direct` (`PE.xlRefuse?` first, then `uDecideXLG`); in
+`Main.lean` (default and strict modes) the refusal after `constRefuseText` (`xlRefuseText`).
+
+### 2. `uDecideKapKE` after the Laurent reading (`UnifiedKapLau.lean`)
+
+`uDecideLauFKap b e`: `lauData` (a88's normalization `√a = √a' T^(m/2)`, `lau_core`), then
+`uDecideKapKE`; **`uDecideLauFKap_spec`** (as `uDecideLauFWK_spec`). `powL`: last after
+`uDecideLauFWK`; the first branch of `powL` (base `−b`, no normalization) gets `uDecideKapKE` after
+`uDecideKEWK`.
+
+### 3. Hermite steps as polynomial identities (`UnifiedHermiteP.lean`)
+
+The cost of `uDecideHS` was the nonzero test `nzT` inside `nf4`'s inverses: the symbolic
+derivative of `F = b√a/(T − c)ᵏ` brings the inverse of `(T − c)²ᵏ` and of the products of the
+denominators (5.8 s of 10.9 s; `hermPropS` 1.4 s, the earlier routes the rest).
+
+* `BP` = polynomials in `T` with coefficients in `ℚ[x]` (`List (CPoly ℚ)`), `badd`, `bmul`, `bsc`,
+  `bneg`, `bder η` (`x′ = 1`, `T′ = η T`), `bzero`; the value `bev x T` and **`bev_add`**,
+  **`bev_mul`**, **`bev_zero`**, **`bev_der`** (`(bev p)′ = bev (bder η p)` when
+  `T′ = (P x η) T`, from `deriv_aeval_rat`).
+* `cUE`, `bUE t`, `mkE t r N D = (N/D)·r` as expressions; **`val_bUE`**, `nodes_mkE`; `bOf t`:
+  the radicand read exactly (no inverse), **`val_bOf`**.
+* Nonzero factors (`Fac`): a polynomial in `x` (`P_ne_zero`), `T − c` with `c ≠ 0` (`T = c` would
+  give `0 = T′ = η c`, `η ≠ 0`), any other polynomial by `zeroNF e (f f⁻¹ − 1)`; **`fac_ne`**,
+  `facsOK_ne` (the product of the factors equal to the denominator as polynomials).
+* **`step_alg`**: from `θ² = a`, `2θθ′ = a′`, `w v = u`, `w′v + wv′ = u′`, `v, D, D' ≠ 0` and
+  `2 a v² D' N = D D' (2a (u′v − uv′) + u v a′) + 2 a v² D N'`:
+  `(N/D) θ = (w θ)′ + (N'/D') θ` (the case `θ = 0` apart: everything vanishes).
+  **`step_val`**: the same from `idOK` (that identity in `BP`, checked by `bzero`).
+* `chainP D e t r A η`: the steps, then `D` on the last `(N/D)·r` (its nodes those of `e`), or
+  *elementary* when the last numerator is `0`; **`chainP_spec`** (induction on the steps).
+  `hermP D t r N₀ D₀ fs L`: `t = exp g` with `g` a polynomial (`η = g′` computed, not proposed),
+  `r = √a`, `a` read by `bOf`, the factors of `D₀`, the link `e = (N₀/D₀) r` by `zeroNF` (no
+  derivative), then `chainP`; **`hermP_ok`** (`UOK D → UOK (hermP D …)`, every proposal).
+* `hpProp` (untrusted): `HM.stepsS` as in `hermPropS`, the coefficients over `ℚ(x)` cleared of
+  their denominators (`tpToB`, `ndToB`), the factors `T − c` of the denominators split off
+  (`facOf`: synthetic division). `uDecideHP b = hermP (relDHQ b)`, **`uDecideHP_spec`**. `powP`:
+  `uDecideHP`, else `uDecideHS` (the certificate line names the one that answered).
+
+### Proved (standard axioms; 3 new files; nothing upstream edited)
+
+* `Mixed/UnifiedSwapXL.lean`: `hasExpN`, `hasLogN`, `expLast` (untrusted), `swapRun`,
+  **`swap_core`**, **`swapRun_ok`**, `swapE`, **`swapE_ok`**, `uDecideTw_ok`, `uDecideXLS`,
+  `uDecideXLS_ok`, **`uDecideXLS_spec`**; the gate `XLT`, `xltOf`, `onlyRoot`, `noExpOut`,
+  `invArgs`, `xlFamily`, `xlLight`, `xlRefuse` (untrusted); `uDecideXLG`, `uDecideXLG_ok`,
+  **`uDecideXLG_spec`**.
+* `Mixed/UnifiedKapLau.lean`: `uDecideLauFKap`, **`uDecideLauFKap_spec`**, `uDecideLauFKap_ok`.
+* `Mixed/UnifiedHermiteP.lean`: `HP.BP` and its operations, `HP.bev`, `HP.bev_add`, `bev_neg`,
+  `bev_sc`, `bev_mul`, `bev_zero`, `bev_eq_of_zero`, `P_deriv`, **`HP.bev_der`**; `cUE`, `bUE`,
+  `mkE`, `val_cUE`, **`val_bUE`**, `nodes_mkE`, `bOf`, **`val_bOf`**; `Fac`, `Fac.ok`, `prodF`,
+  `facsOK`, **`fac_ne`**, `prodF_ne`, `facsOK_ne`; `HSt`, `idOK`, **`step_alg`**, `val_mkE`,
+  **`step_val`**, `chainP`, **`chainP_spec`**, `hermP`, **`hermP_ok`**; `bdivLin`, `btrim`,
+  `stripLin`, `facOf`, `linPowB`, `tpToB`, `ndToB`, `hpProp` (untrusted); `uDecideHP`,
+  `uDecideHP_ok`, **`uDecideHP_spec`**.
+* CLI (`CLI/Parse.lean`): three imports; `PE.xlRefuse?`, `xlRefuseText`; `refTextE`: the route
+  `xlS` (refusal, then `uDecideXLG`) after `q4`; `powP`: `uDecideHP` before `uDecideHS`; `powL`:
+  `uDecideKapKE` (base `−b`), `uDecideLauFKap` (after the normalization). `Main.lean`: one line
+  (`xlRefuseText` after `constRefuseText`). `--nocert` runs the same code; the proposals
+  (`expLast`, `hpProp`, the factors) enter only through `zeroNF`, the identities `idOK`/`facsOK`
+  (computed by the checker on the polynomials) and the a88 checks.
+
+### Checked independently (`agents/a89/chk/check89.py`; sympy)
+
+1. The light family: `2 A y′ + A′ y = 2B` (`D = ∂x + (1/x)∂L + t∂t`) has no solution with
+   `y = Σ_{i=−2..2} Σ_{j≤2} N_ij(x) Lʲ tⁱ/x⁴` for the six N vectors and `1/√(eˣ + 2 log x + x)`;
+   the control `B = A′/2` (`(√A)′`) is solvable. By hand (in the script's docstring): for
+   `deg_t B < deg_t A` (odd) the top and bottom coefficients force `y = 0`, and `A(0) = α log x + β`
+   is not a square in `ℚ(x)(log x)`, so there is no logarithmic part: N.
+2. The Laurent reading (a88's `check88k` columns with `T = e⁻ˣ`, `η = −1`): `G = T³, xT³` on
+   `3T⁴ + xT² + 2` and `G = T³` on `2T⁴ + xT² + 3` not solvable with the columns of `W₀` (over
+   `ℚ(√6)` on `Â/κ`) and of the unit; each column solvable (control).
+3. Quintuple and quadruple poles (a79o's `checkH`): the squared residue of the remainder is not
+   constant for the five N vectors.
+
+### Benchmarks (clone `rtb-a89`, 2098 vectors of main plus 14 new; two modes at a time)
+
+Final binary, the machine shared with a90 and a91; default with `--total`, then `--ref` with
+`--nocert`, side by side. `bench.py 20`: ok 2112, wrong 0, timeout 0 (1061.8 s; slowest 8.80 s,
+`√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, a vector of main). `--total`: ok 2112, wrong 0, timeout 0, outside 0
+(1160.7 s; slowest 8.97 s, the same). `--ref`: ok 2112, wrong 0, timeout 0, outside 0 (625.2 s;
+slowest 8.69 s). `60 --nocert`: ok 2112, wrong 0, timeout 0, outside 0 (570.6 s; slowest 8.95 s).
+Main's totals on its 2098 vectors (another load): 1031, 1125, 607, 543 s; the vectors over 8 s are
+main's (`√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, `∛(x²+1)eˣ`, the `∛(5e²ˣ+2eˣ+1)` pair). The 14 new vectors
+take 0.27–3.1 s in `--ref`, 0.40–3.9 s in the default mode (slowest: the quintuple pole at
+`eˣ = 3`). a88's quadruple poles: `√(e³ˣ − eˣ + x²)/(eˣ − 2)⁴` 3.7 → 1.35 s (`--ref`), 5.3 → 2.2 s
+(default); its E vector 0.5 s (`--ref`). The 52 vectors of the benchmark with a root, an
+exponential and a logarithm were rerun in the four modes after the last change of the gate: 52
+of 52.
+
+### Left
+
+1. **The cost of the Risch equation over two transcendentals** (`1/√(eˣ + log x + x²)`: 12 s;
+   `log x/x`, `eˣ + e³ˣ + log x`, `eˣ/√(eˣ + 2 log x + x)`, cube roots: refused). By hand, for
+   `B/√A` with `deg_t B < deg_t A` odd and no pole the equation `2Ay′ + A′y = 2B` has no solution
+   at all (the top and bottom coefficients); a proved shortcut for that case (a degree lemma in
+   `MTower` for the exponential level) would decide the whole pole-free family at once, without
+   `prdeExpC`. The cost itself is in `peOutC`/`mrel` (products of denominators), upstream.
+2. **Constant curves with irrational poles** (task 4): not attempted; still refused at once
+   (`constRefuse`). The route remains a88's: the residue divisor split along a `ℚ`-basis of the
+   residues, each coefficient divisor over a field of degree ≤ 4, which needs the oracle's
+   theorem for a divisor whose points do not lie over one field.
+3. The quintuple E vector `(θ/(eˣ − 2)⁴)′` gets no proposal from `HM.stepsS` (neither does
+   `uDecideHS`), and `powL` then runs `sqrtPACands` for more than 40 s (as on main); not added.
+4. The link `e = (N₀/D₀)√a` and the factors other than `T − c` still use `zeroNF`; with several
+   distinct poles the remainder's factor `R` goes through `nzT` (`√(e³ˣ − eˣ + x²)/((eˣ − 2)⁵(eˣ + 1))`:
+   5.4 s).

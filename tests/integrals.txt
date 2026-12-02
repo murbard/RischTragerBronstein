@@ -2338,3 +2338,20 @@ N | exp(x*exp(x))*cos(x)
 N | exp(x^2+exp(x))*cos(exp(x))
 N | exp(x*exp(x))*cos(exp(x))*cos(x)
 E | exp(x)*exp(x*exp(x))*((1+x)*sin(exp(x))+cos(exp(x)))
+
+
+# --- a89: a root over x, log x, exp(k x) read with the exponential on top (the radicand rewritten, checked in normal forms: swapRun_ok, uDecideXLG_spec), the light class (the others refused at once); W0 and the Pell unit over two quadratic fields after the Laurent reading (uDecideLauFKap_spec); quintuple and heavier quadruple poles, the Hermite steps checked as identities of polynomials in T over Q[x] (uDecideHP_spec)
+N | 1/sqrt(exp(x)+x*log(x))
+N | x/sqrt(exp(x)+x*log(x))
+N | log(x)/sqrt(exp(x)+x*log(x))
+N | 1/sqrt(exp(3*x)+x*log(x)+1)
+N | 1/sqrt(x*exp(x)+log(x))
+N | 1/sqrt(exp(x)+x*log(x)+x)
+N | exp(-x)/sqrt(2*exp(4*x)+x*exp(2*x)+3)
+N | x*exp(-x)/sqrt(2*exp(4*x)+x*exp(2*x)+3)
+N | exp(-x)/sqrt(3*exp(4*x)+x*exp(2*x)+2)
+N | sqrt(exp(3*x)-exp(x)+x^2)/(exp(x)-2)^5
+N | sqrt(exp(3*x)-exp(x)+x^2)/(exp(x)-3)^5
+N | sqrt(exp(4*x)-exp(x)+x^2)/(exp(x)-2)^4
+N | x*sqrt(exp(4*x)-exp(x)+x^2)/(exp(x)-2)^4
+N | sqrt(exp(5*x)-exp(x)+x^2)/(exp(x)-2)^4

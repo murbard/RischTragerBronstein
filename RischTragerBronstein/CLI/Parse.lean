@@ -164,6 +164,9 @@ import RischTragerBronstein.Mixed.UnifiedTrigLin
 import RischTragerBronstein.Mixed.UnifiedExpSumBaseR
 import RischTragerBronstein.Mixed.UnifiedTrigLinK
 import RischTragerBronstein.Mixed.UnifiedExpSumBaseR2
+import RischTragerBronstein.Mixed.UnifiedSwapXL
+import RischTragerBronstein.Mixed.UnifiedKapLau
+import RischTragerBronstein.Mixed.UnifiedHermiteP
 
 /-!
 # Text input for the integrator
@@ -8224,6 +8227,23 @@ def PE.constRefuse? (p : PE) : Option (List String) := do
       "curve of genus at least 1) with poles over a number field of degree more than 4, where " ++
       "the torsion oracles do not end; refused at once (Uni.constRefuse)"]
 
+/-- (a89) **A root over `x`, `log x`, `exp(k x)` in a denominator, not light** (`Uni.xlRefuse`,
+an untrusted gate): the Risch equation over the two transcendentals of every route does not end
+in a reasonable time; no answer, at once. -/
+def PE.xlRefuse? (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  let ue ← p.toUE
+  if !Uni.xlRefuse ue then none
+  pure [s!"integrand = {p.str}",
+    "no answer: a root over x, log(x) and exp(k*x) in a denominator, outside the light class " ++
+      "(a square root of c x^i exp(d x) + a log(x) + b, d odd, a, b in Q[x], a nonzero, " ++
+      "deg b <= deg a + 1, or deg b <= deg a with an exponential outside the root), where the " ++
+      "Risch equation over the two transcendentals does not end in a reasonable time; refused " ++
+      "at once (Uni.xlRefuse)"]
+
+/-- `PE.xlRefuse?` on a string (for `rtb`'s default and strict modes). -/
+def xlRefuseText (s : String) : Option (List String) := (parse s).toOption.bind PE.xlRefuse?
+
 /-- `PE.constRefuse?` on a string (for `rtb`'s default and strict modes). -/
 def constRefuseText (s : String) : Option (List String) := (parse s).toOption.bind PE.constRefuse?
 
@@ -8381,6 +8401,25 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "biratRun_spec), then the front end with poles over the field of the poles and the " ++
           "torsion oracle by proposal (uDecideSHF_spec, uDecideCQ4_spec)]"]
     match q4 with
+    | some ls => ls
+    | none =>
+    -- (a89) one root over `x`, `log x` and the `exp(k x)`, in a denominator (`1/√(eˣ + 2 log x
+    -- + x)`): the tower of the parsed order puts `log x` on top and the Risch equation over it
+    -- does not end. The light inputs (`Uni.xlLight`: a square root of odd degree in `eˣ`, the
+    -- constant term `α log x + β`) by `Uni.uDecideXLG`: the radicand with its exponentials
+    -- last, checked in normal forms, then `uDecideTw`; the others refused at once
+    -- (`Uni.xlRefuse`)
+    let xlS : Option (List String) := do
+      if let some ls := p.xlRefuse? then return ls
+      if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+      let ue ← p.toUE
+      let b ← Uni.uDecideXLG ue
+      pure [s!"integrand = {p.str}", ans b,
+        "[certified decision: the value of uDecideXLG on the parsed expression: the root node " ++
+          "root(a, n) replaced by root(a', n), a' the radicand with the operands containing an " ++
+          "exponential last (the exponential on top of the tower), a = a' checked in normal " ++
+          "forms (swapRun_ok), then uDecideTw (uDecideXLS_spec, uDecideXLG_spec)]"]
+    match xlS with
     | some ls => ls
     | none =>
     -- the parsed expression itself
@@ -9379,10 +9418,14 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       -- remainder of a triple pole)
       -- (a88: the steps checked one at a time, `uDecideHS`: the normal form of the sum of the
       -- steps exceeds the size bound of `nf4` for a quadruple pole)
-      match Uni.uDecideHS bU ue with
-      | some b =>
+      -- (a89: each step checked as one identity of polynomials in `T` over `Q[x]`, the
+      -- derivatives on the polynomials, `uDecideHP`; quintuple poles 11 s before)
+      match (Uni.uDecideHP bU ue).map (·, true) |>.orElse fun _ ↦
+          (Uni.uDecideHS bU ue).map (·, false) with
+      | some (b, hp) =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideHS on the expression with exp(k*b) the " ++
+          "[certified decision: the value of " ++ (if hp then "uDecideHP" else "uDecideHS") ++
+            " on the expression with exp(k*b) the " ++
             "k-th power of T = exp(b): e = e1 sqrt(a), e1 with a pole of order m >= 2 at a " ++
             "constant T = c. F = sum beta sqrt(a)/(T - c)^k and the remainder e' with simple " ++
             "poles are proposed (hermProp, untrusted: beta = -L/((m-1) b' c) removes the " ++
@@ -9391,7 +9434,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "then the value on e' of uDecideSPAQ, uDecideKEK, uDecideKEW, or with a branch " ++
             "point above T = 0 uDecideBrPAL, uDecideSPAW, uDecideBr (pRun_spec, hermRun_ok, " ++
             "relDHQ_ok; each step e_(i-1) = F_i' + e_i checked on its own, hermChain_ok, " ++
-            "uDecideHS_spec)]"]
+            "uDecideHS_spec; uDecideHP: e = (N0/D0) sqrt(a) checked in normal forms, then each " ++
+            "step as the identity 2 a V^2 D' N = D D' (2 a (U'V - U V') + U V a') + 2 a V^2 D N' " ++
+            "of polynomials in T over Q[x] with T' = eta T, V, D, D' nonzero by their factors, " ++
+            "step_val, chainP_spec, hermP_ok, uDecideHP_spec)]"]
       | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,
@@ -9422,8 +9468,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- test of the front ends, `Uni.sqrtHeavy`, `Uni.lauHeavy`)
         let hv := Uni.sqrtHeavy ue || Uni.lauHeavy bU ue
         match (if bb = bE || hv then none
-            else ((Uni.uDecideSPAQ ue).orElse fun _ ↦ Uni.uDecideSPAW ue).orElse fun _ ↦
-              Uni.uDecideKEWK ue) with
+            else (((Uni.uDecideSPAQ ue).orElse fun _ ↦ Uni.uDecideSPAW ue).orElse fun _ ↦
+              Uni.uDecideKEWK ue).orElse fun _ ↦
+              -- (a89: a leading coefficient `kappa s^2`, `uDecideKapKE_spec`)
+              Uni.uDecideKapKE ue) with
         | some b =>
           pure [s!"integrand = {p.str}" ++ rd, ans b,
             "[certified decision: the value of uDecideSPAQ / uDecideSPAW on the expression " ++
@@ -9432,11 +9480,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "exponential, decided as by the route for the positive multiples (uDecideSPPL, " ++
               "uDecideSPPD, uDecideSPPE with the poles of e1, uDecideKP, uDecideKEK, " ++
               "uDecideKEW, uDecideKEWK without pole; pRun_spec, uDecideSPAQ_spec, " ++
-              "uDecideSPAW_spec, uDecideKEWK_spec)]"]
+              "uDecideSPAW_spec, uDecideKEWK_spec; uDecideKapKE: the same on " ++
+              "e[sqrt(a) -> sqrt(a/kappa)], kapRun_ok, uDecideKapKE_spec)]"]
         | none =>
           if hv then none
-          let b ← ((Uni.uDecideLauFQ bU ue).orElse fun _ ↦ Uni.uDecideLauFW bU ue).orElse
-            fun _ ↦ Uni.uDecideLauFWK bU ue
+          let b ← (((Uni.uDecideLauFQ bU ue).orElse fun _ ↦ Uni.uDecideLauFW bU ue).orElse
+            fun _ ↦ Uni.uDecideLauFWK bU ue).orElse
+            -- (a89) `W0` and the Pell unit over different quadratic fields, after the reading
+            -- (`exp(-x)/sqrt(2*exp(4*x)+x*exp(2*x)+3)`): `uDecideKapKE` on the normalized form
+            fun _ ↦ Uni.uDecideLauFKap bU ue
           pure [s!"integrand = {p.str}" ++ rd, ans b,
             "[certified decision: the value of uDecideLauFQ / uDecideLauFW on the expression " ++
               "with exp(k*b) " ++
@@ -9445,7 +9497,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "even, and sqrt(a) replaced by sqrt(a') T^(m/2), the new root generating the " ++
               "same field (lau_core); then uDecideSPAW (uDecideSPPL, uDecideSPPD, " ++
               "uDecideSPPE, uDecideKP, uDecideKEK, uDecideKEW, uDecideKEWK; pRun_spec, " ++
-              "uDecideLauFQ_spec, uDecideLauFW_spec, uDecideLauFWK_spec)]"]
+              "uDecideLauFQ_spec, uDecideLauFW_spec, uDecideLauFWK_spec; uDecideLauFKap: " ++
+              "uDecideKapKE on the normalized form, kapRun_ok, uDecideLauFKap_spec)]"]
     -- the input of `powP` whose radicand `T^m N(T)` in `T = exp(b)` has `m` and `m + deg N`
     -- both odd (`Uni.brGate`): the place above `T = 0` and the place at infinity are branch
     -- points, and neither `T` nor `1/T` gives a model with a non-zero constant term. Without
