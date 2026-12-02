@@ -9,12 +9,15 @@ the routes whose theorem speaks of the input tree (`totalPE`); `--witness`
 runs the total integrator with its antiderivative witness on one radical, whatever the time.
 
 **Time limit** (default mode): the full answer and the decision routes alone
-(`integrateTextQuick`, no antiderivative search) are computed side by side. The full answer is
-taken if it is ready within 8 s; otherwise the decision alone, as soon as it is ready and within
-16 s of the start; then `no answer within the time limit`. A decision "not elementary" of the
-decision routes is taken as soon as it is ready (there is no antiderivative to wait for).
-A third computation, a certified antiderivative alone (`towerText`: `trigAnti`, `atanAnti`, `towerAnti`), runs beside them: when
-the full answer is not ready after 2 s, its answer is taken as soon as there is one. `--no-limit` removes the limit. The
+(`integrateTextQuick`, no antiderivative search) are computed side by side (the second from
+0.1 s on). The full answer is taken if it is ready within 8 s; otherwise the decision alone, as
+soon as it is ready and within 16 s of the start; then `no answer within the time limit`. A
+decision "not elementary" of the decision routes is taken as soon as it is ready (there is no
+antiderivative to wait for), a certified "elementary" from 4 s on (the full computation is then
+awaited only for an antiderivative). A third computation, a certified antiderivative alone
+(`towerText`: `trigAnti`, `atanAnti`, `towerAnti`), runs beside them: when the full answer is not
+ready after 1 s, its answer is taken as soon as there is one. `RTB_MSG`, `RTB_MSH`, `RTB_MSE`
+(milliseconds) change these three times. `--no-limit` removes the limit. The
 procedures are total functions; the limit is about patience, not termination.
 -/
 
@@ -38,11 +41,19 @@ computation has no antiderivative to add to it. -/
 def isNotElem (ls : List String) : Bool :=
   ls.any fun (l : String) ↦ l.trimLeft.startsWith "not elementary"
 
+/-- Is the answer a certified "elementary" (a decision with its theorem, without an
+antiderivative perhaps)? Such an answer of the decision routes is taken from `msE` on: after
+that the full computation is only awaited for an antiderivative. -/
+def isCertElem (ls : List String) : Bool :=
+  ls.any (fun (l : String) ↦ l.trimLeft.startsWith "elementary") &&
+    ls.any (fun (l : String) ↦ l.trimLeft.startsWith "[certified")
+
 /-- The full answer `f` if it is ready within `ms1` milliseconds; otherwise the quick answer `g`
 (started at the same time, in its own thread) if it is ready within `ms2` milliseconds of the
-start — or the full one, if it finishes first after all. `(answer, was it the quick one)`, and
-whether a computation is left running in its thread. -/
-def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
+start — or the full one, if it finishes first after all. A certified "elementary" of `g` is
+taken from `msE` milliseconds on. `(answer, was it the quick one)`, and whether a computation is
+left running in its thread. -/
+def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String) :
     IO (Option (List String × Bool) × Bool) := do
   let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
   let t0 ← IO.monoMsNow
@@ -55,12 +66,14 @@ def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
         | none => pure false
       return (some (tf.get, false), left)
     let dt := (← IO.monoMsNow) - t0
-    -- the quick computation starts only when the full one is not immediate
-    if tg.isNone && dt > 300 then tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
+    -- the quick computation starts only when the full one is not immediate (`msG`)
+    if tg.isNone && dt > msG then tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
     -- "not elementary" from the quick computation: taken at once (not after `ms1`)
     if let some t := tg then
       if ← IO.hasFinished t then
         if isNotElem t.get then return (some (t.get, false), true)
+        -- a certified "elementary": taken from `msE` (only an antiderivative is awaited)
+        if dt > msE && isCertElem t.get then return (some (t.get, true), true)
     if dt > ms1 then
       match tg with
       | some t => if ← IO.hasFinished t then return (some (t.get, true), true)
@@ -72,8 +85,10 @@ def withTwo (ms1 ms2 : Nat) (f g : Unit → List String) :
 
 /-- As `withTwo`, with a third computation `h` (a certified antiderivative alone, `towerText`)
 started with the quick one: when the full answer is not ready, an answer of `h` is taken from
-`ms0` milliseconds after the start, before the quick answer (`(answer, false)`: it is complete). -/
-def withThree (ms0 ms1 ms2 : Nat) (f g : Unit → List String) (h : Unit → Option (List String)) :
+`ms0` milliseconds after the start, before the quick answer (`(answer, false)`: it is complete);
+a certified "elementary" of the quick one from `msE` on, after `h`. -/
+def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
+    (h : Unit → Option (List String)) :
     IO (Option (List String × Bool) × Bool) := do
   let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
   let t0 ← IO.monoMsNow
@@ -90,8 +105,8 @@ def withThree (ms0 ms1 ms2 : Nat) (f g : Unit → List String) (h : Unit → Opt
         | none => pure false
       return (some (tf.get, false), lg || lh)
     let dt := (← IO.monoMsNow) - t0
-    -- the other computations start only when the full one is not immediate
-    if tg.isNone && dt > 300 then
+    -- the other computations start only when the full one is not immediate (`msG`)
+    if tg.isNone && dt > msG then
       tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
       th := some (Task.spawn (prio := .dedicated) fun _ ↦ h ())
     -- "not elementary" from the quick computation: taken at once (not after `ms1`)
@@ -102,6 +117,12 @@ def withThree (ms0 ms1 ms2 : Nat) (f g : Unit → List String) (h : Unit → Opt
       if let some t := th then
         if ← IO.hasFinished t then
           if let some ls := t.get then return (some (ls, false), true)
+    -- a certified "elementary" of the quick computation: taken from `msE` (only an
+    -- antiderivative is awaited), when `h` has none to give at this time
+    if dt > msE then
+      if let some t := tg then
+        if ← IO.hasFinished t then
+          if isCertElem t.get then return (some (t.get, true), true)
     if dt > ms1 then
       if let some t := tg then
         if ← IO.hasFinished t then return (some (t.get, true), true)
@@ -147,6 +168,13 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- the curve front end: the certificate search as in the mode (`--nocert`: none; `--ref`: none
   -- with `RTB_NOSEARCH=1`), the certificate data unless `--nocert`
   let srch := !nocert && (!reference || (← IO.getEnv "RTB_NOSEARCH").isNone)
+  -- the time limits of the default and `--total` modes (milliseconds; the environment variables
+  -- override them): the decision routes and the certified antiderivative alone start at `msG`;
+  -- an answer of the latter is taken from `msH`, a certified "elementary" of the decision routes
+  -- from `msE` (before: 300, 2000 and 8000)
+  let msG := ((← IO.getEnv "RTB_MSG").bind String.toNat?).getD 100
+  let msH := ((← IO.getEnv "RTB_MSH").bind String.toNat?).getD 1000
+  let msE := ((← IO.getEnv "RTB_MSE").bind String.toNat?).getD 4000
   let lines ←
     -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
     if let some r := algTextR s anti srch (!nocert) then pure r
@@ -162,7 +190,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else if anti || (total && !limit) then pure (totalText s anti)
     else if total then
       -- strict mode: the full answer and the decision by certificates, side by side
-      let (r, left) ← withTwo 8000 16000 (fun _ ↦ totalText s)
+      let (r, left) ← withTwo msG msE 8000 16000 (fun _ ↦ totalText s)
         (fun _ ↦ refOr s fun _ ↦ totalText s false true)
       late := left
       refTried := true
@@ -173,11 +201,12 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         late := late || l2
         pure ls'
       | some (ls, true) =>
-        pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
+        pure (ls ++ [s!"(the search for a certified antiderivative was abandoned after " ++
+          s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
       | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
     else if !limit then pure (integrateText s)
     else
-      let (r, left) ← withThree 2000 8000 16000 (fun _ ↦ integrateText s)
+      let (r, left) ← withThree msG msH msE 8000 16000 (fun _ ↦ integrateText s)
         (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s)
       late := left
       refTried := true
@@ -188,7 +217,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         late := late || l2
         pure ls'
       | some (ls, true) =>
-        pure (ls ++ ["(the search for a certified antiderivative was abandoned after 8 s)"])
+        pure (ls ++ [s!"(the search for a certified antiderivative was abandoned after " ++
+          s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
       | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
   -- an input that these routes do not answer: the value of the one function `uDecideS`
   -- (`uDecide0` with algebraic constants), as `--ref` prints it; not under the time limit,

@@ -1354,13 +1354,79 @@ def searchKS (n : ℕ) (p : CPoly ℚ) (e : EE) (α : Type) (run : KumCert → O
 
 end KS
 
-/-- The first answer of a certificate proposed by the search, with its witness. -/
+/-!
+### A filter of the search (speed only)
+
+The certificate search `KS.kumCertsT` proposes certificates to a continuation `run`, which runs
+them through the verified `KumCert.run`. A certificate `quotT U V C RX RY kx ky n' p' e' c'`
+(a change of variables onto the curve `v^{n'} = p'(u)`, then the certificate `c'` of `e'` on the
+new curve) runs the check of the change of variables `quotCheckT` (six zero tests in the function
+field of the given curve) and then `c'.run n' p' e'`. The search proposes the certificates of the
+new curve one after the other, each wrapped by the same change of variables, so the same check
+was computed once per inner certificate.
+
+`KumCert.innerOK c` is a necessary condition for `c.run n p e ≠ none`, whatever `n`, `p`, `e`:
+the inner certificates of `c` give an answer on their own curves. It costs the inner runs and
+none of the checks of the changes of variables around them. Nothing here is part of a theorem:
+the filter only decides which certificates are proposed.
+-/
+
+/-- A necessary condition for `c.run n p e ≠ none` (for every `n`, `p`, `e`): every inner
+certificate of a change of variables gives an answer on its own curve. -/
+def KumCert.innerOK : KumCert → Bool
+  | .quotT _ _ _ _ _ _ _ n' p' e' inner => inner.innerOK && (inner.run n' p' e').isSome
+  | _ => true
+
+/-- `innerOK` is necessary: a certificate whose run answers passes it. -/
+theorem KumCert.innerOK_of_run : ∀ (c : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE),
+    (c.run n p e).isSome = true → c.innerOK = true
+  | .quotT U V C RX RY kx ky n' p' e' inner, n, p, e, h => by
+    simp only [KumCert.run] at h
+    split_ifs at h with hc
+    · simp only [KumCert.innerOK, Bool.and_eq_true]
+      exact ⟨KumCert.innerOK_of_run inner n' p' e' h, h⟩
+    · simp at h
+  | .fast, _, _, _, _ => rfl
+  | .genus0 _ _ _, _, _, _, _ => rfl
+  | .conic, _, _, _, _ => rfl
+  | .front _, _, _, _, _ => rfl
+  | .sub _ _ _ _ _ _ _ _ _ _, _, _, _, _ => rfl
+  | .quot _ _ _ _ _ _ _ _ _ _ _ _ _, _, _, _, _ => rfl
+  | .ratSub _ _ _ _, _, _, _, _ => rfl
+  | .anti _, _, _, _, _ => rfl
+  | .antiR _, _, _, _, _ => rfl
+
+/-- The certificate at the bottom of the changes of variables. -/
+def KumCert.innermost : KumCert → KumCert
+  | .quotT _ _ _ _ _ _ _ _ _ _ inner => inner.innermost
+  | c => c
+
+/-- Is the certificate at the bottom one whose run costs little (no number field)? -/
+def KumCert.cheapInner (c : KumCert) : Bool :=
+  match c.innermost with
+  | .fast | .genus0 _ _ _ | .conic => true
+  | _ => false
+
+/-- **The filter of the search**: a change of variables whose certificate at the bottom is cheap
+is proposed only when its inner certificates answer on their own curves (`innerOK`), so the
+checks of the changes of variables (`quotCheckT`) are not run for an inner certificate that
+gives no answer. A front end at the bottom is proposed as it is: its run can cost more than the
+checks, and it would run twice when it answers. -/
+def KumCert.propose (c : KumCert) : Bool :=
+  match c with
+  | .quotT .. => !c.cheapInner || c.innerOK
+  | _ => true
+
+/-- The first answer of a certificate proposed by the search, with its witness (the certificates
+that `KumCert.propose` keeps: `innerOK_of_run`, no answer is lost). -/
 def kumSearchAns (n : ℕ) (p : CPoly ℚ) (e : EE) :
     Option {b : Bool // ∃ c : KumCert, c.run n p e = some b} :=
   KS.searchKS n p e {b : Bool // ∃ c : KumCert, c.run n p e = some b} fun c ↦
-    match h : c.run n p e with
-    | some b => some ⟨b, c, h⟩
-    | none => none
+    if c.propose then
+      match h : c.run n p e with
+      | some b => some ⟨b, c, h⟩
+      | none => none
+    else none
 
 /-- **`kumDecideTotal` with the search first**: for a tree without `exp`, `log`, the first answer
 of a certificate proposed by `KS.searchKS`; otherwise `kumDecideTotal`. -/

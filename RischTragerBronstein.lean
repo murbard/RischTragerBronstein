@@ -2243,7 +2243,12 @@ import RischTragerBronstein.Mixed.PellRank1
 import RischTragerBronstein.Mixed.KEUnit
 import RischTragerBronstein.Mixed.KEEvenG
 import RischTragerBronstein.Mixed.UnifiedSqrtEvenK
+import RischTragerBronstein.Mixed.KEEvenW
+import RischTragerBronstein.Mixed.UnifiedSqrtEvenW
 import RischTragerBronstein.Mixed.KEBranch
 import RischTragerBronstein.Mixed.UnifiedSqrtBranch
 import RischTragerBronstein.Mixed.KXBranch
 import RischTragerBronstein.Mixed.UnifiedSqrtBranchP
+import RischTragerBronstein.Mixed.KXBranchL
+import RischTragerBronstein.Mixed.UnifiedSqrtBranchL
+import RischTragerBronstein.Mixed.UnifiedHermite

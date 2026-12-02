@@ -2686,3 +2686,302 @@ on a91dab4 in brackets): `bench.py 20`: ok 1903, wrong 0, timeout 0, 1088.3 s, o
    answers `(x²θ + θ/t)′` at 8.1 s, `--ref` in 0.4 s.
 7. Algebraic inputs found by the sweep, not touched: `(4x²+1)∛(x²(x²−1))/(x(x²+1))` (default
    N in 2 s, `--ref` no answer in 30 s: `covDecide`), `1/(√((x+1)³+1) + √(x³−2))` (no mode).
+
+## Session 16 (a79, continued by a79o: a function with different orders above `t = 0`, poles at a branch point, multiple poles; 2026-12-02, clone `rtb-a79` at a91dab4)
+
+### Result
+
+* **A relation `μ(P₊ − P₋) ~ λ(∞₊ − ∞₋)` defined over the tower** (session 15, "Left" 2): when
+  `A(0)` is a square of the tower and the certificate at `0` fails, a function
+  `W₀ = p₁ + q₁θ` with `p₁² − A q₁² = κ tʲ`, `j > 0`, `q₁(0) ≠ 0` is proposed (the Pell unit of
+  the reversed polynomial `t^{deg A} A(1/t)`, read back) and checked (`w0OK`). Its orders at
+  `P±` differ (`w0_ord`, from the values `p₁(0) ± q₁(0)β₀`), and for any `z` of orders `(r, s)`
+  there, `z^{a−b} W₀^{−(r−s)}` has equal orders, so it is a power of `t` times a Pell unit
+  (`unit_of_eq`). With a Pell unit `U` (rank one, `PellRank.unit_rank_one`) the group of the
+  functions supported above `0` and at infinity has rank 3 over the constants (`t`, `W₀`, `U`)
+  and `LogsIn` has the two witnesses `W₀`, `U` (`logsIn_w0_unit`), **with no certificate at
+  all**; with no unit (`nounit_of_lc` or the reversed certificate) the one witness `W₀`
+  (`logsIn_w0_none`). The decision is the parametric Risch equation with the two columns
+  (`keDecideEvW_correct`, both answers).
+  `exp(x)/sqrt(exp(4*x)+(2+x)*exp(2*x)+1)` is *not elementary* in the four modes (0.4 to 0.7 s;
+  main: no answer / outside), and so are 17 more (radicands `B(t²)`, `B(t³)`, `B(t⁴)` whose
+  quotient conic has `B(0)` a square, `t = exp(x²)`, Laurent forms `exp(-x)/…`); 14 E vectors
+  (`½ log(W₀/W̄₀)`, `½ log(U/Ū)`, with `tθ`, `xtθ`, `θ/t`) are elementary, nine of them through
+  the relation case `uDecideRelXEW` (the remainder decided by `uDecideKEW`), four by
+  `uDecideKEW`.
+* **Poles at a branch point related among themselves** (session 15, "Left" 1, first item): the
+  certificate of a combination `∑ν_q(1, c_q, c_q², …)` (a72's `PellLin`) with the poles alone as
+  the points (`hnorel_br_lin`: no factor `c_q` in the weighted sum, since `P₀` is not among the
+  points). `sqrt(exp(3*x)+(x^2-5)*exp(2*x)+6*exp(x))/(x*(exp(x)-2)*(exp(x)-3))`
+  (`div((θ − xt)/(θ + xt)) = Δ₂ + Δ₃`, residue divisor `Δ₃ − Δ₂`, `W = x`; the half base needs
+  `√2`, `√3`) is *not elementary* (0.5 s; main: outside), and six more.
+* **Multiple poles** (session 15, "Left" 1, second item): a Hermite step checked in normal
+  forms (`hermCheck`: `e = F′ + e'`, the symbolic derivative `dUE` and `zeroNF`), then the
+  deciders with simple poles on the remainder. `sqrt(exp(3*x)+x*exp(2*x)-2*x*exp(x))/(exp(x)-2)^2`
+  is *not elementary* (0.25 s; main: outside), and four more with double poles; `D(θ/(t−2))`,
+  `D(xθ/(t−2) + θ)` on `t³ + xt² − 2xt` are elementary (the remainder `0`, or `θ′` decided by
+  the branch decider).
+* Not done: the relation case when the point above a pole needs `√κ`, constant curves of degree 4
+  with poles, `1/√(eˣ + 2 log x + x)` (see "Left").
+
+### 1. `W₀` (`KEEvenW.lean`, a79; `UnifiedSqrtEvenW.lean`, a79 and a79o)
+
+`keDecideEvW`: `A(0) ≠ 0`; `w0Find` (untrusted: `pellUnitFind` of the reversed polynomial, at
+most three steps of the continued fraction, the unit `p̃ + q̃θ̃` read back as
+`t^{deg p̃}(p̃(1/t) + q̃(1/t)θ/t^{deg A/2})`); `w0OK` (`p² − A q² = c tʲ`, `c ≠ 0`, `j > 0`,
+`q(0) ≠ 0`, on codes); then `pellUnitFind` of `A` (checked, `unitOK`) and the parametric equation
+with the columns `logCol(W₀)`, `logCol(U)`, or `noUnitChk` and the columns `logCol(W₀)`, `0`.
+The forward direction uses a79's `ke_forward_two` with two witnesses, the backward
+`ke_backward_two`. a79o's changes: the front end runs `keDecideEvW` alone (not
+`keDecideEvenW = keDecideEvenG, then keDecideEvW`), since the tool calls it after `uDecideKEK`
+and the certificate search of `keDecideEvenG` would run twice; the remainder decider of the
+relation case is `uDecideKEK`, then `uDecideKEW` (`relDKW`); the routes for negative multiples
+(`powL`: `uDecideSPAW`, `uDecideLauFW`) and the relation case (`relPE`: `uDecideRelXEW`) use
+it, so `exp(-x)/sqrt(exp(4*x)+x*exp(2*x)+1)` is decided.
+
+Refusals: `exp(x)/sqrt(exp(4*x)+x*exp(2*x)+2)` and `exp(x)/sqrt(2*exp(4*x)+x*exp(2*x)+1)`
+(`A(0) = 2`, resp. the leading coefficient of the reversed polynomial `2`): the function `W₀`
+exists only over `ℚ(√2)`; no answer (as on main).
+
+### 2. Poles at a branch point related among themselves (`KXBranchL.lean`, `UnifiedSqrtBranchL.lean`)
+
+`SuperData.hnorel_br_lin`: the hypothesis of `kxe_norel_br` ("no function has the finite divisor
+`N Δ_{k₀}`") from `CertL A g (poles) a`, `a_k = ∑_q ν_q c_qᵏ` and
+`W = ∑_q ν_q m_q β_q ∏_{i≠q}(c_q − c_i) ≠ 0` (`no_div_multi_lin` with `n_q = N m_q`). No
+parity. `kxLWB` is a72's `kxLW` without the factor `c_q`; `kx_forward_pellBL` is
+`kx_forward_pellB` with `hnorel_br_lin`; `kxPellBLOK` (at least two poles, `A(0) = 0`, `kxOKq`,
+`kxConst`, `kxRepOK`, the pairs `(mu, ν)` of `pellLFind` with the poles as points and as the
+combined rows, `W ≠ 0` for some pole of non-zero multiplicity, `pellLChk`);
+`kxDecideBrDL` = `kxDecideBrD`, then `kxPellBLOK`; `kxDecideBrDL_correct`. Front end and reading
+as `UnifiedSqrtBranchP` (`uDecideBrPAL`, `uDecideBrPAL_spec`); the tool's `powB` calls it in
+place of `uDecideBrPA` (it answers wherever that does, with the same answer).
+
+### 3. Multiple poles (`UnifiedHermite.lean`)
+
+`REL.hermCheck e F e'`: the nodes of `F` and `e'` among those of `e` and
+`zeroNF e (e − (dUE F + e'))`; `hermCheck_iff` (`dUE_val`, `zeroNF_val`): `e` and `e'` have an
+elementary integral together, and `e'` is realized. `hermRun D F e'` (`D` on `e'`, the nodes of
+`e` among those of `e'`), `hermE F` (remainder `0`: *elementary*). The proposal `HM.hermProp`
+(untrusted, `TW` arithmetic over `ℚ(x)[t]`): `e = e₁√a`, a pole of order `m ≥ 2` of `e₁` at a
+constant `c ≠ 0` with `A(c) ≠ 0`, `L` its leading coefficient; `F = b√a/(t − c)^{m−1}`,
+`b = −L/((m − 1)ηc)`, and `e₁ ← e₁ − F′/√a` (`F′/√a = ((2Ab′ + bD(A))(t − c) − 2(m − 1)bηtA)/(2A(t − c)^m)`),
+with the common factors `t − c` and `A` divided out by exact divisions (no gcd: the common
+factors of the original numerator and denominator at the constants where the denominator
+vanishes, and `A`, are divided out first, so the new common factors divide `2A(t − c)^m`), until
+the poles are simple; the denominator keeps the form `tᵏ∏(t − c)Aˡ` the front ends read (a
+first version reduced by Euclid's algorithm in `ℚ(x)[t]` (`tpGcd`): a triple pole took more than
+40 s in the proposal; another divided the factor `t` of `A` at a branch point and left `A/t`,
+which the front ends do not read). The gate `dblGate`: a
+double root of the denominator at a nonzero constant of `ptCands` at `x = 7/13` (no gcd). The
+deciders of the remainder: `uDecideBrPAL`, `uDecideSPAW`, `uDecideBr` (`relDH`). Hooked in
+`powP` after `uDecideKEW`.
+
+### Proved (standard axioms; 5 new files; nothing upstream edited)
+
+* `Mixed/KEEvenW.lean` (a79): **`SuperData.unit_of_eq`**, **`w0_ord`**, **`logsIn_w0_core`**,
+  **`logsIn_w0_unit`**, **`logsIn_w0_none`**; `xPowG`, `nrmG`, `w0OK`, `w0Find`, `keDecideEvW`,
+  `keDecideEvenW`; `w0OK_spec`, **`keDecideEvW_correct`**, `keDecideEvenW_correct`.
+* `Mixed/UnifiedSqrtEvenW.lean`: `keEvenSolveW`, `frontSqrtKEW_sound`, **`uDecideKEW_spec`**,
+  `relDKW`, **`uDecideRelXEW_spec`**, **`uDecideSPAW_spec`**, **`uDecideLauFW_spec`**.
+* `Mixed/KXBranchL.lean`: **`SuperData.hnorel_br_lin`**; `kxLTB`, `kxLWB`, `kxPellBLOK`,
+  `kxDecideBrDL`; `sem_kxLTB_pos/neg`, **`kx_forward_pellBL`**, `kx_not_elementary_pellBL`,
+  `kxPellBLOK_not_elementary`, **`kxDecideBrDL_correct`**.
+* `Mixed/UnifiedSqrtBranchL.lean`: `frontSqrtPellBL_sound`, `runSqrtPBL_spec`,
+  `uDecideBrPL_spec`, `uDecideLauBPL_spec`, **`uDecideBrPAL_spec`**.
+* `Mixed/UnifiedHermite.lean`: **`REL.hermCheck_iff`**, **`REL.hermRun_ok`**, `REL.hermE_ok`;
+  `HM.hermProp` (untrusted); `relDH_ok`, **`uDecideH_ok`**, **`uDecideH_spec`**.
+* CLI (`CLI/Parse.lean`): three imports; `relPE`: `uDecideRelXEW` (was `uDecideRelXEK`); `powP`:
+  `uDecideKEW` then `uDecideH` after `uDecideKEK`; `powL`: `uDecideSPAW`, `uDecideLauFW` (were
+  `uDecideSPAK`, `uDecideLauFK`); `powB`: `uDecideBrPAL` (was `uDecideBrPA`). `Main.lean`
+  unchanged. `--nocert` runs the same code: the proposals (`w0Find`, `pellUnitFind`, `pellLFind`,
+  `hermProp`) enter through `w0OK`, `unitOK`, `pellLChk`, `hermCheck`.
+
+### Checked independently (sympy; `agents/a79/check79.py`, `agents/a79o/check79o.py`, `checkBL.py`, `checkRel.py`, `checkH.py`, `genH.py`, a79's `gen79.py`, `gen79b.py`)
+
+1. `W₀` (`check79.py`, `check79o.py`, check71's ansatz for `G = D(B)A + B D(A)/2 + c₁G_{W₀} + c₂G_U`):
+   no solution for every N vector (`t/θ`, `xt/θ`, `tθ`, `t³/θ`, `1/(tθ)`, `t²/θ` on
+   `t⁴ + (2+x)t² + 1`, `t⁴ + xt² + 1`, `t⁴ + xt² + x²`, `4t⁴ + xt² + 1`, `t⁴ + xt² + 4`,
+   `t⁴ + t² + x² + 1`, `t⁶ + xt³ + 1`, `t⁸ + (2+x)t⁴ + 1`, `x²t⁴ + t² + 1`, `xt⁴ + t² + 1`,
+   `t⁴ + xt² + 1` over `exp(x²)`); each column solvable with its own constant, a column plus
+   `t/θ` not, and each of the two columns needed (the column of `W₀` with the column of `U` alone:
+   no solution). The E vectors printed from the antiderivative and compared numerically with
+   its derivative.
+2. Branch combination (`checkBL.py`, a66's prolongation at the poles alone): rank 2 of 3, no
+   single `e_q` derivable, `ν ∝ (3, 2)` on `t³ + (x² − 5)t² + 6t`; `W = x`, `5x/2`, `−5x/2` for
+   the N vectors, `W = 0` for `(2t − 5)θ/(x(t − 2)(t − 3))` (the relation), which the tool
+   decides *not elementary* by `uDecideRelB`: `e = (log U)′ + r`, `rθ = t(x² + 2x + 2t − 5)/x`
+   pole-free, no solution of the Risch equation (`checkRel.py`).
+3. Multiple poles (`checkH.py`): the ansatz `F = θ∑ b_j/(t − c)ʲ` solved in sympy, the squared
+   residue of the remainder not constant on the five N vectors (`x²/32 + x/8 + 1/8`, …).
+
+### Left
+
+1. **`W₀` over `ℚ(√κ)`**: `A(0) = 2` (`exp(x)/sqrt(exp(4*x)+x*exp(2*x)+2)`): the case
+   distinction of a77's `keConicK` (is `√κ` in the constants of the lifted realization) with the
+   column of `W₀` a constant times a column over the tower.
+2. **The relation case when the point above a pole needs `√κ`**
+   (`sqrt(exp(2*x)-exp(x)+2*x^2)/(x*(exp(x)-1))`): not attempted.
+3. **Constant curves of degree 4 with poles** (`sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)-4)`): not
+   attempted. The torsion oracle by proposal (`torsDecideH`, `superFrontPts`) is stated for
+   `gcd(n, deg f) = 1` (one place at infinity); degree 4 needs that machinery with two places at
+   infinity, or a model of odd degree (a rational root of the quartic, absent here).
+4. `1/√(eˣ + 2 log x + x)`: not attempted.
+5. Multiple poles: a triple pole (`…/(exp(x)-2)^3`) has no answer within 40 s in `--ref` (the
+   routes before `uDecideH`); the E vectors with an unreduced coefficient spend 30 s and more in
+   `reduceT` of `uDecideSPPL` before the route is reached (on a91dab4; 74884b4's `sqrtRedQ` should
+   remove it). Multiple poles at a branch point (`A(c) = 0`) and at non-rational constants are
+   not proposed.
+
+## Session 16 (a81, speed; 2026-12-02, clone `rtb-a81` at 74884b4)
+
+### Result
+
+No new decider; the same theorems, reached sooner. Three causes found with `sample PID` on the
+Mac, removed in compiled code only (every change is a `csimp` lemma, a filter of an untrusted
+search, or the time limits of `Main.lean`), and the time limits of the default modes.
+
+| input | main | now (`--ref` unless noted) |
+|---|---|---|
+| `x cos x/(3(x+sin x)^{2/3}) + …` | 7.1 s | 0.3 s |
+| `(-4x²e⁴ˣ + 20x²e³ˣ − …)/((2x(eˣ−2))√(…))` | 3.9 s | 0.18 s |
+| `(2x e³ˣ − 12x e²ˣ − …)/(2x(eˣ−1)(eˣ+2)√(…))` | 3.6 s | 0.12 s |
+| `(3x(x+sin x) − x cos x − 2x − sin x)eˣ/(3(x(x+sin x))^{4/3})` | 4.4 s | 0.35 s |
+| `−x²eˣ/(3x(xeˣ+1)^{1/3}eˣ + …) …` | 4.8 s | 0.38 s |
+| `(x²e^{√x/2} + 2x − 18)/(8x^{7/4}√(…))` | 3.6 s | 0.6 s |
+| `(−24(1−x)^{3/4}e^{−2x−1}cos(2x−1)^{2/3} − …)` | 6.0 s | 1.1 s |
+| `3x²eˣ/(x⁶ − …) + eˣ asin(sin(x+1)) + …` | 5.6 s | 1.0 s |
+| `root(2x⁶+1, 6)` | 10.5 s (`--nocert` 11.0) | 6.7 s (`--nocert` 7.5) |
+| `∛(x³+x+1)` | 7.6 s (`--nocert` 7.8) | 6.1 s (`--nocert` 6.7) |
+| default mode, 24 vectors answered E by the reference decision while the full computation waited | 8.1 s | 4.0 s |
+
+### Where the time went
+
+The 31 vectors of the 50 costliest (summed over the four modes) that are slow in `--ref` were
+profiled one by one (`sample`, 1 ms, call graph summed per function). Six clusters:
+
+1. **The normal forms of `Uni.AX`** (`nf4`, `dnf`, `axCheckE`, `RTX.nzE`, `REL.zeroNFw`; the
+   deciders of roots over towers with trigonometric or exponential atoms): 8 of the 31. Three
+   costs, all repeated work:
+   * `radsOf e` (the radicals of `e`, a normal form of each radicand) was recomputed at every
+     product of a normal form: `clE e` and `smE e f` are passed as functions to `nf4`/`dnf`, and
+     the compiler eta-expands a definition to the arity of its type, so the partial application
+     `clE e` recomputed `radsOf e` and the relations at every call (`clE < mul4`,
+     `smE < nf4` in the profiles); inside `radsOf`, `e.nodes` was recomputed for every index
+     (`UE.nodes` 53% of one vector);
+   * `LD.relA A f i = rootRel A f (A.getD i _)`: a normal form of the radicand of atom `i` at
+     every look-up, that is for every monomial of every `clean` (`rootRel` 52 to 67% of three
+     vectors);
+   * `LD.clean`: `foldr ins []` gathers like terms by a linear search of the list for every
+     term, quadratic in the size of the polynomial (`LD.ins` 84% of one vector once the first
+     two were removed).
+2. **`kumCertsT`** (`root(2x⁶+1, 6)`, `∛(x³+x+1)`): the check of a change of variables
+   `quotCheckT` (six zero tests in the function field of the curve, `GPoly.redFrac`) is run by
+   `KumCert.run` for every inner certificate proposed under the same change: 116 certificates for
+   `root(2x⁶+1, 6)`, two thirds of them chains of three changes of variables ending in `fast`
+   (0.1 s each, nearly all of it the checks). 67% of the time in `quotCheckT`.
+3. The torsion oracle over finite fields (`torsDecideH`, `prinTestR`, `rankFull`, the arithmetic
+   of `ZMod p` through the Mathlib instances): `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` and four others.
+4. `CPoly.nullBasis` (re-solving the whole system from scratch for every new column, the
+   specialisation made in `Kron.genResCert`): `∛(x²+1) eˣ` (`curveRdeG`), `log x log(x² +
+   √(x⁴+4))` and `log x log(x + √(x² − 1))/√x` (`mchainStepW`).
+5. `NFK.modInvK` in `kyColMG` (the inverse of the norm in `K_{m+1} ⊗ N`): the two
+   `(eˣ+1)(5eˣ−1)∛(5e²ˣ+2eˣ+1)/…` vectors.
+6. `EllAlgo.modInv`/`sepCheck` (the elliptic-curve route of the trigonometric deciders):
+   `eˣ/(e³ˣ + sin x)` and three others.
+
+3 to 6 are in verified code low in the import graph (`Computable/NullSpace.lean`,
+`Computable/NFK.lean`, `Algebraic/Sup*.lean`, `EllAlgo`): a `csimp` lemma only acts on the code
+compiled after it, and the callers are compiled with those files. Not touched (see "Left").
+
+### What was built (standard axioms; no new file, 5 existing files changed)
+
+* `Mixed/UnifiedLogDeriv.lean` (72 modules depend on it under `CLI/Parse`; 7.5 min on the Mac):
+  - `posM`, `insH`, `cleanH` and **`clean_eq_cleanH`** (`@[csimp]`, `@clean = @cleanH`): the like
+    terms gathered through a `Std.HashMap` from the monomials to their positions in an array, in
+    the order of `foldr ins` (lemmas `ins_of_posM_none`, `ins_of_posM_some`, `posM_modify`,
+    `posM_append`, `foldr_insH`: the array is the list of `foldr ins` and the map gives the
+    position of each monomial in it);
+  - `relAT` (`@[macro_inline]`) and **`relA_eq_relAT`** (`@[csimp]`): the relations of the atoms
+    in a list of `Thunk`s, built where `relA A f` is passed as an argument (the `csimp`
+    replacement precedes `macroInline` in `LCNF.toDecl`, so every partial application `relA A f`
+    compiled after this file becomes the table): each `rootRel` is computed at most once per
+    table, and only when looked up.
+* `Mixed/UnifiedAsinEx.lean` (20 dependants): `radsOfF` and **`radsOf_eq_radsOfF`** (`rfl`; the
+  atoms computed once); `clEM`, `smEM` (`@[macro_inline]`, the same functions written with
+  `relAT`, `radsOfF`) and **`clE_eq_clEM`**, **`smE_eq_smEM`** (`@[csimp]`): where `clE e`,
+  `smE e f` are passed to the normal forms, the radicals and the table are computed once per
+  normal form instead of once per product. No definition and no proof of the library changed.
+* `Mixed/KumSearch.lean` (149 dependants, 14.5 min on the Mac): `KumCert.innerOK` (every inner
+  certificate of a change of variables answers on its own curve), **`KumCert.innerOK_of_run`**
+  (`(c.run n p e).isSome → c.innerOK`, for every `n`, `p`, `e`), `innermost`, `cheapInner`,
+  `KumCert.propose` (a change of variables whose certificate at the bottom is `fast`, `genus0` or
+  `conic` is proposed only if `innerOK`; a front end at the bottom is proposed as before, since
+  it may cost more than the checks and would run twice when it answers). `kumSearchAns` (the
+  library's search, run by `kumDecideTotalS`, hence `--nocert` and `uDecide`) proposes only the
+  certificates that `propose` keeps: by `innerOK_of_run` the first certificate that answers is
+  the same, so the value is the same certificate and the same answer.
+  `kumDecideTotalS_eq`, `totalRN_eq_totalRNS` unchanged and rebuilt.
+* `CLI/Parse.lean`: `kumCertsAux` (the tool's search) proposes `c` only when `c.propose` (one
+  line; every continuation of the tool runs `KumCert.run` on the certificate, so nothing that
+  answers is filtered out).
+* `Main.lean`: the three times of the default and `--total` modes, as parameters of `withTwo`,
+  `withThree` (environment variables `RTB_MSG`, `RTB_MSH`, `RTB_MSE` override them):
+  - the decision routes and the antiderivative alone start at 0.1 s (0.3 s before): a
+    "not elementary" of the reference decision arrives 0.2 s sooner on about 250 vectors;
+  - the certified antiderivative alone (`towerText`) is taken from 1 s (2 s): the 51 vectors at
+    2.0 s answer at 1.0 s with the same complete certified answer;
+  - **a certified "elementary" of the decision routes (`isCertElem`: a line `elementary` and a
+    tag `[certified …]`) is taken from 4 s** (8 s before: "Left" 6 of session 15). The wait was
+    `ms1 = 8000` in `withTwo`/`withThree`: the reference decision answers in 0.0 to 0.6 s on the
+    24 vectors that took 8.0 s, and the full computation, which was waiting for an
+    antiderivative, never found one. The note printed is "abandoned after 4 s".
+
+  Tuning (694 vectors between 0.3 and 8.5 s in the default mode, two settings side by side):
+  taking the certified "elementary" from 2 s instead of 8 s changes no answer, saves 212 s of
+  888 s, and drops the antiderivative of 22 vectors (those whose full answer came between 2 and
+  8 s: the quartic square roots `2(35x² − 38x − 14)/((14x+13)√(x⁴ − 6x³ + …))` at 3.3 to 4.9 s,
+  `x 2ˣ sin x` at 6.5 s); from 4 s, 7 of them (from 5 s, 2). 4 s was chosen. The antiderivative
+  alone from 1 s instead of 2 s (159 vectors between 1 and 3 s): 39 s saved, no answer and no
+  antiderivative lost, 155 identical outputs.
+
+### Before and after (the same load, main's binary beside the final one, `--ref`)
+
+Default mode, from the paired benchmark (same load): `root(2x^6+1, 6)` 11.4 → 6.9 s;
+`∛(x³+x+1)` 8.9 → 7.2 s; `∛(x²+1) eˣ` 10.2 → 9.9 s (unchanged, `nullBasis`); the two
+`∛(5e²ˣ+2eˣ+1)` vectors 10.0 / 9.2 → 9.9 / 9.3 s (unchanged, `NFK.modInvK`);
+`√(e⁵ˣ−eˣ+2)/(eˣ−1)` 9.4 → 9.3 s (unchanged, torsion oracle); vectors at ≥ 7.9 s: 30 → 4.
+
+### Benchmarks
+
+Clone `rtb-a81`, final binary beside main's binary (74884b4, `~/a81tmp/ctl`), two at a time,
+machine load 8 to 9 (other agents):
+
+* `bench.py 20` (default): final **ok 1903, wrong 0, timeout 0, 886.5 s** (slowest 9.92 s);
+  main 1147.6 s (slowest 11.43 s). Complete certified answers 1425 in both.
+* `--total`, `--ref`, `60 --nocert`: **not finished when this report was due** (the `--total`
+  pair was running; `~/a81tmp/bench_all.sh` runs them in turn and writes
+  `~/a81tmp/b_{total,ref,nocert}.out` and `b_main_*.out` on the Mac).
+
+### Left
+
+1. **Low in the import graph, verified, not touched** (a `csimp` lemma after them does not reach
+   their compiled callers; an edit costs the rebuild of most of the library):
+   `CPoly.nullBasis` solves the system again from the start for every new vector
+   (`linSolve (st.1.map Prod.fst) x.1` in `nsStep`): an incremental echelon form would be
+   linear per column instead of quadratic (`∛(x²+1) eˣ`, 8 s, and the two `log x log(… + √…)`
+   vectors, 5 s); the torsion oracle over `ZMod p` through the Mathlib instances (five vectors at
+   4 to 9 s); `NFK.modInvK` (the two `∛(5e²ˣ+2eˣ+1)` vectors, 8 s); `EllAlgo.modInv` (four
+   vectors at 4 to 5 s). Each wants a session with a full rebuild.
+2. `root(2x⁶+1, 6)` still takes 6 to 7 s: the 44 certificates left are front ends on curves
+   reached by chains of the binomial substitution `u = y/x` (`(6, deg 6) → (6, deg 6) → …`,
+   three levels deep): the same front end `supMob80` fails on each in 0.15 s. Pruning those
+   chains changes the search tree; not done.
+3. `∛(x³+x+1)`: the answer is `supPts80` at the bottom of three changes of variables, 3.2 s in
+   the front end itself (`superLogDecide`, torsion).
+4. The squarefree certificate for heavy radicands (`GPoly.squarefreeCheck` in the front ends):
+   not done; the front ends would need a variant without their own test.
+5. Target 3a of the request, `(3x³e³ˣ + … + 1)/((x²+1)√(2x² + 2x e³ˣ + e⁶ˣ + 1))` (no end in
+   `depDecide` in session 15), is already answered on main (74884b4) in the four modes, *not
+   elementary* in 1.1 to 1.5 s (a77's `uKEq`/`uDecideKEK`), before `depDecide`.
+6. `LD.clean` is now linear; the remaining time of the `Uni.AX` vectors (0.2 to 1.1 s) is spread
+   over the normal forms.

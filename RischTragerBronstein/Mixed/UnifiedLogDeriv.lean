@@ -110,6 +110,103 @@ def redP (rl : Rel) (p : Pol) : Pol :=
 def clean (rl : Rel) (p : Pol) : Pol :=
   ((redP rl p).foldr ins []).filter fun t ↦ t.2 ≠ 0
 
+/-- The position of the first term of monomial `m`. -/
+def posM (m : List ℕ) : Pol → Option ℕ
+  | [] => none
+  | s :: r => if s.1 = m then some 0 else (posM m r).map (· + 1)
+
+lemma ins_of_posM_none (t : List ℕ × ℚ) : ∀ L : Pol, posM t.1 L = none → ins t L = L ++ [t]
+  | [], _ => rfl
+  | s :: r, h => by
+    simp only [posM] at h
+    split_ifs at h with hs
+    simp only [Option.map_eq_none_iff] at h
+    simp only [ins, hs, ite_false, List.cons_append, ins_of_posM_none t r h]
+
+lemma ins_of_posM_some (t : List ℕ × ℚ) : ∀ (L : Pol) (i : ℕ), posM t.1 L = some i →
+    ins t L = L.modify i (fun s ↦ (s.1, s.2 + t.2))
+  | [], _, h => by simp [posM] at h
+  | s :: r, i, h => by
+    simp only [posM] at h
+    split_ifs at h with hs
+    · obtain rfl := Option.some.inj h
+      simp [ins, hs]
+    · obtain ⟨j, hj, rfl⟩ := Option.map_eq_some_iff.mp h
+      simp only [ins, hs, ite_false, ins_of_posM_some t r j hj]
+      rfl
+
+lemma posM_modify (m : List ℕ) (g : List ℕ × ℚ → List ℕ × ℚ) (hg : ∀ s, (g s).1 = s.1) :
+    ∀ (L : Pol) (i : ℕ), posM m (L.modify i g) = posM m L
+  | [], i => by simp [posM]
+  | s :: r, 0 => by simp [posM, hg]
+  | s :: r, i + 1 => by
+    simp only [List.modify_succ_cons, posM, posM_modify m g hg r i]
+
+lemma posM_append (m : List ℕ) (t : List ℕ × ℚ) : ∀ L : Pol,
+    posM m (L ++ [t]) = match posM m L with
+      | some j => some j
+      | none => if t.1 = m then some L.length else none
+  | [] => by simp [posM]
+  | s :: r => by
+    simp only [List.cons_append, posM]
+    by_cases hs : s.1 = m
+    · simp [hs]
+    · simp only [hs, ite_false]
+      rw [posM_append m t r]
+      cases posM m r with
+      | some j => simp
+      | none =>
+        simp only [Option.map_none, List.length_cons]
+        split_ifs <;> simp
+
+/-- One step of `insH`. -/
+def insH (st : Std.HashMap (List ℕ) ℕ × Array (List ℕ × ℚ)) (t : List ℕ × ℚ) :
+    Std.HashMap (List ℕ) ℕ × Array (List ℕ × ℚ) :=
+  match st.1[t.1]? with
+  | some i => (st.1, st.2.modify i fun s ↦ (s.1, s.2 + t.2))
+  | none => (st.1.insert t.1 st.2.size, st.2.push t)
+
+lemma foldr_insH (q : Pol) :
+    (q.foldr (fun t st ↦ insH st t) (∅, #[])).2.toList = q.foldr ins [] ∧
+      ∀ m, (q.foldr (fun t st ↦ insH st t) (∅, #[])).1[m]? = posM m (q.foldr ins []) := by
+  induction q with
+  | nil => exact ⟨rfl, fun m ↦ by simp [posM]⟩
+  | cons t q ih =>
+    obtain ⟨h1, h2⟩ := ih
+    simp only [List.foldr_cons]
+    generalize q.foldr (fun t st ↦ insH st t) (∅, #[]) = st at h1 h2
+    generalize q.foldr ins [] = L at h1 h2
+    unfold insH
+    cases hst : st.1[t.1]? with
+    | some i =>
+      have hp : posM t.1 L = some i := (h2 t.1).symm.trans hst
+      refine ⟨?_, fun m ↦ ?_⟩
+      · simp only [Array.toList_modify, h1, ins_of_posM_some t L i hp]
+      · rw [h2 m, ins_of_posM_some t L i hp,
+          posM_modify m (fun s ↦ (s.1, s.2 + t.2)) (fun _ ↦ rfl) L i]
+    | none =>
+      have hp : posM t.1 L = none := (h2 t.1).symm.trans hst
+      refine ⟨?_, fun m ↦ ?_⟩
+      · simp only [Array.toList_push, h1, ins_of_posM_none t L hp]
+      · rw [ins_of_posM_none t L hp, posM_append, Std.HashMap.getElem?_insert, ← h2 m]
+        have hsz : st.2.size = L.length := by rw [← h1, Array.length_toList]
+        by_cases hm : t.1 = m
+        · subst hm
+          simp [hst, hsz]
+        · have : (t.1 == m) = false := by simpa using hm
+          rw [this]
+          cases st.1[m]? <;> simp [hm]
+
+/-- **`clean` in the compiled code** (speed only; `clean_eq_cleanH`): the like terms gathered
+through a hash map from the monomials to their positions, in the order of `foldr ins`, instead of
+a search of the list for every term. -/
+def cleanH (rl : Rel) (p : Pol) : Pol :=
+  (((redP rl p).foldr (fun t st ↦ insH st t) (∅, #[])).2.toList).filter fun t ↦ t.2 ≠ 0
+
+@[csimp] theorem clean_eq_cleanH : @clean = @cleanH := by
+  funext rl p
+  simp only [clean, cleanH, (foldr_insH (redP rl p)).1]
+
 /-- The position of an atom. -/
 def aIdx (u : UE) : List UE → Option ℕ
   | [] => none
@@ -199,6 +296,20 @@ def relA (A : List UE) (f : ℕ → Bool) : Rel := fun i ↦ rootRel A f (A.getD
 
 /-- The atoms known to be nonzero. -/
 def nzA (A : List UE) : ℕ → Bool := fun i ↦ nzAt (A.getD i (.cst 0))
+
+/-- **`relA` in the compiled code** (speed only; `relA_eq_relAT`): the relation of each atom is
+computed at most once, in a table of suspended values built where the relations are passed as
+an argument (`macro_inline`). `relA` recomputed `rootRel`, a normal form of the radicand, at
+every look-up of the atom, that is for every monomial of every reduction. -/
+@[macro_inline] def relAT (A : List UE) (f : ℕ → Bool) : Rel :=
+  let tbl := A.map fun u ↦ Thunk.mk fun _ ↦ rootRel A f u
+  fun i ↦ (tbl.getD i (Thunk.mk fun _ ↦ rootRel A f (.cst 0))).get
+
+@[csimp] theorem relA_eq_relAT : @relA = @relAT := by
+  funext A f i
+  simp only [relA, relAT]
+  rw [List.getD_map (f := fun u ↦ Thunk.mk fun _ ↦ rootRel A f u)]
+  rfl
 
 /-- `1/(b₁ b₂) = b₁⁻¹/b₂`. -/
 def invS : UE → List (UE × UE)

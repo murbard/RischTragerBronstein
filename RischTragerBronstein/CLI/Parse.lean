@@ -143,8 +143,11 @@ import RischTragerBronstein.Mixed.UnifiedSqrtEven
 import RischTragerBronstein.Mixed.UnifiedSqrtQuick
 import RischTragerBronstein.Mixed.UnifiedRootPoleP
 import RischTragerBronstein.Mixed.UnifiedSqrtEvenK
+import RischTragerBronstein.Mixed.UnifiedSqrtEvenW
 import RischTragerBronstein.Mixed.UnifiedSqrtBranch
 import RischTragerBronstein.Mixed.UnifiedSqrtBranchP
+import RischTragerBronstein.Mixed.UnifiedSqrtBranchL
+import RischTragerBronstein.Mixed.UnifiedHermite
 
 /-!
 # Text input for the integrator
@@ -1370,10 +1373,13 @@ def PE.toKS : PE → KS.PE
   | .atan a => .atan a.toKS
 
 /-- **The tool's certificate search** is the library's `KS.kumCertsT` (the search run by the
-total decisions, `kumDecideTotalS_eq`), on the expression read in `KS.PE`. -/
+total decisions, `kumDecideTotalS_eq`), on the expression read in `KS.PE`. A change of variables
+whose inner certificate is cheap is proposed only when the inner certificates answer on their
+own curves (`KumCert.propose`: the checks of the changes of variables are not run for an inner
+certificate without an answer; speed only, `KumCert.innerOK_of_run`). -/
 def kumCertsAux {α : Type} (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
     (heavy : ℕ) (run : KumCert → Option α) : Option α :=
-  KS.kumCertsT fuel n sp0 q.toKS plain heavy run
+  KS.kumCertsT fuel n sp0 q.toKS plain heavy fun c ↦ if c.propose then run c else none
 
 /-- The input as an expression of `Uni.UE` (no sine or cosine). -/
 def PE.toUE : PE → Option Uni.UE
@@ -8121,9 +8127,9 @@ def relPE (p : PE) : Option (List String) := do
   | none =>
     -- `U = p + q sqrt(a)`: a multiple of the class of the poles, the orders above `t = 0` and
     -- at infinity free (even degree), Pell units, genus 0 (`Uni.RelPE.relPropE`)
-    let b ← Uni.uDecideRelXEK (up.read bU)
+    let b ← Uni.uDecideRelXEW (up.read bU)
     pure [hd, if b then "elementary" else "not elementary",
-    "[certified decision: the value of uDecideRelXEK on the expression with exp(k*b) the k-th " ++
+    "[certified decision: the value of uDecideRelXEW on the expression with exp(k*b) the k-th " ++
       "power of exp(b): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), " ++
       "U V = kappa t^m prod (t - c_j)^(n_j), proposed by relPropE (linear algebra over Q(x): " ++
       "the orders of U at the points above the poles, above t = 0 and at infinity; " ++
@@ -8137,9 +8143,10 @@ def relPE (p : PE) : Option (List String) := do
       "a leading coefficient that is not a square, or that of a given Pell unit; or the " ++
       "two explicit ones on a conic, each over the constants extended by a square root " ++
       "when its coefficient is a rational constant times a square; then a parametric " ++
-      "Risch equation), rtDecideE, uDecideS or uDecideTw on the " ++
+      "Risch equation; or uDecideKEW: a function with different orders above t = 0, " ++
+      "keDecideEvW_correct), rtDecideE, uDecideS or uDecideTw on the " ++
       "remainder, or the same once more on the remainder (pRun_spec, relRun_ok, " ++
-      "uDecideRelE_ok, keDecideEvenG_correct, uDecideRelXEK_spec)]"]
+      "uDecideRelE_ok, keDecideEvenG_correct, uDecideRelXEW_spec)]"]
 
 /-- `relPE` on a string, for `rtb`, which runs it before the full answer in the default and
 strict modes. -/
@@ -9170,6 +9177,46 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "(logsIn_none_core) (pRun_spec, keDecideEvG_correct, keDecideEvenG_correct, " ++
             "uDecideKEK_spec)]"]
       | none =>
+      -- even degree at least 4, `a(0)` a square of the tower and no certificate at `0`: a
+      -- function `W0 = p1 + q1 sqrt(a)` with `p1^2 - a q1^2 = kappa t^j`, `j > 0`, `q1(0)`
+      -- non-zero (proposed: the Pell unit of the reversed polynomial; checked, `w0OK`) has
+      -- different orders at the two points above `t = 0`; with a Pell unit of `a`, or none,
+      -- the parametric Risch equation with the two columns (`keDecideEvW`)
+      match (if Uni.sqrtOdd ue == some true then none else Uni.uDecideKEW ue) with
+      | some b =>
+        pure [s!"integrand = {p.str}" ++ rd, ans b,
+          "[certified decision: the value of uDecideKEW on the expression with exp(k*b) the " ++
+            "k-th power of exp(b): e = e1 sqrt(a) over one exponential t, a of even degree " ++
+            "at least 4 in t with a(0) nonzero, e1 without pole at a finite t other than 0. " ++
+            "A function W0 = p1 + q1 sqrt(a) of the field with p1^2 - a q1^2 = kappa t^j, " ++
+            "j > 0, kappa a non-zero element of the tower, q1(0) nonzero is given (proposed " ++
+            "from the Pell unit of the reversed polynomial, w0Find; checked, w0OK): it has " ++
+            "no zero or pole at a finite t other than 0 and different orders (a, b) at the " ++
+            "two points above t = 0 (w0_ord). For a logarithm z of a Liouville form, of " ++
+            "orders (r, s) there, z^(a-b) W0^(s-r) has equal orders, so it is a power of t " ++
+            "times a Pell unit (unit_of_eq). Either a Pell unit U of a is given (pellUnitFind; " ++
+            "checked, unitOK), every Pell unit V satisfies V^n = c U^k " ++
+            "(PellRank.unit_rank_one), and the integral is elementary iff y' + (a'/(2a)) y " ++
+            "= c0 e1 + c1 L_W0 + c2 L_U has a solution with c0 nonzero (logsIn_w0_unit); or " ++
+            "there is no Pell unit but the constants (nounit_of_lc, nounit_of_certR) and " ++
+            "the equation is y' + (a'/(2a)) y = c0 e1 + c1 L_W0 (logsIn_w0_none) " ++
+            "(pRun_spec, keDecideEvW_correct, uDecideKEW_spec)]"]
+      | none =>
+      -- a pole of order at least 2 of the coefficient at a constant `exp(b) = c` (`uDecideH`):
+      -- Hermite steps `e' = e - F'`, `F = beta sqrt(a)/(exp(b) - c)^k` (proposed by `hermProp`,
+      -- checked in normal forms), then the deciders of this route on `e'`
+      match Uni.uDecideH bU ue with
+      | some b =>
+        pure [s!"integrand = {p.str}" ++ rd, ans b,
+          "[certified decision: the value of uDecideH on the expression with exp(k*b) the " ++
+            "k-th power of T = exp(b): e = e1 sqrt(a), e1 with a pole of order m >= 2 at a " ++
+            "constant T = c. F = sum beta sqrt(a)/(T - c)^k and the remainder e' with simple " ++
+            "poles are proposed (hermProp, untrusted: beta = -L/((m-1) b' c) removes the " ++
+            "leading term), and e = F' + e' is checked in the normal forms of the nodes of e " ++
+            "(dUE_val, zeroNF_val, hermCheck_iff: e has an elementary integral iff e' has); " ++
+            "then the value on e' of uDecideSPAW, uDecideBrPAL or uDecideBr (pRun_spec, " ++
+            "hermRun_ok, uDecideH_spec)]"]
+      | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,
         "[certified decision: the value of uDecideRPF on the expression with exp(k*b) the k-th " ++
@@ -9199,27 +9246,27 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- test of the front ends, `Uni.sqrtHeavy`, `Uni.lauHeavy`)
         let hv := Uni.sqrtHeavy ue || Uni.lauHeavy bU ue
         match (if bb = bE || hv then none
-            else (Uni.uDecideSPAQ ue).orElse fun _ ↦ Uni.uDecideSPAK ue) with
+            else (Uni.uDecideSPAQ ue).orElse fun _ ↦ Uni.uDecideSPAW ue) with
         | some b =>
           pure [s!"integrand = {p.str}" ++ rd, ans b,
-            "[certified decision: the value of uDecideSPAQ / uDecideSPAK on the expression " ++
+            "[certified decision: the value of uDecideSPAQ / uDecideSPAW on the expression " ++
               "with exp(k*b) " ++
               "the k-th power of exp(b), exp(-k*b) its inverse: e = e1 sqrt(a) over one " ++
               "exponential, decided as by the route for the positive multiples (uDecideSPPL, " ++
-              "uDecideSPPD, uDecideSPPE with the poles of e1, uDecideKP, uDecideKEK without " ++
-              "pole; pRun_spec, uDecideSPAQ_spec, uDecideSPAK_spec)]"]
+              "uDecideSPPD, uDecideSPPE with the poles of e1, uDecideKP, uDecideKEK, " ++
+              "uDecideKEW without pole; pRun_spec, uDecideSPAQ_spec, uDecideSPAW_spec)]"]
         | none =>
           if hv then none
-          let b ← (Uni.uDecideLauFQ bU ue).orElse fun _ ↦ Uni.uDecideLauFK bU ue
+          let b ← (Uni.uDecideLauFQ bU ue).orElse fun _ ↦ Uni.uDecideLauFW bU ue
           pure [s!"integrand = {p.str}" ++ rd, ans b,
-            "[certified decision: the value of uDecideLauFQ / uDecideLauFK on the expression " ++
+            "[certified decision: the value of uDecideLauFQ / uDecideLauFW on the expression " ++
               "with exp(k*b) " ++
               "the k-th power of T = exp(b), exp(-k*b) its inverse: the radicand a of the " ++
               "square root read as a Laurent polynomial in T (lauT_val), a = T^m a' with m " ++
               "even, and sqrt(a) replaced by sqrt(a') T^(m/2), the new root generating the " ++
-              "same field (lau_core); then uDecideSPAK (uDecideSPPL, uDecideSPPD, " ++
-              "uDecideSPPE, uDecideKP, uDecideKEK; pRun_spec, uDecideLauFQ_spec, " ++
-              "uDecideLauFK_spec)]"]
+              "same field (lau_core); then uDecideSPAW (uDecideSPPL, uDecideSPPD, " ++
+              "uDecideSPPE, uDecideKP, uDecideKEK, uDecideKEW; pRun_spec, uDecideLauFQ_spec, " ++
+              "uDecideLauFW_spec)]"]
     -- the input of `powP` whose radicand `T^m N(T)` in `T = exp(b)` has `m` and `m + deg N`
     -- both odd (`Uni.brGate`): the place above `T = 0` and the place at infinity are branch
     -- points, and neither `T` nor `1/T` gives a model with a non-zero constant term. Without
@@ -9262,11 +9309,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "y' + (a''/(2a')) y = e1 has a solution in the tower, decided by rdeOKFr " ++
             "(pRun_spec, keDecideBr_correct, uDecideKB_spec, uDecideBr_spec)]"]
       | none =>
-      match Uni.uDecideBrPA bU ue with
+      match Uni.uDecideBrPAL bU ue with
       | some b =>
         pure [s!"integrand = {p.str}, an expression in the exponentials of the multiples of " ++
             polyStr bE, ans b,
-          "[certified decision: the value of uDecideBrPA on the expression with exp(k*b) the " ++
+          "[certified decision: the value of uDecideBrPAL on the expression with exp(k*b) the " ++
             "k-th power of T = exp(b), exp(-k*b) its inverse: e = e1 sqrt(a), the radicand " ++
             "normalized as for uDecideBr (lau_coreO), a' squarefree of odd degree with " ++
             "a'(0) = 0, e1 with simple poles at constants c_q of T, computed by the library " ++
@@ -9277,8 +9324,12 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "order 2, so for a logarithm w of a Liouville form w^2 T^(-ord w) has its " ++
             "divisor supported above the poles, a relation among the classes of the poles " ++
             "is N Delta ~ 0 with no term above T = 0 (kxe_norel_br), and the certificate " ++
-            "excludes it (hnorel_br, no_div_multi) (pRun_spec, kxDecideBrD_correct, " ++
-            "uDecideBrP_spec, uDecideBrPA_spec)]"]
+            "excludes it (hnorel_br, no_div_multi); or, with at least two poles, the " ++
+            "certificate of a combination sum_q nu_q (1, c_q, c_q^2, ...) of the poles " ++
+            "(kxPellBLOK: pellLFind, checked by pellLChk) whose weighted sum " ++
+            "sum_q nu_q m_q beta_q prod_(i != q) (c_q - c_i) on the residue divisor is not zero " ++
+            "(hnorel_br_lin, no_div_multi_lin) (pRun_spec, kxDecideBrD_correct, " ++
+            "kxDecideBrDL_correct, uDecideBrPL_spec, uDecideBrPAL_spec)]"]
       | none =>
         let bH := CPoly.smul ((1 : ℚ) / 2) bE
         let kH : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bH (← e.polyArg?)

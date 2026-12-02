@@ -505,12 +505,48 @@ def radsOf (e : UE) : List (ℕ × ℕ × Pol) :=
       else none
     | _ => none
 
+/-- `radsOf` with the atoms of `e` computed once (compiled code, `radsOf_eq_radsOfF`). -/
+def radsOfF (e : UE) : List (ℕ × ℕ × Pol) :=
+  let ns := UE.x :: e.nodes
+  (List.range ns.length).reverse.filterMap fun i ↦
+    match ns.getD i (.cst 0) with
+    | .root n a =>
+      if 0 < n then
+        match nf0 e a with
+        | some (P, M, Q) => if M = [] ∧ Q = EX.pone then some (i, n, P) else none
+        | none => none
+      else none
+    | _ => none
+
+@[csimp] theorem radsOf_eq_radsOfF : @radsOf = @radsOfF := rfl
+
 /-- The reduction of `e`. -/
 def clE (e : UE) : Pol → Pol :=
   redR (relA (UE.x :: e.nodes) (nzA (UE.x :: e.nodes))) (radsOf e)
 
 /-- The simplification of `e`. -/
 def smE (e : UE) (f : ℕ → Bool) : EX.NF → EX.NF := smG (clE e) f (radsOf e)
+
+/-! (compiled code, speed only) `clE e` and `smE e f` are passed as functions to the normal forms
+(`nf4`, `dnf`), which apply them at every product. `clEM`, `smEM` (the same functions,
+`clE_eq_clEM`, `smE_eq_smEM`) are unfolded where they are passed (`macro_inline`), so the
+radicals of `e` and the table of the relations of its atoms (`LD.relAT`) are computed once per
+normal form, not once per product. -/
+
+@[macro_inline] def clEM (e : UE) : Pol → Pol :=
+  redR (relAT (UE.x :: e.nodes) (nzA (UE.x :: e.nodes))) (radsOfF e)
+
+@[macro_inline] def smEM (e : UE) (f : ℕ → Bool) : EX.NF → EX.NF := smG (clEM e) f (radsOfF e)
+
+@[csimp] theorem clE_eq_clEM : @clE = @clEM := by
+  funext e
+  rw [clEM, ← relA_eq_relAT]
+  rfl
+
+@[csimp] theorem smE_eq_smEM : @smE = @smEM := by
+  funext e f
+  rw [smEM, ← clE_eq_clEM]
+  rfl
 
 section SemE
 

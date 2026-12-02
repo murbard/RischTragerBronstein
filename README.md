@@ -2197,9 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1937 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1190 s in total, `--total` 1278 s, `--ref` 676 s,
-`--nocert` 604 s, the slowest 11 to 13.6 s — `⁶√(2x⁶+1)` (two modes at a time, beside two agents' benchmarks); at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
+**Counts** (`tests/integrals.txt`, 1983 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 875 s in total, `--total` 962 s, `--ref` 494 s,
+`--nocert` 448 s, the slowest under 9 s in every mode — `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, `∛(x²+1) eˣ` (two modes at a time; session 16's
+`csimp` normal forms, certificate filter and shorter waits); at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
@@ -2221,15 +2222,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1458 complete certified answers** (29 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 394
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1493 complete certified answers** (27 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 409
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1937 of 1937** correctly, none outside the class (1278 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1983 of 1983** correctly, none outside the class (962 s, the slowest 9 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3746,6 +3747,55 @@ each needs:
   the test vectors (four modes, 30 s) lists what remains slow: the squarefree test of the front ends on
   radicands of degree 7 with several coefficients in `x`, Euclid's algorithm in the certificate searches
   of `uDecideS`, constant curves of degree 4 with poles, pole-free roots over two transcendentals.
+  **Different orders above `t = 0`, related poles at a branch point, multiple poles** (session 16): three
+  gaps of the square-root routes over an exponential. (1) In even degree `≥ 4`, when `A(0)` is a square of
+  the tower and the certificate at 0 fails, a function `W₀ = p₁ + q₁θ` with `p₁² − Aq₁² = κtʲ`, `j > 0`,
+  `q₁(0) ≠ 0` may exist over the tower (an even radicand `B(t²)` whose quotient conic has `B(0)` a square):
+  its orders at the two points above `t = 0` differ (`KEEvenW.w0_ord`), and for any function `z` supported
+  above `0` and at infinity, `z^(a−b) W₀^(s−r)` has equal orders there, so it is a power of `t` times a Pell
+  unit (`unit_of_eq`). With a Pell unit `U` of rank one (`PellRank.unit_rank_one`) `LogsIn` holds with the
+  two witnesses `W₀`, `U` and no certificate (`logsIn_w0_unit`), with none the witness `W₀` alone
+  (`logsIn_w0_none`), and the decision is the parametric Risch equation with their columns
+  (`keDecideEvW_correct`; `W₀` proposed from the Pell unit of the reversed polynomial and checked):
+  `eˣ/√(e⁴ˣ + (2 + x)e²ˣ + 1)` and `e⁻ˣ/√(e⁴ˣ + xe²ˣ + 1)` are not elementary (0.4 to 0.9 s), the integrand
+  of `½ log(W₀/W̄₀) + tθ` is elementary (`UnifiedSqrtEvenW.uDecideKEW_spec`, `uDecideRelXEW_spec`,
+  `uDecideLauFW_spec`). (2) At a branch point above `t = 0` the poles may be related among themselves
+  (`θ² = t³ + (x² − 5)t² + 6t`: `Δ₂ + Δ₃ ~ 0`); the certificate of a combination of the poles (a72's
+  `PellLin`) with the poles alone as points excludes every relation `NΔ ~ 0` whose weighted sum
+  `∑ν_q m_q β_q ∏(c_q − c_i)` is not zero (`KXBranchL.hnorel_br_lin`, `kxDecideBrDL_correct`):
+  `√(e³ˣ + (x² − 5)e²ˣ + 6eˣ)/(x(eˣ − 2)(eˣ − 3))` is not elementary (0.5 s), where the reading with the
+  half base needs `√2`, `√3`. (3) A pole of order `m ≥ 2` at a constant is removed by Hermite steps
+  `F = β√a/(t − c)^(m−1)`, `β = −L/((m − 1)ηc)`, proposed over `ℚ(x)[t]` and checked as `e = F′ + e'` in
+  the normal forms of the nodes (`UnifiedHermite.hermCheck_iff`, with the symbolic derivative `dUE`), the
+  remainder decided by the routes with simple poles (`uDecideH_spec`):
+  `√(e³ˣ + xe²ˣ − 2xeˣ)/(eˣ − 2)²` is not elementary (0.25 s, a squared residue that is not constant), the
+  derivative of `xθ/(t − 2) + θ` on the same curve is elementary.
+  **Speed, repeated work** (session 16): no new decider; the compiled code of three verified
+  functions replaced by equal ones (`csimp` lemmas), a filter of the certificate search, and the
+  time limits of `rtb`. (1) The normal forms of the unified expressions (`Uni.AX`, `Uni.LD`,
+  behind the deciders of roots over towers with exponential or trigonometric atoms) repeated
+  three computations: the radicals of the expression and the relations of its atoms were
+  recomputed at every product of a normal form (`clE e`, `smE e f` are passed as functions, and
+  the compiler gives a definition the arity of its type), each look-up of an atom recomputed the
+  normal form of its radicand (`relA`), and `LD.clean` gathered like terms by a search of the
+  list for every term. `clean_eq_cleanH` (a hash map from the monomials to their positions, the
+  same list), `relA_eq_relAT` (a table of suspended relations, `macro_inline` where the
+  relations are passed), `radsOf_eq_radsOfF`, `clE_eq_clEM`, `smE_eq_smEM`:
+  `x cos x/(3(x + sin x)^{2/3}) + …` from 7.1 s to 0.3 s in `--ref`, five other vectors from 4 to
+  6 s to 0.1 to 1.1 s. (2) The certificate search on a radical curve proposed every certificate
+  of the new curve under the same change of variables, and `KumCert.run` checked the change
+  (`quotCheckT`, six zero tests) every time: a change whose inner certificate is `fast`,
+  `genus0` or `conic` is now proposed only when the inner certificates answer on their own curves
+  (`KumCert.propose`; `innerOK_of_run`: no certificate that answers is filtered out, so the
+  library's search `kumSearchAns` returns the same certificate): `root(2x⁶+1, 6)` from 10.5 s to
+  6.7 s, `∛(x³+x+1)` from 7.6 s to 6.1 s, in every mode. (3) `rtb`: a certified "elementary" of
+  the decision routes is taken after 4 s (8 s before; the full computation was waiting for an
+  antiderivative it did not find: 24 vectors went from 8 s to 4 s), the certified antiderivative
+  alone after 1 s (2 s), the decision routes start at 0.1 s (0.3 s); `RTB_MSE`, `RTB_MSH`,
+  `RTB_MSG` change these times. Benchmark of the default mode, beside main under the same load: 886.5 s against 1147.6 s, 1903 of 1903. Left: the null spaces of `CPoly.nullBasis` (solved
+  again for every new column), the torsion oracle over `ZMod p`, `NFK.modInvK` and
+  `EllAlgo.modInv`, low in the import graph (`∛(x²+1) eˣ`, the two `∛(5e²ˣ+2eˣ+1)` vectors and
+  `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, 7 to 9 s).
   The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a
