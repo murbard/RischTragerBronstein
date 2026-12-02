@@ -2267,3 +2267,6 @@ import RischTragerBronstein.Mixed.UnifiedAsinTP
 import RischTragerBronstein.Mixed.UnifiedBirat
 import RischTragerBronstein.Mixed.UnifiedHermiteQ
 import RischTragerBronstein.Mixed.KEEvenWK
+import RischTragerBronstein.Mixed.UnifiedHermiteS
+import RischTragerBronstein.Mixed.UnifiedKappa
+import RischTragerBronstein.Mixed.UnifiedQ4Gate

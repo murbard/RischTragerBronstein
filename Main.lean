@@ -186,6 +186,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     -- the relation case (`relText`: the poles in a class of finite order on the curve of the
     -- radical; a checked proposal, then the decision of the remainder), before the full answer
     else if let (false, some r) := (anti, relText s) then pure r
+    -- (a88) a constant curve with irrational poles (`constRefuseText`): no answer, at once
+    else if let (false, some r) := (anti, constRefuseText s) then pure r
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
     else if anti || (total && !limit) then pure (totalText s anti)
     else if total then

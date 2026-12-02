@@ -153,6 +153,9 @@ import RischTragerBronstein.Mixed.UnifiedHermite
 import RischTragerBronstein.Mixed.UnifiedBirat
 import RischTragerBronstein.Mixed.UnifiedHermiteQ
 import RischTragerBronstein.Mixed.KEEvenWK
+import RischTragerBronstein.Mixed.UnifiedHermiteS
+import RischTragerBronstein.Mixed.UnifiedKappa
+import RischTragerBronstein.Mixed.UnifiedQ4Gate
 import RischTragerBronstein.Mixed.UnifiedAsin2
 import RischTragerBronstein.Mixed.UnifiedAsinTP
 
@@ -8168,9 +8171,16 @@ def relPE (p : PE) : Option (List String) := do
   | none =>
     -- `U = p + q sqrt(a)`: a multiple of the class of the poles, the orders above `t = 0` and
     -- at infinity free (even degree), Pell units, genus 0 (`Uni.RelPE.relPropE`)
-    let b ← Uni.uDecideRelXEWK (up.read bU)
+    -- (a88: when the points above a pole need `sqrt(kappa)`, `a(c) = kappa s^2`, the same on
+    -- `e[sqrt(a) -> sqrt(a/kappa)]`, `Uni.uDecideKapRel`)
+    let b ← (Uni.uDecideRelXEWK (up.read bU)).orElse fun _ ↦ Uni.uDecideKapRel (up.read bU)
     pure [hd, if b then "elementary" else "not elementary",
-    "[certified decision: the value of uDecideRelXEWK on the expression with exp(k*b) the k-th " ++
+    "[certified decision: the value of uDecideRelXEWK (or of uDecideKapRel: the same on " ++
+      "e[sqrt(a) -> sqrt(a/kappa)], kappa a rational constant proposed from the values of a at " ++
+      "the poles; e[sqrt(a) -> sqrt(kappa) sqrt(a/kappa)] = sqrt(kappa) e[sqrt(a) -> " ++
+      "sqrt(a/kappa)] checked in normal forms; in a realization extended by a root gamma of " ++
+      "X^2 - kappa, a finite extension, e = gamma e-hat: kapRun_ok, uDecideKapRel_spec) on the " ++
+      "expression with exp(k*b) the k-th " ++
       "power of exp(b): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), " ++
       "U V = kappa t^m prod (t - c_j)^(n_j), proposed by relPropE (linear algebra over Q(x): " ++
       "the orders of U at the points above the poles, above t = 0 and at infinity; " ++
@@ -8189,6 +8199,27 @@ def relPE (p : PE) : Option (List String) := do
       "Q(sqrt(kappa)), keDecideEvWK_correct) on the " ++
       "remainder, or the same once more on the remainder (pRun_spec, relRun_ok, " ++
       "uDecideRelE_ok, keDecideEvenG_correct, uDecideRelXEWK_spec)]"]
+
+/-- (a88) **The constant curves whose poles are irrational** (`Uni.constRefuse`, an untrusted
+gate): one square root over the powers of `exp x` of a polynomial with rational coefficients of
+degree 4 whose poles fail `q4FieldOK`, or of degree at least 5 whose poles are not small
+rationals. Every route after the relation case ran without end on them; no answer, at once. -/
+def PE.constRefuse? (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  if p.radicands.any (fun (r : ℕ × PE) ↦ r.1 != 2) then none
+  let es ← p.expArgs.mapM PE.polyArg?
+  let bE ← polyBase es
+  let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+  let bU ← (PE.ofPoly bE).toUE
+  let up ← p.toUP kE
+  if !Uni.constRefuse (up.read bU) then none
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    "no answer: a square root of a polynomial with constant coefficients in exp(x) (a constant " ++
+      "curve of genus at least 1) with poles over a number field of degree more than 4, where " ++
+      "the torsion oracles do not end; refused at once (Uni.constRefuse)"]
+
+/-- `PE.constRefuse?` on a string (for `rtb`'s default and strict modes). -/
+def constRefuseText (s : String) : Option (List String) := (parse s).toOption.bind PE.constRefuse?
 
 /-- `relPE` on a string, for `rtb`, which runs it before the full answer in the default and
 strict modes. -/
@@ -8312,6 +8343,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "no torsion oracle (pRun_spec, runSqrtG_spec, uSPPFq_spec, uKq_spec, " ++
           "uDecideSQ_spec)]"]
     match powQ with
+    | some ls => ls
+    | none =>
+    -- (a88) a constant curve of genus at least 1 with irrational poles: no answer, at once
+    match p.constRefuse? with
     | some ls => ls
     | none =>
     -- one square root of a quartic with rational coefficients in the powers of `exp x` (a
@@ -9299,7 +9334,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       -- over `Q(sqrt(kappa))`: `uDecideKEWK`, the case distinction on `sqrt(kappa)` in the
       -- lifted realization)
       match (if Uni.sqrtOdd ue == some true then none
-          else (Uni.uDecideKEW ue).orElse fun _ ↦ Uni.uDecideKEWK ue) with
+          else ((Uni.uDecideKEW ue).orElse fun _ ↦ Uni.uDecideKEWK ue).orElse fun _ ↦
+            -- (a88: a leading coefficient `kappa s^2`, the same on `e[sqrt(a) -> sqrt(a/kappa)]`)
+            Uni.uDecideKapKE ue) with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
           "[certified decision: the value of uDecideKEW / uDecideKEWK on the expression with " ++
@@ -9324,17 +9361,22 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "realization with sqrt(kappa) = rho, rho p1 + q1 sqrt(a) is W0 and its column is " ++
             "rho/kappa times the column over the tower (col_scaleQ); in one without, a(0) is " ++
             "not a square, the orders above t = 0 are equal (eqOrd_of_nonsquare) and the column " ++
-            "of W0 enters with the constant 0 (keDecideEvWK_correct, uDecideKEWK_spec)]"]
+            "of W0 enters with the constant 0 (keDecideEvWK_correct, uDecideKEWK_spec). " ++
+            "uDecideKapKE: the same on e[sqrt(a) -> sqrt(a/kappa)], kappa the non-square part " ++
+            "of the leading coefficient of a (kapRun_ok: a realization extended by a root of " ++
+            "X^2 - kappa, e = sqrt(kappa) e-hat checked in normal forms; uDecideKapKE_spec)]"]
       | none =>
       -- a pole of order at least 2 of the coefficient at a constant `exp(b) = c` (`uDecideH`):
       -- Hermite steps `e' = e - F'`, `F = beta sqrt(a)/(exp(b) - c)^k` (proposed by `hermProp`,
       -- checked in normal forms), then the deciders of this route on `e'`; the deciders on the
       -- data of `sqrtRedQ` first (`uDecideHQ`: the poles of `sqrtPACands` take minutes on the
       -- remainder of a triple pole)
-      match Uni.uDecideHQ bU ue with
+      -- (a88: the steps checked one at a time, `uDecideHS`: the normal form of the sum of the
+      -- steps exceeds the size bound of `nf4` for a quadruple pole)
+      match Uni.uDecideHS bU ue with
       | some b =>
         pure [s!"integrand = {p.str}" ++ rd, ans b,
-          "[certified decision: the value of uDecideHQ on the expression with exp(k*b) the " ++
+          "[certified decision: the value of uDecideHS on the expression with exp(k*b) the " ++
             "k-th power of T = exp(b): e = e1 sqrt(a), e1 with a pole of order m >= 2 at a " ++
             "constant T = c. F = sum beta sqrt(a)/(T - c)^k and the remainder e' with simple " ++
             "poles are proposed (hermProp, untrusted: beta = -L/((m-1) b' c) removes the " ++
@@ -9342,7 +9384,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "(dUE_val, zeroNF_val, hermCheck_iff: e has an elementary integral iff e' has); " ++
             "then the value on e' of uDecideSPAQ, uDecideKEK, uDecideKEW, or with a branch " ++
             "point above T = 0 uDecideBrPAL, uDecideSPAW, uDecideBr (pRun_spec, hermRun_ok, " ++
-            "relDHQ_ok, uDecideHQ_spec)]"]
+            "relDHQ_ok; each step e_(i-1) = F_i' + e_i checked on its own, hermChain_ok, " ++
+            "uDecideHS_spec)]"]
       | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,

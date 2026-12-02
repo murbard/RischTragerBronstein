@@ -3153,3 +3153,162 @@ Main's totals on its 1983 vectors (another load): 875, 962, 494, 448 s. The slow
    well, and the decision is the Risch equation at level 2 (the time sink seen in session 15).
 6. The constant-quartic route costs 1 to 3.5 s; most of it is the torsion test modulo the primes
    (`prinTestR`), whose cost grows with the reduced order.
+
+## Session 18 (a88: a square root rescaled by `√κ`, Hermite steps one at a time, constant curves with irrational poles; 2026-12-02, clone `rtb-a88` at 3472cc1)
+
+### Result
+
+* **The relation case when the points above a pole need `√κ`** (session 17, "Left" 1):
+  `sqrt(exp(2*x)-exp(x)+2*x^2)/(x*(exp(x)-1))` is *not elementary* in the four modes (0.24 s; main:
+  outside / no answer), and so is `κ = 3`; `((2x−2)eˣ + 2 − x)/(√(e²ˣ − eˣ + κx²)(eˣ − 1))`
+  (`= κ^{-1/2} (log((θ − √κ x)/(θ + √κ x)))′`) is *elementary* (0.08 s, `κ = 2, 3`), with an exact
+  part `(xθ)′` too, and *not elementary* with `+ 1/θ`. Not by a case split inside the pole
+  solvers: **the integrand is read on `θ̂² = a/κ`, where the points are over the tower, after a
+  finite extension of the realization by `√κ`** (`kapRun`), and the existing relation decider
+  `uDecideRelXEWK` decides `ê`.
+* **A Pell unit over `ℚ(√κ)`** (session 17, "Left" 2): `exp(x)/sqrt(2*exp(4*x)+x*exp(2*x)+1)` is
+  already *not elementary* on main (0.5 s): the tool reads it in `exp(−x)` (`powL`, `uDecideLauFW`
+  → `uDecideKEWK`: the reversed radicand `t⁴ + x t² + 2` has `A(0) = 2`, a83's `W₀` over `ℚ(√2)`).
+  The case both ways, `W₀` over `ℚ(√κ₀)` and the unit over `ℚ(√κ₁)`
+  (`exp(x)/sqrt(2*exp(4*x)+x*exp(2*x)+3)`, `x eˣ/…`, `eˣ/√(3e⁴ˣ + xe²ˣ + 2)`), was outside on main
+  and is now *not elementary* (0.4 s; default and `--total` 0.8 s) by the same rescaling with `κ`
+  the non-square part of the leading coefficient (`uDecideKapKE`: `uDecideKEW`, `uDecideKEWK` on
+  `ê`, whose `A(0) = 3/2` gives `W₀` over `ℚ(√6)`).
+* **Quadruple poles** (session 17, "Left" 3): why `hermCheck` failed: the normal form of `F′ + e'`
+  for `F = ∑ₖ bₖ√a/(T − 2)ᵏ` (three terms) exceeds the size bound of `nf4` (`big`, `bigN 40000`:
+  711 × 29 + 711 × 21 + 29 × 384 + 384 × 21 = 54750 term products), so `nf4` returns `none` and
+  `zeroNF` is `false`; the proposal itself was right. Fix: **the steps are checked one at a time**
+  (`hermChain`: `e = F₁′ + e₁`, `e₁ = F₂′ + e₂`, …, each `Fᵢ` one term), and each remainder is
+  written with **one inverse of a polynomial in `x`** (`numE`: `(L N)/L`, `L` the lcm of the
+  denominators of the coefficients; written coefficient by coefficient the third check took 406 s
+  in the interpreter, about 50 s compiled; 12 s, resp. about 1.5 s, this way). Clearing the
+  denominators of numerator and denominator together made the checks fail (the denominator then
+  has a leading coefficient in `x`). `√(e³ˣ − eˣ + x²)/(eˣ − 2)⁴` is *not elementary* (3.7 s in
+  `--ref`, 5.3 s default, 5.9 s `--total`; main: outside after 2.6 s), and so are `…/(eˣ − 3)⁴`,
+  `x√…/(eˣ − 2)⁴`; `D(θ/(eˣ − 2)³)` is *elementary* (0.5 s; default 4.1 s, the antiderivative
+  awaited). Triple poles: 0.9 s (unchanged). Quintuple poles and the radicand `e⁴ˣ − eˣ + x²` with
+  a quadruple pole: *not elementary* but 11 to 12 s in `--ref`; not added.
+* **Constant curves with irrational poles** (session 17, "Left" 4): no proved route is cheap (the
+  poles of `√(e⁴ˣ + eˣ + 2)/(e²ˣ − 2)` lie over `ℚ(√2, √(6 + √2), √(6 − √2))`, degree 8; the
+  coefficients of the residue divisor on `√(6 ± √2)` live over fields of degree 4 each, but the
+  oracle is stated over one field containing all the poles). They now **fail fast in the four
+  modes**: *no answer* in 13 to 43 ms (main: `--ref` and `--nocert` no end within 30 s, default and
+  `--total` "no answer within the time limit" at 16 s).
+* Not done: `1/√(eˣ + 2 log x + x)` (see "Left").
+
+### 1. The rescaling `√a = √κ · √(a/κ)` (`UnifiedKappa.lean`)
+
+`UE.subR r R e`: `e` with the node `r` replaced by `R` where it stands in the field operations
+(`add`, `mul`, `neg`, `inv`; the other nodes are kept whole). `kapRun2 D κ a e e₂`, with
+`r = √a`, `sK = root 2 (cst κ)`, `rH = root 2 (mul (cst κ⁻¹) a)`:
+
+* checks: `κ ≠ 0`; `r ∈ e.nodes`; `sK, rH ∉ e.nodes`; the nodes of `e₂` among those of `e`;
+  `rH ∈ ê.nodes` and every node of `e` is `r` or a node of `ê = e₂[r ↦ rH]`;
+  `zeroNF e (e − e₂)`; `zeroNF ẽ (ẽ − sK · ê)` with `ẽ = e₂[r ↦ sK · rH]`;
+* then `D ê`.
+
+`e₂` is proposed by `kapNum` (`e = e₁√a` by `SE.split`, written `e₁ · √a`): with a root in a
+denominator (`1/(θ(t − 1))`) the second zero test failed (`nf4` inverts no product of two radicals
+there); with `e₂` it passes. `kapRun D κ e = kapRun2 D κ a e (kapNum a e).getD e`.
+
+**`kap_core`**, **`kapRun_ok`** (`UOK D → UOK (kapRun D κ)`, every `κ`): in a realization
+(`F`, constants `K`, `Realizes`, `Gen`), `g` an irreducible factor of `X² − κ` over `F`,
+`F' = AdjoinRoot g` (`differentialFiniteDimensional`), `γ` its root: `γ² = κ`, `γ ≠ 0`, `γ′ = 0`
+(`deriv_eq_zero_of_isAlgebraic`). The new realization `ρ'` is `γ` at `sK`, `φ(ρ r)/γ` at `rH`, and
+`φ ∘ ρ` elsewhere (`φ = algebraMap F F'`). Lemmas: `UE.val_hom` (values through a field
+homomorphism), `UE.val_subR` (`val ρ' (e[r ↦ R]) = φ(val ρ e)` when `val ρ' R = φ(ρ r)`),
+`UE.nodes_subR`, `UE.realizes_hom` (the five clauses of `Realizes` through a differential
+homomorphism, the new roots checked: `γ² = κ`, `(φ(ρ r)/γ)² = κ⁻¹ φ(val a)`). So
+`φ(val e) = φ(val e₂) = val ẽ = γ · val ê`. Constants of `F'`: the subfield `constants F'`
+(zero derivation). `Gen`: the preimage of the adjoin under `φ` is an intermediate field over `K`
+(constants map to constants) containing `x` and the nodes of `e` (`ρ r = γ ρ'(rH)`), so it is all
+of `F`; then `AdjoinRoot.mk_surjective` and the powers of `γ`. Finally
+`hasElementaryIntegral_elementary_iff isElementaryExtension_of_finiteDimensional` and
+`const_mul` by `γ`, `γ⁻¹`. No case distinction on `√κ ∈ F`.
+
+Proposals (untrusted): `kapCands` (at the constants `c` of `ptCands` where the denominator of
+`e₁` vanishes and `a` does not, `a(c) = κ s²` with `s` in `ℚ(x)`: `kapOf`, `polySqrt`,
+`sqfreeQ`), `kapCandsLC` (the leading coefficient, even degree). Deciders:
+`uDecideKapRel = findSome (kapRun uDecideRelXEWK)`, **`uDecideKapRel_spec`**;
+`uDecideKapKE = findSome (kapRun (uDecideKEW ∨ uDecideKEWK))`, **`uDecideKapKE_spec`**.
+
+### 2. Hermite steps one at a time (`UnifiedHermiteS.lean`)
+
+`hermChain D [(F₁, e₁), …, (Fₖ, eₖ)] e`: `REL.hermRun` at each step (`eᵢ₋₁ = Fᵢ′ + eᵢ` by
+`hermCheck`, the nodes kept), `D` on `eₖ`, or `REL.hermE` when `eₖ = 0`; **`hermChain_ok`**
+(induction on the list). `HM.stepsS` = `HM.steps` with the intermediate `(N, D)`; `HM.hermPropS`
+(as `hermProp`, the list of the steps; `numE`). `uDecideHS b = hermChain (relDHQ b)`,
+**`uDecideHS_spec`**; `powP` calls it in place of `uDecideHQ` (same proposal and remainder; for a
+double pole the same single check).
+
+### 3. The gate (`UnifiedQ4Gate.lean`, no theorem)
+
+`Uni.constRefuse e`: `g(exp x)` (`uDecideE0G`'s reading applies) with one square root of a
+polynomial with rational coefficients in `exp x`: of degree 4 and `q4FieldOK` false, or of degree
+at least 5 and the poles outside the branch points not all small rationals (`ratPolesOK`). On the
+benchmark it holds for no vector (scanned: the 13 constant quartics and 5 quintics of the file
+all pass the gates of their routes). Hooked: `refTextE` (after `powQ`, before `q4`) and
+`Main.lean` (default and strict modes, after `relText`), printing *no answer … refused at once*.
+
+### Proved (standard axioms; 3 new files; nothing upstream edited)
+
+* `Mixed/UnifiedKappa.lean`: `UE.subR`, `UE.nodes_subR`, **`UE.val_hom`**, **`UE.val_subR`**,
+  **`UE.realizes_hom`**, `sqK`, `rtK`, `kapNum` (untrusted), `kapRun2`, `kapRun`, **`kap_core`**,
+  **`kapRun_ok`**, `sqfreeN`, `sqfreeQ`, `kapOf`, `kapCands`, `kapCandsLC` (untrusted),
+  `uDecideKapRel`, `uDecideKapRel_ok`, **`uDecideKapRel_spec`**, `uDecideKapKE`,
+  `uDecideKapKE_ok`, **`uDecideKapKE_spec`**.
+* `Mixed/UnifiedHermiteS.lean`: `hermChain`, **`hermChain_ok`**, `HM.stepsS`, `HM.lcmQ`,
+  `HM.numE`, `HM.hermPropS` (untrusted), `uDecideHS`, `uDecideHS_ok`, **`uDecideHS_spec`**.
+* `Mixed/UnifiedQ4Gate.lean`: `ratPolesOK`, `onConstCurve`, `constRefuse` (untrusted gates).
+* CLI (`CLI/Parse.lean`): three imports; `relPE`: `uDecideRelXEWK`, then `uDecideKapRel`; new
+  `PE.constRefuse?`, `constRefuseText`; `refTextE`: the refusal before `q4`; `powP`:
+  `uDecideKapKE` after `uDecideKEWK`, `uDecideHS` for `uDecideHQ`. `Main.lean`: one line (the
+  refusal after `relText`). `--nocert` runs the same code; the proposals (`kapCands`,
+  `kapCandsLC`, `kapNum`, `hermPropS`) enter only through `zeroNF` and `hermCheck`.
+
+### Checked independently (`agents/a88/chk/check88r.py`, `check88k.py`, `check88h.py`, `check88e.py`; sympy)
+
+1. The relation case (`check88r.py`, a79o's `checkRel` with check71's ansatz): on
+   `θ̂² = (t² − t)/κ + x²`, `e_hat = c (log(θ̂ − x))′·2 + r` with `c` from the residue at `t = 1`,
+   then `G = D(B) Â + B D(Â)/2 + c' G₀` has no solution: `θ/(x(t − 1))` for `κ = 2, 3` (`c = 1`);
+   `θ/(t − 1)`, `xθ/(t − 1)`: the residue `c = x`, `x²` is not constant (N at once); the E control
+   (remainder 0) solvable, `+ 1/θ` not.
+2. The leading coefficient (`check88k.py`): `Â = A/2`, `W₀` on `Â/(3/2)`
+   (`p = 1 + (x/6)t²`, norm `t⁴(x² − 24)/36`), the unit `θ̂ + t² + x/4` (norm `(x² − 24)/16`):
+   `G = t, xt, 1/t` not solvable; each column solvable (control); the same for `3t⁴ + xt² + 2`.
+3. Quadruple poles (`check88h.py`, a79o's `checkH`): the squared residue of the remainder is not
+   constant for the three N vectors.
+4. E vectors (`check88e.py`): `κ^{-1/2} log((θ − √κx)/(θ + √κx))` (`+ xθ`) differentiated and
+   compared at three points (difference `< 10⁻¹⁶⁰`).
+
+### Benchmarks (clone `rtb-a88`, 2056 vectors of main plus 16 new; two modes at a time)
+
+Final binary, the machine shared with a86 and a87 (load 8 to 9), default with `--total` and
+`--ref` with `--nocert` side by side. `bench.py 20`: ok 2072, wrong 0, timeout 0 (1145.4 s; slowest
+11.59 s, `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, a vector of main). `--total`: ok 2072, wrong 0, timeout 0,
+outside 0 (1249.0 s; slowest 10.60 s, a `∛(5e²ˣ + 2eˣ + 1)` vector of main). `--ref`: ok 2072,
+wrong 0, timeout 0, outside 0 (587.1 s; slowest 8.75 s). `60 --nocert`: ok 2072, wrong 0,
+timeout 0, outside 0 (540.8 s; slowest 8.82 s). Main's totals on its 2056 vectors (another
+load): 954, 1050, 551, 498 s; the vectors over 7 s are main's (`∛(x²+1)eˣ`, `root(2x⁶+1, 6)`, the
+`∛(5e²ˣ+2eˣ+1)` pair, `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`, …). The slowest new vector:
+`x√(e³ˣ − eˣ + x²)/(eˣ − 2)⁴`, 4.9 s default, 4.6 s `--total`, 3.6 s `--ref`, 3.7 s `--nocert`.
+
+### Left
+
+1. `1/√(eˣ + 2 log x + x)` (and `1/√(eˣ + x log x)`, `1/√(e³ˣ + 2 log x + x)`): not attempted.
+   `--ref`/`--nocert` run without end in `uDecideS` (`sample`: `prdePrimC`, `rdeStep`,
+   `GPoly.mul`, `COps.algExt`: the Risch equation at level 2); default and `--total` "no answer"
+   at 16 s. No gate added (the family has decided neighbours in the benchmark, e.g.
+   `sqrt(exp(3*x)-exp(x)+log(x)^2)/(log(x)*(exp(x)-2))`).
+2. Constant curves with irrational poles: refused, not decided. A route: the residue divisor
+   split by the `ℚ`-basis of the residues (`√(6 ± √2)`, `√2`, `1` for the target), each
+   coefficient divisor over a field of degree ≤ 4, would need the oracle's theorem for a
+   divisor whose points are not all over one field.
+3. Quintuple poles and heavier quadruple poles (`√(e⁴ˣ − eˣ + x²)/(eˣ − 2)⁴`): decided, 11 to
+   12 s; the cost is now in the last checks and `relDHQ`; a step check in the Hermite reduction
+   of the coefficient over `ℚ(x)[T]` (no normal forms) would remove it but needs the link between
+   `TW` arithmetic and the semantics.
+4. `exp(-x)/sqrt(2*exp(4*x)+x*exp(2*x)+3)`: no answer (the reading in `exp(−x)` is not offered to
+   `uDecideKapKE`; `powL` would need it after `uDecideLauFWK`).
+5. `kapRun` is generic: other routes whose proposals need `√κ` (the pole solvers `kxDecide…` of
+   odd degree with a point `(c, √κ s)`, the branch deciders) can be wrapped the same way.
