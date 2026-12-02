@@ -1130,3 +1130,121 @@ for `x e²ˣ sin x cos²(eˣ)`, `z₁`, then `z₀ ≠ 0` a polynomial with `z�
 3. Unchanged: `hspan` by a linear functional (real exponentials beside the base); characters modulo
    `ℤ · lv`; the tangent kind for denominators and curves. (Item 3 of §8d, the term `a(x, v) e^{q(x)}`
    with `q′ ∈ ℚ(i) a₁′`, is closed by §12a.)
+
+## 13. a85: several constants over the logarithm and over `eˣ`, relations between the constants
+
+### 13a. The rule with a relation (`Mixed/ClassMultiK.lean`; item 1 of §12f, item 2 of §12e)
+
+The merged class of a pivot `s` is `(a_s + ∑_{u ∈ R} K_u a_u) m_s`, `R` the class-mates not decided
+elementary, `K_u = m_u/m_s` constants. **`Uni.merged_hei`** is the core of `multiRule_spec` stated once: if
+the sum is elementary, so is the merged class, the `K_u` are constants and the members of `R` are terms of
+the list. A test of the base `relM s R` now returns a **relation** `(c₀, c_u)` over `ℚ(i)` (as pairs
+`(p, q)`, `p + q i`) with the hypothesis (`hrel`): every choice of constants `K_u` that makes the merged
+class elementary has `c₀ + ∑ c_u K_u = 0`. **`Uni.multiRuleK_spec`** (any base, the context of `FindOK`
+plus `hnsv`): an answer `some r` means *not elementary* when `r = some W` does not vanish:
+
+* `some none` (no hypothesis) when the relation is `c₀ = 0` with `c₀ ∈ ℚ^×`, or `c K_u = 0` with one
+  `c ∈ ℚ^×` (the quotient of two monomials is not zero: `mono_ne_zero'`);
+* `some (some W)`, `W = c₀ + ∑ c_u m_u/m_s` (`relW`, `relW_val`; the zero coefficients left out), under the
+  gate `lw` of the base: the exponents of the monomials of `W` differ pairwise, and from the pivot, by
+  nonzero constants of `ℚ(i)` (`lwP`: `trim (q_u − q_s)` of length one; `lwB`: `etaB` nonzero), so that `W`
+  is a combination of `e^{h_u}`, `h_u ∈ ℚ(i)` distinct and nonzero, with coefficients in `ℚ(i)` — not zero
+  by the Lindemann–Weierstrass theorem (the hypothesis of the theorem, printed by the tool).
+
+`multiRuleK k` asks for at least `k` class-mates in `R` (`k = 2` over `C(x)` and the logarithm, where the
+pair rules are complete for two terms; `k = 1` over `eˣ`, where the system test also helps pairs).
+
+### 13b. Relations over `C(x)` (`ClassMultiK.lean`, `UnifiedMultiPoly.lean`; item 2 of §12e)
+
+The constants `(K₀, …, K_m)` for which `y′ + χ y = ∑_j K_j A_j/D` has a solution `y ∈ C_E(x)` form a vector
+space (the equation is linear in `(y, K)`). So a linear form `ℓ = ∑ c_j K_j` vanishes on it as soon as there
+is no solution with `ℓ = 1`: **`Uni.relQ`** solves `ℓ = 1` for the first `K_{j*}` with `c_{j*} ≠ 0`
+(`relSplit`) and asks `prdeRationalM` on `A_{j*}/c_{j*}` with the parameters `A_j − (c_j/c_{j*}) A_{j*}`;
+**`rel_of_relQ`**: `false` there ⟹ `∑ c_j K_j = 0` for every solution (a solution with `ℓ = t ≠ 0` scaled by
+`1/t` would contradict `no_rde_of_prdeM`). The candidate forms are the reduced rows of the residuals of the
+elimination loop (`resRows`, `rrefAux`, `relCands`, untrusted: at most six are checked). **`relPar`**
+(`relPar_spec`): `prdeRationalM` false — the relation `1 = 0` (no constants) — or the first checked
+candidate, normalized to `c₀ = 1` when `c₀ ≠ 0` (`toQQ`). `xpMultiK` (`xpMultiK_spec : UOKN`) is `xpMulti`
+with `multiRuleK` and `relPM` (`frAcc`, then `relPar`); `tDecideXPMK`, `runRealK xpMultiK`.
+
+* `exp(x²) + exp(x² + 1)/x + exp(x² + 2)(1 + 1/x)`: modulo the image of `y ↦ y′ + 2xy` the classes of `1` and
+  `1/x` are independent; on the pivot `exp(x² + 2)`, `(1 + K₁)[1] + (1 + K₂)[1/x] = 0`: the relation
+  `1 + K₂ = 0` with `K₂ = e^{−1}`; *not elementary* under `W = 1 + e^{x²+1}/e^{x²+2} ≠ 0`.
+* `cos x² + cos(x² + 1)/x + cos(x² + 2)(1 + 1/x)`: `W = 1 + e^{i} ≠ 0`.
+
+### 13c. Several parameters over the logarithm (`UnifiedMultiLog.lean`; item 1 of §12f)
+
+`accL` (`accL_spec`) puts a list of pairs `(N_j, D_j)` over one denominator; **`relND`** (`relND_spec`) is
+`relPar` for `y′ + χ y = N₀/D₀ + ∑ K_j N_j/D_j`. **`relLM`**: `rdV` of the pivot and of the class-mates
+(`mapO`), `n = degLM` (every list of length `≤ n + 1`), then
+
+* the coefficients of `vⁿ` (`rde_top_logBase` applied to the merged coefficient list `csF`, the coefficients
+  `c_{s,k} + ∑ K_u c_{u,k}` built by `lcomb` one class-mate at a time: `csF_hsum`, `csF_getD`);
+* or, when every top equation has a solution `Y_j/D_j` (`solL`: `prdeRationalG`, checked by `solOK`), the
+  coefficients of `v^{n−1}` with the right-hand sides `(N_{j,n−1} Ed − n Y_j En)/(D_j Ed)` (`lev2`):
+  `z = Y_s/D_s + ∑ K_u Y_u/D_u` solves the merged top equation (`sum_deriv_lin`), and
+  `rde_top2_logBase` gives the equation of the next level, again linear in the constants.
+
+**`xlMultiK`** (`xlMultiForK_spec`, `xlMultiK_ok : UOKN`; the reading and the gates of `xlPairForG`),
+`tDecideXLMK`, `runRealK xlMultiK`. `log x cos x² + cos(x² + 1)/x + log x cos(x² + 2)/(x + 1)`: the top
+coefficients `1/2`, `0`, `1/(2(x + 1))`, no constants (no hypothesis).
+`log x exp(x²) + log x exp(x² + 1)/x + log x exp(x² + 2)(1 + 1/x)`: under `W = 1 + e^{−1} ≠ 0`.
+
+### 13d. The Laurent recursion with several constants (`UnifiedPairLauM.lean`, `UnifiedMultiExp.lean`)
+
+`AFM` is a list of rational functions, one per constant (`K₀ = 1` the pivot), `evM ks a = ∑ K_j a_j`;
+`afAddM`, `afSubM` (`zipWith`, `afZip_val`), `afMulM`, `afDivM`, `afDerM` (`afMap_val`, `afDerM_val`: the
+constants have derivative `0`), `afSumNM`; `lauStepM`, `lauLM`, `lauRM` are `lauStep`, `lauL`, `lauR` on
+these forms, the right-hand side `bAtM cols k = (N_{j,k}/δ_j)_j`. `rfCommon` puts the final form over one
+denominator (`rfCommon_val`), and `coef_lin_zeroL` (`∑ K_j U_j(x) = 0` with constants `K_j` ⟹ coefficient by
+coefficient; the polynomial `∑ C(K_j) U_j` over the constants vanishes at the transcendental `x`) gives
+**`lauRowsM`**: one row `(U_{k,j,i})_j` per degree `k < d` and power `xⁱ`; **`Uni.lauRowsM_spec`**: every
+solution and every choice of constants satisfies every row.
+
+**`relRows`** (`relRows_spec`): a combination `λ` of the rows (`lamCands`: Gauss–Jordan elimination on the
+rows `(r₁, …, r_m, r₀)` beside the identity, untrusted; the rows with a zero part in the constants and a
+nonzero last entry first) is recomputed (`combRows`, `combRows_rel`: a combination of relations is a
+relation) and read by `relOf` (`relOf_spec`: `c₀ = 0` alone gives `1 = 0`; otherwise the relation scaled so
+that its first nonzero coefficient is `1`). **`relBM`**: `d ≥ 1`, `S_d ≠ 0`, `S₀ + r a₁′ ≠ 0` for `r ≤ −1`
+(`intOK`), at most three coefficients of the solution (`lauC ≤ 3`). **`xbMultiK`** (`xbMultiForK_spec`,
+`xbMultiK_ok : UOKN`; the reading and the gates of `xbPairForG`, `decTB2` for the terms), `tDecideXBMK`,
+`trigDepK tDecideXBMK` (`tDecideXBMK_tok`).
+
+* `x eˣ cos(eˣ) + x cos(eˣ + 1) + cos(eˣ + 2)/x`: `z₀ = −ix/2`, the degree `0` asks
+  `−i/2 = (K₁ x + K₂/x)/2`, the row of `x` is `(−i, 0, 0)` after clearing denominators: no constants.
+* `(x e²ˣ + eˣ) cos(e²ˣ) + (eˣ + 1) cos(e²ˣ + 1)` (after `normDep`, `χ = 2i v²`, `d = 2`): the degree `1`
+  asks `K = −1`, the degree `0` asks `K = −i/2`; each condition alone is satisfiable (refused by `lauOK`,
+  which tests them one by one), the system is not (item 3 of §12e, the test as a system).
+
+### 13e. The tool, times, vectors
+
+`refText`: `trigMU` (no hypothesis) after `trigDPU`, `trigDMU` (after `normDep`) after it; `trigMK`, `trigDMK`
+(under `W ≠ 0`) after `trigDPK`; `sumXMU` after `sumXM`, `sumXMK` after `sumXK`. One thunk per family
+(`multiKT`, `depMultiKT`, `sumMT`). `rtb --time` on the Mac under the load of two benchmarks: 0.07–0.35 s over
+`C(x)`, 0.2–1.5 s over the logarithm, 2–3.1 s over `eˣ` (every term decided by `decide3`). 11 vectors (`# a85`),
+all checked in the four modes (2010 of 2010: default 908 s, `--total` 997 s, `--ref` 522 s, `--nocert` 479 s,
+slowest under 9.2 s, none of them new); sympy's `risch_integrate` (on the input rewritten with `exp`) agrees on
+all 11.
+
+### 13f. Limits
+
+* The relations over the logarithm use the two highest powers of `v` only; a lower level needs the
+  solutions of the top equations as linear forms in the constants (the recursion of §10f with several
+  parameters).
+* Over `eˣ`, at most three coefficients of the solution (`lauC ≤ 3`): the fractions are not reduced (no gcd),
+  the denominators square at every level.
+* A relation is proposed from the residuals (over `C(x)`) or from the rows (over `eˣ`) and the first one that
+  checks is used; when the space of admissible constants is a point, any of its relations gives an answer,
+  but the printed `W` depends on the pivot and on the row chosen.
+* The pair and class rules with a relation are not used for the conditional answers of `classFind`
+  (they remain separate routes, after them in the chain).
+* Unchanged: two nodes whose arguments add up to a third (`2 sin(x + eˣ) sin(eˣ) + cos(x + 2eˣ) = cos x`), the
+  term `a(x, v) e^{cx}`, `c ∉ ℚ`, `hspan` by a linear functional, the tangent kind.
+
+### 13g. Next steps
+
+1. Gcds in the Laurent recursion (`RF` reduced by `CPoly.gcd` with a checked division), so that `lauC` may
+   exceed three.
+2. The levels below `n − 1` over the logarithm with several parameters: the solutions of the top equations
+   as linear forms (`prdeConsL` returns them), the recursion `y_j′ + χ y_j = a_j − (j + 1) y_{j+1} v′`.
+3. Merging the indices after `normDep` for arguments related by a `ℚ`-linear relation (item 2 of §12f).

@@ -2248,3 +2248,16 @@ N | sqrt(exp(4*x)-exp(x)+x^2)/(exp(x)-2)^3
 N | sqrt(exp(3*x)-exp(x)+x^2)/(exp(x)-3)^3
 N | x*sqrt(exp(3*x)-exp(x)+x^2)/(exp(x)-2)^3
 N | sqrt(exp(3*x)-exp(x)+x^2)/((exp(x)-2)^3*(exp(x)+1))
+
+# a85: classes of several terms over the logarithm and over exp(x) with several constants (the top coefficients and the next ones over the logarithm; the linear system of the Laurent recursion over exp(x)); classes with dependent coefficients, not elementary under W != 0 (a linear relation between the constants e^h, Lindemann-Weierstrass)
+N | log(x)*cos(x^2)+cos(x^2+1)/x+log(x)*cos(x^2+2)/(x+1)
+N | log(x)*sin(x^2)+cos(x^2+1)/x+log(x)*sin(x^2+2)/(x+1)
+N | log(x)*exp(x^2)+exp(x^2+1)/x+log(x)*exp(x^2+2)/(x+1)
+N | log(x)*exp(x^2)+x*log(x)*exp(x^2+1)+log(x)*exp(x^2+2)/x
+N | log(x)^2*x*exp(x^2)+log(x)*exp(x^2+1)+log(x)*exp(x^2+2)/x
+N | log(x)*exp(x^2)+log(x)*exp(x^2+1)/x+log(x)*exp(x^2+2)*(1+1/x)
+N | x*exp(x)*cos(exp(x))+x*cos(exp(x)+1)+cos(exp(x)+2)/x
+N | x*exp(x)*sin(exp(x))+x*sin(exp(x)+1)+cos(exp(x)+2)/x
+N | (x*exp(2*x)+exp(x))*cos(exp(2*x))+(exp(x)+1)*cos(exp(2*x)+1)
+N | exp(x^2)+exp(x^2+1)/x+exp(x^2+2)*(1+1/x)
+N | cos(x^2)+cos(x^2+1)/x+cos(x^2+2)*(1+1/x)

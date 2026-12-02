@@ -45,6 +45,7 @@ import RischTragerBronstein.Mixed.UnifiedExpSumBase2
 import RischTragerBronstein.Mixed.UnifiedPairExp
 import RischTragerBronstein.Mixed.UnifiedClassDec
 import RischTragerBronstein.Mixed.UnifiedClassMulti
+import RischTragerBronstein.Mixed.UnifiedMultiExp
 import RischTragerBronstein.Mixed.UnifiedTrigRtN
 import RischTragerBronstein.Mixed.UnifiedSq
 import RischTragerBronstein.Mixed.UnifiedTowerSearch
@@ -10436,6 +10437,136 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for " ++
             "the exponential nodes and the roots of one radicand are powers of one branch, " ++
             "RealizesF)]"]
+    -- classes of several terms of one character, the relations between the constants (a85):
+    -- over `ℚ(i)(x)` (`tDecideXPMK`), over `ℚ(i)(x)(log u)` with several parameters in the
+    -- coefficients of the two highest powers of the logarithm (`tDecideXLMK`), over
+    -- `ℚ(i)(x)(eˣ)` with the linear system of the Laurent recursion (`tDecideXBMK`): *not
+    -- elementary* without hypothesis (no constants make the class elementary), or under the
+    -- hypothesis `W ≠ 0` (the constants that make it elementary satisfy `c₀ + ∑ c_u K_u = 0`)
+    let multiKText : String :=
+      "the reading through exp(i b_j) with one node i is a sum of terms a m, m a monomial in " ++
+        "the exponential nodes, a in the base field; for a term s of non-zero character, the " ++
+        "sum of its class is elementary when the sum is, the members decided elementary " ++
+        "removed (hei_class_red), and the class is (a_s + sum K_u a_u) m_s with the constants " ++
+        "K_u = m_u/m_s (merged_hei); every choice of constants that makes it elementary " ++
+        "satisfies a linear relation c_0 + sum c_u K_u = 0, c in Q(i), checked over the base: " ++
+        "over C(x), the parametric Risch equation with several parameters has no solution on " ++
+        "the hyperplane c_0 K_0 + sum c_u K_u = 1 (rel_of_relQ, relPar_spec; " ++
+        "CPoly.prdeRationalM, complete over every extension of the constants); over " ++
+        "C(x)(log(alpha x + beta)), the same for the coefficients of the highest power of the " ++
+        "logarithm or of the next one (rde_top_logBase, rde_top2_logBase, relND_spec); over " ++
+        "C(x)(v), v = exp(a1(x)), the solution is a polynomial in v whose coefficients are " ++
+        "linear forms in the constants, and the equations of the low degrees are a linear " ++
+        "system, of which a checked combination is the relation (rde_poly_expBase, " ++
+        "lauRowsM_spec, relRows_spec) (multiRuleK_spec)"
+    let multiKT : Thunk (Option (Option Uni.UE × String)) := Thunk.mk fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      (((Uni.tDecideXPMK bs e).map
+          (·, "tDecideXPMK (tDecideXPMK_spec, xpMultiK_spec)")).orElse
+        fun _ ↦ (Uni.tDecideXLMK bs e).map
+          (·, "tDecideXLMK (tDecideXLMK_spec, xlMultiK_spec)")).orElse
+        fun _ ↦ (Uni.tDecideXBMK bs e).map
+          (·, "tDecideXBMK (tDecideXBMK_spec, xbMultiK_spec)")
+    let depMultiKT : Thunk (Option (Option Uni.UE × String)) := Thunk.mk fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      if !Uni.depOK (e.shadow bs) then none
+      (((Uni.trigDepK Uni.tDecideXPMK bs e).map (·, "tDecideXPMK (tDecideXPMK_tok)")).orElse
+        fun _ ↦ (Uni.trigDepK Uni.tDecideXLMK bs e).map
+          (·, "tDecideXLMK (tDecideXLMK_tok)")).orElse
+        fun _ ↦ (Uni.trigDepK Uni.tDecideXBMK bs e).map (·, "tDecideXBMK (tDecideXBMK_tok)")
+    let multiNoHyp : String :=
+      "; the relation is c_0 = 0 with c_0 nonzero: no constants make the class elementary"
+    let multiHyp (ws : String) : String :=
+      "[certified decision under the hypothesis that the constant W = " ++ ws ++
+        " is not zero (W = c_0 + sum c_u m_u/m_s for the relation c_0 + sum c_u K_u = 0 that " ++
+        "the constants making the class elementary satisfy: the exponents of the monomials " ++
+        "differ pairwise by nonzero constants h in Q(i), so that W is a combination of " ++
+        "exponentials of distinct algebraic numbers with coefficients in Q(i), not zero by " ++
+        "the Lindemann-Weierstrass theorem; a hypothesis of the theorem, not an axiom): "
+    let trigMU : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← multiKT.get
+      match r with
+      | none =>
+        pure [pairHd, ans false,
+          "[certified decision: the value of " ++ nm ++ " on the parsed expression: " ++
+            multiKText ++ multiNoHyp ++ " (runTrigNK_spec with no hypothesis: in every " ++
+            "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; " ++
+            "the reading and the splitting are inside the theorem)]"]
+      | some _ => none
+    let trigMK : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← multiKT.get
+      match r with
+      | none => none
+      | some w =>
+        let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        pure [pairHd, ans false,
+          multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
+            " (the hypothesis is asked for the realization of the reading built in the " ++
+            "theorem, i a square root of -1 in an extension, exp(i b_j) = C_j + i S_j; " ++
+            "runTrigNK_spec: in every differential field with S_j' = b_j' C_j, " ++
+            "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+    let trigDMU : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← depMultiKT.get
+      match r with
+      | none =>
+        pure [depPairHd, ans false,
+          "[certified decision in the function semantics: the value of trigDepK on the " ++
+            "parsed expression: the plan of normDep, checked by DepPlan.ok, then " ++ nm ++
+            " on the normal form: " ++ multiKText ++ multiNoHyp ++ " (trigDepK_spec with no " ++
+            "hypothesis: in every differential field with S_j' = b_j' C_j, " ++
+            "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the " ++
+            "exponential nodes and the roots of one radicand are powers of one branch, " ++
+            "RealizesF)]"]
+      | some _ => none
+    let trigDMK : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← depMultiKT.get
+      match r with
+      | none => none
+      | some w =>
+        let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        pure [depPairHd, ans false,
+          multiHyp ws ++ "in the function semantics: the value of trigDepK on the parsed " ++
+            "expression: the plan of normDep, checked by DepPlan.ok, then " ++ nm ++
+            " on the normal form: " ++ multiKText ++ " (trigDepK_spec: the hypothesis is " ++
+            "asked for the realizations of the reading of the normal form, i a square root of " ++
+            "-1 in an extension, exp(i b_j) = C_j + i S_j; in every differential field with " ++
+            "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever " ++
+            "exp(m a) = exp(a)^m for the exponential nodes and the roots of one radicand are " ++
+            "powers of one branch, RealizesF)]"]
+    -- the same without sine and cosine (`exp(x²) + exp(x² + 1)/x + exp(x² + 2)(1 + 1/x)`):
+    -- `runRealK xpMultiK`, `runRealK xlMultiK`
+    let sumMT : Thunk (Option (Option Uni.UE × String)) := Thunk.mk fun _ ↦ do
+      if !p.trigArgs.isEmpty then none
+      let ue ← p.toUE
+      if (Uni.expNodes ue).isEmpty then none
+      ((Uni.runRealK Uni.xpMultiK ue).map
+          (·, "runRealK xpMultiK (xpMultiK_spec, runRealK_spec)")).orElse
+        fun _ ↦ (Uni.runRealK Uni.xlMultiK ue).map
+          (·, "runRealK xlMultiK (xlMultiK_spec, runRealK_spec)")
+    let sumXMU : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← sumMT.get
+      match r with
+      | none =>
+        pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
+          "[certified decision: the value of " ++ nm ++ " on the parsed expression: " ++
+            multiKText ++ multiNoHyp ++ " (runRealK_spec: runTrigNK on e + 0*cos(0))]"]
+      | some _ => none
+    let sumXMK : Unit → Option (List String) := fun _ ↦ do
+      let (r, nm) ← sumMT.get
+      match r with
+      | none => none
+      | some w =>
+        let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
+          multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
+            " (runRealK_spec: runTrigNK on e + 0*cos(0); the hypothesis is asked for the " ++
+            "realizations of the reading, i^2 = -1, exp(i*0) = 1)]"]
     let trigDn : Unit → Option (List String) := fun _ ↦
       (trigDt.get.filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
     let trigDe : Unit → Option (List String) := fun _ ↦ trigDt.get.map (·.2)
@@ -11000,11 +11131,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         ans b,
         "[certified decision on the reading: the value of " ++ nm ++ " on the read expression " ++
           "(the reading is checked numerically, ueGuard)]"]
-    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
-        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
+        trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse asn2).orElse asnL).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXK with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 
