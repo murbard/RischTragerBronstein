@@ -2221,3 +2221,12 @@ import RischTragerBronstein.Mixed.PellConic
 import RischTragerBronstein.Mixed.KEEvenLogs
 import RischTragerBronstein.Mixed.KEEven
 import RischTragerBronstein.Mixed.UnifiedSqrtEven
+import RischTragerBronstein.Mixed.KEConicK
+import RischTragerBronstein.Mixed.PellRank1
+import RischTragerBronstein.Mixed.KEUnit
+import RischTragerBronstein.Mixed.KEEvenG
+import RischTragerBronstein.Mixed.UnifiedSqrtEvenK
+import RischTragerBronstein.Mixed.KEBranch
+import RischTragerBronstein.Mixed.UnifiedSqrtBranch
+import RischTragerBronstein.Mixed.KXBranch
+import RischTragerBronstein.Mixed.UnifiedSqrtBranchP

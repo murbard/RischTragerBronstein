@@ -2073,3 +2073,354 @@ needs a front end over the curve of the constants (`UnifiedConst`), not a propos
    `sqrtPConstCurve` (degree ≥ 5 there) for genus 1 in front of `uDecideS` would.
 5. `root(…, 3)` over a logarithm with a pole: decided by the default mode, outside in `--ref`
    (`root(log(x)*(log(x)-1)+x,3)/(x*(log(x)-2))`); as on main.
+
+## Session 15 (a77, constants on the conic, two branch points, Pell units; 2026-12-02, clone `rtb-a77` at 27faae1)
+
+### Result
+
+* **`1/sqrt(2*exp(2*x)-2*exp(x)+x^2)` is decided *not elementary* in the four modes** (0.25 to
+  0.5 s; main: no answer / outside), and so is the relation case
+  `sqrt(2*exp(2*x)-2*exp(x)+x^2)/(x*(exp(x)-1))`. On a conic `θ² = a t² + b t + c` each of `a`,
+  `c` may now be a rational constant times a square of the tower (`a = 2`, `c = 2x²`, `a = −1`,
+  different constants on the two sides); both answers, e.g.
+  `((4x² − 4x − 2)eˣ + 2x)/((2x² − 1)√(2e²ˣ − 2eˣ + x²))` is elementary (its integral is
+  `(√2/2) log(V∞/V̄∞)`, `V∞ = θ + √2 (t − ½)`). Session 13 (a71), "Left" 1.
+* **Branch points above `t = 0` and at infinity** (`a = tᵐ N(t)`, `m` and `m + deg N` odd;
+  session 14, "Left" 1): `sqrt(exp(x)+exp(-x)+x)`, `sqrt(exp(3*x)+x*exp(x))` are *not
+  elementary* in the four modes (0.07 to 0.15 s), pole-free in any genus **with no certificate**:
+  at a branch point above `t = 0` there is no logarithm at all. **With poles**, in the model of
+  the input: *not elementary* when a squared residue is not constant, or by the Manin
+  certificate for the points above the poles **alone** (`kxe_norel` at a branch point: no term
+  above `t = 0` in the relation): `sqrt(exp(3*x)+x*exp(2*x)-2*x*exp(x))/(exp(x)-2)` (0.25 to
+  0.9 s). The relation cases are decided in both directions (the remainders by the pole-free
+  decider). Fallback: the reading with the half base.
+* **A Pell unit in even degree `≥ 4`** (session 13, "Left" 2):
+  `1/sqrt(exp(4*x)+2*exp(3*x)+3*exp(2*x)+2*exp(x)+1+x)` (`A = (t² + t + 1)² + x`, the unit
+  `θ + t² + t + 1` of norm `−x`) is *not elementary* (0.7 to 1 s); both answers; the units have
+  rank one over a given unit, by polynomial arithmetic (no place at infinity).
+* **Certificates replaced by a test on one coefficient**: the orders at the two points above
+  `t = 0` are equal when `A(0)` is not a square in the tower, and there is no Pell unit when the
+  leading coefficient is not a square, in every realization and with no certificate. So the
+  radicands even in `t` are decided, where the certificate at `0` cannot exist:
+  `exp(x)/sqrt((exp(2*x)+1)^2+x)` is *not elementary* (0.25 to 0.5 s; no answer before), and
+  `1/sqrt(x*exp(4*x)+exp(x)+x+1)` needs no certificate at all (0.17 s).
+* **Algebraic constants in the radicand** (`√2` in `A`): assessed, not done; the obstruction is
+  in the tower itself, see below.
+* New mathematics formalised: the conic with a logarithm that exists only over an extension of
+  the constants (the decision is unchanged, by a case distinction in the lifted realization);
+  `LogsIn` with no logarithm at a branch point above `0` in odd degree; the additivity of the
+  signed degree of Pell units and `Vⁿ = c Uᵏ`; `LogsIn` for one unit with one certificate.
+
+### 1. A rational non-square constant on the conic
+
+`A = a t² + b t + c`, `a = κ s²` with `κ ∈ ℚ` not a square and `s ∈ Fₘ` (found as before:
+`z′ + ½ (a′/a) z = 0`, `κ = z² a` rational, `s = 1/z`; `conSideK` returns `(κ, s)`, `κ = 1` when
+`κ` is a rational square, and checks `κ s² = a`, `κ ≠ 0`, `s ≠ 0`). a71's design asked `ke_lift`
+with two square roots. It is not needed: the forward direction is proved in the lifted
+realization `TE` **by cases on whether `κ` is a square in `TE.F m`**.
+
+* If `ρ² = κ` with `ρ ∈ TE.F m` (then `ρ′ = 0`): `a = (ρ s)²`, the side is `SideI.inl` with the
+  logarithm `V∞ = θ + ρ (s t + b/(2 κ s))`, and the odd part of `V∞′/V∞` divided by `θ` is
+  `(ρ/κ) · col`, `col = logCol(A/κ, s t + b/(2 κ s), 1)` a code over the tower: the column of
+  `θ̂ + s t + b/(2κs)` on `θ̂² = A/κ` (`Differential.col_scale`).
+* If not: `a` is not a square in `TE.F m` (`(cc/s)² = κ` otherwise), the side is `SideI.inr`,
+  the witness is `1`, its column `0 = 0 · col`.
+
+In both cases `ke_core_logsF` (a71's `ke_core_logs` with the witnesses elements of `Fₘ(t)` and
+the columns given up to constants `γⱼ`) gives `a′ + ½(A′/A) a = G + e₀ col₀ + e₁ col₁` with
+constants `eⱼ`, and the completeness of `prdeC` with constant parameters gives the answer of
+the parametric equation (`ke_forward_cols`). The same on the side above `t = 0`
+(`V₀ = θ − ρ (β + (b/(2κβ)) t)`, `c = κ β²`). So `logsIn_conic_gen` and `PellConic` are used as
+they are. Backward: a71's `ke_backward_two` with `MTower.hcolIn` (session 8: the column of
+`A/κ` times `θ` is elementary over `L(√κ)`, hence over `L`), `ke_backward_twoK`.
+
+The answer does not depend on whether `√κ` is in the constants: when it is not, the columns are
+still allowed in the parametric equation, and a solution using one gives an antiderivative with
+`√κ` in it, which is elementary over `L`. (`-t² + t + x²`: `κ = −1`, an arctangent.)
+
+### 2. Algebraic constants in the radicand: assessment
+
+Not feasible as "a front end over the curve of constants", and not by any front end on the
+present tower. `MTower Fc ks Cc L` contains a `CurveData Cc L` for the base curve `Fc`, with
+`irr : ∀ G, deg G < deg F → G(x, y) = 0 → G = 0` **over the constants `Cc` of the
+realization**. For `Fc = y² − 2` and a realization of an expression with the node `√2`, the
+value of that node is a constant of `E`, hence in `Cc` (`hconst`), and `G = Y − √2` violates
+`irr`: the curve of an algebraic constant is never geometrically irreducible, so no realization
+of the tower over it exists (`exists_kumBase` asks `0 < deg p` for exactly this reason:
+`irreducible_X_pow_sub_C_of_squarefree`). The same holds for any curve whose function field
+contains `√2` (`y² = 2x²`). `UnifiedConst` avoids the problem for *rational* expressions by
+computing over the number field `NF f = ℚ[k]/(f)` and relating it to the model by a ring
+homomorphism (`decideExp_spec`). For the square-root routes this means the codes of
+`Curves.MT` (`BPoly ℚ`, `LC m`, `mcst`, `ratValC`, `certC`, every solver and its theorem) over
+`NF f` instead of `ℚ`: a refactor of the low-level stack (`KECodes`, `MTTower`, …), not new
+files. The alternative without refactor is the norm trick (`f + f̄` lies in
+`ℚ(x, t)(√N, √(Tr A + 2√N))`, `N = A Ā`), which needs deciders for a nested radical: none
+exists with poles. Left as it is (session 14, "Left" 3).
+
+### 3. Branch points above `t = 0` and at infinity
+
+`a = tᵐ N(t)`, `m` odd, `deg N` even: `θ = t^((m−1)/2) φ`, `φ² = A := t N(t)`, squarefree of odd
+degree with `A(0) = 0`. One place `P₀` above `t = 0` and one at infinity; `div t = 2P₀ − 2∞`.
+
+**Without pole.** `ke_liouville_logs` (a71) has no hypothesis on `A(0)`, nor on the parity. For
+`z` without zero or pole at a finite place with `t ≠ 0`, of order `r` at `P₀ = (0, 0)`:
+`ord_{P₀} t = 2` (`ordAt_xE`), so `z² t⁻ʳ` has no finite zero or pole, `= p + qθ` with
+`p² − A q² = κ` (`pell_of_div_eq` with no point), and `q = 0` because `deg A` is odd; so
+`z² = γ tʳ` and `z′/z ∈ Fₘ`: **`logsIn_branch`**, `LogsIn` with the empty family, with no
+certificate and in every genus (the class `P₀ − ∞` is of order 2, and nothing else is supported
+there). Hence `keDecideBr`: `A(0) = 0` and `deg A` odd (checked), then
+`rdeOKFr (y′ + ½(A′/A) y = B/(tᵏ Aˡ))`; **`keDecideBr_correct`** (both answers). The front end is
+a72's `frontSqrtPAnyWith` (no parity gate). The reading: `lauDataO`, the `lauData` of session 14
+with `m := μ − 1` for an odd least exponent `μ` (`lau_real` is stated for every even `m` below
+the exponents, so **`lau_coreO`** is the same proof); `uDecideBr = uDecideKB` (the radicand
+`t N(t)` as written) or `uDecideLauB`.
+
+**With poles** (`KXBranch.lean`). The solvers with poles (`kxe_norel`, `hnorel_multi`, `kxOK`,
+`kxZ`) are written for two points `P±` above `t = 0` (`β₀ ≠ 0`, the divisor `δ₀ = P₊ − P₋`, the
+relations `N Δ + μ δ₀ ~ 0`). Their core is not: `KXMulti.kxm_core` (the residues of a Liouville
+form at the poles, with the bad set `t = 0`) asks nothing of `A(0)`. It gives logarithms `w_j`
+whose orders at the places with `t ≠ 0` are `∑ λ_k Δ_k`. At a branch point,
+`g_j = w_j² t^{−ord_{P₀} w_j}` has that divisor (doubled) **everywhere**, so the product `z` of
+`kxe_norel` has the divisor `N Δ_{k₀}` exactly: **`kxe_norel_br`**, the proof of `kxe_norel`
+with `kxe_norm` replaced by this normalization and the hypothesis "no function has the divisor
+`N Δ_{k₀}`, `N > 0`". **`hnorel_br`**: that hypothesis from `CertD A g cs c_{q₀}`, the
+certificate for the abscissae of the poles **without `0`** (`no_div_multi`, odd degree).
+At the level of the tower: `kxOKq` is `kxOK` without `A(0) ≠ 0`, and `kx_cinjQ`, `kxK_neQ`,
+`kx_RneQ`, `kx_forward_constQ`, `kxm_poleQ`, `kxm_absQ` are the lemmas of `KXData.lean` with
+`kxOKq` (their proofs use the facts at the poles only; the text is theirs, since their
+hypothesis `kxOK` cannot hold when `A(0) = 0`). `kx_forward_pellB` is `kx_forward_pellD`
+without `kx_zero_twist` (no `√A(0)`, no `kxZ`). `kxDecideBrD`: *not elementary* when
+`kxOKq` holds and a squared residue is not constant (`kx_forward_constQ`), or when
+`kxPellBOK` passes (`A(0) = 0`, `kxOKq`, constant squared residues, representatives, odd
+degree, and for a pole of non-zero multiplicity the certificate `pellDFind`/`pellDChk` at the
+poles); **`kxDecideBrD_correct`**. The front end is `frontSqrtPEWith` (odd degree; it never
+tested `A(0)`), the poles by `sqrtPACands` as for `uDecideSPPD`: `uDecideBrP`, after
+`lauDataO` `uDecideLauBP`, both `uDecideBrPA` (**`uDecideBrPA_spec`**).
+
+**Relation cases.** `relDB`: the deciders of a remainder, the pole-free ones first
+(`uDecideKP`, `uDecideKEK`, `uDecideKB`), then `relDE`; `uDecideRelG D` is `uDecideRelK` for
+any decider of the remainder (`uDecideRelG_ok`); `uDecideRelB` = `uDecideRelG relDB`, then
+`uDecideRelE` with `relDB` (twice). The tool runs it first when `brGate` holds:
+`D(log((θ − xt)/(θ + xt))) + 1/θ` on `θ² = t³ + (x² − 5)t² + 4t` (poles at `t = 1, 4`) is *not
+elementary* (2.4 s; no answer before), the logarithmic derivative alone elementary (0.6 s).
+
+**The half base** (fallback of the route `powB`). The input read with the base `b/2`:
+`S = exp(b/2)`, `a = S^(2m) N(S²)`, an even least exponent, and after `lauData` the radicand
+`N(S²)` has even degree and a non-zero constant term; `uDecideSPAK` / `uDecideLauFK` decide.
+The field of the reading is a quadratic extension of the field of the input, as for every
+reading `exp(k b) = exp(b)ᵏ` of the tool. A pole `t = c` becomes `S = ±√c`, rational when `c`
+is a rational square. It answered the eleven vectors with poles at `t = 1, 4` before
+`uDecideBrPA` existed (same answers); now it is reached only when `uDecideBrPA` gives no
+answer. On the model in `S` the pole-free case is *not* decided by main (`N(S²)` is even in
+`S`: `ψ² = S⁴ + x` has the Pell unit `ψ + S²`).
+
+### 4. A Pell unit in even degree
+
+`A` of even degree `≥ 4`, `A(0) ≠ 0`, a unit `U = p₀ + q₀θ` (`p₀² − A q₀² = κ₀ ∈ Fₘ^×`,
+`q₀ ≠ 0`). With the first certificate `CertD A g [0] 0`, `z ∈ Γ` has equal orders `s` at `P±`
+(the first half of `logsIn_of_certs`), so `z t⁻ˢ` is a unit `V`.
+
+**`PellRank.unit_rank_one`** (`PellRank1.lean`, Mathlib only): `Vⁿ = c Uᵏ`, `n = deg p₀ > 0`,
+`c ∈ C^×`. On pairs `(p, q)` with the product of `C[X][√A]`: for a unit with `q ≠ 0`,
+`2 deg p = deg A + 2 deg q` and `lc p² = lc A · lc q²` (`unit_deg`); fix `s₀ = lc p₀/lc q₀`;
+the *signed degree* is `± deg p` according to `lc p = ± s₀ lc q` (`SD`; it is minus the order at
+one of the places at infinity, but no place at infinity is used). Additivity (`sd_mul`): same
+signs, the leading terms of `p₁p₂ + A q₁q₂` and of `p₁q₂ + p₂q₁` add (`same_sign`); opposite
+signs, with `z = u v`: `z v̄ = κᵥ u` and `z̄ u = κᵤ v̄` are products of units of the same sign
+whichever the sign of `z`, which gives `deg z = |deg u − deg v|` with the sign of the greater,
+or `z` constant and equal degrees (`opp_sign`). A unit of signed degree `0` is a constant
+(`sd_zero`). Then `V^{deg p₀} · Ū^{d}` (or `U^{−d}`), `d` the signed degree of `V`, has signed
+degree `0`.
+
+**`logsIn_unit`**: `z′/z = ℓ + (k/n) U′/U`, `ℓ ∈ Fₘ`. Decision `keDecideEvU` (unit given,
+`unitOK`: the norm has degree `0` and is not zero, `q₀ ≠ 0`; the certificate `kePellChkG`): the
+parametric equation with the column `logCol A p₀ q₀ 1` (a71's `ke_forward_two`,
+`ke_backward_two`, second witness `1`); **`keDecideEvU_correct`**. The unit is proposed by
+`pellUnitFind` (untrusted): the polynomial part `R` of `√A` (`sqrtPart`, the square root of
+`lc A` by `conSide`), then at most 3 steps of the continued fraction (`pellCF`: a unit when a
+complete quotient has a constant denominator); `A = P² + κ` is found at the first step,
+`A = P² + κ L` with `L ∣ 2P` at the second. The bound is 3 because the coefficients of the
+complete quotients grow fast over `ℚ(x)`: with `2 deg A + 8` steps a failing input
+(`(t² + x)² + x t`) did not end within 60 s (18 minutes in the interpreter); with 3 it fails in
+0.7 s.
+
+**`keDecideEvG`, the general decision in even degree `≥ 4`** (`KEEvenG.lean`; it replaces
+`keDecideEv0` and `keDecideEvUF` in the tool and answers wherever they do). The two steps are
+separated and each has two proofs.
+
+* `EqOrd`: every `z ∈ Γ` has equal orders at `P±`. `eqOrd_of_cert` (the certificate, as above),
+  or **`eqOrd_of_nonsquare`**: when `A(0)` is not a square in `C = Fₘ`, the square of
+  `z t^{−min}` has the finite divisor `2n P±`, and Pell data with `n > 0` give
+  `√A(0) = −p(0)/q(0) ∈ C` (`pell_of_div_eq`; a71's argument for the side `Side0` of the conic,
+  in any degree). The certificate is a statement over the algebraic closure and is stronger
+  than needed: on `A = (t² + 1)² + x` the quotient `u = t²` is a conic and
+  `θ − β − (b/(2β)) t²`, `β = √(1 + x)`, has the divisor `4(P₊ − P₋) + …`, so the certificate
+  cannot exist, although no such function is defined over `Fₘ`. "Not a square in every
+  realization" is `conSide … = some none` (`conSide_spec`).
+* `unit_of_supp`: with `EqOrd`, `z t⁻ˢ = p + qθ`, `p² − A q² = κ ∈ C^×` (the norm pulled back
+  from the algebraic closure).
+* The units: `nounit_of_certR` (the certificate of the reversed polynomial), or
+  **`nounit_of_lc`** (`lc A` not a square in `C`: `lc p² = lc A · lc q²`, `PellRank.unit_deg`),
+  then `logsIn_none_core`; or a given unit, `logsIn_unit_core`.
+
+`keDecideEvG`: `A(0) ≠ 0` and `eqOrdChk` (`conSide (A(0)) = some none`, else the certificate);
+then `pellUnitFind`: a unit (checked by `unitOK`) and the parametric equation with its column,
+or none and `noUnitChk` (`conSide (lc A) = some none`, else the certificate of the reversed
+polynomial) and the Risch equation. The unit is tried first: it costs three polynomial
+divisions, and when one exists the reversed certificate would be searched in vain.
+**`keDecideEvG_correct`**.
+
+### Proved (standard axioms; 9 new files, 3800 lines; nothing upstream edited)
+
+* `Mixed/KEConicK.lean` (721): `Differential.col_scale`, `deriv_eq_zero_of_mul_self_rat`;
+  `scA`, `conSideK`, `conW0K`, `conWiK`, `conP0K`, `conPiK`, `colK`, `keConicK`,
+  `keDecideEvenK`; `MTower.keS_aeval_mem`, **`ke_core_logsF`**, `evP_scA`, `ke_backward_twoK`,
+  **`ke_forward_cols`**, **`conSideK_spec`**, **`ke_forward_conicK`**, **`keConicK_correct`**,
+  **`keDecideEvenK_correct`**.
+* `Mixed/KEBranch.lean` (234): **`SuperData.logsIn_branch`**; `keDecideBr`, `ke_forward_br`,
+  **`keDecideBr_correct`**.
+* `Mixed/PellRank1.lean` (452, Mathlib only): `pmul`, `conj`, `nrm`, `IsU`, `unit_deg`,
+  **`same_sign`**, **`opp_sign`**, `SD`, `sd_exists`, `sd_smul`, `sd_zero`, **`sd_mul`**,
+  `sd_conj`, `ppow`, `sd_ppow`, `ev`, **`unit_rank_one`**.
+* `Mixed/KEUnit.lean` (392): **`SuperData.logsIn_unit`**; `sqrtPart`, `pellCF`, `pellUnitFind`
+  (untrusted); `unitOK`, `keDecideEvU`, `keDecideEvUF`, `unitOK_spec`,
+  **`keDecideEvU_correct`**, **`keDecideEvUF_correct`**.
+* `Mixed/KEEvenG.lean` (592): `SuperData.EqOrd`, **`eqOrd_of_cert`**,
+  **`eqOrd_of_nonsquare`**, **`unit_of_supp`**, **`logsIn_none_core`**,
+  **`logsIn_unit_core`**, **`nounit_of_lc`**, `nounit_of_certR`; `eqOrdChk`, `noUnitChk`,
+  `keDecideEvG`, `keDecideEvenG` (the conic `keConicK` in degree 2, else `keDecideEvG`),
+  **`keDecideEvG_correct`**, **`keDecideEvenG_correct`**.
+* `Mixed/UnifiedSqrtEvenK.lean` (240): `keEvenSolveK` (`keDecideEvenG`),
+  `frontSqrtKEK`, `frontSqrtKEK_sound`, `runSqrtKEK`, `uDecideKEK`, **`uDecideKEK_spec`**;
+  `uDecideRelXEK`, **`uDecideRelXEK_spec`**; `uDecideSPAK` (the chain of `uDecideSPA` ending
+  with `uDecideKEK`), **`uDecideSPAK_spec`**; `uDecideLauFK`, **`uDecideLauFK_spec`**.
+  `uDecideKEK` answers wherever `uDecideKE` does, with the same answer.
+* `Mixed/KXBranch.lean` (691): **`SuperData.kxe_norel_br`**, **`hnorel_br`**; `kxOKq`,
+  `kxPellTsB`, `kxPellB1`, `kxPellBOK`, `kxDecideBrD`; `kxOKq_spec`, `kx_cinjQ`, `kxK_neQ`,
+  `kx_RneQ`, `kx_forward_constQ`, `kxm_poleQ`, `kxm_absQ`; **`kx_forward_pellB`**,
+  `kx_not_elementary_pellB`, `kxPellBOK_not_elementary`, **`kxDecideBrD_correct`**.
+* `Mixed/UnifiedSqrtBranchP.lean` (229): `frontSqrtPellB`, `frontSqrtPellB_sound`,
+  `runSqrtPB`, `uDecideBrP`, **`uDecideBrP_spec`**, `uDecideLauBP`, `uDecideBrPA`,
+  **`uDecideBrPA_spec`**; `relDB`, `uDecideRelG`, `uDecideRelG_ok`, `uDecideRelB`,
+  **`uDecideRelB_spec`**.
+* `Mixed/UnifiedSqrtBranch.lean` (249): `keBrSolve`, `frontSqrtKB`, `frontSqrtKB_sound`,
+  `runSqrtKB`, `uDecideKB`, **`uDecideKB_spec`**; `lauDataO`, **`lau_coreO`**, `uDecideLauB`,
+  **`uDecideLauB_spec`**, `uDecideBr`, **`uDecideBr_spec`**; `lauMax`, `brGate` (untrusted
+  gate).
+* CLI (`CLI/Parse.lean`): three imports; `relPE`: `uDecideRelB` first when `brGate` holds,
+  and `uDecideRelXEK` in place of `uDecideRelXE`; `powP` calls `uDecideKEK` (was
+  `uDecideKE`); `powL` calls `uDecideSPAK`, `uDecideLauFK` (were `uDecideSPA`, `uDecideLauF`);
+  new route `powB` after `powL`, gated by `brGate`: `uDecideBr`, `uDecideBrPA`, else the half
+  base with `uDecideSPAK`, `uDecideLauFK`. `Main.lean` unchanged. `--nocert` runs the same
+  code: the proposals (`conSideK`, `pellUnitFind`, `pellDFind`, `sqrtPACands`, `relProp`) enter
+  through the checks `κ s² = a`, `unitOK`, `pellDChk`, `kxOKq`/`divLins`, `relCheck`;
+  `conSide … = some none` is the verified solver (`halfKer_complete`).
+
+### Checked independently (sympy; `agents/a77/check77.py`, `check77b.py`, `check77c.py`, `gen77.py`, `gen77b.py`, `gen77c.py`, `gen77d.py`)
+
+1. Conic with constants (`check77.py conic`, on a71's ansatz solver): the columns recomputed
+   from `(κ, s)` (a squarefree-part factorisation over `ℚ(x)`), and
+   `G = D(B) A + B D(A)/2 + c₁G₁ + c₂G₂` over `ℚ`: no solution for `G = 1, x, A, t` on
+   `2t² − 2t + x²`, `t² − t + 2x²`, `2t² − t + 3x²`, `3x²t² + t + 1`, `−t² + t + x²`,
+   `2t² − 2t + x²` over `e^{x²}`, `x²s² − 2s + 2` over `e⁻ˣ`, `2t² + t + x`, `2xt² + t + 1`;
+   each column solvable, column `+ 1` not, `(xθ)′ +` column solvable; and the column at
+   infinity of `2t² − 2t + x²` is **not** solvable without itself (the logarithm with `√2` is
+   needed).
+2. Branch points (`check77.py branch`, `branch2`): `G = D(B) A + B D(A)/2` has no solution for
+   `G = 1, x, A, A/t, A/t², t, A/x` on `t(t² + xt + 1)`, `t(t² + x)`, `t(t⁴ + x)`,
+   `t(t² + t + x)`, `t(t² + x)` over `e^{x²}`, `t(xt² − t + 1)`, `t(t⁴ + xt² + 1)`; controls
+   `θ′`, `(xθ/t)′` solvable. (The absence of a logarithm is the proved part; the ansatz checks
+   the Risch equation.)
+3. Poles at a branch point in the model of the input (`check77c.py`, a66's `dc.py` at the
+   poles alone): the six vectors with constant squared residues (`1`, `2`, `1`, `(2, 3)`,
+   `1/2`, `8`) have the point above the pole in the span of the derivable rows (full rank in
+   each case); the others have a squared residue that is not constant (`3/x²`, `x/2 + 2`,
+   `x/3 + 3`, `x/9 + 10/27`). The remainders of the relation cases (`check77.py branch4`):
+   `1/θ`, `x/θ` on `t³ + (x² − 5)t² + 4t`, `… + 6t` have no solution.
+   Poles in the half-base model (`check77b.py`, a72's `check.py` on a66's `dc.py`): the
+   combination of the poles `S = ±√c` lies in the span of the derivable rows and its weighted
+   sum `W` is not zero for ten of the eleven vectors with poles (`W = 1`, `1/x`, `19/4` for the
+   five with constant residues, where the certificate is needed; `x + 1`, `x + 16`, … for the
+   others, whose `ρ A(c)` is not constant either); the eleventh, `√(eˣ + e⁻ˣ + x)/(eˣ − 1)`,
+   has no certificate and `ρ A(c) = x/2 + 1` not constant: it is decided by the residue.
+4. Pell units (`check77.py unit`, `unit2`): with the column of `U` alone, no solution for
+   `G = 1, x` (and `A`, `t`) on `(t² + t + 1)² + x`, `(t² + t)² + x`,
+   `(t+1)²(t+2)² + x(t+1)` (`U = 2(t+2)P/x + 1 + (2(t+2)/x)θ`), `(t³ + t + 1)² + x`,
+   `(t² + xt + 1)² + x`; column solvable with the constant 1, column `+ 1` not. By the
+   prolongation `dc.run`: the first certificate exists and the reversed one does not, on each.
+   On `(t² + 1)² + x`, `t⁴ + x`, `(t³ + 1)² + x` (even in `t`, or in `t³`) the first
+   certificate does not exist either, and the tool gives no answer when `t` occurs outside
+   (`exp(x)/sqrt((exp(2*x)+1)^2+x)`): the quotient conic gives a function with divisor
+   `4(P₊ − P₋) + …`.
+5. Without certificate (`check77.py ns`, `branch3`): with the column of `U` alone no solution
+   for `G = t, x t` on `(t² + 1)² + x`, `t⁴ + x`, `(t³ + 1)² + x` (control: column
+   `+ (tθ)′` solvable); with no column, no solution for `G = 1, x, A` on `x t⁴ + t + x + 1`,
+   `G = t, xt` on `x t⁴ + t² + x + 1`, `G = 1` on `x t⁶ + t² + t + x + 1` (controls
+   `(x t θ)′`). Degree 1: `√(x eˣ)`, `1/√(x eˣ)` (error functions), `√(eˣ)/x` (an exponential
+   integral): no solution, as known.
+6. The 24 E vectors are printed from the antiderivative and compared numerically (30 digits,
+   three points) with its sympy derivative.
+
+### Measured (four modes: default, `--total`, `--ref`, `--nocert`)
+
+| input | times | route |
+|---|---|---|
+| `1/√(2e²ˣ − 2eˣ + x²)` | 0.49, 0.49, 0.25, 0.24 s | `uDecideKEK` (conic, `κ = 2` at infinity) |
+| `√(2e²ˣ − 2eˣ + x²)/(x(eˣ − 1))` | 0.25 s | `uDecideRelXEK` |
+| `1/√(2e²ˣ − eˣ + 3x²)` | 0.48, 0.49, 0.26, 0.24 s | `uDecideKEK` (`κ = 2`, `κ = 3`) |
+| `D(3√2/2 log(V∞/V̄∞) − log(V₀/V̄₀) + θ/t)` on `2t² − 2t + x²` | 3.8, 3.7, 3.0, 2.9 s | `uDecideKEK`, elementary |
+| `√(eˣ + e⁻ˣ + x)`, `√(e³ˣ + x eˣ)` | 0.14, 0.14, 0.08, 0.07 s | `uDecideBr` |
+| `√(e³ˣ + x e²ˣ − 2x eˣ)/(eˣ − 2)` | 0.58, 0.70, 0.19, 0.20 s | `uDecideBrPA` (certificate at the pole) |
+| `√(e³ˣ + x eˣ)/(eˣ − 2)` | 0.46, 0.59, 0.12, 0.13 s | `uDecideBrPA` (residue not constant) |
+| `D(log((θ − xt)/(θ + xt))) + 1/θ` on `t³ + (x² − 5)t² + 4t` | 2.4, 2.7, 2.5, 2.4 s | `uDecideRelB` |
+| `1/√((e²ˣ + eˣ + 1)² + x)` | 0.96, 0.95, 0.68, 0.69 s | `uDecideKEK` (unit `θ + t² + t + 1`) |
+| `1/√((eˣ+1)²(eˣ+2)² + x(eˣ+1))` | 1.2, 1.2, 1.0, 1.0 s | `uDecideKEK` (unit at the second step) |
+| `1/√((e³ˣ + eˣ + 1)² + x)` | 2.9, 2.9, 2.6, 2.6 s | the same, degree 6 |
+| `eˣ/√((e²ˣ + 1)² + x)` | 0.49, 0.49, 0.24, 0.23 s | `uDecideKEK` (`A(0) = 1 + x` not a square, unit) |
+| `1/√(x e⁴ˣ + eˣ + x + 1)` | 0.43, 0.44, 0.17, 0.16 s | `uDecideKEK` (no certificate) |
+| `√(x eˣ)`, `√(eˣ)/x` | 0.12 to 0.27, 0.07 s | `uDecideBr` (degree 1) |
+
+New vectors (93: 69 N, 24 E), four modes: all correct; slowest 3.9 s (default), 3.0 s (`--ref`).
+Not vectors: `1/√((e⁴ˣ + eˣ + 1)² + x)` (degree 8) and `1/√((x e²ˣ + eˣ + 1)² + x² + 1)`, 10 s
+each, both N by the unit route (the time is in the certificate and the parametric equation);
+`D(x t θ)` on `x t⁴ + t + x + 1`, elementary by `uDecideKEK` after 11 s in `--ref` (0.7 s in the
+default mode): the routes before `powP` take the time, as in session 13, "Left" 6.
+
+### Benchmarks (clone `rtb-a77`, 1732 vectors of main plus 93 new; two modes at a time)
+
+`bench.py 20`: ok 1825, wrong 0, timeout 0 (1479.0 s, slowest 13.76 s, `root(2x^6+1, 6)`, a
+vector of main; the machine was shared with the benchmarks of two other agents, load 9 to 13).
+`--total`: ok 1825, wrong 0, timeout 0, outside 0 (1608.1 s, slowest 13.16 s, the same).
+`--ref`: ok 1825, wrong 0, timeout 0, outside 0 (614.4 s, slowest 10.78 s, the same).
+`60 --nocert`: ok 1825, wrong 0, timeout 0, outside 0 (569.9 s, slowest 10.66 s, the same).
+The slowest new vector takes 3.9 s. (An earlier run of `--total` under a load of 13 gave one
+"no answer" at the 16 s limit of the mode on `(eˣ+1)(5eˣ−1)∛(5e²ˣ+2eˣ+1)/… + ∛(…)`, a vector of
+main that takes 10 s there; it passed in the final run, 11.0 s.)
+
+### Left
+
+1. **Poles at a branch point**: done for simple poles at constants of `ℚ` with a certificate
+   reading one pole. Not done: a relation among several poles (the certificate of a
+   combination, `kxPellLOK`, has the same adaptation: `no_div_multi_lin` without the point
+   `0`); double poles (`…/(eˣ − 2)²`: no answer); the exponential above other nodes (`powM`);
+   `D(log U + xθ)` with poles is answered *elementary* only after 17 s (the normal forms of
+   `relRun`, not the remainder).
+2. **A relation `μ(P₊ − P₋) ~ λ(∞₊ − ∞₋)` with `μ ≠ 0` defined over the tower** (`A(0)` a
+   square and the certificate at `0` fails; a71's "Left" 2, second half): e.g. an even radicand
+   `B(t²)` whose quotient conic has `B(0)` a square. `Γ` has then rank 2 over `t`; it needs
+   `LogsIn` with the two witnesses. No answer (`exp(x)/sqrt(exp(4*x)+(2+x)*exp(2*x)+1)`).
+3. **Units beyond three steps of the continued fraction**: a search by linear algebra with
+   bounded degree, or the continued fraction with modular coefficients, proposal only (the
+   check `unitOK` and the theorem take any unit).
+4. **The relation case when the points above a pole need `√κ`**
+   (`sqrt(exp(2*x)-exp(x)+2*x^2)/(x*(exp(x)-1))`: `A(1) = 2x²`): `relPropE` proposes nothing.
+5. **Algebraic constants in the radicand**: the codes of `Curves.MT` over a number field
+   (section 2).
+6. Speed in degree 8: the unit route takes 10 s, and
+   `1/√(e⁸ˣ + x e⁵ˣ + e³ˣ + x eˣ + x² + 1)` does not end (`uDecideKE` of main neither: more
+   than 9 minutes in the interpreter). The certificates are not the cause:
+   `1/√(x e⁸ˣ + x e⁵ˣ + e³ˣ + x eˣ + x² + x + 1)`, where `keDecideEvG` uses none, does not end
+   within 150 s either; the time is in the Risch equation (or the squarefree test) at degree 8
+   with these coefficients.
+7. `keConicK` asks `z² a` rational (`ratValC`); a constant of the tower that is not rational
+   cannot occur at level 0 over the line.

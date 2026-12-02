@@ -2197,10 +2197,10 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 1762 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1518 s in total, `--total` 1575 s, `--ref` 565 s,
-`--nocert` 612 s, the slowest 11 to 14 s — `⁶√(2x⁶+1)`, `∛(x²+1) eˣ` (beside three agents' builds: the old vectors
-take a median 1.1 times as long as in the previous run); at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
+**Counts** (`tests/integrals.txt`, 1854 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1562 s in total, `--total` 1601 s, `--ref` 829 s,
+`--nocert` 684 s, the slowest 13 to 15 s — `⁶√(2x⁶+1)` and a cube root over `eˣ` (beside two agents' benchmarks: in
+`--ref` the old vectors take a median 1.31 times as long as in the previous run, in the other modes about 1.0); at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
 mode took 722 s, at 928 vectors 563 s, at 773 vectors 398 s). `tests/slow.txt` is empty: its
 last four integrands, `√(x³+1)/(x sin²x)`, the same with `cos²x` and `atan²x`, and
@@ -2222,15 +2222,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1297 complete certified answers** (31 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 378
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1376 complete certified answers** (30 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 392
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **1762 of 1762** correctly, none outside the class (1575 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **1854 of 1854** correctly, none outside the class (1601 s, the slowest 11 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3563,6 +3563,50 @@ each needs:
   are slow: a failed search with two poles takes 12 s, and algebraic constants in the radicand are not
   read by these routes. `uDecideSPA` ends with `uDecideKE` (session 13), so the pole-free curves of even
   degree are reached after the reading too (`1/√(e⁴ˣ − e³ˣ + x²e²ˣ)`, `1/√(e²ˣ − e³ˣ + x²e⁴ˣ)`).
+  **Constants on the conic, two branch points, Pell units** (session 15): the gaps of the pole-free
+  square-root routes over an exponential. (1) On a conic `θ² = at² + bt + c` a leading or constant
+  coefficient may be a rational constant, not a square, times a square of the tower (`a = 2`): the logarithm
+  of that side, `V∞ = θ + √κ(st + b/(2κs))`, exists only over constants containing `√κ`, and its column is
+  `√κ/κ` times a column over the tower (`KEConicK.col_scale`). The forward direction is proved in the lifted
+  realization by cases on whether `κ` is a square there (`ke_forward_conicK`, on `logsIn_conic_gen` as it is:
+  no second square root in `ke_lift`), the backward direction by `hcolIn` over `L(√κ)`; the decision is the
+  same parametric Risch equation (`keConicK_correct`). `1/√(2e²ˣ − 2eˣ + x²)` and
+  `√(2e²ˣ − 2eˣ + x²)/(x(eˣ − 1))` are not elementary, `((4x² − 4x − 2)eˣ + 2x)/((2x² − 1)√(2e²ˣ − 2eˣ + x²))`
+  is (`(√2/2) log(V∞/V̄∞)`). (2) A radicand `tᵐN(t)` with `m` and `m + deg N` odd has a branch point above
+  `t = 0` and at infinity. Without pole there is **no logarithm and no certificate**: with one point `P₀`
+  above `0`, where `t` has order 2, the square of a function supported there times a power of `t` is a Pell
+  unit, trivial in odd degree (`KEBranch.logsIn_branch`), so the integral is elementary iff a Risch equation
+  has a solution (`keDecideBr_correct`; the reading `UnifiedSqrtBranch.lau_coreO`, `uDecideBr_spec`):
+  `√(eˣ + e⁻ˣ + x)` and `√(e³ˣ + xeˣ)` are not elementary (0.1 s), and in degree 1 the route gives the
+  classical answers (`√(xeˣ)`, `√(eˣ)/x`). With simple poles at constants the solver of the input's own
+  model is `KXBranch.kxDecideBrD_correct`: the core `kxm_core` of the pole routes asks nothing of `A(0)`,
+  and for a logarithm `w` of a Liouville form `w² t^(−ord w)` has its divisor supported above the poles, so
+  a relation is `NΔ ~ 0` with no term above `t = 0` (`kxe_norel_br`), which the Manin certificate for the
+  poles alone excludes (`hnorel_br`); a squared residue that is not constant gives the answer at once
+  (`kx_forward_constQ`). `√(e³ˣ + xe²ˣ − 2xeˣ)/(eˣ − 2)` is not elementary (0.2 to 0.9 s), and the relation
+  cases are decided in both directions with the pole-free decider on the remainders
+  (`UnifiedSqrtBranchP.uDecideRelB_spec`). The reading with the half base (`S = exp(b/2)`, an even radicand
+  `N(S²)` with a non-zero constant term, the existing deciders) remains as a fallback. (3) In even degree `≥ 4` the decision is split in two independent steps
+  (`KEEvenG.keDecideEvG_correct`). *Equal orders at the two points above `t = 0`*: by the certificate at 0,
+  or with no certificate when `A(0)` is not a square in the tower (`eqOrd_of_nonsquare`: Pell data with a
+  positive multiplicity give `√A(0) = −p(0)/q(0)`); the certificate is a statement over the algebraic
+  closure and cannot exist for a radicand even in `t` (`(t² + 1)² + x`: the quotient conic gives
+  `4(P₊ − P₋) + … ~ 0` over `ℚ(x)(√(1 + x))`), where the second proof applies. *The Pell units*: none, by
+  the certificate of the reversed polynomial or because the leading coefficient is not a square
+  (`nounit_of_lc`), or of rank one over a given unit `U`: `Vⁿ = cUᵏ` (`PellRank1.unit_rank_one`, on
+  polynomials only: the signed degree `± deg p`, by `lc p = ± s₀ lc q`, is additive, `same_sign`,
+  `opp_sign`), and then `z′/z ∈ Fₘ + ℚ·U′/U` (`logsIn_unit_core`) and the decision is the parametric equation
+  with the column of `U` (any proposed unit, checked; the proposal by three steps of the continued fraction
+  of `√A`). `1/√((e²ˣ + eˣ + 1)² + x)` (1 s) and `eˣ/√((e²ˣ + 1)² + x)` (0.3 s) are not elementary, and
+  `1/√(xe⁴ˣ + eˣ + x + 1)` needs no certificate. (4) Algebraic constants in the radicand
+  (`√(e³ˣ − √2eˣ + x²)`) were assessed and are **not** reachable by a front end: a realization of the tower
+  over the curve `y² = 2` does not exist, because `√2` is a constant of the realization and the base curve
+  must be irreducible over its constants; it needs the codes of `Curves.MT` over a number field. All in the
+  four modes (`uDecideKEK_spec`, `uDecideRelXEK_spec`, `uDecideSPAK_spec`, `uDecideBr_spec`,
+  `uDecideBrPA_spec`, `uDecideRelB_spec`; 93 vectors, 69 N and 24 E, at most 3.9 s), checked independently by linear algebra over `ℚ` and by a sympy
+  prolongation of the certificates. Not yet: several poles related among themselves or a double pole at a
+  branch point, a relation `μ(P₊ − P₋) ~ λ(∞₊ − ∞₋)` defined over the tower (`A(0)` a square and no
+  certificate at 0), units beyond three steps of the continued fraction.
   The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a
