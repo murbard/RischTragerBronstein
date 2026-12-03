@@ -561,3 +561,145 @@ Mac, not a route.
 * A new node with a value in the field (`M = √x √(1 − x)`) needs no hypothesis; when the old nodes leave the
   expression, `subG_spec` takes the decision down to the smaller field.
 * `rtb` children survive a killed `bench.py`: kill them by the clone's cwd (`lsof -a -p PID -d cwd`).
+
+
+
+
+# a100 (session 22): quotient antiderivatives over several primitives; the arctangent of a sum of three primitives
+
+Clone `~/src/rtb-a100` on the Mac at main 6a4b29b. New files `RischTragerBronstein/Mixed/UnifiedAsinQ.lean`
+(the proposals `AXQ.candsQ`, the check `axCheckK`, the routes `axDQ`, `axQ1`, `axQ2`, `axQD`),
+`Mixed/AsinS3Core.lean` (the theory: `S3C.top_residue`, `S3C.lim_cert`, `S3C.s3_not_elem`),
+`Mixed/UnifiedAsinS3.lean` (the decider `S3.s3D`, the route `S3.asnS3`); changed `CLI/Parse.lean` (two route
+functions `a100Text`, `a100TextD`; `a100Text` called at the top of `refTextE` after `relPE`, before
+`asnTXText`; `a100TextD` in the chain after `a98Text`), `RischTragerBronstein.lean` (three imports),
+`tests/integrals.txt` (18 vectors). Diff: `a100.diff`.
+
+## Triage of the 14 inputs left by a98 (main 6a4b29b, 30 s per run; `rem14_base.tsv`)
+
+All 14 were "unsupported"/"outside" in the four modes. Expected answers: E by an explicit antiderivative
+checked with sympy (`py/indep_E.py`, F′ − f at three points to 1e−170), N by the argument given.
+
+| input | what it is | expected | needs |
+|---|---|---|---|
+| #1107 | `(√(√(2x²+x−1) + asin(x/2)))′` | E | the nested radical as a column; `√(4−x²) = 2√(1−x²/4)` (RealBranch) |
+| #704 | `(atan(exp(2x²+4x−2)) + e² e^{−3x} asin(x/3))′` | E | `exp(4x²+8x−4) = exp(2x²+4x−2)²` (normDep), a monomial column |
+| #793 | `(log L + log asin(x/3) + (4/3) log x)′`, `L = log((−(x+1)²)^{1/4})` | E | logarithmic terms `c u′/u` of the atoms |
+| #822 | `(x/atan(√(x−2)) + asin(x/3)³/(exp(2x+1) + asin(x/2)))′` | E | quotient columns `N/D`; two RealBranch plans; `1/(exp(2x+1)+asin(x/2))` nonzero (two eliminations) |
+| #829 | `((exp(√x) + acos(x/2) + atan(x+2)³)/(x + log(atan √x)))′` | E | quotient columns; one plan |
+| #1486 | `(B′ + 1/((x−1)²+1) − 1/((x−3)²+1))/(B²+1)`, `B = log x + asin(x/2) − atan(x−1)` | N | the residue at `B² + 1` over three primitives (`g/B′` not constant) |
+| #823 | #822 with `−3/(2√(1−x²/4))`: `+ (−2 θ₂′) asin(x/3)³/B²`, `B = exp(2x+1) + asin(x/2)` | N | Hermite + residue in the exponential `exp(2x+1)` over three primitives and three radicals |
+| #705 | #704 with `√(11−x²)`: `4(x+1) r U/(U²+1)`, `r = √(11−x²)/√(9−x²)` | N | the residue `r/(2i)` at `U = i` of the exponential `U` (not constant), over `C(x, √(9−x²), √(11−x²))(θ)(T)` |
+| #794 | #793 with `log((−x²−2x−3)^{1/4})` in one term: `(4/(3x)) M/L` | N | the coefficient of `M` has a simple pole at `L = 0` (residue `8(x+1)/(3x)`); tower `θ, L, M` over a field with `x^{1/3}`, `√(9−x²)`, two fourth roots |
+| #544 | `(q^{1/4})′ + 2e² T²/θ − e² T θ′/θ²`, `T = e^{2x}`, `θ = asin(x/2)` | N | the Risch equation `b′ + 4b = 2e²/θ` in `F(θ)` (no pole at `θ = 0` possible) |
+| #581 | `log θ`, `θ = acos(x/4)`, with `(3x−1)^{3/4}`, `(2x−1)^{3/4}` | N | the residue at `θ = 0` of the coefficient after the leading one: `−(1/3)/(3x−1)^{3/4}` not constant; base field of large degree |
+| #1233 | `(−(x+1) log(2x+2)/√(4−x²) + θ₂)/(x θ₃² + θ₂²)` | N? | Rothstein–Trager at `x θ₃² + θ₂²` (roots `θ₃ = ±iθ₂/√x`) over two conics |
+| #1316 | `θ₃′/(2√(atan θ₃)(θ₅² + 1))`, `θ_k = asin(x/k)` | N? | a radical of a nested primitive beside a third primitive |
+| #1507 | `(4x+3)θ/(2p₁√(log p₂)) + √(log p₁)/√(4−x²)`, `p₁ = 2x²+3x+1`, `p₂ = 2x²+4x+1` | N? | square roots of two different logarithms over a conic |
+
+Cheapest groups: the five E (one proposal mechanism and its check), then #1486 (one residue). The other
+eight need Risch over towers with an exponential or several radicals beside the primitives.
+
+## Task 2, E side: quotient antiderivatives (`UnifiedAsinQ`)
+
+* **Why AXS failed.** Its columns are `u t/u′` for the atoms `u`; the denominators `exp(2x+1) + asin(x/2)`,
+  `x + log(atan √x)` are not atoms, and its large systems are underdetermined (a84), the solution found
+  not the intended one (on #1107 after the real branch `AXS.cands` returned a combination of `x t/x′`
+  columns that failed the check).
+* **The proposals** `AXQ.candsQ` (untrusted): `N/D` for `D` in `sqDens` (the factors repeated in a product
+  under an inverse) and `N` in `monos` (`1`, `x`, and for each term of `EXS.terms e` the product of its
+  factors that are `x`, exponentials, logarithms, arctangents, or inverses of such); `monos` themselves;
+  the nested radicals (`nestRoots`); `x`, `θ`, `θ²`, `x θ`; the recognised terms of `ldDecide`; the
+  logarithmic terms `u′/u` of the atoms with nonzero derivative; the arctangent terms of `AXS`. At most
+  120 columns; the system modulo `ℓ = 2147483489` at `n + 6` points (`AXS.points`, `evD`), `solveM`, `ratRec`.
+* **The check** `axCheckK k` (`axCheckK_hei`): `axCheckF` with `nzT e f k` in place of `nzT e f 1` and the
+  logarithmic terms `L = ∑ c D′/D` (`RTX.lgUE`, `lgUE_hei`): `e − (R + L + T) ≡ q F′`. `k = 2` is needed
+  for `1/(exp(2x+1) + asin(x/2))` (`nfF` with one level fails on the integrand itself).
+* **The routes**: `axDQ` (no hypothesis, `axQ0_spec`), `axQ1 = brRun axDQ` (`axQ1_spec`, one `RealBranch`),
+  `axQ2 = brRun2 axDQ` (`axQ2_spec`, the two plans of `brFind2`), `axQD = brRunF (depRun axDQ)` (`axQD_spec`,
+  function semantics; `depRun_axDQ_okF`). Gates (the tool's choice): `axQGate` (an arcsine and a squared
+  denominator, a nested radical, or a logarithm of a non-rational function), `axQDGate` (an arcsine and
+  at least three exponential nodes).
+* **Placement**: `a100Text` (`axDQ`, `axQ1`, `axQ2`, then `asnS3`) at the top of `refTextE` after `relPE`:
+  `(asin(x/3)²/(exp(x) + asin(x/2)))′` took 17 s in `--ref` before reaching the chain position
+  (`asnTXText` and the routes of the chain; main's binary also needs 17 s to say "outside"), 0.5 s
+  first. `a100TextD` (`axQD`, `normDep`) stays in the chain after `a98Text`.
+* Results: #1107 `axQ1`, #704 `axQD`, #793 `axQ1`, #822 `axQ2`, #829 `axQ1`, elementary in the four modes
+  (0.1–4.1 s; the default mode takes a certified "elementary" of the decision routes only from 4 s).
+
+## Task 2, N side: the residue at `B² + c` over three primitives (`AsinS3Core`, `UnifiedAsinS3`)
+
+* **`top_residue`** (generic base `F`, constants of `K` in `F`): `t₁, t₂, B ∈ K` primitives with derivatives
+  `η₁, η₂, η_B ∈ F`, `η₁ ∉ D(F)`, `η₂ ∉ D(F) + C η₁`, `η_B ∉ D(F) + C η₁ + C η₂`; a Liouville form of
+  `g/(B·B + c)` (`g ∈ F`, `c ∈ ℚ∖0`, `η_B ≠ 0`) with `uᵢ, v ∈ F(t₁)(t₂)(B)` gives `(g/η_B)′ = 0`. Proof: the
+  tower by `transcendental_primitive`, `transcendental_second_primitive`, and for `B` two
+  `liouville_step_primitive` with empty sums (a derivative in `F(t₁)(t₂)` of an element of `F` is
+  `c₁η₁ + c₂η₂ + d′`); then `residueTest_step_primitive` over `F(t₁)(t₂)` with `sd = X² + c` (squarefree,
+  `sq_add_C_squarefree`), `b = g`, `r = ρX`, `ρ = −g/(2cη_B)` (`sd ∣ r(C η_B · 2X) − g` with quotient
+  `−g/c`); `residueTest r sd = 2ρ′X²` (`mapCoeffs (X² + c) = 0`), and `X² + c ∣ aX²` forces `a = 0`
+  (`eq_zero_of_dvd_X_sq`). The generalisation of a86's `lead_cond`/`tp_not_elem` from two primitives to
+  three is at the top of the tower only (the residue), not at the polynomial part.
+* **`s3_not_elem`** (`F = Cc(w)`, `Cc` the constants of the Liouville field, as in `tp_not_elem`):
+  `tᵢ′ = Nᵢ/L` (`ℚ[X]`, `L` squarefree, `deg Nᵢ < deg L`), `det3 N₁ N₂ N₃ i₁ i₂ i₃ ≠ 0`, `B = ∑ kᵢ tᵢ`
+  (`k₃ ≠ 0`), `E = Kc(w, t₁, t₂, t₃)`, `g = g_n/g_d`, and `(g_n L)_{j₁}(g_d M)_{j₂} ≠ (g_n L)_{j₂}(g_d M)_{j₁}`
+  (`M = ∑ kᵢ Nᵢ`): `∫ g/(B² + c)` is not elementary. `lim_cert`: `∑ aᵢ Nᵢ/L = d′` with `d ∈ Cc(w)` gives
+  `∑ aᵢ Nᵢ = 0` (`eq_zero_of_deriv_eq_proper_fraction`, the setup of `even_cert`), and `indep3` (the
+  adjugate of the minor, by `linear_combination`) all `aᵢ = 0`; the tower contains the image of `E` and the
+  constants (`hcf`, as in `tp_not_elem`).
+* **The decider** `S3.s3D`: exactly three nodes, `e = g · (B·B + c)⁻¹` (`splitG`, `g` without nodes), `B` a
+  rational combination of nodes (`linB`, `coefOf`, `sum_three`), the nodes logarithms or arctangents of
+  rational functions (`primData`, checked by `primChk`); the data (`lowest`, `lcmC`, `minor`, `wit`) computed
+  and checked (`Cert.ok`: the cross-multiplications `Nᵢ Ed_i = En_i L`, `squarefreeCheck L`, the degrees,
+  the minor, `k₃ ≠ 0`, `g_d ≠ 0`, the witness), three orders of the nodes tried. `s3D_spec`,
+  `asnS3 = s3D or asnDC (RNG.rnRun (dzRun s3D))` (`asnS3_spec`): #1486 is read on the line of its conic
+  (the two syntactic forms of `√(1 − x²/4)` by the both-signs reading of `asRead2`); both signs give *not
+  elementary*. Gate `asnS3Gate`: a subterm `(B·B + c)⁻¹` with three primitives in `B`.
+* Results: #1486 N in the four modes (0.6–0.7 s); new N vectors over `ℚ(x)` (`1/((log x + atan x +
+  log(x+1))² + 1)`, …, 0.0–0.2 s) and over a conic (`x/((asin x + log x + atan 2x)² + 4)`). The E twin
+  `(1/x + 1/(x²+1) − 1/((x−1)²+1))/((log x + atan x − atan(x−1))² + 1)` (`g = B′`) is refused by the witness
+  (no answer from the route; outside in `--ref`: `atSum` would need the arcsine gate).
+
+## Independent checks (sympy, `py/`)
+
+* `indep_E.py`: the five cluster E inputs, `F′ − f` at three points (≤ 1e−172) for the antiderivatives of
+  the triage table. `indep_E2.py`: the eight new E vectors (derivatives of `gen_e.py`'s `F`), `F′ − f = 0`.
+* `indep_N.py`: the five N vectors: `e = g/(B² + c)` (40 digits); `(g/B′)′ ≠ 0` at three points (so the
+  residue `g/(2i√c B′)` at `B = i√c` is not constant: Rothstein–Trager); the rational derivatives of the
+  primitives have residue matrices of full rank (`1/x`, `1/(x²+1)`, `1/((x−1)²+1)`, `1/(x+1)`, `2/(4x²+1)`),
+  the arcsine's derivative is not rational (the primitives are algebraically independent).
+
+## Benchmarks (final binary, clone, 2278 vectors, two modes at a time)
+
+| mode | result | total | main (2260) | common 2207 vectors vs a97's run of main | new 18 vectors |
+|---|---|---|---|---|---|
+| default (20 s) | ok 2278, wrong 0, timeout 0 | 1084.1 s, slowest 8.92 s (an old vector) | 1030 s | 986.8 s vs 1018.8 s, no status change | 33.2 s, max 4.05 s |
+| `--total` (20 s) | ok 2278, wrong 0, timeout 0 | 1181.2 s, slowest 9.17 s (same) | 1113 s | 1077.3 s vs 1077.0 s | 37.2 s, max 4.37 s |
+| `--ref` (20 s) | ok 2278, wrong 0, timeout 0 | 638.6 s, slowest 8.71 s (same) | 625 s | 583.5 s vs 600.0 s, none slower by 0.5 s | 10.0 s, max 3.29 s |
+| `--nocert` (60 s) | ok 2278, wrong 0, timeout 0 | 593.6 s, slowest 8.70 s (same) | 572 s | 544.8 s vs 616.2 s, none slower by 0.5 s | 9.6 s, max 3.34 s |
+
+The totals above main's are the 18 new vectors and the Mac's load (another agent's benchmark ran beside
+`--ref`/`--nocert`, load 6–7); vector by vector against a97's outputs (`cmp.py`) no status changes, at most
+one vector slower by 0.5 s (default, +0.64 s, `sqrt(exp(4x)+exp(x)+2)/(exp(2x)−4)`, untouched by the gates);
+a few arcsine inputs are faster (`exp(x) acos(√x)` 0.69 → 0.06 s, `3/(2√(4−x²)√(asin(x/2)))` 0.53 → 0.04 s in
+`--ref`; not investigated). The four outputs: `b_default.out`, `b_total.out`, `b_ref.out`, `b_nocert.out`.
+
+## What remains (8 of 75; the cluster at 67 of 75 in the four modes)
+
+#823, #705, #544 (an exponential over a tower with primitives and radicals: a Hermite step and the
+residue criterion in the exponential, `StepResidueTestExp` exists in the library), #581, #794 (the residue
+at `θ = 0` resp. `L = 0` of a coefficient after Liouville at a logarithm, over base fields with several
+radicals), #1233 (Rothstein–Trager at `xθ₃² + θ₂²` over two conics), #1316, #1507 (radicals of primitives).
+All expected N.
+
+## Lessons
+
+* A `let ns := …` at the top of a decider becomes a `have` in the hypothesis after `unfold`, and blocks
+  `split_ifs`: `dsimp only at h` first. Write `if c then none else (…).bind …` rather than `do`-notation
+  with an early `if … then none` (the latter unfolds to `none.bind` / `pure ().bind`).
+* `let ι2 : F → K₂ := fun f ↦ algebraMap … (algebraMap … f)` loses `map_zero`, `map_mul`: make it a
+  `RingHom` (`(algebraMap _ _).comp (algebraMap _ _)`); the coercions to `K` stay `rfl`.
+* A route that answers in 0.3 s can sit behind a route that takes 16 s to fail (`asnTXText` on two arcsines
+  and an exponential): time main's binary on the input before choosing the place.
+* `AXS`-style proposals: a small system with the intended columns is better than a large one with all
+  integrations by parts (underdetermined; the free variables set to `0` give a solution that the check
+  rejects).

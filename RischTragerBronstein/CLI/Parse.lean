@@ -163,6 +163,8 @@ import RischTragerBronstein.Mixed.UnifiedAsinXP
 import RischTragerBronstein.Mixed.UnifiedAsinTX
 import RischTragerBronstein.Mixed.UnifiedCstGen
 import RischTragerBronstein.Mixed.UnifiedAsinMG
+import RischTragerBronstein.Mixed.UnifiedAsinQ
+import RischTragerBronstein.Mixed.UnifiedAsinS3
 import RischTragerBronstein.Mixed.UnifiedExGate
 import RischTragerBronstein.Mixed.UnifiedTrigMerge
 import RischTragerBronstein.Mixed.UnifiedMultiExpZ
@@ -8499,6 +8501,90 @@ def asnMGText (p : PE) : Option (List String) := do
       "the field (subG_spec, mgRun_ok); then asnD2 (the two conics read on lines) or asnDF " ++
       "(asnMG_spec)]"]
 
+/-- (a100) **Quotient antiderivatives over several primitives** (`x/atan(√(x − 2)) +
+asin(x/3)³/(exp(2x + 1) + asin(x/2))`, `(exp(√x) + acos(x/2) + atan(x + 2)³)/(x + log(atan √x))`,
+`√(√(2x² + x − 1) + asin(x/2))`, `log(log(…)) + log(asin(x/3)) + (4/3) log x`): `F` a combination of
+`N/D` for the bases `D` of the squared denominators, of nested radicals and of monomials, with
+logarithmic and arctangent terms, proposed by the library (`AXQ.candsQ`) and checked in normal
+forms with two levels of elimination in the nonzero test (`axCheckK_hei`); on the parsed
+expression, on the real branch of one or two roots, or after the normalization of dependent
+exponentials (`a100TextD`). Elementary only; then the arctangent of a sum of three primitives
+(`asnS3`, not elementary). Early in `refTextE`, each gated. -/
+def a100Text (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let cTail : String := "F, R, L, T proposed by the library (AXQ.candsQ: N/D for the bases D " ++
+    "of the squared denominators, nested radicals, monomials; logarithmic terms c u'/u of the " ++
+    "atoms; arctangent terms), e - R - L - T = q F' checked in normal forms reduced by the " ++
+    "relations of the radicals with two levels of elimination in the nonzero test " ++
+    "(axCheckK_hei: R terms of ldDecide, L logarithmic derivatives (lgUE_hei), T arctangent " ++
+    "terms (hei_atanQ)"
+  let q0 : Unit → Option (List String) := fun _ ↦ do
+    if !Uni.AX.axQGate ue then none
+    match Uni.AX.axDQ ue with
+    | some b =>
+      pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+        "[certified decision: the value of axDQ on the parsed expression: " ++ cTail ++
+          "; axQ0_spec: elementary only)]"]
+    | none =>
+    match (Uni.brFind ue).bind fun pl ↦ (Uni.AX.axQ1 ue).map fun b ↦ (pl, b) with
+    | some (pl, b) =>
+      pure ["integrand = " ++ p.str ++ ", with the radical " ++ (ueToPE (.root pl.n pl.a)).str ++
+          " read on its real branch as " ++ (ueToPE pl.term).str,
+        if b then "elementary" else "not elementary",
+        "[certified decision under the hypothesis " ++ brHypStr pl ++ ": the value of axQ1 on " ++
+          "the parsed expression: the root replaced by the term (repl_core, brRun_spec), then " ++
+          cTail ++ "; axQ1_spec: elementary only)]"]
+    | none =>
+    let pp ← Uni.brFind2 ue
+    let b ← Uni.AX.axQ2 ue
+    pure ["integrand = " ++ p.str ++ ", with the radicals " ++
+        (ueToPE (.root pp.1.n pp.1.a)).str ++ " and " ++ (ueToPE (.root pp.2.n pp.2.a)).str ++
+        " read on their real branches as " ++ (ueToPE pp.1.term).str ++ " and " ++
+        (ueToPE pp.2.term).str, if b then "elementary" else "not elementary",
+      "[certified decision under the hypotheses " ++ brHypStr pp.1 ++ " and " ++
+        brHypStr pp.2 ++ ": the value of axQ2 on the parsed expression: the two roots replaced " ++
+        "in turn by their terms (repl_core, brRun2_spec), then " ++ cTail ++
+        "; axQ2_spec: elementary only)]"]
+  -- the arctangent of a sum of three primitives (`s3D`, `asnS3_spec`): not elementary
+  let s3 : Unit → Option (List String) := fun _ ↦ do
+    if !Uni.S3.asnS3Gate ue then none
+    let b ← Uni.S3.asnS3 ue
+    pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+      "[certified decision: the value of asnS3 on the parsed expression: g/(B^2 + c) with B a " ++
+        "rational combination of three logarithms or arctangents t_i of rational functions, " ++
+        "directly or after the conic of the arcsine is read on a line (asnDC, both signs of a " ++
+        "second form of its radical agreeing); t_i' = N_i/L over a squarefree L, a nonzero minor " ++
+        "of the coefficients of the N_i (the three limited-integration statements, lim_cert), " ++
+        "the tower C(w)(t1)(t2)(B) and the residue test at B^2 + c (top_residue, " ++
+        "residueTest_step_primitive: g/B' would be a constant), refuted by two coefficients of " ++
+        "g_n L and g_d M that are not proportional (s3_not_elem, s3D_spec, asnS3_spec)]"]
+  (q0 ()).orElse s3
+
+/-- (a100) **`axDQ` after the normalization of dependent exponentials** (`axQD`, the function
+semantics); in the chain after `a98Text` (`normDep` costs more than the gate of `a100Text`). -/
+def a100TextD (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let cTail : String := "F, R, L, T proposed by the library (AXQ.candsQ: N/D for the bases D " ++
+    "of the squared denominators, nested radicals, monomials; logarithmic terms c u'/u of the " ++
+    "atoms; arctangent terms), e - R - L - T = q F' checked in normal forms reduced by the " ++
+    "relations of the radicals with two levels of elimination in the nonzero test " ++
+    "(axCheckK_hei: R terms of ldDecide, L logarithmic derivatives (lgUE_hei), T arctangent " ++
+    "terms (hei_atanQ)"
+  if !Uni.AX.axQDGate ue then none
+  let pl ← Uni.brFind ue
+  let b ← Uni.AX.axQD ue
+  pure ["integrand = " ++ p.str ++ ", with the radical " ++ (ueToPE (.root pl.n pl.a)).str ++
+      " read on its real branch as " ++ (ueToPE pl.term).str ++ ", the dependent " ++
+      "exponentials written as powers of one node (normDep)",
+    if b then "elementary" else "not elementary",
+    "[certified decision in the function semantics under the hypothesis " ++ brHypStr pl ++
+      ": the value of axQD on the parsed expression: the root replaced by the term " ++
+      "(repl_core, repl_F, brRunF_spec), normDep checked by DepPlan.ok (depRun_spec: correct " ++
+      "whenever exp(m a) = exp(a)^m for the exponential nodes and the roots of one radicand " ++
+      "are powers of one branch, RealizesF), then " ++ cTail ++ "; axQD_spec: elementary only)]"]
+
 /-! ### (a95) Pseudo-elliptic integrals: a unit `y − p` supported on the poles
 
 `yⁿ = B`, `p ∈ ℚ[x]` with `B − pⁿ` vanishing only at the poles of the integrand: the conjugates
@@ -8752,6 +8838,12 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
   | .ok p =>
     -- the relation case first (`relPE`)
     match relPE p with
+    | some ls => ls
+    | none =>
+    -- (a100) quotient antiderivatives over several primitives (`axQ1`, `axQ2`) and the arctangent
+    -- of a sum of three primitives (`asnS3`), gated: `asnTXText` and the routes of the chain spend
+    -- up to 16 s on these integrands (`(asin(x/3)²/(exp(x) + asin(x/2)))′`)
+    match a100Text p with
     | some ls => ls
     | none =>
     -- (a93) two arcsines and an exponential over two conics of genus 1 (`asnTXText`)
@@ -11963,7 +12055,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigME).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (((asn2 u).orElse asnTPa).orElse asnXPa).orElse fun _ ↦
-          (asnP1Text p search).orElse fun _ ↦ (axBCText p).orElse fun _ ↦ a98Text p search).orElse asnL).orElse conAt).orElse trigC).orElse
+          (asnP1Text p search).orElse fun _ ↦ (axBCText p).orElse fun _ ↦ (a98Text p search).orElse fun _ ↦ a100TextD p).orElse asnL).orElse conAt).orElse trigC).orElse
         nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
