@@ -860,3 +860,137 @@ work beside the benchmark). The four outputs: `b_default.out`, `b_total.out`, `b
 * `split_ifs` splits an `if` inside a `match` branch together with the outer one; `by_cases` and
   `simp only [h, ↓reduceIte]` are more predictable.
 * `polyOf` refuses `x/3`; `ratOf` with a constant denominator (`polyQ`) accepts it.
+
+
+
+
+# a103 (session 25): a double pole at a non-constant point (#823); `log θ` by parts and a pole at `θ = 0` over radicals (#581)
+
+Clone `~/src/rtb-a103` on the Mac at main faad0c2. New files `RischTragerBronstein/Mixed/AsinRSCore.lean`
+(`RSC.lin_residue`, `RSC.rs_not_elem`), `Mixed/UnifiedAsinRS.lean` (the reading `RS.rev`/`RS.decomp`, the check
+`RS.rsCore`, `rsCore_spec`, the deciders `rsD`, `rsD₁`, `simpRunK`, `rsD₂`, `rsSpx`, `rsIn`, the route `rsB`,
+`rsB_spec`, the gate `rsGate`), `Mixed/AsinLogCore.lean` (`ACC.ac_not_elem`), `Mixed/UnifiedAsinLog.lean`
+(`LG.nzTK`, `LG.acCore`, `acCore_spec`, `acD`, `lgPrep`, `lgSplit`, `lgB`, `lgB_spec`, `lgGate`); changed
+`CLI/Parse.lean` (one import; two route functions `a103Text`, `a103LText`; one call
+`(a103Text p search).orElse fun _ ↦ a103LText p` at the top of `refTextE` after `a100Text`),
+`RischTragerBronstein.lean` (four imports). Diff: `a103.diff`; vectors: `newvectors.txt` (16).
+
+## Task 1: #823, the residue at `θ₂ = −τ` (`AsinRSCore`, `UnifiedAsinRS`)
+
+* **`lin_residue`** (generic base `F₀`, `t` primitive and transcendental over `F₀`, no new constants): a
+  Liouville form of `A(t) + a₂/(t + β)² + a₁/(t + β)` (`A ∈ F₀[t]`, `a₁, a₂, β ∈ F₀`) gives `δ = η + β′ ≠ 0` (else
+  `t + β` is a constant) and `ρ′ = 0` for `ρ = (a₁ + (a₂/δ)′)/δ`: the Hermite step `v ↦ v − h/(t + β)`,
+  `h = −a₂/δ`, leaves `A + b₁/(t + β)`, `b₁ = a₁ + (a₂/δ)′`, and `residueTest_step_primitive` with
+  `sd = X + β` (squarefree: degree 1), `b = A·sd + b₁`, `r = C ρ` gives `X + β ∣ T(Cρ, X + β) = C ρ′`.
+* **`rs_not_elem`**: the data of `TXC.tx_not_elem` (`F = C(w, y)` the curve after the first conic on a line, `τ`,
+  `θ_e`, `θ_o`, `eb` choosing the bottom `b` and the top `t`); the integrand `∑ c_k bⁱ tʲ + a₂/(t + β)² +
+  a₁/(t + β)` (`c_k, β ∈ C(w, y, τ)`, `a₁, a₂ ∈ C(w, y, τ, b)`); `δ = (t + β)′`, `a₁ δ² + a₂′ δ − a₂ δ′ = ∑ n_k bᵏ`
+  (`n_k ∈ C(w, y, τ)`); some `k₀ ≥ 1` with `n_{k₀} = (∑ₘ (b₀ₘ + b₁ₘ y) τᵐ)/τⁿ` and a nonzero `b₀ₘ₀` or `b₁ₘ₀`.
+  Proof: the tower of `tx_not_elem` (copied: τ over `F`, `b` over `F(τ)`, `t` over `F(τ)(b)`, `hcf`), then
+  `lin_residue` over `F(τ)(b)`: `ρ` is a constant, `ρ δ³ = N` with `δ ∈ F(τ)`, so `∑ n_k Xᵏ − ρ δ³` is a
+  polynomial over `F(τ)` with the root `b`, its coefficient `n_{k₀}` vanishes, and `τ` transcendental over `F`
+  with `y ∉ C(w)` (`huniq`) refutes it. **Not done as asked: the tower facts are copied into `rs_not_elem`,
+  not exported as a separate lemma** (the nested `F⟮τ⟯⟮b⟯` types and their `let` instances do not fit a lemma
+  statement without restating them; a reusable form would conclude with `IntermediateField Cc K` fields
+  `F ≤ F₁ ≤ B₀`, transcendence and closure facts, as listed in `rs_not_elem`'s proof).
+* **The reading** (untrusted): `RS.rev` evaluates the expression to `N/Bᵐ` (`N` a polynomial in `b`, `t`
+  over `F[τ, τ⁻¹]`, `XPol` of `TX`), `B = t + β` from a sum of the integrand with one term `c t`
+  (`bCands`); an inverse strips the factors `B` by synthetic division (`divB`, `stripB`) down to a monomial
+  `c τᵏ`; `decomp` expands at `t = −β` (`m ≤ 2`); `numN` computes `N = a₁δ² + a₂′δ − a₂δ′` with `TX.xder`.
+* **The check** `rsCore`: the data checks of `tx2Core`; `e ≡ P + a₂·(B·B)⁻¹ + a₁·B⁻¹` by `zeroTK 2` (the
+  zero test of `MG.zeroT` with two levels of elimination: `t + τ ≠ 0` needs them, as in a100); the derivatives
+  `D = dUE(B)`, `dUE(a₂)`, `dUE(D)` and `a₁D² + a₂′D − a₂D′ ≡ ∑ n_k bᵏ` by `zeroTK 2`; the nodes; `k₀ ≥ 1` and
+  a coefficient with nonzero numerator and denominator (`fNZ`). `rsCore_spec` (the prefix of `tx2Core_spec`
+  for the data, then `rs_not_elem`).
+* **The route** `rsB`: `brFind2` (the two syntactic forms of `√(1 − x²/4)` and of `√(1 − x²/9)`, as a100's
+  `axQ2`; else `brFind`), then `rsIn = rsSpx ∨ rsD₁`: `rsSpx = SPX.spx plans rsD₁ rsD₂` (the split of a102 with
+  `D₁ = rsD₁ = asnDC (RNG.rnRun (dzRun rsD))` and `D₂ = rsD₂`, `spxD₂`'s deciders after `simpRunK`: a102's
+  `simpRun` checks `e₂ ≡ simpE e₂` with `MG.zeroT` at one level, which fails on #823's `e₂` with `B⁻²`; `simpRunK`
+  uses `zeroTK 2`), or `rsD₁` on the whole integrand (one term: no plan). `rsB_spec` under `RealBranch` for
+  the plans of `brFind2` and `brFind`.
+* **Placement**: at the top of `refTextE` after `a100Text` (gate `rsGate`: two arcsines, an exponential, an
+  inverted sum containing an exponential and an arctangent). At the end of the chain the single-term vectors
+  took 6.5–10 s in `--ref`: `asnTXText` spends ~5 s on them before failing.
+* Results: #823 N in the four modes (default 5.0 s, `--total` 3.7, `--ref` 3.6, `--nocert` 3.6; the two
+  `zeroTK` of `rsCore` and the `zeroTK 2` of `simpRunK` are the cost); the family 0.6–1.1 s.
+
+## Task 2: #581, `log θ` by parts, then the residue at `θ = 0` (`AsinLogCore`, `UnifiedAsinLog`)
+
+* **`ac_not_elem`**: `θ′ = r_e/s_e ∈ ℚ(w)` (`s_e` squarefree, `deg r_e < deg s_e`, `r_e ≠ 0`), `R` a finite set of
+  nonzero elements with a power in `C(w)`, `E` generated by `w`, `θ`, `R`, `g, h ∈ C(w)(R)` with `(g/θ′)′ ≠ 0`:
+  `∫ (g/θ + h)` is not elementary. Proof: `L₀ = Cc(w)` (derivation-closed), `F₀ = L₀(ψR)` finite over `L₀`
+  (`finiteDimensional_adjoin`, the radicals integral) and derivation-closed (`r′ = (rⁿ)′ r/(n rⁿ)`, the closure
+  argument of `DerivClosed.adjoin`); `η = d′` with `d ∈ F₀` gives `N·η = (Tr d)′` (`trace_deriv`,
+  `Algebra.trace_algebraMap`), so `η = (Tr d/N)′` in `C(w)`, refuted by `TPC.even_cert`; `θ` transcendental
+  over `F₀` (`transcendental_primitive`); `residueTest_step_primitive` with `sd = X`, `b = g + X h`,
+  `r = C(g/η)`: `X ∣ C (g/η)′`. No conic theory is needed beyond `even_cert`: the conic is read on a line by
+  the decider.
+* **The split** (`lgPrep`, untrusted; `lgSplit`): the node `L = log u` occurring once in its terms
+  (`SPX.terms`), `A` the merged coefficient; for `A = c·root(n, p)ᵏ` with `p` of degree 1,
+  `G = c n/((k + n) p′)·root(n, p)^(k+n)` (`G′ = A`); `e₁ = C − G·dUE(L)`; `tpChk` checks `e = (q G L)′ + e₁`,
+  `zOK` and `tpRem_ok` decide `e` by `e₁` in its own field. `e₁ ≡ 0` (`MG.zeroT`) returns no answer at once
+  (the E twins are exact derivatives: without it the route spent 5 s failing on each reading).
+* **The decider** `acD` (after `asnDC`, `RNG.rnRun`, `dzRun`): one arctangent node, the others roots of rational
+  functions (`isRootR`); `g`, `h` from the terms with `θ⁻¹` and without `θ`; `acCore`: `primChk`, the degrees,
+  `e ≡ g/θ + h` (`zeroTK 1`), `dUE(g·(r_e/s_e)⁻¹) = dρ` and `nzTK 1 e dρ` (new: the normal form's numerator
+  known nonzero by `nzT`, `nzTK_val`). `acCore_spec` → `ac_not_elem`. `lgB = brRun (lgSplit acD₁)` on the plan
+  of `brFind` (`√(16 − x²) = 4√(1 − x²/16)`), `lgB_spec`; gate `lgGate` (the logarithm of an arcsine).
+* Results: #581 N in the four modes, but slow: default 10.0 s, `--total` 10.4 s, `--ref` 6.9 s, `--nocert` 7.0 s
+  (not added to the vectors). The cost is `nzTK` on the derivative of the residue after the reading
+  (`(3x − 1)^{1/4}` becomes a fourth root of a polynomial of degree 8 in `w`); `nzTK` with the context
+  reduced to `ρ` is worse (49 s), the level (1 or 2) does not matter. Faster: check `ρ^N ≡ R(w)` (`N` the lcm of
+  the root orders) by a zero test and `R′ ≠ 0` on rational functions (`(ρ^N)′ = Nρ^{N−1}ρ′`), or a
+  logarithmic-derivative test for a monomial `ρ`. The family is fast (0.2–2.4 s).
+
+## Task 3: assessment (#1233, #1316, #1507)
+
+* **#1233** `(−(x+1) log(2x+2)/√(4−x²) + θ₂)/(xθ₃² + θ₂²)`: `residueTest_step_primitive` applies as is with the
+  quadratic `sd = X² + xθ₃²` (squarefree, normal) over `F(θ₃)(log(x+1))`, `F` the two conics; `r` of degree 1 by
+  the extended Euclid; the obstruction `T(r, sd) mod sd ≠ 0` is a computation in `F(θ₃, L)[X]/(sd)`. Missing:
+  the tower `C(w, y) ⊂ (θ₃) ⊂ (L) ⊂ (θ₂)` (three primitives over the genus-1 curve: `tx_not_elem`'s
+  `even_cert`/`odd_cert` with a logarithm in place of the exponential, as `S3C.top_residue`'s `hT1`–`hT3`), and a
+  decider reading the quotient. ~600–900 lines.
+* **#1316** `θ₃′/(2√A(θ₅² + 1))`, `A = atan θ₃`: a square root of a nested primitive beside a third primitive:
+  the Kummer component of `√A` gives the Risch equation `b′ + (A′/(2A)) b = c` in `F(θ₃, θ₅, A)`; needs a Kummer
+  tower over primitives (`exists_kumBase` with `KindC.prim`) on the curve of the two conics. Large.
+* **#1507** `(4x+3)θ/(2p₁√L₂) + √L₁/(2√(1 − x²/4))`, `Lᵢ = log pᵢ`: the biquadratic Kummer extension
+  `F(θ, L₁, L₂)(√L₁, √L₂)`; the `√L₂`-component `b′ + (L₂′/(2L₂)) b = (4x+3)θ/(2p₁L₂)` has no solution (a pole of
+  order `m ≥ 1` at `L₂ = 0` gives the coefficient `L₂′β(1/2 − m) ≠ 0` at order `m + 1`; `m = 0` forces
+  `b₀ = (4x+3)θp₂/((4x+4)p₁)` and then `b₀′ ≠ 0`). The a84/a93 Kummer machinery (`exists_kumBase`, `KindC.prim`)
+  is the natural base. ~500–800 lines.
+
+## What remains (3 of 75; the cluster at 72 of 75 in the four modes)
+
+#1233, #1316, #1507 (all expected N); #581 is decided but slow (7–10 s).
+
+## Independent checks (sympy, `py/indep.py`, `py/indep.out`)
+
+#823 family (N): `e − F′ − a₂/B² − a₁/B = 0` at three points (60 digits), `ρ′ ≠ 0` at three points for
+`ρ = (a₁ + (a₂/δ)′)/δ`, `δ = B′` (the residue at `t = −β` is not constant); (E): `F′ − e = 0`. #581 family (N):
+`e − (G log θ)′ − g/θ − h = 0` (≤ 1e−189), `(g/θ′)′ ≠ 0` at three points; (E): `F′ − e = 0`. All OK.
+
+## Benchmarks (final binary, clone, 2342 vectors = 2326 + 16, two modes at a time)
+
+| mode | result | total | main (2326) | common 2300 vectors vs a101's run | new 16 vectors |
+|---|---|---|---|---|---|
+| default (20 s) | ok 2342, wrong 0, timeout 0 | 1147.4 s, slowest 7.02 s (`root(2x^6+1, 6)`) | 1089 s | 1096.6 s vs 1079.1 s, no status change | 26.2 s, max 4.05 s |
+| `--total` (20 s) | ok 2342, wrong 0, timeout 0 | 1243.7 s, slowest 7.04 s (same) | 1184 s | 1185.1 s vs 1169.1 s, no status change | 24.7 s, max 4.04 s |
+| `--ref` (20 s) | ok 2342, wrong 0, timeout 0 | 673.4 s, slowest 6.77 s (same) | 650 s | 650.4 s vs 628.9 s, none slower by 0.5 s | 13.6 s, max 3.52 s |
+| `--nocert` (60 s) | ok 2342, wrong 0, timeout 0 | 626.7 s, slowest 7.05 s (same) | 599 s | 604.0 s vs 582.6 s, none slower by 0.5 s | 14.1 s, max 3.75 s |
+
+The routes are gated (`rsGate`, `lgGate`); vector by vector (`cmp.py`) one common vector is slower by more than
+0.5 s (`1/x`, +1.3 s in default and `--total`, untouched by the gates: load). The 2–3 % on the common vectors is
+the Mac's load (a104's work beside the benchmark). The four outputs: `b_default.out`, `b_total.out`,
+`b_ref.out`, `b_nocert.out`. #823 after the benchmarks: 4.0 / 3.9 / 3.6 / 3.6 s; #581: 9.0 / 10.7 / 7.1 / 7.1 s.
+
+## Lessons
+
+* A route that answers in 0.5 s can sit behind `asnTXText` (5 s to fail on two arcsines, an exponential and
+  radicals of degree ≤ 2): time the routes before the chosen place (`a100`'s lesson again).
+* `MG.zeroT` (one level) fails on remainders with `(t + τ)⁻²`; use `zeroTK 2` there (a100's `nfK 2`).
+* `SPX.plans` has no plan for a single term (and none for "all terms" without fresh nodes): try the decider on
+  the whole integrand too.
+* An exact-derivative input (`e₁ ≡ 0` after the integration by parts) makes the nonzero test fail on every reading
+  of `asnDC`; test `e₁ ≡ 0` first.
+* Profile untrusted+checked deciders with `unsafeBaseIO` timers through `@[implemented_by]` in a probe file; the
+  interpreter is ~10× slower than the binary.

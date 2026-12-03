@@ -2312,3 +2312,7 @@ import RischTragerBronstein.Mixed.ZFBounded
 import RischTragerBronstein.Mixed.ColsFast
 import RischTragerBronstein.Mixed.ConstPieceE
 import RischTragerBronstein.Mixed.ConstMove
+import RischTragerBronstein.Mixed.AsinRSCore
+import RischTragerBronstein.Mixed.UnifiedAsinRS
+import RischTragerBronstein.Mixed.AsinLogCore
+import RischTragerBronstein.Mixed.UnifiedAsinLog

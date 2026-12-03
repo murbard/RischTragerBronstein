@@ -188,6 +188,7 @@ import RischTragerBronstein.Mixed.ConstCurveFast
 import RischTragerBronstein.Mixed.TowerField
 import RischTragerBronstein.Mixed.ConstPieceE
 import RischTragerBronstein.Mixed.ConstMove
+import RischTragerBronstein.Mixed.UnifiedAsinLog
 
 /-!
 # Text input for the integrator
@@ -8660,6 +8661,64 @@ def a102Text (p : PE) (search : Bool) : Option (List String) := do
       "of the same value, simpRun_ok), g decided by uDecideS or asnDF in its own field and " ++
       "the nodes of e put back one at a time (zsum_spec, spxRun_ok, spxB_spec)]"]
 
+/-- (a103) **A double pole at a non-constant point of an arcsine** (`RS.rsB`, #823:
+`(θ₃³/B)′ − 2θ₂′θ₃³/B²`, `B = exp(2x + 1) + asin(x/2)`): the real branches of the two forms of the
+radicals (`brFind2`, else `brFind`), the split of `SPX` (the terms with an exponential inside a
+denominator) or the whole integrand, the first conic read on a line and the second radical
+normalized; `e = P(t) + a₂/B² + a₁/B` over `F(τ)(b)`, `B = t + β`, checked, and the residue at
+`t = −β` not constant (`RSC.rs_not_elem`). Early in `refTextE` (gated by `rsGate`): `asnTXText`
+spends 5 s on these integrands before it fails. -/
+def a103Text (p : PE) (search : Bool) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  if !Uni.RS.rsGate ue then none
+  let b ← Uni.RS.rsB (fun g ↦ uSearchU search g) ue
+  let brS : String := match Uni.brFind2 ue with
+    | some pp => " under the hypotheses " ++ brHypStr pp.1 ++ " and " ++ brHypStr pp.2
+    | none => match Uni.brFind ue with
+      | some pl => " under the hypothesis " ++ brHypStr pl
+      | none => ""
+  pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+    "[certified decision" ++ brS ++ ": the value of RS.rsB on the parsed expression: the roots " ++
+      "replaced by their terms (repl_core, brRun2_spec, brRun_spec), then a plan of SPX (the " ++
+      "terms with an exponential inside a denominator) checked as in spxRun_ok, e - k g[sigma] " ++
+      "elementary (monoD, uDecideS or axDQ on a simplification checked by a zero test with two " ++
+      "levels of elimination: simpRunK_ok), or the whole integrand; then g read with the first " ++
+      "conic on a line and the second radical normalized (asnDC_ok, RNG.rnRun_ok, dzRun_ok) as " ++
+      "P(t) + a2/B^2 + a1/B, B = t + beta, t an arctangent over F(tau)(b), F = Q(w, y), " ++
+      "tau = exp(g) (the reading untrusted, checked by zero tests in normal forms: zeroTK_val), " ++
+      "N = a1 D^2 + a2' D - a2 D' (D = (t + beta)') checked equal to sum n_k b^k with a power " ++
+      "k0 >= 1 whose coefficient, a Laurent polynomial in tau, has a nonzero coefficient: the " ++
+      "residue (a1 + (a2/D)')/D at t = -beta is not a constant (Hermite step and " ++
+      "residueTest_step_primitive: lin_residue; the tower of tx_not_elem: rs_not_elem, " ++
+      "rsCore_spec, rsB_spec)]"]
+
+/-- (a103) **`log θ` integrated by parts, then a pole at `θ = 0`** (`LG.lgB`, #581: `θ = acos(x/4)`
+over `(3x − 1)^{1/4}`, `(2x − 1)^{1/4}`): the real branch of the radical (`brFind`), `G` with
+`G′ = A` for the coefficient `A` of `log θ` (untrusted), `e = (q G log θ)′ + e₁` checked; `e₁` read
+with the conic on a line as `g/θ + h` over the radicals, and the residue `g/θ′` at `θ = 0` not
+constant (`ACC.ac_not_elem`: `θ` transcendental by the trace down to `C(w)`). Early in `refTextE`
+(gated by `lgGate`). -/
+def a103LText (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  if !Uni.LG.lgGate ue then none
+  let b ← Uni.LG.lgB ue
+  let brS : String := match Uni.brFind ue with
+    | some pl => " under the hypothesis " ++ brHypStr pl
+    | none => ""
+  pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+    "[certified decision" ++ brS ++ ": the value of LG.lgB on the parsed expression: the root " ++
+      "replaced by its term (repl_core, brRun_spec), then G proposed by the library with " ++
+      "G' = A for the coefficient A of the logarithm L, e = (q G L)' + e1 checked in normal " ++
+      "forms (tpChk_val) and e1 decided in its own field, the nodes put back (tpRem_ok): e1 " ++
+      "read with the conic on a line (asnDC_ok, RNG.rnRun_ok, dzRun_ok) as g/theta + h, theta " ++
+      "an arctangent with theta' in Q(w), g, h in the field of the radicals of rational " ++
+      "functions of w (zero test: zeroTK_val), (g/theta')' nonzero (nzTK_val): theta " ++
+      "transcendental over that field (trace_deriv down to C(w), even_cert), the residue " ++
+      "g/theta' at theta = 0 not constant (residueTest_step_primitive; ac_not_elem, " ++
+      "acCore_spec, lgB_spec)]"]
+
 /-! ### (a95) Pseudo-elliptic integrals: a unit `y − p` supported on the poles
 
 `yⁿ = B`, `p ∈ ℚ[x]` with `B − pⁿ` vanishing only at the poles of the integrand: the conjugates
@@ -8919,6 +8978,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- of a sum of three primitives (`asnS3`), gated: `asnTXText` and the routes of the chain spend
     -- up to 16 s on these integrands (`(asin(x/3)²/(exp(x) + asin(x/2)))′`)
     match a100Text p with
+    | some ls => ls
+    | none =>
+    -- (a103) a double pole at a non-constant point of an arcsine (`a103Text`), `log θ` integrated
+    -- by parts and a pole at `θ = 0` (`a103LText`), gated: `asnTXText` spends 5 s on the former
+    match (a103Text p search).orElse fun _ ↦ a103LText p with
     | some ls => ls
     | none =>
     -- (a93) two arcsines and an exponential over two conics of genus 1 (`asnTXText`)
