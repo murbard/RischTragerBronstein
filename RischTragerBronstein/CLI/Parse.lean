@@ -165,6 +165,7 @@ import RischTragerBronstein.Mixed.UnifiedCstGen
 import RischTragerBronstein.Mixed.UnifiedAsinMG
 import RischTragerBronstein.Mixed.UnifiedAsinQ
 import RischTragerBronstein.Mixed.UnifiedAsinS3
+import RischTragerBronstein.Mixed.UnifiedSplitNP
 import RischTragerBronstein.Mixed.UnifiedExGate
 import RischTragerBronstein.Mixed.UnifiedTrigMerge
 import RischTragerBronstein.Mixed.UnifiedMultiExpZ
@@ -8605,6 +8606,34 @@ def a100TextD (p : PE) : Option (List String) := do
       "whenever exp(m a) = exp(a)^m for the exponential nodes and the roots of one radicand " ++
       "are powers of one branch, RealizesF), then " ++ cTail ++ "; axQD_spec: elementary only)]"]
 
+/-- (a102) **A part split off and decided in a smaller field** (`SPX.spxB`): the integrand
+expanded into terms, the terms with an exponential inside a denominator, with the exponentials, or
+with one logarithm form `e₁`; in `e₁` two square roots merged into a fresh root, logarithms of roots
+rescaled into fresh logarithms, exponentials of one polynomial written as powers of a fresh
+exponential times a constant (untrusted); `e − κ g[σ]` elementary (`monoD`, `uDecideS`, `axDQ` on
+its simplification) and `g` decided by `uDecideS` or `asnDF` in its own field, the nodes of `e`
+put back (`spxRun_ok`, `spxB_spec`). Last in the chain (gated by `spxGate`). -/
+def a102Text (p : PE) (search : Bool) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  if !Uni.SPX.spxGate ue then none
+  let b ← Uni.SPX.spxB (fun g ↦ uSearchU search g) ue
+  let brS : String := match Uni.brFind ue with
+    | some pl => " under the hypothesis " ++ brHypStr pl
+    | none => ""
+  pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+    "[certified decision in the function semantics" ++ brS ++ ": the value of spxB on the " ++
+      "parsed expression: the root replaced by the term (repl_core, brRunF_spec), the dependent " ++
+      "exponentials written as powers of one node when they occur (normDep, depRun_spec), " ++
+      "then a plan (g, " ++
+      "fresh nodes with values in the field, a constant k) proposed by the tool (terms of the " ++
+      "expanded integrand; square roots merged, logarithms of roots rescaled, exponentials of " ++
+      "one polynomial as powers of one exponential) and checked: each fresh node realized by " ++
+      "its value (zero tests in normal forms, frOK), k' = 0 and k nonzero, e - k g[sigma] " ++
+      "elementary (monoD: e = q F' for a monomial F, uDecideS or axDQ, on a simplification " ++
+      "of the same value, simpRun_ok), g decided by uDecideS or asnDF in its own field and " ++
+      "the nodes of e put back one at a time (zsum_spec, spxRun_ok, spxB_spec)]"]
+
 /-! ### (a95) Pseudo-elliptic integrals: a unit `y − p` supported on the poles
 
 `yⁿ = B`, `p ∈ ℚ[x]` with `B − pⁿ` vanishing only at the poles of the integrand: the conjugates
@@ -12082,12 +12111,12 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "characters, each term decided by Tower.decide3 (xbForR2_spec, the proof of " ++
           "xbForR_spec; tDecideXBR2_spec: runTrigN, in every differential field with " ++
           "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
-    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse constP).orElse powL).orElse powB).orElse powM).orElse constN).orElse dep).orElse pow).orElse vsub).orElse
+    match (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse constP).orElse powL).orElse powB).orElse powM).orElse constN).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigME).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (((asn2 u).orElse asnTPa).orElse asnXPa).orElse fun _ ↦
           (asnP1Text p search).orElse fun _ ↦ (axBCText p).orElse fun _ ↦ (a98Text p search).orElse fun _ ↦ a100TextD p).orElse asnL).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK).orElse fun _ ↦ a102Text p search with
     | some ls => ls
     | none => ["outside the class of uDecide (uClass is false)"]
 

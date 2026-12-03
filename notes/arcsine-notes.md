@@ -703,3 +703,160 @@ All expected N.
 * `AXS`-style proposals: a small system with the intended columns is better than a large one with all
   integrations by parts (underdetermined; the free variables set to `0` give a solution that the check
   rejects).
+
+
+
+# a102 (session 24): a part split off and decided in a smaller field (#705, #544, #794)
+
+Clone `~/src/rtb-a102` on the Mac at main 2dd782e. New files `RischTragerBronstein/Mixed/UnifiedSplitN.lean`
+(the trusted core: `SPX.sub`, `SPX.frOK`, `SPX.Plan.ok`, `SPX.spxRun`, `SPX.simpRun`, and their correctness)
+and `Mixed/UnifiedSplitNP.lean` (the untrusted plans `SPX.plans`, the deciders `spxD₁`, `spxD₂`, `monoD`, the
+routes `spxN`, `spxF`, `spxB`, the gate `spxGate`); changed `CLI/Parse.lean` (one import, the route function
+`a102Text`, and `a102Text` appended at the very end of the chain of `refTextE`), `RischTragerBronstein.lean`
+(two imports), `tests/integrals.txt` (17 vectors). Diff: `a102.diff`.
+
+## The idea
+
+The three inputs are a sum `e = e₁ + e₂` with `e₂` elementary and `e₁` decidable by an existing decider
+once it is written in a smaller field than the field of `e`:
+
+* #705: `e₁ = 4(x + 1) √(11 − x²) U/(√(9 − x²)(U² + 1))`, `U = exp(2x² + 4x − 2)`, `e₂ = (e² e^{−3x}
+  asin(x/3))′`. On the real branch `√(9 − x²) = 3s`, `s = √(1 − x²/9)`; with the fresh root
+  `M = √(81 (1 − x²/9)(11 − x²))` of value `9 s √(11 − x²)`, `√(11 − x²)/(3s) = M/(27 (1 − x²/9))`, and
+  `uDecideS` decides `e₁` on the curve of `M` (the residue `r/(2i)` at `U = i` is not constant). The two radicals of `e₁` are the obstacle
+  ("several different radicals"), not the exponential.
+* #544: `e₁ = 2 exp(4x + 2)/θ − exp(2x + 2)/(√(4 − x²) θ²)`, `θ = asin(x/2)`, `e₂ = ((−x² − 2x + 2)^{1/4})′`.
+  The two exponentials are `κ T²`, `κ T` with `T = exp(2x)` (a fresh exponential of value
+  `exp(4x + 2)/exp(2x + 2)`) and `κ = exp(2x + 2)²/exp(4x + 2)` a constant (an expression in the nodes, zero
+  derivative): `e₁ = κ (2T²/θ − T/(2√(1 − x²/4) θ²))`, decided by a84's `asnDF` (the conic on a line, a primitive
+  and the exponential of a polynomial, `Tower.decide3`).
+* #794: `e₁ = (4/(3x)) M/L`, `L = log((−x² − 2x − 1)^{1/4})`, `M = log((−x² − 2x − 3)^{1/4})`, `e₂ = (log L +
+  log asin(x/3))′`. With the fresh logarithms `L₀ = log(−x² − 2x − 1)` of value `4L` and `M₀` of value `4M`,
+  `e₁ = (4/(3x)) M₀/L₀`, decided by `uDecideS` (the residue at `L₀ = 0` is `2(x + 1)M₀/(3x)`).
+
+## The route (`SPX`)
+
+* **A plan** (`Plan`): `g`, fresh nodes with values `σ = [(nᵢ, vᵢ)]` (`vᵢ` expressions in the nodes of `e`),
+  a constant `κ`. `g[σ]` (`sub`) replaces the fresh nodes of `g` by their values (whole nodes only), and
+  `val ρ (g[σ]) = val ρ' g` for `ρ' = ρ` updated by the values (`val_sub`, no hypothesis).
+* **The checks** (`Plan.ok`): `frOK` for each fresh node (not a node of `e`; `root k a`: `vᵏ = a`; `exp a`:
+  `v′ = a′ v` by `dUE` and the zero test, `v ≠ 0` by `nzU`; `log a`: `v′ a = a′`, `a ≠ 0` by `ratOf`/`P_ne_zero`,
+  `a` not a rational constant (the fifth clause of `Realizes`); the arguments without nodes); the other nodes
+  of `g` are nodes of `e`; `κ′ = 0` (`kOK`: a rational, or the zero test of `dUE κ`), `κ ≠ 0` (`nzU`: a
+  product of nonzero rationals and exponential nodes); the nodes of `g[σ]` and `κ` among those of `e`;
+  `zOK g (e.nodes.reverse)` (the nodes of `e` put back one at a time over the field of `g`).
+* **`rlz_sub`**: `ρ'` realizes `g + zsum(e.nodes.reverse)` (a node of `e` keeps its value and its argument's
+  value; a fresh node is realized by `frOK`). The field it generates is the field of `e` (`gen_mono`).
+* **`spxRun D₁ D₂ p`**: `D₁ g = some b`, `D₂ (e − κ g[σ]) = some true` (*elementary*). **`spxRun_ok`**: for
+  correct `D₁`, `D₂` (the shape `UOK`), `spxRun D₁ D₂ p` is correct for every plan `p`:
+  `∫ e ↔ ∫ κ g[σ]` (`hasElementaryIntegral_add_iff_left`), `↔ ∫ g[σ]` (`const_mul` both ways),
+  `= ∫ val ρ' g`, decided by `D₁` in the field of `e` (`zsum_spec`).
+* **`simpRun S D`** (`simpRun_ok`): `D` on `S e`, an expression of the same value (zero test) with nodes among
+  those of `e`, the nodes put back (`zsum_spec`). Used for `D₂` with `S = simpE` (the terms merged, the powers of
+  the roots reduced): `e − κ g[σ]` has many terms that cancel only after `√a⁻¹ = √a/a`.
+* **`monoD`** (`monoD_ok`): an exact derivative of the product `F` of the transcendental factors of one term,
+  checked by a100's `axCheckK` without logarithmic or arctangent terms (`e₂` of #705 is `(exp(2 − 2x)
+  exp(x)⁻¹ θ)′`, which `axDQ` does not find on the simplified form).
+* **`spxD₁ = uDecideS ∨ asnDF`**, **`spxD₂ = simpRun simpE (monoD ∨ uDecideS ∨ axDQ)`**,
+  **`spxN = spx plans spxD₁ spxD₂`** (`spxN_ok`), **`spxF = depRun spxN ∨ spxN`** (`spxF_okF`, the function
+  semantics), **`spxB`**: `brRunF spxF` on the plan of `brFind` (or `spxF` without one). **`spxB_spec`**: in
+  every differential field realizing the nodes in the function semantics (`RealizesF`) and satisfying
+  `RealBranch` for the plan of `brFind`.
+
+## The plans (untrusted, `SPX.plans`)
+
+* `factors`: a product flattened into a coefficient and factors `fᵏ` (`k ∈ ℤ`), equal factors merged
+  (syntactic equality); `expand`: one sum factor of positive power distributed at a time, so that
+  `(U² + 1)/(U² + 1)` cancels before anything is expanded (#705's numerator is `… + 3√(9 − x²)(U² + 1)(…)`).
+* The selections of `e₁`: the terms with a sum containing an exponential in their denominator (`denExpT`),
+  then the terms containing the nodes of a set: the exponentials inside a denominator sum, all the
+  exponentials of polynomials, each logarithm, each exponential. A selection of all the terms only when the
+  plan has fresh nodes.
+* The rewritings: `redRoots` (`rᵏ = r^(k mod n) a^(k div n)`); `logResc` (`log(ᵏ√a) ↦ log(a)/k`, fresh
+  `log a` of value `k log(ᵏ√a)`); `mergeSq` (two square roots of polynomials occurring together in every
+  term: `√a₁ √a₂ = M/d`, `M = √(d² a₁ a₂)` fresh, value `d √a₁ √a₂`, `d` clearing the denominators: `uClass`
+  wants an integer radicand); `expNorm` (exponentials `exp(mᵢ t + c)` of one polynomial with one constant:
+  `T = exp t` of value `∏ exp(…)^kᵢ` with `∑ kᵢ mᵢ = 1`, `∑ kᵢ = 0`, `κ = exp(c)` as `E₁ · value⁻ᵐ¹`, the same
+  power of `κ` in every term).
+* The gate `spxGate`: an arcsine (an arctangent of an expression with a square root) and two exponential or two
+  logarithmic nodes. Last in the chain of `refTextE`: only inputs that every other route leaves "outside"
+  reach it (the remaining inputs of the cluster fail it in 0.1–0.4 s in `--ref`).
+
+## Results (four modes, 60 s limit; final binary)
+
+| input | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|
+| #544 | N 2.2 s | N 0.9 s | N 0.8 s | N 0.8 s |
+| #705 | N 1.0 s | N 1.0 s | N 0.8 s | N 0.8 s |
+| #794 | N 1.3 s | N 1.4 s | N 1.1 s | N 1.1 s |
+
+All three under `RealBranch` for the radical of the arcsine (`√(4 − x²) = 2√(1 − x²/4)`, `√(9 − x²) =
+3√(1 − x²/9)`, the two forms of `√(1 − x²/9)`) and in the function semantics (`exp(4x² + 8x − 4) =
+exp(2x² + 4x − 2)²`, `exp(−x) = exp(x)⁻¹`).
+
+## Vectors (17; `py/indep.py`, `py/indep.out`)
+
+Three families, with both answers (the E twins decided by `spxB` itself or by a100's `axQD`/`axB`):
+the residue at a constant point of an exponential over two merged square roots (#705, `2x √(x² + 1) e^{x²}/
+(√(x² + 4)(e^{2x²} + 1)) ± (e^{∓x} asin/acos(x/2))′`, `√(x + 3) eˣ/(√(x + 1)(e^{2x} + 1)) + (eˣ asin(x/3))′`;
+E: the same with the ratio of radicals `1`); a polynomial in an exponential with coefficients `c/θ` (#544
+and its expanded form, `e^{2x+3}/asin x + (e^{x+3}/asin x)′`, `(e^{4x+1} + e^{2x+1})/asin(x/2)`; E: `(q^{1/4} +
+e^{2x+2}/asin(x/2))′`, `(e^{x+3}/asin x)′`); logarithms of roots (#794, its variants with `x² + 1` and with
+`log((x + 2)^{1/3})/(x log √(x + 3))` added to #793, `log((x² + 3)^{1/4})/(x log √(x + 1)) + (log asin x)′`;
+E: `log((x + 1)^{1/4})/(x + 1) + (log asin x)′`).
+
+Independent checks (sympy, no code shared with Lean): N vectors `e − F′ − e₁ = 0` at three points (≤ 1e−169)
+with the residue of `e₁` non-constant at three points (`(h/a′)′ ≠ 0` for `h U/(U² + 1)`; `C/L′` with a nonzero
+derivative for `C M/L`) or a nonzero coefficient `c_j/θ` of `Tʲ`, `j ≠ 0` (the Risch equation `y′ + j b′ y =
+c_j/θ` has no solution in `F(θ)`: a pole of order `m ≥ 1` at `θ = 0` gives one of order `m + 1`); E vectors
+`F′ − e = 0` at three points.
+
+## What remains (5 of 75; the cluster at 70 of 75 in the four modes)
+
+* **#823** (`#822 − 2θ₂′θ₃³/B²`, `B = U + θ₂`, `U = exp(2x + 1)`): `e₁ = c₂/B² + c₁/B` with `c₂ = (2θ₂ −
+  3/(2s₂))θ₃³`, `c₁ = −2θ₃³ + θ₃²/s₃` (`s_k = √(1 − x²/k²)`, `θ_k = asin(x/k)`, the other terms the exact
+  derivative of `x/atan(√(x − 2))`). Hermite at `B` (normal: `B′ − 2B = θ₂′ − 2θ₂ ≠ 0`): `a = −c₂/(θ₂′ − 2θ₂) =
+  θ₃³ + c θ₃³`, `c = 1/(s₂(θ₂′ − 2θ₂))`; the simple part `b/B`, `b = −c′θ₃³ − 3cθ₃′θ₃² + 2cθ₃³`, residue
+  `ρ = b/(θ₂′ − 2θ₂)`, of degree `3` in `θ₃` with the nonzero coefficient `−3cθ₃′/(θ₂′ − 2θ₂)` of `θ₃²`: not a
+  constant (#822 has `c = 0`). Equivalently, in a93's order `F(τ)(θ₃)(θ₂)` (`F = C(w, y)` after the first
+  conic on a line): the residue at the non-constant point `θ₂ = −τ` of the primitive `θ₂` over
+  `F(τ)(θ₃)` (`residueTest_step_primitive` with `sd = X + τ` after the Hermite term `(a/(θ₂ + τ))′`). What is
+  missing is the tower facts of `AsinTXCore.tx_not_elem` (τ transcendental over `F`, `θ_b`, `θ_t` over
+  `F(τ)`) as a reusable lemma (they are inside its proof), the new theorem (~400 lines), and a decider that
+  reads `B = τ + θ` and the numerators (the reading of `asnTX`). The split itself would come from `SPX` with
+  `D₁` the new decider.
+* **#581**: after the integration by parts against `log θ` (`θ = acos(x/4)`, `G = (2/3)(3x − 1)^{1/4}`),
+  `e₁ = (1/3)/((3x − 1)^{3/4} √(16 − x²) θ) − (2x − 1)^{3/4}/(√(16 − x²)(3x − 1)^{3/4})`: the residue at
+  `θ = 0` is `−(1/3)(3x − 1)^{−3/4}`. The decision needs `θ` transcendental over `Cc(x, √(16 − x²), (3x −
+  1)^{1/4}, (2x − 1)^{1/4})`; `Elementary/TraceDeriv.trace_deriv` reduces it to the conic (if `−1/r = d′` then
+  `−1/r = (Tr d/N)′` with `Tr d/N ∈ Cc(x, r)`), where the conic on a line gives it. Then the residue
+  criterion for a primitive over an arbitrary base (`residue_of_lift_prim`). Not done.
+* **#1233** (Rothstein–Trager at `xθ₃² + θ₂²` over two conics), **#1316** (`√(atan θ₃)` beside `θ₅`),
+  **#1507** (`√(log p₁)`, `√(log p₂)`): radicals of primitives and quadratic poles in two primitives; no
+  `SPX` split helps (the obstruction involves every term).
+
+## Benchmarks (final binary, clone, 2311 vectors, two modes at a time)
+
+| mode | result | total | main (2294) | common 2267 vectors vs a99's run of main | new 17 vectors |
+|---|---|---|---|---|---|
+| default (20 s) | ok 2311, wrong 0, timeout 0 | 1095.9 s, slowest 6.89 s (`root(2x^6+1, 6)`) | 1054 s | 1038.2 s vs 1043.9 s, no status change | 18.5 s, max 4.03 s |
+| `--total` (20 s) | ok 2311, wrong 0, timeout 0 | 1196.0 s, slowest 6.78 s (same) | 1140 s | 1125.7 s vs 1129.6 s, no status change | 24.1 s, max 4.04 s |
+| `--ref` (20 s) | ok 2311, wrong 0, timeout 0 | 651.9 s, slowest 7.65 s (same) | 626 s | 632.4 s vs 608.7 s, no status change | 9.0 s, max 2.31 s |
+| `--nocert` (60 s) | ok 2311, wrong 0, timeout 0 | 604.5 s, slowest 7.15 s (same) | 577 s | 586.5 s vs 558.6 s, no status change | 8.3 s, max 2.38 s |
+
+The route is last in the chain and gated, so it runs only on inputs that every other route leaves outside;
+the 4–5 % in `--ref`/`--nocert` is spread over unrelated vectors (the two largest increases, +1.0 s, are
+`root(2x^6+1, 6)` and `cbrt(x^3+x+1)`, algebraic, which never reach the gate): the load of the Mac (a101's
+work beside the benchmark). The four outputs: `b_default.out`, `b_total.out`, `b_ref.out`, `b_nocert.out`.
+
+## Lessons
+
+* Before new theory, split the integrand: three of the eight "hard" inputs were an elementary part plus a
+  part that an existing decider handles in a smaller field. The obstacle was the field (two radicals, two
+  exponentials with a constant ratio, logarithms of roots), not the Risch step.
+* A fresh node with a value in the field needs no hypothesis (a98's lesson, generalized): `ρ'` = `ρ` updated
+  by the values; `zsum_spec` puts the nodes of `e` back, and the field is the same.
+* `MG.zeroT` fails on `cst 0` (the normal form keeps the zero monomial): special-case constants (`kOK`).
+* `split_ifs` splits an `if` inside a `match` branch together with the outer one; `by_cases` and
+  `simp only [h, ↓reduceIte]` are more predictable.
+* `polyOf` refuses `x/3`; `ratOf` with a constant denominator (`polyQ`) accepts it.
