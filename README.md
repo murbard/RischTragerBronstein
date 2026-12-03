@@ -2197,9 +2197,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 2174 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 974 s in total, `--total` 1056 s, `--ref` 601 s,
-`--nocert` 555 s, the slowest under 9 s in every mode (two modes at a time; session 20's memo tables, gates and route order took the default mode from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+**Counts** (`tests/integrals.txt`, 2201 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 986 s in total, `--total` 1078 s, `--ref` 598 s,
+`--nocert` 554 s, the slowest 8.9 to 9.2 s (two modes at a time); at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2223,15 +2223,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1650 complete certified answers** (30 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 437
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1681 complete certified answers** (30 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 433
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **2174 of 2174** correctly, none outside the class (1056 s, the slowest 9 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **2201 of 2201** correctly, none outside the class (1078 s, the slowest 9 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -4065,6 +4065,24 @@ Constant curves whose poles are irrational are still refused at once.
   product of nine denominators of `u = tan(x/2)`; `exDecideG` gives no proposal above a size bound
   (**`subTXG_spec`**, the statement of `subTX_spec`) and the input is *elementary* in 0.08 s in
   the four modes (`trxH`).
+  **Pseudo-elliptic integrands** (session 21): on `yⁿ = B` (`n ≤ 6`, over `x` or over `t = eˣ`)
+  a polynomial `p` with `B − pⁿ` vanishing only at the poles (and at `t = 0`) makes the conjugates
+  `y − a p` (`aⁿ = 1`) units, and an integrand whose components `Rⱼ yʲ` (`j ≥ 1`) are constant
+  multiples `m_{n−j}` of the components of their logarithmic derivatives,
+  `p^{n−1−j}(p N′ − n N p′)/(n B N)` (`N = B − pⁿ`), has the antiderivative
+  `∫ R₀ + ∑_{aⁿ=1} R(a)/(n a^{n−1}) log(y/p − a)`, `R(a) = ∑_k m_k a^{n−1−k}`. `PS.pseudoCand`
+  (`UnifiedPseudoEll.lean`, untrusted) finds `p` by Hermite interpolation of the branches of
+  `B^{1/n}` at the rational poles (the orders of `N` enumerated) and tests the ratios; the candidate
+  is checked by `antiCheckR` (over `x`), by `gCheck` in `ℚ(x)(eˣ)(y)` (`rad1_elementary`), and in
+  `--ref`/`--nocert` as the certificate `antiR` (**`uDecidePC_spec`**, **`uDecidePCE_spec`**:
+  `g(eˣ)` read as `g(v)/v`; **`rawSoundN_antiCN`** for any candidate generator). The tool prints the
+  checked sum over the roots and its real form (`log` and `√3 atan` for `n = 3, 6`, `atan` for
+  `n = 4`). `(eˣ+1)(5eˣ−1)∛(5e²ˣ+2eˣ+1)/(2(eˣ−1)(5e²ˣ+2eˣ+1))`, the slowest elementary vector
+  (8.1 s, no antiderivative), is now answered with
+  `½ log(y − (1+u)) − ¼ log(y² + y(1+u) + (1+u)²) + (√3/2) atan(√3(1+u)/(2y + 1 + u))`
+  (`u = eˣ`, `y³ = 5u² + 2u + 1`) in 0.02 s, 0.03 s in `--ref` and `--nocert`; 20 new E vectors
+  (cube, square, fourth and sixth roots over `x` and `eˣ`; 13 of them had no answer within 16 s)
+  and 7 N controls.
   The non-elementary direction is now stated with the exact condition
   (`Mixed/KXNoRel`, **`kxe_norel`**): if for a class `k₀` with a non-zero residue no function has
   divisor `N Δ_{k₀} + μ δ₀` (`N > 0`, `μ ∈ ℤ`, `δ₀ = P₊ − P₋`), there is no Liouville form — a

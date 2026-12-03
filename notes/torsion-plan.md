@@ -3770,3 +3770,145 @@ the same decision, the full answer's text.
    compiler may share it; not checked).
 4. `uDecideInv`'s inner search on `∛(x (x−1)²)/(x+1)` (5 s of 6.7): tried first on radicands
    with factors of different multiplicities; no gain (the time is in the answering route), withdrawn.
+
+## Session 21 (a95, pseudo-elliptic; 2026-12-03, clone `rtb-a95` at b890947)
+
+### Result
+
+The slowest elementary vector of the suite,
+`(eˣ+1)(5eˣ−1)∛(5e²ˣ+2eˣ+1)/(2(eˣ−1)(5e²ˣ+2eˣ+1))` (8.1 s in the four modes, decided by the
+relation branch `uDecideRPF` → `kyDecideRC3F`, no antiderivative: the default mode gave up
+looking after 8 s), is now answered *elementary* **with a certified antiderivative** in 20 ms
+(default, `--total`) and 33 ms (`--ref`, `--nocert`):
+
+    sum over the roots a of -1 + a^3 of (3/2)/(3*a^2) * log(((1)/(1 + u))*y - a)
+    in real form: (1/2)*log(y - (1 + u)) + (-1/4)*log(y^2 + y*(1 + u) + (1 + u)^2)
+                  + (1/2)*sqrt(3)*atan(sqrt(3)*(1 + u)/(2*y + (1 + u)))
+    (u = exp(x), y^3 = 1 + 2u + 5u^2; y - p is a unit, p = 1 + u, y^3 - p^3 = -u (u - 1)^2)
+
+the antiderivative Mathematica finds by its pseudo-elliptic pattern. One new file (standard
+axioms), four existing files changed (`CLI/Parse.lean`, `Main.lean`, `RischTragerBronstein.lean`,
+`tests/integrals.txt`); 27 new vectors (20 E with their antiderivatives, 7 N controls).
+
+### The pattern
+
+On `yⁿ = B(x)` take `p ∈ ℚ[x]` with `N = B − pⁿ` vanishing only at the poles of the integrand
+(and at `t = 0` over `t = eˣ`, from `dx = dt/t`). Then `∏_{aⁿ=1}(y − a p) = N`: the conjugates of
+`y − p` are units supported on the poles. With `W = p N′ − n N p′` and `m_k = ∑_a c(a) a^k`,
+
+  `∑_{aⁿ=1} c(a) (y − a p)′/(y − a p) = m₀ N′/(n N) + ∑_{j=1}^{n−1} m_{n−j} p^{n−1−j} W/(n B N) yʲ`.
+
+So an integrand `∑ⱼ Rⱼ yʲ` whose components `j ≥ 1` are constant multiples of
+`Gⱼ = p^{n−1−j} W/(n B N)` is elementary; with `m₀ = 0`, `c(a) = (1/n)∑_k m_k a^{−k}`, `U = y/p`:
+
+  `∫ = ∫ R₀ + ∑_{aⁿ=1} R(a)/(n a^{n−1}) log(U − a)`, `R(a) = ∑_{k≥1} m_k a^{n−1−k}`
+
+(`log p` drops out because `∑_a c(a) = m₀ = 0`): exactly the "sum over the roots" term that
+`antiCheckR` checks (`P = aⁿ − 1` squarefree, `deg R < n`).
+
+**Finding `p`** (`PS.findP`, untrusted): the rational poles `α` of the components `j ≥ 1` where
+`B(α)` is a nonzero rational `n`-th power `βⁿ` (both signs for an even `n`); for each degree
+`d ≤ ⌈deg B/n⌉ + 1` and each vector of orders `k_α ≥ 1` with `∑ k_α = max(deg B, n d) − k_∞`
+(`k_∞ > 0` only when `n d = deg B` and the leading coefficient is an `n`-th power), the Hermite
+conditions `p ≡ B^{1/n} mod (x − α)^{k_α}` (the branch series by Miller's recurrence,
+`PS.rootSeries`) and at infinity are solved over `ℚ` (`KX.solveLin`); the first `p` whose ratios
+`Rⱼ/Gⱼ` are constants (`PS.moments`) is taken. `R₀` is integrated as a rational function
+(`KX.ratCandL`). At most four poles, `∑ k_α ≤ 12`, `deg B ≤ 8`, `n ≤ 6`.
+
+The real form printed beside the checked candidate combines the conjugate logarithms: the real
+roots `±1` give `log(y ∓ p)`; a pair `ζ, ζ̄ = e^{±iθ}` gives
+`Re c · log(y² − 2 cos θ y p + p²) + 2 Im c · atan(sin θ p/(y − cos θ p))` (with `√3` for
+`n = 3, 6`, `i`-free for `n = 4`). It is a display: equal to the checked candidate up to a constant
+on the branches where the logarithms are real; it was checked independently (sympy, below).
+
+### What was built
+
+* `Mixed/UnifiedPseudoEll.lean` (new):
+  - `PS.taylorAt`, `PS.rootSeries`, `PS.branches`, `PS.comps`, `PS.rowsAt`, `PS.rowsInf`,
+    `PS.gComp`, `PS.moments`, `PS.polePts`, `PS.findP`, **`PS.pseudoCand n B t : Option KAntiR`**,
+    `PS.pseudoData` (the data `(p, [m₁, …, m_{n−1}])` for the display). Untrusted.
+  - `antiCN cand n p t := (cand n p t).bind fun A ↦ certRN (.antiR A) n p t`;
+    **`rawSoundN_antiCN cand : RawSoundN (antiCN cand)`** (any generator; `rawSoundN_cert`).
+  - `Uni.uDecidePC cand e` (one radical of a polynomial, `Prep.rad`), **`Uni.uDecidePC_spec`**
+    (the shape of `uDecideS_spec`; answers *elementary* only);
+  - `Uni.uDecidePCE cand e := uDecideE0G (uDecidePC cand) e` (`g(eˣ)` as `g(v)/v`),
+    **`Uni.uDecidePCE_spec`** (from `uDecideE0G_spec`).
+* `CLI/Parse.lean`: one block of route definitions before `refTextE` (`eeToPEr`, `pseudoGen` =
+  `PS.pseudoCand`, then `conicCand` for `n ≥ 3`; `cosQ`, `sinQ`, `cTerm`, `pseudoRealStr`;
+  **`pseudoAnti`**: over `x` the candidate checked by `checkCand` (`antiCheckR_elementary`), over
+  `T = eˣ` (`exp(kx)` read `exp(x)^k`, the guards of `radTAnti`) the candidate for `q(u)/u`
+  checked by `gCheck` in `ℚ(x)(T)(y)` (`rad1_elementary`); `pseudoText`; **`pseudoRef`**:
+  `Uni.uDecidePC pseudoGen` on `p.toUE`, or over `exp(kx)` the reading of `powP` with base `x`
+  then `Uni.uDecidePCE PS.pseudoCand`, the antiderivative of `pseudoAnti` (or `paramAnti`) printed
+  beside the decision), and a separate 5-line hook in `refTextE` right after `asnTXText`.
+* `Main.lean`: `pseudoText` before `relText` in the default and strict modes.
+* `--nocert`: the candidate is computed by the library and checked by the proved checker
+  (`certRN (.antiR A)`; the displayed antiderivative by `gCheck`/`antiCheckR`): no unverified
+  datum is trusted.
+
+### Timings (Mac mini, final binary)
+
+| input | before (b890947) | now |
+|---|---|---|
+| `(eˣ+1)(5eˣ−1)∛(5e²ˣ+2eˣ+1)/(2(eˣ−1)(5e²ˣ+2eˣ+1))` | E, 8.1 s in all modes, no antiderivative | E with antiderivative, 0.02 s (default, `--total`), 0.03 s (`--ref`, `--nocert`) |
+| its twin `… + ∛(5e²ˣ+2eˣ+1)` (N) | 8.1 s | unchanged (8.1 s; `∛(5e²ˣ+2eˣ+1)` alone takes more than 60 s in `--ref`, so the split `f + g` does not help) |
+| 13 of the 20 new E vectors (`∛`, `root(·,4)`, `root(·,6)` over `x` and `eˣ`) | no answer within 16 s (default), more than 25 s (`--ref`) | 0.01 to 0.2 s, four modes |
+| `(x+1)(2−x)/(3x∛(x³+4x²+3x+1)²)`, `(2−x)/(3x∛(…))` | 4.0 s (default, the decision without antiderivative), 0.6 to 0.9 s (`--ref`) | 0.015 s / 0.03 s, with antiderivative |
+| `(1−3x²)/(2x√(x⁴+2x²+x+1))` and the `(x−1)` one | 1.2 / 2.9 s (default) | 0.015 / 0.02 s |
+| `∛(x (x−1)²)/(x+1)` | 0.23 s default, 6.7 s `--ref` | unchanged (see Left) |
+| `∛(x²+1) eˣ` (N) | 8.0 s default, 8.2 s `--ref`/`--nocert` | unchanged (not touched: the gate stops at once, `bareX`) |
+| `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` (N) | 8.4 to 8.6 s | unchanged (no pole with a rational square root of `B`) |
+
+### Benchmarks (final binary, clone `rtb-a95`, 2201 vectors = 2174 + 27 new; two modes at a time)
+
+| mode | result | total | the 2174 old vectors | main (brief) | a94's run of main |
+|---|---|---|---|---|---|
+| default (`bench.py 20`) | ok 2201, wrong 0, timeout 0 | 985.5 s (slowest 8.90 s, `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`) | 979.9 s | 974 s | 1015.6 s |
+| `--total` | ok 2201, wrong 0, timeout 0, outside 0 | 1077.7 s (slowest 9.17 s, the same) | 1072.2 s | 1056 s | 1124.6 s |
+| `--ref` | ok 2201, wrong 0, timeout 0, outside 0 | 597.7 s (slowest 8.55 s, the same) | 592.1 s | 601 s | 597.0 s |
+| `--nocert` (`bench.py 60`) | ok 2201, wrong 0, timeout 0, outside 0 | 554.3 s (slowest 8.57 s, the same) | 548.7 s | 555 s | 555.3 s |
+
+The 27 new vectors take 5.5 s per mode in all (the slowest: the N control
+`(1−3e²ˣ)/(2√(e⁴ˣ+2e²ˣ+eˣ+2))`, 0.9 s). Per vector against a94's outputs of main, no vector is
+slower by more than 0.25 s in any mode, no answer changed; the differences of the totals of the
+old vectors (default +6 s, `--total` +16 s against the brief's figures, −36 s and −52 s against
+a94's run) are the load of the shared Mac. `--ref`/`--nocert` count 1161 complete certified
+answers (1095 before): the pseudo-elliptic route prints its checked antiderivative there too.
+
+Existing vectors now answered by the new route (answers unchanged, the antiderivative printed as
+the checked sum over `aⁿ = 1` with its real form instead of the earlier form, in the default and
+`--total` modes; `--ref`/`--nocert` name `uDecidePC`/`uDecidePCE`): `1/(x√(x+1))`,
+`1/(x√(x²+1))`, `1/√(eˣ+1)`, `1/(x√(x⁴+1))`, `1/(x√(x³+1))` (twice), `1/(x∛(x²+1))`,
+`1/(x root(x³+1, 4))`, `1/(x√(x⁶+1))`, two rationalised forms of `1/(x√(x³+1))`,
+`1/(x√(x⁴+1))`, and the target (`p = 1`, `N = xᵏ`: the classical cases).
+
+The near-limit vectors (not touched; the gate of the new route stops at once on them):
+
+| input | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|
+| `∛(x²+1) eˣ` (N) | 8.49 s | 8.54 s | 8.37 s | 8.32 s |
+| `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` (N) | 8.90 s | 9.17 s | 8.55 s | 8.57 s |
+| the twin `… + ∛(5e²ˣ+2eˣ+1)` (N) | 8.87 s | 8.56 s | 8.23 s | 8.29 s |
+
+### Checks
+
+* `#print axioms` of `Uni.uDecidePC_spec`, `Uni.uDecidePCE_spec`,
+  `Curves.MT.Front.rawSoundN_antiCN`: `[propext, Classical.choice, Quot.sound]`.
+* sympy (workstation, 60 digits, six rational points): the derivative of every printed real form
+  minus the integrand is 0 for the 20 new E vectors and the old one; the certified root-sum forms
+  (summed numerically over the complex roots of `P`) agree to 1e-65.
+
+### Left
+
+* `∛(x (x−1)²)/(x+1)` in `--ref` (6.7 s, `uDecideInv`): its default antiderivative
+  (`conicCand` on the curve `y³ = x (x−1)²` with `u = y/(x−1)`, `antiCheckR`) cannot be reused
+  through `certRN`, which needs a squarefree radicand (the realization `kumC`); `uAuto` reads
+  `x (x−1)²` as `.rad` (two factors of different multiplicities, not `c qᵏ`). A route would need a
+  `Prep` for `p = ∏ qᵢ^{eᵢ}` (the cover `u = y/(x−1)` as in `twoParam`) with its soundness
+  proof, or `uDecideInv` with a generic decider.
+* The N controls over `eˣ` with a cube root stay slow (8 to 9 s: the relation branch decides
+  them), so none was added; the N controls added are over `x` and the square root over `eˣ`
+  (0.3 to 0.9 s).
+* `p` only from rational poles with rational branches; poles at the roots of an irreducible
+  quadratic, and an exact part `fⱼ yʲ` added to the components (`Rⱼ = mⱼ Gⱼ + (fⱼ yʲ)′`), are not
+  searched (the candidate would need `solveDEk` with a rational `G`).
