@@ -2509,3 +2509,23 @@ N | (1/x + 1/(x^2+1) - 1/((x-3)^2+1))/((log(x) + atan(x) - atan(x-1))^2+1)
 N | 1/((log(x) + atan(x) + log(x+1))^2 + 1)
 N | 1/((log(x) + asin(x/2) - atan(x - 1))^2 + 1)
 N | x/((asin(x) + log(x) + atan(2*x))^2 + 4)
+
+
+
+# --- a99: constant curves with poles over two fields, decided in the tower (Q[t]/(M2))(sqrt d) without building the field of degree 16 (nsqCert_sound: d not a square in Q[t]/(M2) at one prime; torsSubG_spec: the component along sqrt d over Q(sqrt d); uDecideCNQ_spec); a constant curve with poles at branch points over a number field, before dep/pow (uDecideCNFast_spec)
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)+1)
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)-3)
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)+2)
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)-5)
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)+3)
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)+5)
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)-7)
+N | sqrt(exp(4*x)+exp(x)+3)/(exp(2*x)+1)
+N | sqrt(exp(4*x)+exp(x)+3)/(exp(2*x)-2)
+N | sqrt(exp(4*x)-exp(x)+2)/(exp(2*x)+1)
+N | sqrt(exp(4*x)+2*exp(x)+5)/(exp(2*x)+1)
+N | sqrt(exp(5*x)+exp(x)+2)/(exp(2*x)-3)
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)+exp(x)+1)
+N | 1/((exp(2*x)+1)*sqrt(exp(4*x)+exp(x)+2))
+N | sqrt(exp(4*x)+exp(x)+2)/(exp(2*x)+1)^2
+N | sqrt(exp(5*x)+exp(x)+1)/(exp(3*x)-1)

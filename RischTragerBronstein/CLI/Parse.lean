@@ -183,6 +183,8 @@ import RischTragerBronstein.Mixed.ConstPiece
 import RischTragerBronstein.Mixed.UnifiedConstRoot
 import RischTragerBronstein.Mixed.UnifiedExpVar
 import RischTragerBronstein.Mixed.UnifiedRadMobQ
+import RischTragerBronstein.Mixed.ConstCurveFast
+import RischTragerBronstein.Mixed.TowerField
 
 /-!
 # Text input for the integrator
@@ -8268,8 +8270,10 @@ def PE.constRefuse? (p : PE) : Option (List String) := do
   if !Uni.constRefuse (up.read bU) then none
   pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
     "no answer: a square root of a polynomial with constant coefficients in exp(x) (a constant " ++
-      "curve of genus at least 1) with poles over a number field of degree more than 4, where " ++
-      "the torsion oracles do not end; refused at once (Uni.constRefuse)"]
+      "curve of genus at least 1) with irrational poles, where the torsion oracles over the " ++
+      "tower do not end, and where no residue component was certified of infinite order over " ++
+      "the field of the poles (degree at most 8, uDecideCNFast) or over the tower of two " ++
+      "fields (uDecideCNQ); refused (Uni.constRefuse)"]
 
 /-- (a96) **A constant curve with irrational poles, one residue component at a time**
 (`Uni.uDecideCN`): tried only where `PE.constRefuse?` refuses. `g(exp x)` as `g(v)/v`, the
@@ -8285,7 +8289,22 @@ def PE.constPiece? (p : PE) : Option (List String) := do
   let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
   let bU ← (PE.ofPoly bE).toUE
   let up ← p.toUP kE
-  let b ← Uni.uDecideCN (up.read bU)
+  match Uni.uDecideCNFast (up.read bU) with
+  | none =>
+    -- (a99) the poles over two fields: the tower `(ℚ[θ]/(M₂))(√d)`, no field of degree 16 built
+    let b ← Uni.uDecideCNQ (up.read bU)
+    pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of uDecideCNQ on the expression with exp(k*x) the k-th " ++
+        "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); a " ++
+        "quartic read on a cubic model (biratRun_spec); the poles in two orbits, those with " ++
+        "coordinates in Q(sqrt d) and the others in a number field Q[t]/(M2), proposed and " ++
+        "checked in the tower Q[t]/(M2)(sqrt d), a field because d is not a square in " ++
+        "Q[t]/(M2) (one prime: Q[t]/(M2) embeds in Q_p and d is not a square mod p, " ++
+        "nsqCert_sound); the residue component along sqrt d, on the points over Q(sqrt d), " ++
+        "certified non-torsion at two primes there, by descent (torsSubG_spec, " ++
+        "superFrontPtsN_sound, supPtsQ_sound, kum_transfer2, uDecideCNQ_spec)]"]
+  | some b =>
   pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
     if b then "elementary" else "not elementary",
     "[certified decision: the value of uDecideCN on the expression with exp(k*x) the k-th " ++
@@ -8294,7 +8313,8 @@ def PE.constPiece? (p : PE) : Option (List String) := do
       "their ordinates proposed and checked; a residue component of infinite order, its " ++
       "points read over a subfield (proposed, checked through the embedding) and the class " ++
       "certified non-torsion at two primes there, by descent (torsSubN_spec, superLogN_sound, " ++
-      "superFrontPtsN_sound, supPtsN_sound, uDecideCN_spec)]"]
+      "superFrontPtsN_sound, supPtsN_sound, uDecideCN_spec; the principality tests modulo " ++
+      "the primes on a proposed relation, checked: uDecideCNFast_spec)]"]
 
 /-- (a89) **A root over `x`, `log x`, `exp(k x)` in a denominator, not light** (`Uni.xlRefuse`,
 an untrusted gate): the Risch equation over the two transcendentals of every route does not end
@@ -8987,7 +9007,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let up ← p.toUP kE
       let ue := up.read bU
       if !(Uni.sqrtConstRad 4 ue && !Uni.sqrtConstRad 5 ue) then none
-      let b ← Uni.uDecideCQ4 ue
+      let b ← Uni.uDecideCQ4Fast ue
       pure [s!"integrand = {p.str}, an expression in the powers of exp(x)", ans b,
         "[certified decision: the value of uDecideCQ4 on the expression with exp(k*x) the " ++
           "k-th power of exp(x): g(exp x) decided as g(v)/v in the field of g " ++
@@ -8995,7 +9015,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "(X = y - g(v), W = h(v) X - c', after a change v = x0 + 1/T when needed; proposed, " ++
           "and W^2 = P(X), v and y as functions of X and W checked by zero tests: " ++
           "biratRun_spec), then the front end with poles over the field of the poles and the " ++
-          "torsion oracle by proposal (uDecideSHF_spec, uDecideCQ4_spec)]"]
+          "torsion oracle by proposal (uDecideSHF_spec, uDecideCQ4_spec; the principality " ++
+          "tests modulo the primes on a proposed relation, checked: uDecideCQ4Fast_spec)]"]
     match q4 with
     | some ls => ls
     | none =>
@@ -10262,7 +10283,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     let constP : Unit → Option (List String) := fun _ ↦ do
       let u ← powUE ()
       if !Uni.sqrtPConstCurveD 5 u.1 then none
-      let b ← Uni.uDecideCH u.1
+      let b ← Uni.uDecideCHFast u.1
       pure [s!"integrand = {p.str}" ++ u.2, ans b,
         "[certified decision: the value of uDecideCH on the expression with exp(k*b) the k-th " ++
           "power of exp(b): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec), " ++
@@ -10270,7 +10291,17 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "field of their ordinates, by supPtsFrontH: the torsion oracle with the two primes " ++
           "and the orders of " ++
           "the reduced class proposed by Cantor's algorithm and checked by the tests of " ++
-          "principality modulo the primes (torsOracleH_spec; pRun_spec, uDecideCH_spec)]"]
+          "principality modulo the primes, on a proposed relation, checked (torsOracleH_spec, " ++
+          "torsOracleF_eq; pRun_spec, uDecideCH_spec, uDecideCHFast_spec)]"]
+    -- (a99) a square root of a polynomial of degree at least 4 with constant coefficients in
+    -- `exp(b)` that the routes before do not answer, before `dep`, `pow`, which do not end on it
+    -- (`√(e⁵ˣ + eˣ + 1)/(e³ˣ − 1)`: the poles at the roots of `v² + v + 1` are branch points, so
+    -- neither `constP` nor the gate `Uni.constRefuse` takes it): the route of `PE.constPiece?`
+    -- (`Uni.uDecideCNFast`: only *not elementary*)
+    let constN : Unit → Option (List String) := fun _ ↦ do
+      let u ← powUE ()
+      if !Uni.sqrtConstRad 4 u.1 then none
+      p.constPiece?
     -- the input of `powP` whose radicand in `exp(b)` has constant coefficients and degree 3 or
     -- 4 (a constant curve of genus 1), with a pole: `g(exp x)` as `g(v)/v` on the curve over ℚ
     -- (`uDecideE0`), before `powP` and `dep`, whose torsion oracles run over the tower
@@ -12051,7 +12082,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "characters, each term decided by Tower.decide3 (xbForR2_spec, the proof of " ++
           "xbForR_spec; tDecideXBR2_spec: runTrigN, in every differential field with " ++
           "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
-    match (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse powL).orElse powB).orElse powM).orElse constP).orElse dep).orElse pow).orElse vsub).orElse
+    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse constP).orElse powL).orElse powB).orElse powM).orElse constN).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigME).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (((asn2 u).orElse asnTPa).orElse asnXPa).orElse fun _ ↦

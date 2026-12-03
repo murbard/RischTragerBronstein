@@ -4231,3 +4231,171 @@ limits). `exp(x)*(cbrt(x^2+1)+2*x/(3*cbrt(x^2+1)^2))` (E, new) is 0.04 → 0.11 
    reading `root(log⁴ v + 1, 4)` and the curve `y⁴ = v³ + v + 2` give none).
 4. `expVarRef` takes one radical whose radicand has no exponential; with an exponential in the
    radicand the reading has `log v` inside the radicand (not tried).
+
+## Session 23 (a99: the principality tests on a checked relation; constant curves with poles over two fields, in a tower; 2026-12-03, clone `rtb-a99` at 6a4b29b)
+
+### Result
+
+1. **The last slow vector**, `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` (N): 8.7 s → about 1.1 to 1.3 s in the four modes,
+   no answer changed. The cost was not the kind of certificate (two primes, orders 13 modulo 7 and
+   96 modulo 17, incompatible) but its check: `prinTestR` ("`m Γ̄` principal modulo `p`") is the
+   success of `nullSearch` on the 383 columns of the system of `96 Γ̄` over `𝔽₁₇`, whose compiled
+   code makes one list elimination for the rank (`rankFull`, 1.5 s) and one per tried column
+   (`linSolve`, 1.5 s), and `superLogDecide` asked the oracle of that component twice (once in each
+   of its tests): 2 × 3.5 s. Now a kernel vector is proposed by one elimination on a flat array
+   (untrusted, 60 ms) and checked by one linear combination (`kerTest`: `∑ cᵢ colᵢ = 0`, some
+   `cᵢ ≠ 0`), and the oracle of a component is evaluated once. Both are proved *equal* to the
+   originals (`prinTestRF_eq`, `torsOracleF_eq`, `superLogDecideF_eq`, `supPtsFrontHF_eq`), so the
+   specifications are the old ones. Applied to every use of `torsOracleH` (`uDecideCH`,
+   `uDecideCQ4`, `uDecideCN`): the other constant-curve vectors gain 0.3 to 5.9 s
+   (`√(e⁵ˣ − e²ˣ + 1)/(eˣ − 1)` 7.0 → 1.2 s, `√(e⁵ˣ − eˣ + 1)/(eˣ − 1)` 5.4 → 1.0 s,
+   `√(e⁴ˣ + eˣ + 2)/(e²ˣ − 4)` 3.8 → 1.8 s). One chain edit: `constP` (the route of `uDecideCH`)
+   before `powL`, whose reading in `exp(−x)` spent 1 s failing on these inputs (`constP`'s gate
+   `sqrtPConstCurveD 5` is false on every other input).
+2. **Degree 16 without a field of degree 16**: `√(e⁴ˣ + eˣ + 2)/(e²ˣ + 1)`, `…/(e²ˣ − 3)`,
+   `…/(e²ˣ + 2)`, `…/(e²ˣ − 5)` (refused on main) are *not elementary* in 1.4 to 2.1 s in the four
+   modes, and so are 11 more of the family (15 new N vectors). The field is the tower
+   `QK M₂ d = (ℚ[θ]/(M₂))(√d)` (Mathlib's `QuadraticAlgebra`), `M₂` the field of the orbits of poles
+   outside `ℚ(√d)` (degree ≤ 8, `PF.buildField`), `d` the square class of the other orbits (on the
+   cubic model of the quartics: `X = 0`, `X = ±√2`, ordinates `±1`); it is a field as soon as `d` is
+   not a square in `ℚ[θ]/(M₂)`, certified at one prime (`nsqCert_sound`). The component of the
+   residues along `√d` (the constant coordinate of the imaginary part) lives on the points over
+   `ℚ(√d)` and is tested there (`torsSubG`, a96's descent in any field). No primitive element, no
+   irreducibility test of degree 16, no basis adapted to the residues.
+3. **The inputs `constRefuse` lets through**: `√(e⁵ˣ + eˣ + 1)/(e³ˣ − 1)` (no answer in 16 s on main;
+   the poles at the roots of `v² + v + 1` are branch points, so neither `constP` nor the gate takes
+   it) is *not elementary* in 1.7 s (`constN`: `PE.constPiece?` before `dep`, `pow`, for one square
+   root of degree ≥ 4 with constant coefficients that the routes before do not answer).
+4. The refusal text of `constRefuse?` updated (it said "a number field of degree more than 4").
+
+### 1. The tests on a checked relation (`TorsFast.lean`)
+
+* `KerP.kerModP p cols` (untrusted): the columns reduced into a flat `Array ℕ`, forward elimination
+  up to the first non-pivot column, back substitution with that coordinate `1`.
+* `lcombL`, `toPoly_lcombL`; **`nullSearch_ne_none_of_rel`** (a relation with a nonzero coefficient
+  and `isZero (∑ cᵢ colᵢ)` makes `nullSearch` succeed: `nullSearch_complete` with `φ = id`);
+  `kerTest`, `nullSearch_ne_none_of_kerTest`.
+* `prinTestRF := kerTest p cols || (nullSearch cols).isSome` (the search only when the proposal
+  fails), **`prinTestRF_eq`**: `prinTestRF = prinTestR`.
+* `torsDecideF`, `torsWithF`, `torsOracleF` (the bodies of the `H` versions with `prinTestRF`),
+  `torsDecideF_eq`, `torsWithF_eq`, **`torsOracleF_eq`**, `torsOracleF_spec`.
+* `logJT` (`logJ` with the oracle's answer given), **`superLogDecideF`** (the answers of the oracle
+  computed once into a list, read by the three tests), **`superLogDecideF_eq`**; `superFrontFF`,
+  `superFrontPtsF`, `supPtsFrontHF` and their equalities, **`supPtsFrontHF_eq`**.
+
+`ConstCurveFast.lean`: the three routes restated over them, each definition the original one with
+the oracle replaced and proved equal to it: `kumSupPtsHFast`, `certRNHFast`, `certRNHFFast`,
+`uDecideSHFast`, **`uDecideCHFast_eq`/`_spec`**, `uDecideSHFFast`, `uDecideQ4Fast`,
+**`uDecideCQ4Fast_eq`/`_spec`**, `torsSubNFast`, `supPtsNFast`, `kumSupPtsNFast`, `certRNPFast`,
+`uDecideSHNFast`, `uDecideQ4NFast`, **`uDecideCNFast_eq`/`_spec`**.
+
+Profile of the target before (Mac, compiled): `colsN` 0.5 s, `rankFull` 1.5 s, `linSolve` 1.5 s
+for the test at 96 (383 columns, 384 rows over `𝔽₁₇`), the test at 13 0.15 s, twice; after:
+`supPtsFrontHF` 0.6 s (`colsN` 0.5 s, `kerModP` 60 ms, `kerTest` 7 ms), the rest of the 1.2 s in the
+routes before `constP`. The 2-adic duplication criterion of `agy/r1/answer.md` was not used: it is
+for genus 1 (the target is a quintic), and the certificate was not the cost.
+
+### 2. The tower (`TowerField.lean`, `TowerFieldProp.lean`)
+
+* `QK M₂ d := QuadraticAlgebra (NF M₂) (d : NF M₂) 0`; `Field` from `Fact (¬ IsSquare (d : NF M₂))`
+  (Mathlib), `DecidableEq`, `CharZero` derived.
+* `nsqCert M₂ d p`: `p` an odd prime not dividing `num(d) den(d)`, `num(d) den(d)` not a square
+  modulo `p` (all residues tried), `nfRedAt M₂ p` some (a simple root of `M₂` modulo `p`).
+  **`nsqCert_sound`**: `r² = d` in `ℚ[θ]/(M₂)` maps by the embedding `φ` into `ℚ_p`
+  (`nfRedAt_valid`) to `w² = num·den`, `w = den·φ(r)`, `‖w‖ = 1`, so `w ∈ ℤ_p` and its residue is a
+  square root of `num·den` modulo `p`.
+* `qkCoords`: the coordinates over `ℚ` (those of `re`, then those of `im`, power basis), with the
+  proof of `repr` from `nfCoords`.
+* `embG`, `embG_apply`, `embG_liftK`: `ℚ[δ]/(M₁) → K'` at a root `δ` in any field.
+* `torsSubG prop f n B np maxOrd`, **`torsSubG_spec`** (`TorsNegSpec`): a96's `torsSubN` in any
+  field of characteristic zero, the subfield proposed by `prop` (here `propQ`: `M₁ = X² − d`,
+  `δ = ⟨0, 1⟩`, a point `⟨a, b⟩` read as `a + bδ`), with `torsOracleF`.
+* `supPtsQ M₂ d pc f A D rts ods B np maxOrd` (`irredQ M₂`, `nsqCert`, then `superFrontPtsN` over
+  `QK M₂ d` with the component `[degC M₂]` only), **`supPtsQ_sound`** (the ring hom `QK → Kc` is
+  `QuadraticAlgebra.lift` of a square root of `d`).
+* **`kum_transfer2`**: a decision correct over constants containing `ℚ[θ]/(M₂)` and `√d` is correct
+  in every realization: `NFC.exists_nf` gives one number field `ℚ[γ]/(M)` containing a root of `M₂`
+  and `√d` (in `ℚ̄`, noncomputable, only in the proof), then `kum_transfer` with `M` and
+  `embG M₂` at the image of the root.
+* `kumSupPtsQ`, **`kumSupPtsQ_spec`**, `certRNPQ`, **`rawSoundN_certPQ`**, `Uni.uDecideSHNQ`,
+  **`uDecideSHNQ_spec`**, `Uni.uDecideQ4NQ` (a83's cubic model), **`uDecideQ4NQ_spec`**,
+  `Uni.uDecideCNQ = uDecideE0G (uDecideQ4NQ orElse uDecideSHNQ)`, **`uDecideCNQ_spec`**. Every
+  answer is `some false`.
+* `PQ.build f D` (untrusted, `TowerFieldProp.lean`): the factors of degree ≤ 2 of the poles prime to
+  `f`; `d` the square class of `f` at the first rational root with a non-square value, or of the
+  discriminant of the first quadratic factor; the factors whose roots and ordinates lie in
+  `ℚ(√d)` (square roots in `ℚ(√d)` by `sqrtD`), the others to `PF.buildField 8`; the first prime
+  below 5000 for `nsqCert`.
+
+CLI (`CLI/Parse.lean`): `PE.constPiece?` tries `uDecideCNFast`, then `uDecideCNQ` (route
+definition); `constN` (route definition) and the chain edit `… powP, constP, powL, powB, powM,
+constN, dep …` (was `… powP, powL, powB, powM, constP, dep …`); `uDecideCHFast`, `uDecideCQ4Fast`
+in `constP`, `q4`; the refusal text. Imports in `CLI/Parse.lean` and `RischTragerBronstein.lean`.
+`--nocert`: the same code; the proposals (`kerModP`, `PQ.build`, `PF.buildField`, the hints) enter
+only through `kerTest`, `nsqCert`, `irredQ`, the checks of `superFrontPtsN` and `torsSubG`.
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`; 4 new files; nothing upstream edited)
+
+`Sup.prinTestRF_eq`, `Sup.torsOracleF_eq`, `Sup.torsOracleF_spec`, `Sup.superLogDecideF_eq`,
+`Sup.supPtsFrontHF_eq`, `Uni.uDecideCHFast_spec`, `Uni.uDecideCQ4Fast_spec`,
+`Uni.uDecideCNFast_spec`, `Sup.nsqCert_sound`, `Sup.torsSubG_spec`, `Sup.supPtsQ_sound`,
+`Curves.MT.Front.kum_transfer2`, `Curves.MT.Front.kumSupPtsQ_spec`,
+`Curves.MT.Front.rawSoundN_certPQ`, `Uni.uDecideSHNQ_spec`, `Uni.uDecideQ4NQ_spec`,
+`Uni.uDecideCNQ_spec` (`#print axioms` after the last build). Rebuild: the 4 new modules and
+`CLI/Parse.lean` (54 s for `lake build rtb` on the Mac).
+
+### Checked independently (`agents/a99/py/check99.py`, plain Python, no Lean code)
+
+For the 15 tower vectors: the residues at `P₀ = (0, √d)` (`d = f(0)`) are `±c√d`, `c ≠ 0` rational;
+an independence prime (the other pole factor splits into simple roots modulo `p`, `f` a nonzero
+square at each, `d` not a square modulo `p`: the field of the other poles embeds in `ℚ_p`, which does
+not contain `√d`); `P₀ − P̄₀` of infinite order on the quartic or quintic itself (a96's ranks of the
+Riemann–Roch systems, two primes with incompatible orders: `(7, 12)`, `(17, 21)` on
+`y² = v⁴ + v + 2`). For `√(e⁵ˣ + eˣ + 1)/(e³ˣ − 1)`: `P₁ = (1, √3)` on `y² = v⁵ + v + 1`. For the target
+(`target.py`, Cantor's algorithm): orders 13 modulo 7 and 96 modulo 17 of the class the oracle
+tests. `√(e⁵ˣ + eˣ + 2)/(e²ˣ + 1)` (decided N) was not added: `√2` lies in the field of its other
+poles (`(2 + 2i)(2 − 2i) = 8`), so the independence needs another argument.
+
+### Benchmarks
+
+Final binary, clone `rtb-a99`, 2276 vectors = 2260 of main + 16 new; two modes at a time (default
+with `--total`, then `--ref` with `60 --nocert`), the machine shared with a100's benchmarks (load 5
+to 8).
+
+| mode | result | total | the 2260 old vectors | main (brief) | slowest |
+|---|---|---|---|---|---|
+| default (`bench.py 20`) | ok 2276, wrong 0, timeout 0 | 1049.9 s | 1020.7 s | 1030 s | 7.41 s `∛(x³+x+1)` |
+| `--total` | ok 2276, wrong 0, timeout 0, outside 0 | 1138.9 s | 1110.1 s | 1113 s | 7.18 s `∛(x³+x+1)` |
+| `--ref` | ok 2276, wrong 0, timeout 0, outside 0 | 609.1 s | 580.7 s | 625 s | 6.61 s `root(2x⁶+1, 6)` |
+| `--nocert` (`bench.py 60`) | ok 2276, wrong 0, timeout 0, outside 0 | 559.0 s | 530.3 s | 572 s | 6.65 s `root(2x⁶+1, 6)` |
+
+The 16 new vectors: 1.32 to 2.41 s each in the four modes (28 to 29 s per mode). Per vector against
+a97's outputs of main (`cmp.py`, 2207 common vectors), no answer changed; slower by more than 0.5 s:
+`--ref`, `--nocert` none; default only `1/(1+∛(tan x))` (+0.74 s), `--total` six trigonometric or
+arcsine vectors (+0.5 to +1.0 s, routes not touched: load). The target and the constant curves:
+
+| input | main (a97's runs) d / t / r / n | now d / t / r / n |
+|---|---|---|
+| `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` | 8.88 / 8.94 / 8.88 / 9.73 | 1.31 / 1.30 / 1.14 / 1.08 |
+| `√(e⁵ˣ − e²ˣ + 1)/(eˣ − 1)` | 7.03 / 7.22 / 7.53 / 7.83 | 1.19 / 1.14 / 0.95 / 0.93 |
+| `√(e⁵ˣ − eˣ + 1)/(eˣ − 1)` | 5.39 / 5.38 / 5.58 / 5.72 | 1.01 / 1.00 / 0.84 / 0.80 |
+| `√(e⁵ˣ − eˣ + 1)/(eˣ + 1)` | 4.70 / 4.78 / 5.20 / 5.19 | 0.95 / 0.94 / 0.77 / 0.76 |
+| `√(e⁴ˣ + eˣ + 2)/(e²ˣ − 4)` | 3.78 / 3.78 / 3.60 / 3.71 | 1.78 / 1.84 / 1.61 / 1.64 |
+| `√(e⁴ˣ + eˣ + 2)/(e²ˣ + 1)` and 14 more of the tower | refused (no answer) | N, 1.3 to 2.4 |
+| `√(e⁵ˣ + eˣ + 1)/(e³ˣ − 1)` | no answer within 16 s / none in 40 s (`--ref`) | N, 1.65 to 1.87 |
+
+The slowest vector of the suite is now `∛(x³ + x + 1)` (7.2 to 7.4 s, default and `--total`) and
+`root(2x⁶ + 1, 6)` (6.6 s, `--ref`, `--nocert`). `agents/a99/b_*.out`.
+
+### Left
+
+1. Still refused: `√(e⁵ˣ − eˣ + 2)/(e²ˣ + 1)` (`f(±i) = 2`: `√2` is in the field of the poles
+   `±i`, so there is no tower; over that field of degree 4 `uDecideCNFast` decides no component;
+   3.5 s to the refusal), `√(e⁵ˣ + eˣ + 3)/(e²ˣ + 2)` (0.5 s), `…/(e⁴ˣ − 2)` (degree ≥ 32).
+2. `√(e⁴ˣ + e³ˣ + 1)/(e²ˣ − 2)`: `PF.buildField` (a96, untrusted) does not end (`ZF.edf`, the
+   equal-degree factorization of a norm, in `rootsAll`); in the default mode the refusal path runs
+   outside the 16-s limit, so the tool does not answer (as on main).
+3. The tower takes `√d` from orbits of degree ≤ 2 only; a general per-orbit statement (two fields of
+   degree > 2 with independent residue spans) would need the Liouville part (`abel_component`) with
+   a functional built on the sum of two subspaces.
+4. Only *not elementary* (as a96).
