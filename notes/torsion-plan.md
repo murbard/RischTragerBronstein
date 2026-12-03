@@ -4060,3 +4060,174 @@ difference is the load. `agents/a96/b_*.out`.
    that do not end, for the constant curves `constRefuse` lets through, is the next small step).
 3. E answers: the route answers only *not elementary*; an elementary integrand of the family
    (all components torsion) still gets the refusal.
+
+## Session 22 (a97: cube roots over `eˣ` read on their curve, `eˣ` as the variable, radicals of `c ∏ (x − αᵢ)^{eᵢ}` made Möbius; 2026-12-03, clone `rtb-a97` at 4dab200)
+
+### Result
+
+The three slow cube-root vectors over `eˣ` and the two `--ref`-only slow radicals of mixed
+multiplicities are answered in 0.05 to 0.8 s in the four modes, no answer changed. Three new
+files (standard axioms), three existing files changed (`CLI/Parse.lean`, `RischTragerBronstein.lean`,
+`tests/integrals.txt`; `Main.lean` unchanged: the default and strict modes take the reference
+decision through `refOr`); 15 new vectors (8 N, 7 E). Nothing upstream edited, nothing low in the
+import graph rebuilt (the `rtb` build after the change: Parse 23 s + 16 s).
+
+Times from the benchmark runs below (default / `--total` / `--ref` / `--nocert`, seconds; main's
+binary and the final one side by side):
+
+| input | main (4dab200) | now |
+|---|---|---|
+| the twin `(eˣ+1)(5eˣ−1)∛(5e²ˣ+2eˣ+1)/(2(eˣ−1)(5e²ˣ+2eˣ+1)) + ∛(5e²ˣ+2eˣ+1)` (N) | 8.80 / 8.55 / 8.66 / 9.80 | 0.79 / 0.77 / 0.60 / 0.79 |
+| `∛(x² + 1) eˣ` (N) | 9.66 / 8.70 / 8.46 / 9.56 | 0.19 / 0.19 / 0.06 / 0.06 |
+| `∛(e²ˣ + 8eˣ − 1)/(eˣ − 1)` (N) | 1.50 / 1.46 / 1.34 / 1.55 | 0.63 / 0.60 / 0.45 / 0.57 |
+| `∛(x (x−1)²)/(x+1)` (E) | 0.31 / 0.25 / 6.86 / 8.63 | 0.25 / 0.26 / 0.05 / 0.09 (`--ref`/`--nocert` with the checked antiderivative) |
+| `∛((x−1)(x+2)²)/x` (E) | 0.28 / 0.26 / 5.30 / 6.06 | 0.29 / 0.28 / 0.05 / 0.06 (the same) |
+| `∛(5e²ˣ + 2eˣ + 1)` (N, new) | 0.60 / outside (16 s) / timeout 20 / timeout 60 | 0.67 / 0.90 / 0.62 / 0.65 |
+| `x ∛(x² + 1) eˣ` (N, new) | 10.67 / 10.88 / 11.31 / 11.00 | 0.20 / 0.18 / 0.07 / 0.08 |
+| `eˣ/∛(x² + 1)` (N, new) | no answer (16 s) / no answer / 19.65 / 19.09 | 0.21 / 0.21 / 0.07 / 0.08 |
+| `∛(e²ˣ + 1)` (E, new) | 0.09 / 0.09 / timeout 20 / 31.71 | 0.09 / 0.09 / 0.04 / 0.04 |
+| `∛(e⁴ˣ + 2)` (E, new) | 4.73 / outside (16 s) / timeout 20 / 31.69 | 4.03 / 0.09 / 0.04 / 0.04 |
+| `∛((x+1)²(x−2))/(x²+1)` (E, new) | 6.85 / 6.90 / timeout 20 / timeout 60 | 4.05 / 4.05 / 0.05 / 0.06 (the antiderivative with the decision) |
+| `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` (N, target 3) | 8.95 / 8.93 / 9.13 / 10.62 | not touched: 8.88 / 8.94 / 8.88 / 9.73 |
+
+### 1. A root over `eˣ` with constant coefficients (`UnifiedConstRoot.lean`)
+
+Why `--ref` was slow: `∛(5e²ˣ + 2eˣ + 1)` has the two exponentials `e²ˣ`, `eˣ`, so `direct`'s
+`uDecideE0` (which wants `exp x` itself) does not apply, and `dep` (`depDecide`, `normDep`) runs
+`uDecideS` on the tower `x, eˣ, θ` first: `runRootTowerX` → `frontRootSumX` → `krDecide` →
+`torsOracleC` → `prinTestK` (`sample`, compiled: all of the time), more than 60 s. Read as
+`g(v)/v` on the curve `y³ = 5v² + 2v + 1` over `ℚ` (the default mode's change of variable), the
+same question is a torsion question over a number field, which the library's certificate search
+answers in 0.5 s. The twin is the a95 pseudo-elliptic integrand plus `θ`; its components have
+poles at the roots of `5v² + 2v + 1`, where the search on the whole curve gives no answer within
+30 s (the algebraic analogue `((x+1)(5x−1)∛(…)/(2(x−1)(5x²+2x+1)) + ∛(…))/x`: no answer in
+`--ref`).
+
+* `searchRN n p t`: the certificates of the library's search `KS.searchKS` (the search of the
+  tool's `uSearch` and of `kumDecideTotalS`, filtered by `KumCert.propose`), the first answer with
+  its witness (`kumSearchAns`), run on the curve by `certRN`; no total decision after it.
+  **`rawSoundN_searchRN`**.
+* `splitRN prop R n p t`: `prop` proposes `(A, s)`; `A` is checked as the certificate `antiR` on
+  `t − s` (`certRN (.antiR A) n p (t + (−s))`), then `R` decides `s`. **`rawSoundN_splitRN`**
+  (any `prop`, any sound `R`): `∫ (t − s)` elementary, so `∫ t` is iff `∫ s` is
+  (`HasElementaryIntegral.add`, `.sub`).
+* `KF.splitCand n B t` (untrusted): the components `Rⱼ` of `t` on `yⁿ = B`, `p` searched as in
+  `PS.findP` (Hermite interpolation of the branches of `B^{1/n}` at the rational poles where `B`
+  is an `n`-th power, the orders of `N = B − pⁿ` enumerated), and for each `j ≥ 1` the constant
+  `mⱼ` with `Rⱼ − mⱼ Gⱼ` free of poles other than `v = 0` (`KF.splitM`: the numerators of `Rⱼ` and
+  `Gⱼ` over the lcm of the denominators, taken modulo its part prime to `v`, must be proportional;
+  `Gⱼ = p^{n−1−j}(pN′ − nNp′)/(nBN)`); the candidate is a95's sum over `aⁿ = 1` with the moments
+  `mⱼ`, the rest `s = R₀ + ∑ⱼ (Rⱼ − mⱼGⱼ) yʲ`. On the twin (read as `g(v)/v`): `p = 1 + v` (as a95), the rest `s = y/v`.
+* `kfRN`: `splitRN KF.splitCand searchRN` when a split is proposed, else `searchRN`;
+  **`rawSoundN_kfRN`**.
+* `Uni.uDecideKF` (one radical of a polynomial, `Prep.rad`), **`uDecideKF_spec`**;
+  `Uni.uDecideKFE = uDecideE0G uDecideKF`, **`uDecideKFE_spec`**; `Uni.uDecideKFM search cert`:
+  `uDecideMob` first when `mobAlgEarly` (a radical of a Möbius transformation of `v`:
+  `∛(eˣ − 1)/(eˣ + 1)` 1 ms, where the search takes 5 s), then `uDecideKF`
+  (**`uDecideKFM_spec`**, at `Type`, as `uDecideMob_spec`); `Uni.uDecideKFME = uDecideE0G
+  (uDecideKFM …)`, **`uDecideKFME_spec`**.
+
+### 2. `eˣ` as the variable when `x` occurs outside it (`UnifiedExpVar.lean`)
+
+`∛(x² + 1) eˣ` was decided in the tower `x, y = ∛(x² + 1), eˣ` (`runRadTower` → `curveRdeG`, the
+Risch equation `z′ + z = y` on the curve, `CPoly.nullBasis`: 8.4 s). Read in `v = eˣ` it is
+`∛(log² v + 1)`: a root over one logarithm whose component has no pole, decided by `uDecideS` in
+30 ms (`--ref`: `cbrt(log(x)^2+1)` was already 30 ms). `uDecideE0G` refuses this reading because
+`sigE e` has the node `log v` (`x` outside `exp x`): there the subfield argument (`subG_spec`) is
+not needed at all, the reading's field is the whole field and only the derivation changes.
+
+* `Uni.uDecideXE D e`: the checks of `uDecideE0G` with `log x ∈ (sigE e).nodes` instead of `∉`,
+  then `D (expSubE e)`. **`uDecideXE_spec`** (any `D` in the shape of `uDecideS_spec`): the proof
+  of `uDecideE0G_spec` without `subG_spec`; the `Realizes` clause of the node `log v` (value `x`)
+  is `(1/v)·x′ = (1/v)·v′/v` with `v′ = v`; `Gen` for the reading from `Gen` of `e` (`x` is the
+  value of the node `log v`); then `hasElementaryIntegral_rescale_iff`.
+* `Uni.uDecideXES search = uDecideXE (fun e₀ ↦ uDecideS (search e₀) e₀)`, **`uDecideXES_spec`**.
+
+### 3. A radical of `c ∏ (x − αᵢ)^{eᵢ}` with a Möbius normal form (`UnifiedRadMobQ.lean`)
+
+`∛(x (x−1)²)` is `(x − 1) ∛(x/(x − 1))`, a radical of a Möbius transformation: `uDecideMob`
+(`w = ∛(x/(x−1))` as the variable, `x = w³/(w³ − 1)`) decides `∛(x/(x−1))(x−1)/(x+1)` in 1 ms.
+`uDecideRN` (a95's normalization) needs a polynomial radicand; here it is rational.
+
+* `Uni.uDecideRQ D n r₀ r₁ sn sd a e`: `a = N/D`, the identity `N r₁ sdⁿ = D r₀ snⁿ` checked in
+  `ℚ[x]`, the radical replaced by `root(r₀/r₁, n)·sn/sd` (`rnSig`), then `D`.
+  **`uDecideRQ_spec`** (any `D`; the proof of `uDecideRN_spec` with `wⁿ = r₀/r₁`).
+* `RQ.mobNorm n N D` (untrusted): the rational roots of `N` and `D` with their multiplicities
+  (`N`, `D` must split over `ℚ`), each exponent `e` replaced by `e′ ≡ e (mod n)`, `|e′| ≤ n/2`,
+  `x − α` to the power `(e − e′)/n` put in `sn`/`sd`; only when `|e′| ≤ 1`, `r₀/r₁` of degree at
+  most 1 over 1, and something changes. `Uni.uDecideRQA D` (the data of `mobNorm`),
+  **`uDecideRQA_spec`**; `Uni.uDecideRQM search cert = uDecideRQA (uDecideMob search cert)`,
+  **`uDecideRQM_spec`** (at `Type`).
+
+### CLI (`CLI/Parse.lean`)
+
+Route definitions (one block before `refTextE`): `expXRead` (the reading of `exp(k x)` as powers
+of `exp(x)`, `k` an integer, as `pseudoRef`), `constRootRef p search radC` (one root of index at
+least 3, no sine, logarithm or arctangent: `Uni.uDecideKFME (uSearchU search) radC` on the
+reading), `expVarRef p search` (one root whose radicand has no exponential:
+`Uni.uDecideXES (uSearchU search)` on the reading), `paramAntiLines` (the antiderivative of
+`paramAnti`, checked by `antiCheckR`, printed beside a decision). Chain edits: in `refTextE`,
+`constRootRef` then `expVarRef` right after `pseudoRef`; in `direct`, `Uni.uDecideRQM` after the
+`mobAlgEarly` route (not on an input that route takes), before the covers (`covDecide`) and
+`uDecideInv`, with `paramAntiLines` on *elementary*. Imports: the three files (also in
+`RischTragerBronstein.lean`).
+
+`--nocert`: `uSearchU false` is the library's `towerSearch`; `radC` is `radCertL`; `KF.splitCand`,
+`kumSearchAns`, `RQ.mobNorm` are library code whose output enters only through `certRN`
+(`antiCheckR`, the certificates' runs) and the identity of `uDecideRQ`.
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`)
+
+* `Mixed/UnifiedConstRoot.lean`: `searchRN`, **`rawSoundN_searchRN`**; `splitRN`,
+  **`rawSoundN_splitRN`**; `KF.rfE`, `KF.yPow`, `KF.stripX`, `KF.splitM`, `KF.momentsS`,
+  `KF.findPS`, `KF.splitCand` (untrusted); `kfRN`, **`rawSoundN_kfRN`**; `Uni.uDecideKF`,
+  **`uDecideKF_spec`**, `Uni.uDecideKFE`, **`uDecideKFE_spec`**, `Uni.uDecideKFM`,
+  **`uDecideKFM_spec`**, `Uni.uDecideKFME`, **`uDecideKFME_spec`**.
+* `Mixed/UnifiedExpVar.lean`: `Uni.uDecideXE`, **`uDecideXE_spec`**, `Uni.uDecideXES`,
+  **`uDecideXES_spec`**.
+* `Mixed/UnifiedRadMobQ.lean`: `rqRad`, `rqT`, `rqRad_nodes`, `Uni.uDecideRQ`,
+  **`uDecideRQ_spec`**; `RQ.linPow`, `RQ.mult`, `RQ.splitQ`, `RQ.mobNorm` (untrusted);
+  `Uni.uDecideRQA`, **`uDecideRQA_spec`**, `Uni.uDecideRQM`, **`uDecideRQM_spec`**.
+
+### Benchmarks (clone `rtb-a97`, 2216 vectors = 2201 + 15 new; the final binary and main's 4dab200 binary side by side, one mode at a time)
+
+| mode | final binary: 2216 vectors | the 2201 old vectors: final / main's binary in the same run | main (brief) |
+|---|---|---|---|
+| default (`bench.py 20`) | ok 2216, wrong 0, timeout 0; 1025.0 s, slowest 8.88 s (`√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`); complete certified answers 1693 | 1012.3 s / 1025.9 s | 986 s |
+| `--total` | ok 2216, wrong 0, timeout 0, outside 0; 1086.3 s, slowest 8.94 s (the same); 1744 | 1074.4 s / 1089.2 s | 1078 s |
+| `--ref` | ok 2216, wrong 0, timeout 0, outside 0; 600.4 s, slowest 8.88 s (the same); 1182 | 598.2 s / 628.3 s | 598 s |
+| `--nocert` (`bench.py 60`) | ok 2216, wrong 0, timeout 0, outside 0; 616.7 s, slowest 9.73 s (the same); 1182 | 614.3 s / 640.7 s | 554 s |
+
+Main's binary on the 2216 vectors in the same runs: default ok 2215 (no answer: `eˣ/∛(x²+1)`),
+1082.3 s; `--total` ok 2213 (outside: `∛(5e²ˣ+2eˣ+1)`, `∛(e⁴ˣ+2)`; no answer: `eˣ/∛(x²+1)`),
+1143.3 s; `--ref` ok 2212 (4 timeouts at 20 s: `∛(5e²ˣ+2eˣ+1)`, `∛(e²ˣ+1)`, `∛(e⁴ˣ+2)`,
+`∛((x+1)²(x−2))/(x²+1)`), 703.9 s; `--nocert` ok 2214 (2 timeouts at 60 s), 778.8 s. The machine
+was shared with a96 and a98 (load 5 to 8): the brief's figures for main are below or above the
+same-run ones by the load. Per vector against main's binary in the same run, no answer changed; no
+old vector is slower by more than 0.5 s in the default and `--total` modes, by more than 0.44 s
+in `--ref` (`√(e⁵ˣ − e³ˣ + log² x)/(log x (eˣ − 1))`, a route not touched: noise) and by more than
+0.54 s in `--nocert` (`∛(x³ + x + 1)`, `1/(1 + ∛(tan x))`, …: routes not touched, noise). The
+complete certified answers of `--ref`/`--nocert` go from 1168 to 1182 (the `paramAnti`
+antiderivative printed beside `uDecideRQM`'s decision, and the new vectors).
+
+The 15 new vectors take 2.3 s (`--ref`), 2.4 s (`--nocert`), 12.6 s (default), 11.9 s
+(`--total`) in all (main's binary: 155.6 s, 258.2 s, 72.5 s, 102.2 s, with the timeouts at their
+limits). `exp(x)*(cbrt(x^2+1)+2*x/(3*cbrt(x^2+1)^2))` (E, new) is 0.04 → 0.11 s in `--ref`
+(`expVarRef` comes before the route that answered it).
+
+### Left
+
+1. Target 3, `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` (8.9 s): `uDecideCH` → `supPtsFrontH` →
+   `torsOracleH` → `torsDecideH` → `prinTestR` (`nullSearchF`, `rankFull`, `linSolve`): the
+   principality tests modulo the primes that verify the proposed orders of the reduced class
+   (`sample`, compiled: all of the time). A cheaper non-torsion certificate exists in principle
+   (two good primes `p`, `q` with `m_p D ≡ 0 (mod p)` and `m_p D ≢ 0 (mod q)`: one principality
+   and one non-principality test instead of the full orders), but it lives in `Algebraic/Sup*`
+   and `TorsHint.lean`; not attempted.
+2. The split takes only rests with poles at `v = 0`: `(pseudo-elliptic part) + ∛(5e²ˣ+2eˣ+1)/(eˣ+2)`
+   (a rest with a pole at `v = −2`, `B(−2) = 17` not a cube) gives no answer within 16 s with
+   both binaries; a rest with other poles would need the search over `ℚ(ζ₃, ∛17)`.
+3. `root(x⁴ + 1, 4) eˣ`, `root(e³ˣ + eˣ + 2, 4)`: no answer within 16 s with both binaries (the
+   reading `root(log⁴ v + 1, 4)` and the curve `y⁴ = v³ + v + 2` give none).
+4. `expVarRef` takes one radical whose radicand has no exponential; with an exponential in the
+   radicand the reading has `log v` inside the radicand (not tried).

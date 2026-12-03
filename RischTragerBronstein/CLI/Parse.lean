@@ -178,6 +178,9 @@ import RischTragerBronstein.Mixed.UnifiedXLDeg
 import RischTragerBronstein.Mixed.UnifiedHermiteP2
 import RischTragerBronstein.Mixed.UnifiedPseudoEll
 import RischTragerBronstein.Mixed.ConstPiece
+import RischTragerBronstein.Mixed.UnifiedConstRoot
+import RischTragerBronstein.Mixed.UnifiedExpVar
+import RischTragerBronstein.Mixed.UnifiedRadMobQ
 
 /-!
 # Text input for the integrator
@@ -8663,6 +8666,70 @@ def pseudoRef (p : PE) : Option (List String) := do
         "library (PS.pseudoCand: y - p a unit supported on the poles and v = 0) and checked as " ++
         "the certificate antiR (antiCheckR, rawSoundN_antiCN; pRun_spec, uDecidePCE_spec)]"])
 
+/-- (a97) The reading of an expression whose exponentials are `exp(k x)`, `k` an integer, in the
+powers of `exp(x)` (`pRun_spec`: the reading has the value of the expression). -/
+def expXRead (p : PE) : Option Uni.UE := do
+  if p.expArgs.isEmpty then none
+  let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio [0, 1] (← e.polyArg?)
+  let bU ← (PE.ofPoly [0, 1]).toUE
+  let up ← p.toUP kE
+  pure (up.read bU)
+
+/-- (a97) **One root of index at least 3 over the powers of `exp(x)` with constant coefficients**:
+`g(exp x)` read as `g(v)/v` (`uDecideE0G`), then on the curve `yⁿ = B(v)` a pseudo-elliptic part
+split off (`KF.splitCand`, checked as the certificate `antiR`) and the rest decided by the
+certificates of the library's search on the curve (`searchRN`); without a pseudo-elliptic part,
+the search at once; a radical of a Möbius transformation of `v` by `uDecideMob` first
+(`Uni.uDecideKFME`). Before `dep`, whose torsion oracle over the tower
+`x, eˣ, θ` takes minutes on `∛(5e²ˣ + 2eˣ + 1)`. -/
+def constRootRef (p : PE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ !p.atanArgs.isEmpty ∨ !p.logArgs.isEmpty then none
+  match p.radicands with
+  | [(n, _)] =>
+    if n < 3 then none
+    let ue ← expXRead p
+    let b ← Uni.uDecideKFME (uSearchU search) radC ue
+    pure ["integrand = " ++ p.str ++ ", an expression in the powers of exp(x)",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of uDecideKFME on the expression with exp(k*x) the k-th " ++
+        "power of exp(x): g(exp x) read as g(v)/v (uDecideE0G_spec); a radical of a Moebius " ++
+        "transformation of v by uDecideMob (uDecideMob_spec); else one radical of a " ++
+        "polynomial in v on its curve (Prep.rad); when the library finds one, a " ++
+        "pseudo-elliptic part split off (an antiderivative candidate, KF.splitCand: y - p a " ++
+        "unit supported on the poles, checked as the certificate antiR on that part: " ++
+        "rawSoundN_splitRN); the rest (or the whole) decided by the certificates of the " ++
+        "library's search on the curve, run by certRN (kumSearchAns, rawSoundN_searchRN) " ++
+        "(pRun_spec, uDecideKF_spec, uDecideKFM_spec, uDecideKFME_spec)]"]
+  | _ => none
+
+/-- (a97) **`exp(x)` as the variable when `x` occurs outside it**: one radical whose radicand has
+no exponential, the exponentials `exp(k x)` read as powers of `v = exp(x)`, `x = log v` a node of
+the reading; the field is the same, the derivation `(1/v) d/dx` (`Uni.uDecideXES`). `∛(x² + 1) eˣ`
+is `∛(log² v + 1)` in `v`, a root over one logarithm, where the tower `x, ∛(x² + 1), eˣ` asks for
+a Risch equation on the curve (8 s). -/
+def expVarRef (p : PE) (search : Bool) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ !p.atanArgs.isEmpty ∨ !p.logArgs.isEmpty then none
+  match p.radicands with
+  | [(_, a)] =>
+    if !a.expArgs.isEmpty then none
+    let ue ← expXRead p
+    let b ← Uni.uDecideXES (uSearchU search) ue
+    pure ["integrand = " ++ p.str ++ ", read with v = exp(x) as the variable, x = log(v)",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of uDecideXES on the expression with exp(k*x) the k-th " ++
+        "power of exp(x): the expression in v = exp(x), x = log(v) a node of the reading, " ++
+        "the derivation (1/v) d/dx (hasElementaryIntegral_rescale_iff), then uDecideS " ++
+        "(pRun_spec, uDecideXE_spec, uDecideXES_spec)]"]
+  | _ => none
+
+/-- (a97) The antiderivative of `paramAnti` (checked by `antiCheckR`), printed beside a decision. -/
+def paramAntiLines (p : PE) : List String :=
+  ((paramAnti p).getD []).filter (fun (l : String) ↦
+      !l.startsWith "integrand" && !l.startsWith "[certified decision") |>.map
+    fun (l : String) ↦ l.replace "elementary; antiderivative" "antiderivative"
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -8698,6 +8765,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- (a95) a pseudo-elliptic integrand, a candidate checked as the certificate `antiR`
     -- (`pseudoRef`): before the routes that decide it by the relation branch (8 s)
     match pseudoRef p with
+    | some ls => ls
+    | none =>
+    -- (a97) one root of index at least 3 over the powers of `exp(x)` with constant coefficients
+    -- (`constRootRef`), and `exp(x)` as the variable when `x` occurs outside it (`expVarRef`):
+    -- before `dep` and the tower routes (8 s to minutes on these inputs)
+    match constRootRef p search radC with
+    | some ls => ls
+    | none =>
+    match expVarRef p search with
     | some ls => ls
     | none =>
     let ans (b : Bool) : String := if b then "elementary" else "not elementary"
@@ -8899,6 +8975,19 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "w = root((a x + b)/(c x + d), k) as the variable, x = (d w^k - b)/(a - c w^k), " ++
               "the derivation rescaled by dx/dw, then uDecideX, uDecide0, hexpDecide, epDecide, " ++
               "ldDecide or exDecide (uDecideMob_spec)]"]
+        | none =>
+        -- (a97) one radical of `c ∏ (x − αᵢ)^{eᵢ}` whose exponents reduced modulo the order
+        -- leave a Moebius transformation (`∛(x (x − 1)²) = (x − 1) ∛(x/(x − 1))`): the
+        -- normalized radical read by `uDecideMob` (`uDecideRQM_spec`), where the cover and
+        -- `uDecideInv` take 5 to 7 s; the antiderivative of `paramAnti` printed beside it
+        match (if Uni.mobAlgEarly ue then none else Uni.uDecideRQM (uSearchU search) radC ue) with
+        | some b => some (["integrand = " ++ p.str, ans b] ++
+            (if b then paramAntiLines p else []) ++
+            ["[certified decision: the value of uDecideRQM on the parsed expression: root(a, n) " ++
+              "= root(r0/r1, n) * sn/sd with N r1 sd^n = D r0 sn^n checked (a = N/D; the data " ++
+              "computed by the library from the rational roots, RQ.mobNorm), r0/r1 a Moebius " ++
+              "transformation of x, then uDecideMob: w = root(r0/r1, n) as the variable " ++
+              "(uDecideRQ_spec, uDecideMob_spec, uDecideRQM_spec)]"])
         | none =>
         -- one radical of mixed multiplicities with a rational branch point: a cover on which
         -- the radicand is squarefree of degree prime to the order, before the decision on the
