@@ -441,3 +441,123 @@ cubic or quartic), `atan u_e` (`θ_e′ ∈ ℚ(w)`), `atan u_o` (`θ_o′ ∈ �
 The old vectors cost about 9 % more in the default and `--total` modes, the same slowest vector
 (`sqrt(exp(5*x)-exp(x)+2)/(exp(x)-1)`): the load average of the Mac was 8–9 (other agents); `--ref` and
 `--nocert` are within 2 %.
+
+
+
+# a98 (session 21): the substitution `u = x²`, dependent constant exponentials, two square roots merged
+
+Clone `~/src/rtb-a98` on the Mac at main 4dab200. New files `RischTragerBronstein/Mixed/UnifiedEvenSub.lean`
+(the reading `u = x²`), `Mixed/UnifiedAsinB.lean` (`asnEvB`, `asnP1B`, the function-semantics replacement of
+dependent constant exponentials, the padding, `axBCF`), `Mixed/UnifiedAsinMG.lean` (two square roots merged,
+`asnMG`); changed `CLI/Parse.lean` (two route functions: `a98Text` called in the chain after `axBCText`, and
+`asnMGText` called at the top of `refTextE` after `asnTXText`), `RischTragerBronstein.lean` (three imports),
+`tests/integrals.txt` (25 vectors).
+
+## The cluster
+
+61 of 75 decided in the four modes (14 left): `exp(asin(x²))` (N, 0.1–2.0 s), a41#157 (E, 3.5–4.3 s, in the
+function semantics under `RealBranch`), `acos(√x) acos(x)/x` (N, 1.0–1.9 s). `und30_new.tsv`: a84's 30
+undecided inputs on the final binary (16 decided in the four modes). Left: the three-primitive
+inputs #1486, #829, #822/#823, and a84's "rest" list (#1107, #1233, #1316, #1507, #544, #581, #704/#705,
+#793/#794). Also newly decided in the four modes: `asin(x²)²/(x+1) + 2x asin(x²)/(√(1−x⁴)(x+1))` (a93's "smaller gap").
+
+## Task 1: `exp(asin(x²))` — option B, the substitution `u = x²`
+
+Option A (the coupled 2×2 system `b₀′ + c k b₁ = g₀`, `b₁′ + (p′/(2p)) b₁ + c k b₀/p = g₁`, `k = ±2x`, over
+`ℚ(x)`, a verified solver and its `rde_none`) was not started: the reading is cheaper and needs no new
+theory, because the field does not change.
+
+* **The reading** (`EVS.esig`): `x ↦ √u` (the node `RR = root(2, x)` in the new language), every maximal
+  node-free subexpression whose rational function is `n(x²)/d(x²)` (`ratOf`, `halfP`) written `n(u)/d(u)`
+  (`evRead`, never a constant), the nodes carried along. The checks (`evOK`): `RR` is not the image of a
+  node, the reading is injective on the nodes.
+* **The theorem** (`evRun_ok`, the shape of `uDecideConG_spec`): `w = x²`, `ρ′(RR) = x`, the images of the
+  nodes given the values of the nodes (`eRho`), the derivation `c d/dx`, `c = 1/(2x)` (`c w′ = 1`); the
+  integrand `evE e = (1/(2 RR)) · esig e` has the value `c · e` (`esig_val`); `Realizes` clause by clause
+  (`esig_root/exp/log/atan/cst`: the preimage of a node is a node of the same kind); `Gen`: `x = ρ′(RR)`.
+  Then `hasElementaryIntegral_rescale_iff`. 630 lines, compiled at the first attempt but for two typos.
+* **The route** (`asnEv = evRun (asnXP-behind-its-gate)`, `asnEvS_spec`); `asnEvB` (`brRun` first, for the
+  inputs that write `√(1 − x⁴)` twice: both forms have the same image in `u` and the injectivity check
+  refuses them; `asnEvBS_spec`). Gate `asnEvGate`: an exponential, an arctangent, a square root of an even
+  polynomial of degree ≥ 4.
+* Vectors: 9 N (`exp(asin(x²))`, `exp(acos(x²))`, `exp(±asin(x²))`, `exp(2 asin(x²))`, `exp(asin(x²)/2)`,
+  `/ (x²+1)`, `x² ·`, `+ x ·`, `/√(1−x⁴)`), 5 E (`x exp(asin(x²))`, `x exp(acos(x²))`, `x³ exp(asin(x²))`,
+  `(x exp(asin(x²)))′`, `x exp(acos(x²))/√(1−x⁴)`).
+
+## Task 2: a41#157 — dependent constant exponentials, and an expanded denominator
+
+The diagnosis was half right: after `exp(4/3) ↦ exp(2/3)²`, `exp(√6) ↦ exp(√6/2)²` (by hand) the input was
+still not decided, even with `3` in place of the constant: the denominator `(x² + θ + c)² + 1` is written
+expanded, so `AXS.cands` has no subterm `B·B + c` to propose `B′/(B² + c)`, and the nonzero tests of
+`axCheckF` (`kls` uses the same subterms) cannot invert the expanded denominator.
+
+* **Dependent exponentials** (`XD`): in the function semantics (`RealizesF`; `ExpRel` gives
+  `exp(c₂)¹ = exp(c₁)ᵏ` from `1 · c₂ = k · c₁`), `exp(c₂)` is replaced by `exp(c₁)ᵏ` (`depPowU`) with
+  `c₂ = k c₁` checked on linear forms `α + β a` in one atom `a` (`linA`, `linA_val`, `linK_val`), through
+  `repl_core` and `repl_F` (the relations carried to the new expression): `xdRun_okF`, `xdN_okF`
+  (`UOKF`: correct in the function semantics). Integer ratios only (`k ≥ 2`); a rational ratio would need
+  a fresh node of value `∏ θᵢ^{cᵢ}` (Bézout, as `normDep`).
+* **The padding** (`PAD`): for a denominator `D` of `e` quadratic in an arctangent `θ` (`polyInT`, expression
+  coefficients), `B = θ + q₁/(2q₂)`, `c = q₀/q₂ − (q₁/(2q₂))²` constant at random points modulo `ℓ`
+  (`sqCands`, untrusted); the integrand `e + (T + −T)`, `T = B′/(B² + c)`, has the same value and nodes
+  (`padRun1_ok`), and `axS` on it proposes and checks `T` itself.
+* `axBCF = brRunF (xdN (cgN (padRun axS) 3) 4)` (`brRunF_spec` is `brRunD_spec` with a `UOKF` decider;
+  `axBCF_spec`), gate `axBCFGate` (an arcsine and a planned pair). Vectors: a41#157, the `exp(√3)` /
+  `exp(2√3)` variant, the factored a41#158 form with `exp(1/3) exp(√2)` / `exp(2/3) exp(2√2)`.
+
+## Task 3: `acos(√x) acos(x)/x` — two square roots merged
+
+`acos(√x) = atan(√(1 − √x²)/√x) = atan(√(x − x²)/x)`, and `atan(√(x − x²)/x) acos(x)/x` is decided by a84's
+`asnD2` (two conics, the compositum of genus 0) in 2.6 s. The rewrite needs no hypothesis:
+
+* `MG.mg_core`: `M = √m` (`m = a₁ · a₂[r₁² ↦ a₁]`, node-free) a new node of value `r₁ r₂`, `A′ = atan(M/q)` of
+  value `ρ(A)`; `(r₁r₂)² = m` and `r₁r₂/q = b` checked by `zeroT` (the normal form of `AX.nfF` over the
+  context `e`, numerator `0`; `zeroT_val`); `e₃ = repl A A′ e` realized, of the same value (`val_replA`).
+* The field of `e₃` lacks `√x`: `subG_spec` (UnifiedSub) with the generator `θ = r₁`, `θ² = a₁` in the field
+  of `e₃`, `r₂ = M/θ` (`mgRun_ok`).
+* `asnMG = mgRun (asnD2 or asnDF behind their gates)`, `asnMG_spec`; `asnMGText` at the top of `refTextE`
+  (the routes before it took 5 s to say "outside"). Gate `asnMGGate`: an arctangent with a nested square
+  root.
+* Vectors: `acos(√x) acos(x)/x`, `acos(√x) asin(x)/x`, `asin(√x) acos(x)/(x + 1)`, `1/((x + 1) acos(√x))`, all N.
+  Also decided (not added: no independent check): `asin(√x) asin(x)`, `acos(√x) acos(x)`.
+* Not done: the three-primitive inputs #1486, #829, #822 (quotient-form antiderivatives, the residue
+  criterion over three primitives).
+
+## Task 4: the two forms of `√(1 − x⁴)` before `P1.p1D`
+
+`asnP1B` (`brRun (P1.p1D D₀)` with the plan of `brFind`, gated by `asnP1Gate` on the replaced expression),
+`asnP1BS_spec`. Vectors: the target, its `acos` version, `asin(x²)/(x−2) + x asin(x²)/√(1−x⁴)` (N), and
+`(asin(x²)²/(x+1))′` (E).
+
+## Independent checks (sympy, `py/indep_ev.py`, `indep_ev.out`)
+
+No code shared with Lean, no substitution: (1) the coupled Risch system at the `x` level with rational
+ansatz (denominators `den(g) p^m`, `m ≤ 3`, numerators of degree ≤ 14): no solution for the 9 N vectors,
+the solution found and checked by differentiation for the 5 E vectors; (2) P1 vectors: the top coefficient
+`1/(x+1)` has residue `2` at the ramified place over `−1` where `θ′ dx` is regular, `1/(x−2)` residue `1`;
+(3) the E vectors: `F′ − f` at three points (50 digits) for the stated antiderivatives (`atan(x² + asin(x²) + c)`
+for the a41#157 family); (4) the merged vectors: `g θ₁ = B′ + c θ₂′` forces `g − 2β₂θ₁′` exact, and `dx/x`
+has residue `2` at the ramified place over `0` (`1/(x+1)`: over `−1`) where `θ₁′ dx` is regular.
+
+## Benchmarks (final binary, clone, 2226 vectors, two modes at a time, Mac load average 7–8)
+
+| mode | result | total | main (2201) | new 25 vectors |
+|---|---|---|---|---|
+| default (20 s) | ok 2226, wrong 0, timeout 0 | 1091.9 s, slowest 9.46 s (an old vector) | 986 s | 35.5 s, max 5.1 s |
+| `--total` (20 s) | ok 2226, wrong 0, timeout 0 | 1180.6 s, slowest 10.34 s (same) | 1078 s | 31.8 s, max 4.1 s |
+| `--ref` (20 s) | ok 2226, wrong 0, timeout 0 | 664.3 s, slowest 9.00 s (same) | 598 s | 18.6 s, max 3.5 s |
+| `--nocert` (60 s) | ok 2226, wrong 0, timeout 0 | 613.4 s, slowest 8.77 s (same) | 554 s | 11.8 s, max 3.6 s |
+
+The old vectors cost 6–8 % more in every mode, spread evenly over unrelated vectors (median ratio 1.06 in
+`--ref`, the largest increases on `exp`/`cos` towers that none of the new routes reach): the load of the
+Mac, not a route.
+
+## Lessons
+
+* A reading that changes the variable but not the field (`u = x²`, the value of `x` a node) is the
+  conic-reading proof with one more node; the hardest part was nothing.
+* Before proving a relation in the function semantics, try the input with the relation substituted by
+  hand: a41#157 had a second obstacle (the expanded denominator).
+* A new node with a value in the field (`M = √x √(1 − x)`) needs no hypothesis; when the old nodes leave the
+  expression, `subG_spec` takes the decision down to the smaller field.
+* `rtb` children survive a killed `bench.py`: kill them by the clone's cwd (`lsof -a -p PID -d cwd`).
