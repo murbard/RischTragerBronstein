@@ -1110,3 +1110,118 @@ twin `F′ − e = 0`.
 * `UE` constructor names shadow nothing, but a local `Ne : ℚ[X]` shadows `Ne.symm`: write `_root_.Ne.symm`.
 * A constant node (`log 2`) beside a logarithm is absorbed by reading `ℓ = log(x + 1) + log 2` as one variable;
   `hconst` puts the constant into `Kc`.
+
+
+
+
+
+# a107 (session 27): #581 as one monomial residue; #1316, `√(atan θ₃)` beside a third arcsine, by a residue at `θ₅² + 1`
+
+Clone `~/src/rtb-a107` on the Mac at main 0656cb4. New files `RischTragerBronstein/Mixed/UnifiedMonoLD.lean`
+(a106's unused file, now used: `ML.monoLD`, `ML.monoLD_spec`), `Mixed/UnifiedAsinLogM.lean` (`LG.monoG`,
+`LG.acCoreM`, `acCoreM_spec`, `acDM`, `acDM_ok`, `acDM₁`, `lgBM`, `lgBM_spec`), `Mixed/AsinAKCore.lean`
+(`AKC.no_quad_pole`, `AKC.quad_residue_c0`, `AKC.quad_res0`, `AKC.ak_not_elem`), `Mixed/UnifiedAsinAK.lean`
+(`AK.akCore`, `akCore_spec`, the reading `akFind`/`denRead`, `akD`, `akD_ok`, `akD₁`, `akB`, `akB_spec`, the gate
+`akGate`); changed `CLI/Parse.lean` (one import hunk; `a103LText` calls `LG.lgBM` in place of `LG.lgB`; one route
+function `a107AKText`; one call `match a107AKText p with` in `refTextE` right after the a106 call),
+`RischTragerBronstein.lean` (four imports). Diff: `a107.diff`; vectors: `newvectors.txt` (16).
+
+## Task 1: #581 under a second (`UnifiedMonoLD`, `UnifiedAsinLogM`)
+
+* **The cost** was `nzTK` on the derivative of the residue `g/θ′` (a103): after the conic read on a line, `g` is a
+  sum of 44 terms `c ∏ fᵏ y^{−3}` (`y = ⁴√P(w)`, `P` of degree 8, `f` rational factors).
+* **The regrouping** (`LG.monoG`, untrusted): the root factors `yᵢ = root(nᵢ, aᵢ)` of the terms (`SPX.terms`),
+  the exponents `kᵢ` of the first term; every term has `kᵢ + nᵢ jᵢ` (else no proposal) and contributes
+  `c ∏ fᵏ ∏ aᵢ^{jᵢ}` to a rational function `R` (exact arithmetic in `ℚ(w)`, `rfN`); the proposal is
+  `g₁ = R ∏ yᵢ^{kᵢ}`. For #581 `R(w) y^{−3}`, one term.
+* **The check** (`acCoreM`): a103's `acCore` with `g₁` in place of `g` in the one zero test `e ≡ g₁/θ + h`
+  (`g` itself is never checked), and in place of `nzTK`: `ML.monoLD (g₁ · (r_e/s_e)⁻¹) = (N, D)` with `N` a nonzero
+  polynomial (`monoOK`). `monoLD_spec` gives `ρ ≠ 0`, `D(w) ≠ 0` and `ρ′ = (N/D) ρ` for `ρ = g₁/θ′`, so `ρ′ ≠ 0`.
+  `acCoreM_spec` → `ACC.ac_not_elem` (the rest of `acCore_spec` unchanged). Cheap checks before the zero test.
+* `acDM`: `monoG` when it proposes, else a103's `acCore` (the family members whose residue is not a monomial).
+  `lgBM = brRun (lgSplit (asnDC (RNG.rnRun (dzRun acDM))))`, `lgBM_spec`; `a103LText` calls `lgBM` (same gate).
+* Results: #581 N in the four modes, 0.45–0.59 s in the benchmarks instead of 7–10 s; the new
+  family (four inputs with `(3x − 1)^{3/4}`, `(5x + 1)^{3/4}`, `(2x − 1)^{3/4}`, `(x + 2)^{2/3}`) 0.1–0.3 s.
+  In the interpreter the whole route on #581 takes 2.5 s.
+
+## Task 2: #1316, `θ₃′/(2√A(θ₅² + 1))`, `A = atan θ₃` (`AsinAKCore`, `UnifiedAsinAK`)
+
+* **The idea**: put `t = θ₅` on top. The tower `F = C(w, y) ⊂ F(b) ⊂ F(b)(A) ⊂ M = F(b)(A)(z) ⊂ M(t)` (`b = θ₃`,
+  `z = √A`); the integrand is `U + β₀/(t² + a)` with `β₀ = G/z ∈ M`, `G ∈ C(w, y)`. The residue test at `t² + a`
+  over `M` (no Kummer component, no Risch equation) forces `β₀/η_t` constant, i.e. `z ∈ F`; but `z ∉ F(b)(A)`.
+  (The Kummer route `kp_liouville_kummer` would need a `SuperData` over `F(b)(t)`, an algebraically closed
+  extension for `hnd`, the orders at the non-branch places, and then the Risch equation `a′ + aA′/(2A) = c/A`
+  in `F(b, t)(A)`; the residue route needs none of it.)
+* **`no_quad_pole`** (generic `F₀`, `t` primitive, transcendental, no new constants): `d′ = α + β/(t² + a)`,
+  `d ∈ F₀(t)`, `a ≠ 0`, forces `β = 0` (`deriv_eq_poly_add_proper` with `s = X² + a` squarefree; the setting of
+  `residueTest_step_primitive`: `isFractionRing_adjoin_simple`, `not_dvd_deriv_of_irreducible_primitive`).
+* **`quad_residue_c0`**: `QRC.quad_residue`'s computation read at the coefficient `0`: `2ρ₁′a + ρ₁a′ = 0`,
+  `ρ₁ = (a′β₁ − 2ηβ₀)/(4η²a + a′²)`. **`quad_res0`**: for `a′ = 0`, `β₁ = 0`, `η ≠ 0`: `(β₀/η)′ = 0`.
+* **`ak_not_elem`** (the prefix of `TPC.tp_not_elem` up to `b` transcendental over `F` and `hα`): `A′ = κη_b/(b² + a_A)`
+  is not a derivative in `F(b)` (`no_quad_pole`, `κη_b ≠ 0`), so `A` is transcendental over `F(b)`
+  (`transcendental_primitive`); `z ∉ F(b)(A)` (`QKC.not_sq_adjoin`); `η_t` is not a derivative in `F(b)(A)`: by
+  `liouville_step_primitive` (`A` over `F(b)`) it would be `c A′ + d₁′`, `d₁ ∈ F(b)`, `c = 0` by `no_quad_pole`, and
+  then `deriv_ne_of_not_limited` (`b` over `F`, `hα` from the even/odd certificates); so `t` is transcendental over
+  `F(b)(A)` and over `M` (`Transcendental.extendScalars_of_isIntegral`, `M` finite over `F(b)(A)`: an explicit
+  `Algebra.IsIntegral.of_finite` instance, the search for `Algebra.IsAlgebraic` timed out). `M` derivation-closed
+  (`z′ = (A′/(2A)) z`). Then `quad_res0` over `M`: `(G/(z η_t))′ = 0`, a constant `k ∈ F`, so `z = G/(η_t k) ∈ F`.
+  Five nested levels (`T.F 0`, `F⟮b⟯`, `⟮A⟯`, `⟮z⟯`, `⟮t⟯` in `quad_res0`): the file compiles in ~20 s (no trace).
+* **The reading** (`akFind`, untrusted): after `brFind` (`√(9 − x²) = 3√(1 − x²/9)`), `asnDC`, `RNG.rnRun`, `dzRun`:
+  five nodes `y = √P` (`deg P ≥ 3`), `z = √(atan v)`, `v = b` or `s·b`, `b = atan u_b`, the other arctangent `t`; the
+  parities by `atanEta`; an inverted subterm `D` containing `t` (`QR.invCands`), `e = U + W D⁻¹` (`linZ`), `c₂` and `a`
+  from the terms of `D` (`denRead`: each term with `z¹` and `t⁰` or `t²`), `G = fev W`.
+* **The checks** (`akCore`): the five nodes and no other, `polyOf a = P`, squarefree, `primChk` for `θ_e` (`r_e/s_e`
+  proper, `s_e` squarefree), the odd data of `tx2Core` (`tpChkG`, `oData`), `vOK` (`v = b`, or `v = s·b`, `s ≠ 0`),
+  `linZ`, `c₂` and `G` nonzero (`c2NZ`: `r₀` or `r₁ y`), `a ≠ 0`, `U` without `t`; last the two zero tests
+  `D ≡ c₂ z (t·t + a)`, `W ≡ G` (`zeroTK 2`). `akCore_spec`: `A′ = (1/s) b′/(b² + 1/s²)` from the arctangent
+  clause of `Realizes`, `z² = A` from the root clause, `e = U + (G/c₂)/(z (t² + a))`, then `ak_not_elem`.
+* **The route** `akB` (`brFind`, `brRun`, `akD₁ = asnDC (RNG.rnRun (dzRun akD))`), `akB_spec` under `RealBranch`.
+  Gate `akGate`: a square root of the arctangent of an arctangent (or of `s ·` one). No vector of the suite passes it
+  (the four `√(atan …)` vectors have `atan(x)`, `atan(x − 3)`). In `refTextE` right after the a106 call.
+* A combinator for a square root of a perfect square (`√(Q²)` read as `±Q`, both decisions agreeing, `sqRun_ok`) was
+  written and proved because a probe without `brFind` showed such a node in the arcsine's argument; with `brFind`
+  first no reading of the family has one, so it was dropped (kept in `UnifiedAsinAK.withSq.lean`, not in the diff).
+* Results: #1316 N in the four modes (default 0.6 s, `--total` 0.5, `--ref` 0.4, `--nocert` 0.4); the family
+  (`a = 2, 3`; `asin x` with `asin(x/2)`; `acos(x/2)` inside; `atan(2 asin(x/3))`; `G = x`, `1/(x + 1)`; `U =
+  asin(x/3)`, `U = √A`; `acos(x/3)` as `t`) 0.3–0.9 s. The E twin #1315 `(√(atan(asin(x/3))))′` stays E in the four modes
+  (0.1–1.2 s, existing routes; it passes the gate, but its readings have no second conic: `akFind` needs five
+  nodes).
+
+## Independent checks (sympy, `py/indep.py`, `py/indep.out`)
+
+#581 family (5 N): `e − (G log θ)′ − g/θ − h = 0` at three points of `(1/2, 1)` (≤ 1e−190), `(g/θ′)′ ≠ 0` there.
+#1316 family (10 N): `e − U − G/(z (t² + a)) = 0` at three points, `ρ′ ≠ 0` for `ρ = G/(z t′)` (the residue at
+`t² + a` is not a constant). All OK.
+
+## What remains (0 of 75; the cluster at 75 of 75 in the four modes)
+
+Nothing of the cluster. #581 now 0.4–0.6 s.
+
+## Benchmarks (final binary, clone, 2478 vectors = 2462 + 16, two modes at a time)
+
+| mode | result | total | main (2462) | common 2435 vectors vs a105's run | new 16 vectors |
+|---|---|---|---|---|---|
+| default (20 s) | ok 2478, wrong 0, timeout 0 | 1227.3 s, slowest 7.09 s (`root(2x^6+1, 6)`) | 1202 s | 1201.3 s vs 1221.2 s, no status change, none slower by 0.5 s | 7.7 s, max 0.77 s |
+| `--total` (20 s) | ok 2478, wrong 0, timeout 0 | 1324.6 s, slowest 6.97 s (same) | 1296 s | 1295.1 s vs 1313.7 s, no status change | 8.0 s, max 1.12 s (#1315) |
+| `--ref` (20 s) | ok 2478, wrong 0, timeout 0 | 759.6 s, slowest 6.74 s (same) | 746 s | 744.0 s vs 741.6 s, no status change | 5.2 s, max 0.62 s |
+| `--nocert` (60 s) | ok 2478, wrong 0, timeout 0 | 713.7 s, slowest 6.60 s (same) | 695 s | 698.1 s vs 691.8 s, none slower by 0.5 s | 5.4 s, max 0.65 s |
+
+#581 in the benchmarks: 0.59 / 0.56 / 0.45 / 0.46 s; #1316: 0.56 / 0.53 / 0.41 / 0.43 s; the #581 family 0.11–0.29 s,
+the #1316 family 0.33–0.77 s. Vector by vector (`cmp.py`), three common vectors are slower by more than 0.5 s in
+`--total` (`exp(x) acos(x) acos(x+1) + …` +2.0 s, `asin(x) asin(2x+1)` +1.2 s, `exp(x)/(exp(2x)+sin(x))` +0.5 s) and
+one in `--ref` (+0.5 s); none passes `lgGate` or `akGate`, and re-timed alone they take 2.3–4.5 s and 1.3–2.5 s from
+run to run (load: a108 works beside). The four outputs: `b_default.out`, `b_total.out`, `b_ref.out`, `b_nocert.out`.
+
+## Lessons
+
+* A sum of many terms that is a monomial in disguise: regroup by the root factors (untrusted) and let the one
+  existing zero test carry the identity; the logarithmic derivative of a monomial in rational functions and roots
+  is a rational function, so `ρ′ ≠ 0` becomes "a polynomial is nonzero".
+* A radical of a lower primitive (`√A`) beside a pole of a top primitive (`θ₅² + 1`): the residue at the pole lives
+  in `F(b)(A)(z)` and is a constant only if `z` is in the base. No Kummer machinery when the square root sits below
+  the pole.
+* Transcendence over an algebraic step: `Transcendental.extendScalars_of_isIntegral` with an explicit
+  `Algebra.IsIntegral.of_finite`; the instance search for `Algebra.IsAlgebraic` from `FiniteDimensional` timed out
+  over nested `IntermediateField`s.
+* An atan of a primitive transcendental over `F(b)`: `A′ = κη/(b² + a)` has a simple pole; derivatives in `F(b)` have
+  none (`deriv_eq_poly_add_proper`), the residue test would not see it (the residue `1/(2i)` is constant).

@@ -193,6 +193,8 @@ import RischTragerBronstein.Mixed.ConstPointRoute
 import RischTragerBronstein.Mixed.UnifiedAsinQR
 import RischTragerBronstein.Mixed.UnifiedAsinQK
 import RischTragerBronstein.Mixed.QuartPointRoute
+import RischTragerBronstein.Mixed.UnifiedAsinLogM
+import RischTragerBronstein.Mixed.UnifiedAsinAK
 
 /-!
 # Text input for the integrator
@@ -8750,21 +8752,23 @@ def a103LText (p : PE) : Option (List String) := do
   if !p.trigArgs.isEmpty then none
   let ue ← p.toUE
   if !Uni.LG.lgGate ue then none
-  let b ← Uni.LG.lgB ue
+  let b ← Uni.LG.lgBM ue
   let brS : String := match Uni.brFind ue with
     | some pl => " under the hypothesis " ++ brHypStr pl
     | none => ""
   pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
-    "[certified decision" ++ brS ++ ": the value of LG.lgB on the parsed expression: the root " ++
+    "[certified decision" ++ brS ++ ": the value of LG.lgBM on the parsed expression: the root " ++
       "replaced by its term (repl_core, brRun_spec), then G proposed by the library with " ++
       "G' = A for the coefficient A of the logarithm L, e = (q G L)' + e1 checked in normal " ++
       "forms (tpChk_val) and e1 decided in its own field, the nodes put back (tpRem_ok): e1 " ++
       "read with the conic on a line (asnDC_ok, RNG.rnRun_ok, dzRun_ok) as g/theta + h, theta " ++
       "an arctangent with theta' in Q(w), g, h in the field of the radicals of rational " ++
-      "functions of w (zero test: zeroTK_val), (g/theta')' nonzero (nzTK_val): theta " ++
+      "functions of w (zero test: zeroTK_val), (g/theta')' nonzero (g regrouped by the tool " ++
+      "as one monomial R(w) prod y_i^k_i, g/theta' with the logarithmic derivative N/D, N a " ++
+      "nonzero polynomial: monoLD_spec; else its normal form: nzTK_val): theta " ++
       "transcendental over that field (trace_deriv down to C(w), even_cert), the residue " ++
       "g/theta' at theta = 0 not constant (residueTest_step_primitive; ac_not_elem, " ++
-      "acCore_spec, lgB_spec)]"]
+      "acCoreM_spec, acCore_spec, lgBM_spec)]"]
 
 /-- (a106) **A quadratic pole in the top arcsine over a logarithm** (`QR.qrB`, #1233:
 `(−(x + 1) log(2x + 2)/√(4 − x²) + asin(x/2))/(x asin(x/3)² + asin(x/2)²)`): the real branch of the
@@ -8816,6 +8820,29 @@ def a106QKText (p : PE) (search : Bool) : Option (List String) := do
       "integral of U + W y is elementary only if that of U is over N " ++
       "(hasElementaryIntegral_quadratic_split: quadG_spec), and U is decided by uDecideS in its " ++
       "own field, the other nodes put back (zsum_spec; qkCore_spec, qkB_spec)]"]
+
+/-- (a107) **The square root of the arctangent of an arcsine beside a third arcsine** (`AK.akB`,
+#1316: `1/(2√(9 − x²) asin(x/5)² √(atan(asin(x/3))) + 2√(9 − x²) √(atan(asin(x/3))))`): the real
+branch of the radical (`brFind`), the first conic read on a line; `e = U + G/(z (t² + a))`, `z = √(atan(s b))`, checked, and the residue at
+`t² + a` not constant (`AKC.ak_not_elem`). Gated by `akGate`. -/
+def a107AKText (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  if !Uni.AK.akGate ue then none
+  let b ← Uni.AK.akB ue
+  let brS : String := match Uni.brFind ue with
+    | some pl => " under the hypothesis " ++ brHypStr pl
+    | none => ""
+  pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+    "[certified decision" ++ brS ++ ": the value of AK.akB on the parsed expression: the root " ++
+      "replaced by its term (repl_core, brRun_spec), then the first conic read on a line (asnDC_ok, " ++
+      "RNG.rnRun_ok, dzRun_ok); e = U + W/D syntactically (linZ_val), D = c2 z (t^2 + a), " ++
+      "W = G (zero tests in normal forms: zeroTK_val), c2, G nonzero in Q(w, y), a a nonzero rational, " ++
+      "z = root(A, 2), A = atan(s b), U free of t; b, t arctangents over F = Q(w, y), one even, one odd " ++
+      "(the certificates of tp_not_elem); A transcendental over F(b) (no simple pole at b^2 + a_A in a " ++
+      "derivative: no_quad_pole), z not in F(b)(A) (not_sq_adjoin), t transcendental over F(b)(A)(z) " ++
+      "(liouville_step_primitive, no_quad_pole, extendScalars); the residue G/(z t') at t^2 + a not a " ++
+      "constant (residueTest_step_primitive: quad_res0; ak_not_elem, akCore_spec, akB_spec)]"]
 
 /-! ### (a95) Pseudo-elliptic integrals: a unit `y − p` supported on the poles
 
@@ -9086,6 +9113,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- (a106) a quadratic pole in the top arcsine over a logarithm (`a106Text`), the square root
     -- of a logarithm split off (`a106QKText`), gated
     match (a106Text p).orElse fun _ ↦ a106QKText p search with
+    | some ls => ls
+    | none =>
+    -- (a107) the square root of the arctangent of an arcsine beside a third arcsine
+    -- (`a107AKText`), gated
+    match a107AKText p with
     | some ls => ls
     | none =>
     -- (a93) two arcsines and an exponential over two conics of genus 1 (`asnTXText`)
