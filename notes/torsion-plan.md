@@ -4759,3 +4759,177 @@ totals is the 44 new vectors (19 s per mode) and the load. `agents/a104/b_*.out`
    reduced orders ≤ 400 (genus 2: `~p²`); `√(e⁵ˣ + e³ˣ + 1)/(e⁴ˣ − 2)` has orders 188 at 23 and > 400
    above. The test over the field at `t` is the cost (`t ≤ 8` enforced above degree 4).
 4. The E side and a101's `torsMove` on general divisors (Mumford representations): not done.
+
+## Session 26 (a105: quartics one pole at a time, the pair of images on the cubic model; 2026-12-03, clone `rtb-a105` at 8564a14)
+
+### Result
+
+* **Constant quartic curves whose poles need a field of degree > 8** (a104 "Left" 1). The 10 quartic
+  refusals of a101's sweep and a grid of 10 quartics × 8 denominators (`e³ˣ ± 2`, `e³ˣ + 3`,
+  `e³ˣ − 5`, `e³ˣ + eˣ + 1`, `e⁴ˣ ± 2`, `e⁴ˣ + 3`): 76 of the 80 are refused on main (the other 4 are
+  decided N on main, one of them in 11 s). 58 of the 76 are now *not elementary* in 0.4 to 2.6 s in
+  each of the four modes, including 8 of the 10 sweep refusals. They are the 58 new N vectors. The
+  18 others are still refused in at most 1.1 s. None of them has a certificate prime below 5000 on
+  the quartic (plain Python), see Left.
+* **Why a104's certificate never existed on quartics.** a83's cubic model `W² = P(X)` (`sqModel`,
+  `X = y − g(v)`) has its origin at the point `∞₊` of the quartic, so `y ↦ −y` is `Q ↦ ∞₋ − Q` on
+  the model, not `W ↦ −W`. The two points `P = (α, β)`, `P̄ = (α, −β)` of the quartic go to two
+  abscissas `X₁ = X(α, β)`, `X₂ = X(α, −β)`, and the residues of the model (the `W`-odd part)
+  satisfy `c₁ W₁ + c₂ W₂ = 0`. So the residue at `X₁` always lies in the span of the others.
+* **The fix: a target of two abscissas, certified on the quartic.** The functional `ℓ` is 1 on
+  `ρ = c₁ W₁ = c₂ (−W₂)`, the residue at `(X₁, W₁)` and at `(X₂, −W₂)`, and 0 on every other
+  residue of the model. In `abel_componentL`, `z` is `(1, −1)` on both abscissas, the divisor
+  `mqZ` is `2 (X₁, W₁) + 2 (X₂, −W₂)` (the class of `2 (P − P̄)` on the quartic), and the oracle
+  tests it over `ℚ(α, β)`. `ℓ` exists when `ρ` is outside the span of the model's other residues.
+  The model's abscissas generate `α` and `β`, so no field argument works on the model. That is
+  certified on the quartic: a104's prime certificate for the poles `S_q` of the quartic gives a
+  field `L′ ∋ α₁, …, α_m′, βⱼ (j ≠ j₀)` without `β_{j₀}`. Identities checked over `ℚ` put every
+  other residue of the model in `L′`, and `ρ = U(α) + V(α) β` with `V(α) ≠ 0` keeps `ρ` out of it.
+* The remaining tasks were not started: the elementary side (task 2) and the residues tied by a
+  norm (task 3). See Left.
+
+### 1. The bridge (`QuartPointDef.lean`)
+
+The maps are data (`QD`), proposed and never trusted. The forward map is
+`X = (X₀ + X₁ y)/X_d`, `W = (W₀ + W₁ y)/W_d` (rational in `v`, linear in `y`). The backward map is
+`v = V_n/V_d`, `y = Y_n/Y_d` (`V_n`, `Y_n` in `ℚ[X][W]/(W² − P)`). Arithmetic in
+`ℚ[X][W]/(W² − P)` is done on pairs (`LY`, `lyAdd`, `lyMul`, `cpow`). The homogeneous Horner scheme
+`lyHom` computes `p(num/den) denᵏ`. **`evLY_hom`** evaluates it at a point `(z, w)`, `w² = P(z)`.
+`revOK P S L d` checks the following:
+
+* the backward map lands on `y² = q(v)`: `q(V) Y_d² V_dᵏ` against `Y_n² V_dᵏ`, as `LY` identities;
+* the forward map of the backward map is the identity: `X₀(V) Y_d + X₁(V) Y_n = X · X_d(V) Y_d`
+  (homogenised), and the same for `W`;
+* `S ∣ L · (U² − V² P)`, where `(U, V) = S_q(V_n/V_d) V_dᵏ`: the poles of the model with a nonzero
+  residue go back to roots of `S_q`;
+* `gcd(S, V_d) = gcd(S, Y_d) = gcd(S_q, X_d) = gcd(S_q, W_d) = 1` (`gcdOne`, **`gcdOne_root`**).
+
+**`rev_point`** states what `revOK` gives at a pole `(z, w)` of the model with `L(z) ≠ 0`: one of
+`s = ±w` and a point `(α, β)` of the quartic with `S_q(α) = 0`, `β² = q(α)`,
+`z X_d(α) = X₀(α) + X₁(α) β` and `s W_d(α) = W₀(α) + W₁(α) β`.
+
+`tgtOK` makes the checks over `ℚ[θ]/(M₁)`: `S_T(α) = 0`, `β² = q(α)`, `β ≠ 0`; `X₁, X₂, W₁, W₂`
+are computed by the forward map at `(α, ±β)` (`qX`, `qW`); `S(Xᵢ) = 0`, `Wᵢ² = P(Xᵢ)` and
+`X₁ ≠ X₂`; the pair relation `L(X₁) W₁ S′(X₂) + L(X₂) W₂ S′(X₁) = 0`; the decomposition
+`L(X₁) W₁ = S′(X₁) (U(α) + V(α) β)`, `V(α) ≠ 0`. Then `pairNonTors` runs a99's `torsOracleF` (the
+hint `ptHint`) on `[(X₁, W₁, 2), (X₂, −W₂, 2)]`. `supPtsQC f A D d t` is a104's model checks
+(Hermite over `ℚ`, `L`, `S ∣ T − f L`, squarefree, odd degree, `gcd(S, f) = 1`), the quartic's
+checks (`S_q` squarefree, `S_T` irreducible and dividing `S_q`, the scalings, `pCert`), `revOK`, and
+`tgtOK`.
+
+### 2. Soundness over a field that is never built (`QuartPoint.lean`)
+
+* **`field_of_padic`**: the proof of a104's `indep_of_padic`, stopped at the field. From the facts
+  of `pCert_sound`, there is `L′ : IntermediateField ℚ F` with every `aᵢ` in `L′`, every `bᵢ`
+  (`i ≠ i₀`) in `L′`, and `b_{i₀}` not in `L′` (`(adjoin K₁ Sb).restrictScalars ℚ`).
+* **`pair_mem`**: from `rev_point`, `L(aᵢ)/S′(aᵢ) · bᵢ ∈ L′` for every pole of the model outside the
+  pair. If `L(aᵢ) = 0` the term is 0. Otherwise the point goes back to `(αⱼ, ±βⱼ)`. The case
+  `j = j₀` would give `aᵢ ∈ {X₁, X₂}`. For `j ≠ j₀`, `aᵢ` and `±bᵢ` are rational expressions in
+  `αⱼ, βⱼ ∈ L′`.
+* **`supPtsQC_soundF`**: a104's `supPtsPC_soundF` with these changes. `cᵢ = L(aᵢ)/S′(aᵢ`) (the
+  derivative of the product form). The ordinates are updated at both indices (`b′ = W₁` at `i₁`,
+  `−W₂` at `i₂`) and at `j₀` on the quartic (`β′ = β₀`). `ρ ∉ span{cᵢ b′ᵢ : i ∉ pair}`, because the
+  span is in `L′` and `ρ = U(α_{j₀}) + V(α_{j₀}) β₀` would put `β₀` in `L′`. `ℓ` comes from
+  `Submodule.exists_dual_map_eq_bot_of_notMem`. `zz` is `(1, −1)` on `i₁, i₂`, and `mqZ` is 2 at
+  `(i₁, 0)` and `(i₂, 0)`. Any principal multiple restricts to the two-point family `Fin 2`. It
+  descends along `embG` (`principalMulN_descend`) to `ℚ[θ]/(M₁)`, where `torsOracleF_spec` refutes
+  it (`gammaL` of `![X₁, X₂]`, `![W₁, −W₂]` is the list given to the oracle). The rest is
+  `superLogP_sound` and the decomposition, unchanged. Elaboration takes about 4.5 minutes
+  (`maxHeartbeats 16000000`). Two pitfalls: `subst` and `tauto` in the big context timed out
+  (`rw` and `Or.elim` instead).
+
+### 3. The transfer and the route (`QuartPointRoute.lean`, `QuartPointProp.lean`)
+
+* **`kum_transferQP`**: a104's `kum_transferP` with a second set of roots. `NFC.exists_nf` gives
+  one number field containing the roots of `S` (model) with square roots of `f`, the roots of `S_q`
+  with square roots of `q`, and a root of `M₁`. The two product forms come through `rho`.
+* `kumSupPtsQP`, **`kumSupPtsQP_spec`**, `certRNQP`, **`rawSoundN_certQP`**, `Uni.uDecideSHQP d`
+  (the model's decider; **`uDecideSHQP_spec`** holds for every `d`), `Uni.uDecideQ4P`. The quartic
+  `q` and its poles `S_q` come from its own `kumData`. Then `QPP.quartPropP` (a83's model) and
+  `QPP.qdOf` (the bridge, from the model's `UE` data by `QPP.toW`, an evaluator into
+  `EllAlgo.WEl`), then `biratRun (uDecideSHQP d)`; **`uDecideQ4P_spec`** follows from
+  `biratRun_spec`. `Uni.uDecideCQP = uDecideE0G uDecideQ4P`, **`uDecideCQP_spec`**. Every answer is
+  `some false`.
+* Untrusted (`QuartPointProp.lean`): `QPP.quartPropP` is `Q4.quartProp` with the Möbius centre `x₀`
+  taken off the poles. On `√(2e⁴ˣ + eˣ + 1)/(e³ˣ + 2)`, `x₀ = 0` is a pole and `gcd(S_q, X_d) ≠ 1`;
+  `x₀ = 1` (`q(1) = 4`) works. `QPP.utvt` computes `U`, `V` in `(ℚ[v]/(S_T))[y]/(y² − q)`. The first
+  version used `WEl` arithmetic with gcd reductions and took 2 s on `2e⁴ˣ` models; this one takes a
+  few ms. `supPtsQP` takes the factors of `S_q` by increasing degree, a104's `PP.certP` (below
+  5000), `PP.orbitField` (cap 8), `utvt`, then `supPtsQC`.
+
+CLI (`CLI/Parse.lean`). Route definition: `PE.constQuartP?` (new hunk). Chain edit, inside
+`PE.constPiece?`: `constPieceE?`, `constPointP?`, then (new) `constQuartP?`. Imports:
+`QuartPointRoute` (Parse), the four new modules (`RischTragerBronstein.lean`). `--nocert` runs the
+same code. The proposals (`quartPropP`, `qdOf`, `certP`, `orbitField`, `utvt`, the hints) enter only
+through `biratRun`'s zero tests, `revOK`, `pCert`, `tgtOK` and the oracle's checks.
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`; 4 new files; nothing existing edited but `CLI/Parse.lean` and `RischTragerBronstein.lean`)
+
+`Sup.QP.evLY_hom`, `Sup.QP.gcdOne_root`, `Sup.rev_point`, `Sup.field_of_padic`, `Sup.pair_mem`,
+`Sup.supPtsQC_soundF`, `Sup.supPtsQP_spec`, `Curves.MT.Front.kum_transferQP`,
+`Curves.MT.Front.kumSupPtsQP_spec`, `Curves.MT.Front.rawSoundN_certQP`, `Uni.uDecideSHQP_spec`,
+`Uni.uDecideQ4P_spec`, `Uni.uDecideCQP_spec` (`agents/a105/ax105.out`, after the last build).
+`lake build rtb` after the change of `QuartPointProp.lean`: 57 s.
+
+### Checked independently (`agents/a105/py/check105.py`, plain Python; sympy only to factor `S`)
+
+The check is on the quartic itself, not the cubic model. For each of the 58 N vectors there is a
+target factor `S_T` of `S_q` with a certificate prime (a104's `cert.py`, below 5000), and
+`P − P̄` (`P` over `S_T`) has infinite order. The order uses a96's `check96.py`: the ranks of the
+Riemann–Roch systems on `y² = q`, two primes with incompatible orders. Examples: `(17, 4)`,
+`(23, 31)` for `√(2e⁴ˣ + eˣ + 1)/(e³ˣ + 2)` (certificate prime 43); `(11, 2)`, `(23, 25)` for
+`√(e⁴ˣ + 2e³ˣ + eˣ + 1)/(e³ˣ + 2)` (31). All 58 pass (`agents/a105/check105.out`). The decided set
+equals the Python-checked set among the 76 candidates refused on main.
+
+### Benchmarks
+
+Final binary, clone `rtb-a105`, 2444 vectors = 2386 of main + 58 new N. Modes run two at a time
+(default with `--total`, then `--ref` with `60 --nocert`); the Mac was shared with a106.
+
+| mode | result | total | the old vectors | main (brief) | the 58 new | slowest |
+|---|---|---|---|---|---|---|
+| default (`bench.py 20`) | ok 2444, wrong 0, timeout 0 | 1227.2 s | 1165.9 s | 1130 s | 55.3 s (0.41 to 2.60) | 6.86 s `root(2x⁶+1, 6)` |
+| `--total` | ok 2444, wrong 0, timeout 0, outside 0 | 1323.1 s | 1260.0 s | 1223 s | 53.7 s (0.43 to 2.47) | 7.19 s (the same) |
+| `--ref` | ok 2444, wrong 0, timeout 0, outside 0 | 742.0 s | 686.6 s | 677 s | 55.0 s (0.44 to 2.49) | 7.17 s (the same) |
+| `--nocert` (`bench.py 60`) | ok 2444, wrong 0, timeout 0, outside 0 | 692.2 s | 637.0 s | 628 s | 54.7 s (0.43 to 2.47) | 6.73 s (the same) |
+
+Per vector against a104's outputs (`cmp.py`, 2361 common vectors), no answer changed. The common
+vectors take 1128.3 → 1139.7 s (default), 1223.0 → 1234.8 (`--total`), 668.3 → 672.7 (`--ref`),
+619.7 → 623.4 (`--nocert`). Slower by more than 0.5 s: only
+`sqrt(exp(5*x)-exp(3*x)+log(x)^2)/(log(x)*(exp(x)-1))` (+0.51, default) and
+`log(x)*tan(x^2 + x)^3` (+0.56, `--total`). Both are load: the new route is reached only after
+`uDecideCM`, `uDecideCNQ`, `constPieceE?` and `constPointP?` give nothing on a constant curve.
+`agents/a105/b_*.out`.
+
+| input | main | now (d / t / r / n) |
+|---|---|---|
+| `√(2e⁴ˣ + eˣ + 1)/(e³ˣ + 2)` (Möbius model, `x₀ = 1`) | refused (0.5 s) | N 1.13 / 1.11 / 1.09 / 1.11 |
+| `√(e⁴ˣ + 2e³ˣ + eˣ + 1)/(e³ˣ + 2)` | refused (0.3 s) | N 0.61 / 0.58 / 0.60 / 0.59 |
+| `√(e⁴ˣ + 3eˣ + 1)/(e³ˣ − 2)` | refused (0.25 s) | N 0.58 / 0.57 / 0.57 / 0.58 |
+| `√(e⁴ˣ + e³ˣ + 1)/(e⁴ˣ − 2)`, `√(e⁴ˣ + e³ˣ + 2)/(e⁴ˣ − 2)`, `√(e⁴ˣ + e³ˣ + eˣ + 3)/(e⁴ˣ − 2)` (target over `v⁴ = 2`, field of degree 8) | refused (0.6 s) | N 1.12 to 1.40 in each mode |
+| `√(e⁴ˣ − 2eˣ + 3)/(e³ˣ + 2)` (target `(0, √3)`, degree 2) | refused (0.2 s) | N 0.43 / 0.45 / 0.45 / 0.43 |
+| `√(e⁴ˣ − e³ˣ + 1)/(e³ˣ + 2)` | refused (0.3 s) | N 0.71 / 0.70 / 0.71 / 0.70 |
+| `√(e⁴ˣ + e³ˣ + eˣ + 3)/(e³ˣ + 2)`, `√(e⁴ˣ − 2eˣ + 3)/(e³ˣ − 2)` | refused | refused (0.4 to 0.6 s) |
+| the slowest new: `√(2e⁴ˣ + eˣ + 1)/(e⁴ˣ − 2)` | refused (1.0 s) | N 2.60 / 2.47 / 2.49 / 2.47 |
+
+### Left
+
+1. **Residues tied by a norm** (a104 "Left" 2; task 3, not done). The 18 refusals: over the target
+   orbit `S_T`, the norm `N = ∏ q(αⱼ)` is a rational square in 5 of them (`N = 1, 9, 9, 9, 841`). In
+   8 of them it lies in the square class of `q(0) ∈ {2, 3}`
+   (`N = 8, 968` with `q(0) = 2`; `N = 3, 27, 27, 27, 48, 48` with `q(0) = 3`). In the other 5
+   it is in another class (`−1`, `−1`, `−81`, `75`, `8`, all with `q(0) = 1`). In the first two cases one
+   ordinate lies in the field of the others (including `√q(0)`), so no one-pole functional exists
+   for any target. In the last 5 no certificate prime was found below 5000 (a parity obstruction
+   when the class is in the splitting field of `S_T`). The functional must span the orbit, with
+   integer values on all of `ρⱼ = c(αⱼ) βⱼ` (for example a trace-like form). That needs
+   `abel_componentL` with a divisor over a field of degree up to `2·deg S_T`, plus an independence
+   certificate for the orbit against the other poles.
+2. **The elementary side** (task 2, not done). An *elementary* answer needs every component torsion
+   and the logarithms built: a101's `superFrontPts`, which runs over the field of all the poles. The
+   per-pole routes never build that field, so there is no cheap E side. A rational residue span
+   (`log(p + √A) − ½ log D` with `D` of large splitting field) would need a principality test on a
+   divisor defined over `ℚ` (Mumford pair `(D, p)`) instead of point by point.
+3. a101's `torsMove` for general divisors: not done.
+4. The quartic route takes the first factor of `S_q` with a certificate and a field of degree at most
+   8. A quartic whose only certifiable orbit gives a field of degree above 8 is refused.

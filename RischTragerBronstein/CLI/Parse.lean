@@ -192,6 +192,7 @@ import RischTragerBronstein.Mixed.UnifiedAsinLog
 import RischTragerBronstein.Mixed.ConstPointRoute
 import RischTragerBronstein.Mixed.UnifiedAsinQR
 import RischTragerBronstein.Mixed.UnifiedAsinQK
+import RischTragerBronstein.Mixed.QuartPointRoute
 
 /-!
 # Text input for the integrator
@@ -8319,6 +8320,28 @@ def PE.constPointP? (p : PE) (u : Uni.UE) : Option (List String) := do
       "certified non-torsion at two primes over Q(alpha, beta), by descent; the field of all " ++
       "the poles only in the proof (supPtsPC_soundF, kum_transferP, uDecideCP_spec)]"]
 
+/-- (a105) **A constant quartic curve, one pole at a time** (`Uni.uDecideCQP`): the quartic on
+a83's cubic model, where a pole `(α, ±β)` of the quartic gives two poles of the model; the
+functional `1` on their residues and `0` on the others exists because `β` is outside the field of
+the other poles and ordinates of the quartic (one prime, as `constPointP?`), carried to the model
+by identities of the birational map checked over `Q`; the class `2 (P − P̄)` certified non-torsion
+at two primes over `Q(α, β)`. Tried after `constPointP?`; only *not elementary*. -/
+def PE.constQuartP? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideCQP u
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCQP on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); the " ++
+      "quartic read on a cubic model (biratRun_spec); one pole (alpha, beta) of the quartic, " ++
+      "its ordinate outside the field of the other poles and ordinates by one prime (Hensel, " ++
+      "Euler's criterion, the extension of embeddings into Q_p: pCert_sound, field_of_padic); " ++
+      "the residues of the model other than the two images of (alpha, +-beta) in that field " ++
+      "(the backward and forward maps checked by identities over Q: rev_point, pair_mem); " ++
+      "Abel's theorem for the functional 1 on the pair (abel_componentL, superLogP_sound); " ++
+      "the class 2 (X1, W1) + 2 (X2, -W2) certified non-torsion at two primes over " ++
+      "Q(alpha, beta), by descent; the field of all the poles only in the proof " ++
+      "(supPtsQC_soundF, kum_transferQP, uDecideQ4P_spec, uDecideCQP_spec)]"]
+
 /-- (a96) **A constant curve with irrational poles, one residue component at a time**
 (`Uni.uDecideCN`): tried only where `PE.constRefuse?` refuses. `g(exp x)` as `g(v)/v`, the
 quartic on the cubic model of a83; the field of the poles (degree at most 8) and the poles
@@ -8339,7 +8362,9 @@ def PE.constPiece? (p : PE) : Option (List String) := do
   | none =>
     -- (a99) the poles over two fields: the tower `(ℚ[θ]/(M₂))(√d)`, no field of degree 16 built
     match Uni.uDecideCNQ (up.read bU) with
-    | none => (p.constPieceE? (up.read bU)).orElse fun _ ↦ p.constPointP? (up.read bU)
+    | none =>
+      (((p.constPieceE? (up.read bU)).orElse fun _ ↦ p.constPointP? (up.read bU)).orElse
+        fun _ ↦ p.constQuartP? (up.read bU))
     | some b =>
     pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
       if b then "elementary" else "not elementary",
