@@ -177,6 +177,7 @@ import RischTragerBronstein.Mixed.UnifiedHermiteP
 import RischTragerBronstein.Mixed.UnifiedXLDeg
 import RischTragerBronstein.Mixed.UnifiedHermiteP2
 import RischTragerBronstein.Mixed.UnifiedPseudoEll
+import RischTragerBronstein.Mixed.ConstPiece
 
 /-!
 # Text input for the integrator
@@ -8265,6 +8266,31 @@ def PE.constRefuse? (p : PE) : Option (List String) := do
       "curve of genus at least 1) with poles over a number field of degree more than 4, where " ++
       "the torsion oracles do not end; refused at once (Uni.constRefuse)"]
 
+/-- (a96) **A constant curve with irrational poles, one residue component at a time**
+(`Uni.uDecideCN`): tried only where `PE.constRefuse?` refuses. `g(exp x)` as `g(v)/v`, the
+quartic on the cubic model of a83; the field of the poles (degree at most 8) and the poles
+proposed and checked; the components of the residues tried in turn, each over the subfield of
+its points (proposed, checked), until one is of infinite order (two primes); only *not
+elementary*. -/
+def PE.constPiece? (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  if p.radicands.any (fun (r : ℕ × PE) ↦ r.1 != 2) then none
+  let es ← p.expArgs.mapM PE.polyArg?
+  let bE ← polyBase es
+  let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+  let bU ← (PE.ofPoly bE).toUE
+  let up ← p.toUP kE
+  let b ← Uni.uDecideCN (up.read bU)
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCN on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); a " ++
+      "quartic read on a cubic model (biratRun_spec); the field of the poles, the poles and " ++
+      "their ordinates proposed and checked; a residue component of infinite order, its " ++
+      "points read over a subfield (proposed, checked through the embedding) and the class " ++
+      "certified non-torsion at two primes there, by descent (torsSubN_spec, superLogN_sound, " ++
+      "superFrontPtsN_sound, supPtsN_sound, uDecideCN_spec)]"]
+
 /-- (a89) **A root over `x`, `log x`, `exp(k x)` in a denominator, not light** (`Uni.xlRefuse`,
 an untrusted gate): the Risch equation over the two transcendentals of every route does not end
 in a reasonable time; no answer, at once. -/
@@ -8317,7 +8343,8 @@ def PE.xlDeg? (p : PE) : Option (List String) := do
 def xlDegText (s : String) : Option (List String) := (parse s).toOption.bind PE.xlDeg?
 
 /-- `PE.constRefuse?` on a string (for `rtb`'s default and strict modes). -/
-def constRefuseText (s : String) : Option (List String) := (parse s).toOption.bind PE.constRefuse?
+def constRefuseText (s : String) : Option (List String) :=
+  (parse s).toOption.bind fun p ↦ p.constRefuse?.map fun ls ↦ (p.constPiece?).getD ls
 
 /-- `relPE` on a string, for `rtb`, which runs it before the full answer in the default and
 strict modes. -/
@@ -8774,7 +8801,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     | none =>
     -- (a88) a constant curve of genus at least 1 with irrational poles: no answer, at once
     match p.constRefuse? with
-    | some ls => ls
+    | some ls => (p.constPiece?).getD ls
     | none =>
     -- one square root of a quartic with rational coefficients in the powers of `exp x` (a
     -- constant curve of genus 1 with two places at infinity), before the other routes, whose

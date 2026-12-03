@@ -2294,3 +2294,5 @@ import RischTragerBronstein.Mixed.UnifiedTrigMerge
 import RischTragerBronstein.Mixed.UnifiedMultiExpZ
 import RischTragerBronstein.Mixed.UnifiedClassMemo
 import RischTragerBronstein.Mixed.UnifiedPseudoEll
+import RischTragerBronstein.Mixed.ConstPieceProp
+import RischTragerBronstein.Mixed.ConstPiece

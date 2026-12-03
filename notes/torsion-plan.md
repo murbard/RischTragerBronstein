@@ -3912,3 +3912,151 @@ The near-limit vectors (not touched; the gate of the new route stops at once on 
 * `p` only from rational poles with rational branches; poles at the roots of an irreducible
   quadratic, and an exact part `fⱼ yʲ` added to the components (`Rⱼ = mⱼ Gⱼ + (fⱼ yʲ)′`), are not
   searched (the candidate would need `solveDEk` with a rational `G`).
+
+## Session 22 (a96: constant curves with irrational poles, one residue component at a time; 2026-12-03, clone `rtb-a96` at 4dab200)
+
+### Result
+
+* **Constant curves with irrational poles** (session 17 "Left" 4, session 18 "Left" 2, session 20
+  "Result"): `√(e⁴ˣ + eˣ + 2)/(e²ˣ − 2)`, `…/(e³ˣ − 1)`, `√(e⁴ˣ − eˣ + 1)/(e²ˣ − 2)` and the quintic
+  `√(e⁵ˣ + eˣ + 1)/(e²ˣ − 2)` are *not elementary* in the four modes (0.45 to 2.7 s; main: *no
+  answer … refused at once* by `constRefuse`), and so are 15 more of the family (19 new N
+  vectors, all at most 3.0 s, below). Not by restating the oracle for points over several fields:
+  **the statement stays over one field (the field of all the poles, degree ≤ 8, built fast and
+  checked), and each residue component is tested over the subfield of its own points** (degree ≤
+  4 in the examples), through a new torsion oracle that is sound by descent; and **a negative
+  answer needs one non-torsion component only** (`superLogN`), so the components are tried in
+  turn and the first one of infinite order ends the run.
+* Still *no answer* (fail fast, 0.1 to 0.9 s; main: refused in 25 ms): `…/(e²ˣ + 1)`,
+  `…/(e²ˣ − 3)`, `…/(e²ˣ + 2)`, `…/(e²ˣ − 5)` (the field of all the poles has degree 16: the
+  points above `v = 0` need `√2`, those above `v² = −1` need `ℚ(i, √(3 ± i))`), `…/(e⁴ˣ − 2)`
+  (degree ≥ 32). Measured with the cap raised to 16 on `…/(e²ˣ + 1)`: field 6.0 s, then 6.1 s in
+  `supPtsN` (`irredQ` of the octic-squared 1.7 s, `compData` 1.4 s twice, `subField` 2.3 s): a
+  correct *not elementary*, 12 s in all; left at cap 8.
+
+### 1. One component suffices (`ConstPiece.lean`, section `LogN`/`FrontN`)
+
+`superLogDecide` answers `some false` only after `torsJ` is `some _` for **every** component
+(`any isNone → none` first), and `torsJ` is evaluated twice per component. The negative branch of
+`superLogDecide_spec` uses one component: `abel_component` gives `N Γⱼ` principal over `F` for
+each `j` when the integral is elementary. So:
+
+* `TorsNegSpec f n tors` (the second half of `TorsSpecN`);
+* `superLogN n ζ tors a b G js := js.any (torsJ … j = some none)`; **`superLogN_sound`** (the
+  first branch of `superLogDecide_spec`: `super_lift`, `abel_component`, the oracle);
+* `superFrontN` (`superFront` with `superLogN`), **`superFrontN_sound`** (the proof of
+  `superFront_spec`: the Hermite decomposition `hdecomp`, `hasElementaryIntegralIn_ratKc`, then
+  `sub_in`); `superFrontNF` (the data of `compData` computed once, as `superFrontF`;
+  `superFrontNF_eq`: without it the first run took 220 s, `frontDat` recomputing the Hermite
+  system at every residue); `superFrontPtsN`, **`superFrontPtsN_sound`**.
+
+### 2. The oracle over a subfield (`torsSubN`, **`torsSubN_spec`**)
+
+For the list `l` of a component over `K = ℚ[θ]/(M)`: the points of positive multiplicity `lf`;
+`PF.subField` (untrusted) proposes `M₁` (integral, primitive), `δ ∈ K` and the coordinates of the
+points in the powers of `δ`; checked: `irredQ M₁`, `M₁(δ) = 0` (`evalQK`), `lf` equal to the images
+of the proposed points `l₁` (in order), the pairs of `l₁` distinct, `liftK f` squarefree over
+`ℚ[δ]/(M₁)` and `gcd(n, deg) = 1`; then `torsOracleH` over `ℚ[δ]/(M₁)` with the primes of
+`PF.hintT`; only its `some none` is passed on. Proof: `N Γ` principal over `K` (in the list form
+`PLm`: `plm_of_principal`) ⇒ the points of multiplicity 0 dropped (`plm_filter`,
+`sum_filter_mult`) ⇒ the list is the image of `l₁` under `e = emb M₁ M δ` (`emb_apply`,
+`emb_liftK`) ⇒ principal over `ℚ[δ]/(M₁)` (`plm_descend`: `principalMulN_descend` through the
+indexed form `plm_iff_get`) ⇒ contradiction with `torsOracleH_spec` (`gammaL_get`: the list is its
+own `gammaL`; injectivity from `Nodup`).
+
+`PF.hintT` (untrusted): Cantor's orders at the first 12 good primes below 400 of `M₁` with order
+≤ 400 (the primes walked one at a time: `Cantor.hint` filtered all 78 primes below 400 for
+`goodPrime` first, 2.4 s on a rational component), the pair minimizing
+`m_p² + m_q² + 16 t²`, `t = gcd(m_p p^(m_p+m_q), m_q q^(m_p+m_q))` (the smallest `t` alone chose
+`(26, 271)` at `(7, 73)` on `√(e⁵ˣ − eˣ + 2)/(e²ˣ − 2)`: 12 s in the test of `271 Γ̄` modulo 73;
+now 2.0 s).
+
+### 3. Over the field of the poles (`supPtsN`, **`supPtsN_sound`**; the wrappers)
+
+`supPtsN M f A D rts ods B np maxOrd`: `irredQ M`; the basis adapted to the residues
+(`PF.residuesR` with the proposed roots, `adaptBasis`, `coordsOf`); `superFrontPtsN` with
+`ζ = −1`, `torsSubN`, the proposed roots and ordinates (`PF.nthL`: a proposed `b` with
+`b² = f(α)` — `superFrontPts` applies `nthF` to the value `f(α)`, not to `α`), all components in
+index order. Soundness as `supPtsFrontH_specI`. Then `kumSupPtsN` (**`kumSupPtsN_spec`** by
+`kum_transfer`), `certRNP` (odd degree only; **`rawSoundN_certP`**), `Uni.uDecideSHN`
+(**`uDecideSHN_spec`**, `Prep.run_spec`), `Uni.uDecideQ4N` (a83's cubic model without the gate
+`q4FieldOK`; **`uDecideQ4N_spec`** by `biratRun_spec`), `Uni.uDecideCN = uDecideE0G (uDecideQ4N
+orElse uDecideSHN)`, **`uDecideCN_spec`**. Every answer is `some false`.
+
+`PF.buildField cap f D` (untrusted): the part `S` of `D` prime to `f` factored over `ℚ`
+(Zassenhaus); a factor of degree more than `cap/2` refuses at once (`…/(e⁴ˣ − 2)`: 11 s → 0.1 s);
+for each factor, its roots over the current field `ℚ[θ]/(M)` from the factors of its norm
+(Trager; linear factors give roots, else a root of the least factor is adjoined: `M′` the factor
+of the norm, `θ` recovered in `ℚ[γ]/(M′)` as the root of `gcd(M(y), h(γ − s y, y))`, every tracked
+element mapped); then a square root of `f` at each root, the same way. The irreducibility proof
+of the current field is carried in the state (`St.hM`): with `irredQ` called at every recursion
+(as `withNF` did first) the field of degree 8 took 2.5 s and the one of degree 16 43 s; now
+0.5 s and 6 s. Compared with the library's `extField`/`poleField` (14 s for the field of degree
+8, the norms of the whole denominator, degree 48, factored at each step) and `nfRoots` (14 s).
+
+Where the time goes on `√(e⁴ˣ + eˣ + 2)/(e²ˣ − 2)` (1.6 s in `rtb`): field 0.5 s, `irredQ` of the
+octic 84 ms, `compData` 0.34 s (twice: once untrusted for the basis), the first component (over
+`ℚ(√2, √(6 + √2))`, degree 4) 1.1 s of which the hint 0.8 s.
+
+### Proved (standard axioms; 2 new files; nothing upstream edited)
+
+* `Mixed/ConstPiece.lean`: `Sup.TorsNegSpec`, `superLogN`, **`superLogN_sound`**, `superFrontN`,
+  `superFrontNF`, `superFrontNF_eq`, `superFrontPtsN`, **`superFrontN_sound`**,
+  **`superFrontPtsN_sound`**; `PLm`, `plm_of_principal`, `sum_filter_mult`, `plm_filter`,
+  `plm_iff_get`, `gammaL_get`, `plm_descend`; `torsSubN`, **`torsSubN_spec`**; `supPtsN`,
+  **`supPtsN_sound`**; `Curves.MT.Front.kumSupPtsN`, **`kumSupPtsN_spec`**, `certRNP`,
+  **`rawSoundN_certP`**; `Uni.uDecideSHN`, **`uDecideSHN_spec`**, `uDecideQ4N`,
+  **`uDecideQ4N_spec`**, `uDecideCN0`, `uDecideCN`, **`uDecideCN_spec`**.
+* `Mixed/ConstPieceProp.lean` (untrusted, no theorem): `Sup.PF.hPolyC`, `St`, `goodS`, `rootsAll`,
+  `buildField`, `solveComb`, `vecOf`, `subField`, `coordsOfL`, `residuesR`, `nthL`, `PF.hintT`.
+* CLI (`CLI/Parse.lean`): one import; `PE.constPiece?` (new hunk); `refTextE`: the refusal of
+  `constRefuse?` replaced by `constPiece?` when it answers; `constRefuseText` likewise (so the
+  default and strict modes of `Main.lean`, unchanged, get it). Only inputs refused by
+  `constRefuse` reach the new route. `--nocert` runs the same code; the proposals (`buildField`,
+  `residuesR`/`adaptBasis`, `subField`, `hintT`) enter only through the checks of
+  `superFrontPtsN` (roots, ordinates, `compData`), `torsSubN` (`irredQ`, `M₁(δ) = 0`, the images)
+  and `torsOracleH` (`goodPrime`, the two tests modulo the primes and the test over `ℚ[δ]/(M₁)`).
+
+### Checked independently (`agents/a96/check96.py`, plain Python, no Lean code)
+
+For each of the 19 N vectors, `D = P − P̄` above one irrational pole (or the rational point above
+`v = 0` for the quintics), on the **quartic or quintic itself** (not the cubic model): the order
+of `D` modulo primes `p` (an unramified root of the minimal polynomial of the abscissa and a
+square root of `q` there) by the rank of the linear system "`(a + b y)/(v − r)ⁿ` regular at
+infinity, `a + b y` vanishing to order `2n` at `P`"; two primes with incompatible orders
+(`N = m_p p^a = m_q q^b` impossible) for all 19 (e.g. `(7, 12)`, `(23, 10)` for
+`√(e⁴ˣ + eˣ + 2)/(e²ˣ − 2)`; `(7, 26)`, `(17, 96)` for `√(e⁵ˣ − eˣ + 2)/(e²ˣ − 2)`, orders up to 300).
+The Lean oracle's orders agree where they meet (`(11, 22)`, `(13, 47)` on the quintic).
+`agents/a96/check96.out`.
+
+### Benchmarks (clone `rtb-a96`, 2201 vectors of main plus 19 new; two modes at a time)
+
+Final binary, the machine shared with a97 and a98 (six benchmark processes at times), default with
+`--total`, then `--ref` with `60 --nocert`. `bench.py 20`: ok 2220, wrong 0, timeout 0 (1076.8 s;
+slowest 9.78 s, a `∛(5e²ˣ + 2eˣ + 1)` vector of main). `--total`: ok 2220, wrong 0, timeout 0,
+outside 0 (1179.2 s; slowest 9.74 s, `∛(x²+1) eˣ`). `--ref`: ok 2220, wrong 0, timeout 0, outside 0
+(659.7 s; slowest 8.93 s, `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)`). `60 --nocert`: ok 2220, wrong 0, timeout 0,
+outside 0 (609.7 s; slowest 9.05 s, the same). Main's totals (another load): 986, 1078, 598,
+554 s; only inputs refused by `constRefuse` reach the new code (none of main's vectors), the 19
+new vectors take 30 s per mode (0.48 to 3.8 s each; the slowest
+`√(e⁵ˣ + e²ˣ + 1)/(e²ˣ − 2)`, 3.8 s default, 3.1 s `--total`, `--ref`, `--nocert`); the rest of the
+difference is the load. `agents/a96/b_*.out`.
+
+### Left
+
+1. **Degree 16** (`√(e⁴ˣ + eˣ + 2)/(e²ˣ + 1)`, `/(e²ˣ − 3)`, `/(e²ˣ + 2)`, `/(e²ˣ − 5)`): correct at
+   cap 16 but 12 s. The statement over one field is the cost (`irredQ` and `compData` over the
+   field of degree 16 are trusted); the components themselves live over fields of degree ≤ 4.
+   Next: a field per *orbit* of poles — the integrand split by the factors of `D` over `ℚ`
+   (`∫ y A₁/D = ∑ₖ ∫ y Aₖ/Dₖ` by partial fractions over `ℚ`) does **not** split the decision
+   (the exact parts couple), but the negative direction does if the residue spans of the pieces
+   are independent: `abel_component` with a functional that vanishes on the other pieces'
+   residues. That needs the spans' independence certified (they live in different fields).
+2. `…/(e⁴ˣ − 2)` (degree ≥ 32), genus 2 of even degree (`√(e⁶ˣ + eˣ + 1)/(e²ˣ − 2)`: refused, the
+   Möbius front end would be needed), and inputs that `constRefuse` lets through but no route
+   ends on (`√(e⁵ˣ + eˣ + 1)/(e³ˣ − 1)`, `√(e⁴ˣ + e³ˣ + 1)/(e²ˣ − 2)`: no answer within 16 s
+   (default) / no end within 40 s (`--ref`); the new route is not reached there, so as on main.
+   `uDecideCN` alone decides the first, *not elementary*, in 1.5 s: hooking it before the routes
+   that do not end, for the constant curves `constRefuse` lets through, is the next small step).
+3. E answers: the route answers only *not elementary*; an elementary integrand of the family
+   (all components torsion) still gets the refusal.
