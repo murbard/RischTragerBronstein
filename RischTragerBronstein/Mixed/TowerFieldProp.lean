@@ -98,7 +98,7 @@ def build (f D : CPoly ℚ) :
     Option (CPoly ℚ × ℚ × ℕ × List (CPoly ℚ × CPoly ℚ) × List (CPoly ℚ × CPoly ℚ)) := do
   let S := sqfreePart (CPoly.trim (Jac.nbPartK f D))
   if (CPoly.trim S).length ≤ 1 then none
-  let facs := (ZF.factorZ (toZP S)).map fun Fz ↦ Fz.map fun a : ℤ ↦ (a : ℚ)
+  let facs := (← ZFB.factorZB (toZP S)).map fun Fz ↦ Fz.map fun a : ℤ ↦ (a : ℚ)
   let d : ℤ ← facs.findSome? (candD f)
   let dq : ℚ := d
   let one := facs.filterMap fun F ↦ (ptsD dq f F).map fun ps ↦ (F, ps)

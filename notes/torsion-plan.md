@@ -4399,3 +4399,200 @@ The slowest vector of the suite is now `∛(x³ + x + 1)` (7.2 to 7.4 s, default
    degree > 2 with independent residue spans) would need the Liouville part (`abel_component`) with
    a functional built on the sum of two subspaces.
 4. Only *not elementary* (as a96).
+
+## Session 24 (a101: the field builder bounded; a residue component moved by a checked principal divisor; the elementary side of the constant curves with irrational poles; 2026-12-03, clone `rtb-a101` at 2dd782e)
+
+### Result
+
+1. **The hang** (a99 "Left" 2): `√(e⁴ˣ + e³ˣ + 1)/(e²ˣ − 2)` did not end in any mode (the refusal path
+   runs outside the 16-s limit). Cause: `ZF.edf` (`Algebraic/NFRootsZ.lean`, `partial`) splits the
+   equal-degree part modulo `p` with the trial elements `a + b x + c x²` only; the norm of `y² − 1`
+   over the field of degree 8 of the poles (on the cubic model) has, modulo 3, the two quartic
+   factors `x⁴ + x³ − x + 1` and `x⁴ − x³ + x + 1`, which no such element separates (checked in
+   Python: all 27 trial elements give the same quadratic character on both), so `edf` loops for
+   ever. Fixed without touching `NFRootsZ.lean`: `ZFB.factorZB` (`Mixed/ZFBounded.lean`, untrusted)
+   is the same algorithm with trial elements of degree up to `deg f − 1`, a fuel on the splitting, a
+   budget of 20000 subsets on the recombination, and the prime chosen among the first four good ones
+   (fewest factors); it returns `none` instead of not ending. `PF.rootsAll`, `PF.buildField`
+   (`ConstPieceProp.lean`) and `PQ.build` (`TowerFieldProp.lean`) use it. The input is now *not
+   elementary* in 1.5 s in the four modes (`uDecideCN`'s component over the subfield). Side effect:
+   `√(e⁵ˣ + eˣ + 3)/(e²ˣ + 2)` (a99 "Left" 1, refused) is decided by the tower route (*not
+   elementary*, 2.3 s): with the old factorization `PQ.build` failed on it.
+2. **Sweep**: 69 perturbed constant curves (10 quartics and 7 quintics in `eˣ`, 4 denominators each
+   among `e²ˣ − 2, e²ˣ + 1, e²ˣ + 2, e²ˣ − 3, e²ˣ ± eˣ ± 1, e²ˣ + eˣ + 2, e³ˣ ± 2, e⁴ˣ − 2,
+   (eˣ − 1)(e²ˣ − 2)`), the four modes, 30-s limit, two at a time, final binary: **no timeout**, 51
+   *not elementary* in every mode (slowest 3.55 s, `√(e⁵ˣ + e³ˣ + 1)/(e²ˣ − 3)`), 18 refused in at
+   most 0.67 s (denominators `e³ˣ ± 2` and `e⁴ˣ − 2`: fields of degree > 8). Table in
+   `agents/a101/sweep_table.md`. (A first sweep with the fix but too many processes at once showed
+   timeouts that were load: rerun alone, all ended.)
+3. **`√(e⁵ˣ − eˣ + 2)/(e²ˣ + 1)`** (a99 "Left" 1): *not elementary* in 2.0 s in the four modes
+   (refused in 3.5 s before). All the residues lie in `√2 ℚ` (`±√2` at `(0, ±√2)`, `∓√2/2` at
+   `(±i, ±√2)`), so the one component is `Γ = 4 (0, √2) + 2 (i, −√2) + 2 (−i, −√2)` (− 8∞), over
+   `ℚ(i, √2)`, where the reduced orders are 192, 1482, 1626, … at 17, 41, 73 (genus 2: `~p²`): no
+   two below 400. But `y + √2` vanishes at the five points `(a, −√2)`, `a⁵ = a`, so
+   `Γ ~ Γ − 2 div(y + √2) + 2 div(v³ − v) = 6 (0, √2) + 2 (1, √2) + 2 (−1, √2)`, over `ℚ(√2)`, of
+   orders 13 at 7 and 49 at 47.
+4. **The elementary side**: the constant curves with irrational poles now get *elementary* where
+   every component is torsion (`uDecideCE`, after `uDecideCM` and `uDecideCNQ`). 7 new E vectors,
+   `d/dx [log(p + √A) − ½ log D]` with `A = p² − D` (a unit of `ℚ[v, √A]` away from the zeros of
+   `D`), `D` with irrational roots: 0.5 to 0.85 s in the four modes (refused before).
+5. `√(e⁵ˣ + eˣ + 3)/(e⁴ˣ − 2)`: still refused (0.3 s), see Left.
+
+### 1. The bounded factorization (`ZFBounded.lean`, untrusted)
+
+`ZFB.mixC`, `trial` (`x + a` for the first `p` seeds as `ZF.edf`, then pseudo-random elements of
+degree `< deg f`), `edfB` (fuel `64 + 8k`), `factorModPB`, `countModP`, `oddPrimes`,
+`factorSqfreeB budget`, `factorZB` (`none` when a budget runs out). Uses `ZF`'s arithmetic, Hensel
+lifting (`liftAll`) and `gcdQ` unchanged.
+
+### 2. Moving a component (`ConstMove.lean`)
+
+* **`PrincipalMulN.combine`**: on one injective list of points of `yⁿ = f`, `ma` and `mb`
+  principal (`s = 1`) and `x ma + y mb = mc` (integers) give `mc` principal: the proof of
+  `PrincipalMulN.lincomb` with three multiplicity functions (`divisor_of_vanish`, the orders of
+  `G = Wₐˣ W_bʸ`, `elem_repr`). `principalMulN_one_iff`: `s m` at `1` is `m` at `s`.
+* `torsMove prop tors f n l`: `prop` proposes extra points and multiplicity lists `h₁`, `h₂`, `g'`
+  on `l`'s points followed by them; checked: `f` squarefree of degree `length − 1` prime to `n`, the
+  extra points on the curve with nonzero ordinate, all points distinct, `g + h₂ = g' + h₁`
+  pointwise (`g` the multiplicities of `l`, 0 on the extra points), `h₁` and `h₂` principal
+  (`supPrincipalC`, `principalMulN_iff_test`); then `tors` on `g'`, only its `some none`.
+  **`torsMove_spec`**: `TorsNegSpec tors → TorsNegSpec (torsMove prop tors)` (`N g` principal ⇒
+  `N g + N h₂` ⇒ `N g'` principal, two `combine`s). `torsOrNeg`, `torsOrNeg_spec`.
+* `PM.rootsB` (roots in `ℚ[θ]/(M)` by Trager's norm and `factorZB`), `PM.propose` (untrusted): for
+  each ordinate `b` of a point of positive multiplicity with an irrational abscissa, the roots `Z` of
+  `f − b²` (all in the field); when the irrational ones carry one multiplicity `k`, `h₁ += k` at
+  `(a, b)`, `a ∈ Z` (`div(y − b)`), `h₂ += k` at `(a, ±b)` for the rational `a ∈ Z` (`div(v − a)`).
+* `supPtsM` (a96's `supPtsNFast` with the oracle `torsOrNeg torsSubNFast (torsMove PM.propose
+  torsSubNFast)`), **`supPtsM_sound`**; `kumSupPtsM`, **`kumSupPtsM_spec`**, `certRNPM`,
+  **`rawSoundN_certPM`**, `Uni.uDecideSHM`, **`uDecideSHM_spec`**, `Uni.uDecideQ4M`,
+  **`uDecideQ4M_spec`**, `Uni.uDecideCM`, **`uDecideCM_spec`**. Where `uDecideCNFast` answers,
+  `uDecideCM` answers the same with the same work (the move is tried only on a component the first
+  oracle leaves undecided); `PE.constPiece?` calls `uDecideCM` in its place.
+
+### 3. Faster principality tests modulo `p` (`ColsFast.lean`, `TorsFast.lean`)
+
+The moved divisor needs "`49 Γ'` principal modulo 47": 490 columns, jets to order `ℓ = 294` at
+`(0, √2)`; 10 s at first. Two costs, both in code a99's `prinTestRF` calls:
+
+* the columns: `colsNF` multiplies the truncated powers of `α + X` and of the branch `V` for each
+  column (`O(ℓ²)`); `colsNG` builds, for each point and `i < n`, the jets of `Vⁱ (α + X)ᵃ`,
+  `a = 0, 1, …`, by one multiplication by the linear `α + X` each (`O(ℓ)` per column);
+* the branch jets: `branchCN` (Newton, the powers recomputed at each step) is `O(ℓ³)`, 2 s at
+  `ℓ = 294`; `sqrtJet` computes the jet of a square root coefficient by coefficient (`O(ℓ²)`),
+  `fastBranch` takes it when `n = 2`, `2β ≠ 0`, `β² = f(α)` and its square agrees with the Taylor
+  expansion modulo `X^ℓ` (checked), else `branchCN`. **`agreeL_fastBranch`** (uniqueness of branch
+  jets, `branchN_unique`).
+
+**`colsNG_eq`**: `colsNG f n d Γ M = colsN f n d Γ M`. Edit of `TorsFast.lean` (a99): `prinTestRF`
+runs `kerTest` on `colsNG` (the search fallback still on `colsN`), `prinTestRF_eq` re-proved by
+`simp only [colsNG_eq]` (one line). Every route on `torsOracleF` gets it.
+
+Third, the proposal of the primes (`PF.hintT`, `ConstPieceProp.lean`, untrusted): it ran
+`goodPrime` (the certificate of good reduction, `certAt`/`findBase`: a search of the points of the
+reduced curve, `O(p²)`) on every candidate prime; now `PF.hintWith` chooses first among the primes
+that pass `PF.cheapGood` (a reduction exists, `f` keeps its degree and stays squarefree modulo `p`,
+nonzero ordinates), checks the two chosen ones by `goodPrime`, and falls back to the old choice
+(`goodPrime` on every candidate) when one fails. Without the squarefree filter Cantor's loop ran on
+bad primes: `√(e⁴ˣ + eˣ + 2)/(e²ˣ − 2)` went to 12 s (caught, fixed).
+
+`√(e⁵ˣ − eˣ + 2)/(e²ˣ + 1)`: 10.0 s → 6.4 s (columns) → 4.6 s (hint) → 2.0 s (jets).
+
+### 4. The elementary side (`ConstPieceE.lean`)
+
+* `supPtsE` (the library's full decision `superFrontPts` over the field of the poles built by
+  `PF.buildField`, the basis adapted to the residues of a96, the oracle `torsOr (torsSearch … 2)
+  (torsOracleF … PF.hintT …)`), **`supPtsE_spec`** (`superFrontPts_spec`, `torsOr_spec`,
+  `torsSearch_spec`, `torsOracleF_spec`);
+* `superLogDecideG` (the logarithm data of each component computed once: `logMT` reads `NW j` as a
+  function, several times per component, so each witness, a linear system over the field, was
+  recomputed: 26 s → 7 s on the cubic example below), **`superLogDecideG_eq`**, `superFrontFG`,
+  `superFrontPtsG`, **`superFrontPtsG_eq`** (`= superFrontPts`);
+* `kumSupPtsE`, **`kumSupPtsE_spec`**, `certRNPE`, **`rawSoundN_certPE`**, `Uni.uDecideSHE`,
+  **`uDecideSHE_spec`**, `Uni.uDecideQ4E`, **`uDecideQ4E_spec`**, `Uni.uDecideCE`,
+  **`uDecideCE_spec`**; both answers.
+
+CLI (`CLI/Parse.lean`). Route definition: `PE.constPieceE?` (`uDecideCE` with its certificate
+line). Chain edits, all inside `PE.constPiece?`: `uDecideCM` in place of `uDecideCNFast`, then
+`uDecideCNQ`, then (new) `constPieceE?`; the refusal text of `constRefuse?` names the three.
+Imports: `ConstPieceE`, `ConstMove` (Parse and `RischTragerBronstein.lean`, which also gets
+`ZFBounded`, `ColsFast`). `--nocert` runs the same code; the proposals (`factorZB`, `PM.propose`,
+`PF.hintT`/`cheapGood`, `sqrtJet`) enter only through `irredQ` and the checks of `buildField`'s
+data, `torsMove`'s checks, `goodPrime`, `fastBranch`'s check.
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`; 4 new files; 3 Mixed files edited: `ConstPieceProp.lean`, `TowerFieldProp.lean` (untrusted code only), `TorsFast.lean` (one definition, one proof line))
+
+`Sup.colsNG_eq`, `Sup.agreeL_fastBranch`, `Sup.prinTestRF_eq` (re-proved),
+`Sup.superLogDecideG_eq`, `Sup.superFrontPtsG_eq`, `Sup.supPtsE_spec`,
+`Curves.MT.Front.kumSupPtsE_spec`, `Curves.MT.Front.rawSoundN_certPE`, `Uni.uDecideSHE_spec`,
+`Uni.uDecideQ4E_spec`, `Uni.uDecideCE_spec`, `Sup.PrincipalMulN.combine`,
+`Sup.principalMulN_one_iff`, `Sup.torsMove_spec`, `Sup.torsOrNeg_spec`, `Sup.supPtsM_sound`,
+`Curves.MT.Front.kumSupPtsM_spec`, `Curves.MT.Front.rawSoundN_certPM`, `Uni.uDecideSHM_spec`,
+`Uni.uDecideQ4M_spec`, `Uni.uDecideCM_spec`; and, after the edits, `Sup.torsOracleF_spec`,
+`Uni.uDecideCNFast_spec`, `Uni.uDecideCNQ_spec`, `Uni.uDecideCHFast_spec`, `Uni.uDecideCQ4Fast_spec`
+(`agents/a101/ax101.out`). Rebuild after the edits: `TorsFast` and its dependents plus Parse, under
+a minute (`lake build rtb` 30 to 50 s).
+
+### Checked independently (`agents/a101/py/`, plain Python; sympy only for the E vectors)
+
+* The hang: `n12.py`, `n16.py`, `edf.py` (the norm, its factors modulo 3, the 27 trial elements).
+* E vectors (`evec.py`): sympy differentiates `log(p + √A) − ½ log D` in `x` and subtracts the
+  integrand: 0 symbolically and at three points, for all 8 (the 7 vectors and the cubic one).
+* N vectors (`check101.py`, `check101.out`, reusing a96's `check96.py` and a Cantor implementation
+  `cantor.py`): for the 6 with a pole at `v = 0` where `c = f(0)` is not a square, the component
+  along `√c` is a multiple of `P₀ − P̄₀` — independence by a prime where the other poles embed in
+  `ℚ_p` and `c` is not a square (13, 17, 37), or, when `√c` lies in the field of the other poles
+  (`D = v² − e`), by the automorphism of that field over `ℚ(√e)` negating both ordinates
+  (`N = αᾱ` and `Ne` not rational squares: 28, 27, 96) — and `P₀ − P̄₀` of infinite order on the
+  quartic/quintic itself (two primes with incompatible orders, e.g. `(7, 9)`, `(17, 12)` on
+  `y² = v⁴ + v³ + 2`); the hang input: `P − P̄` above `v² = 2` (`(7, 12)`, `(23, 5)`), independent
+  since 17 is not a square in `ℚ(√2)`; `√(e⁵ˣ − eˣ + 2)/(e²ˣ + 1)`: `2P₀₊ + P_{i−} + P_{−i−}` of
+  orders 192 at 17 and 1482 at 41 (incompatible), and the moved class `3P₀₊ + P₁₊ + P₋₁₊` of the
+  same orders wherever both are defined (17, 41, 73, 89, 97: the move is right; `chk2a.py`).
+
+### Benchmarks
+
+Final binary, clone `rtb-a101`, 2309 vectors = 2294 of main + 15 new (8 N, 7 E); two modes at a
+time (default with `--total`, then `--ref` with `60 --nocert`), the machine shared with a102.
+
+| mode | result | total | main (brief) | slowest |
+|---|---|---|---|---|
+| default (`bench.py 20`) | ok 2309, wrong 0, timeout 0 | 1085.2 s | 1054 s | 7.02 s `root(2x⁶+1, 6)` |
+| `--total` | ok 2309, wrong 0, timeout 0, outside 0 | 1178.4 s | 1140 s | 6.91 s (the same) |
+| `--ref` | ok 2309, wrong 0, timeout 0, outside 0 | 629.3 s | 626 s | 6.85 s (the same) |
+| `--nocert` (`bench.py 60`) | ok 2309, wrong 0, timeout 0, outside 0 | 583.0 s | 577 s | 6.65 s (the same) |
+
+Per vector against a99's outputs (`cmp.py`, 2267 common vectors): no answer changed, none slower by
+more than 0.5 s in any mode; the common vectors take 1043.9 → 1029.2 s (default), 1129.6 → 1114.9
+(`--total`), 608.7 → 601.4 (`--ref`), 558.6 → 556.2 (`--nocert`); the constant curves gain up to
+1.35 s (`√(e⁵ˣ + eˣ + 1)/(e³ˣ − 1)`, `√(e⁵ˣ − eˣ + 2)/(e²ˣ − 2)`, `√(e⁵ˣ + eˣ + 2)/(e²ˣ − 3)`). The
+15 new vectors: N 0.9 to 2.6 s, E 0.4 to 0.73 s, in each of the four modes (`agents/a101/b_*.out`).
+
+| input | main | now (d / t / r / n) |
+|---|---|---|
+| `√(e⁴ˣ + e³ˣ + 1)/(e²ˣ − 2)` | no end in any mode | N 1.71 / 1.74 / 1.73 / 1.68 |
+| `√(e⁵ˣ − eˣ + 2)/(e²ˣ + 1)` | refused (3.5 s) | N 2.03 / 2.07 / 2.05 / 2.02 |
+| `√(e⁵ˣ + eˣ + 3)/(e²ˣ + 2)` | refused (0.5 s) | N 0.91 / 0.93 / 0.94 / 0.92 |
+| `√(e⁵ˣ + eˣ + 3)/(e⁴ˣ − 2)` | refused | refused (0.3 s) |
+| the 7 E vectors | refused (0.3 s) | E 0.40 to 0.73 |
+
+### Left
+
+1. `√(e⁵ˣ + eˣ + 3)/(e⁴ˣ − 2)` and the sweep's 18 refusals (`e³ˣ ± 2`, `e⁴ˣ − 2`): the statement
+   still needs one field containing every pole (degree ≥ 32 for `e⁴ˣ − 2`). The component along
+   `√3` (at `v = 0`) is a multiple of `P₀ − P̄₀` once `√3` is independent of the other residues
+   (certifiable by a prime where the other orbit's polynomial and ordinates split and 3 is not a
+   square), but `abel_component` is stated with the residues in one computable field `F`; a
+   per-orbit version (a functional on the span of all residues, vanishing on the other orbit's,
+   over a noncomputable number field from `NFC.exists_nf`) would need `superFrontN_sound`'s front
+   end (Hermite reduction, `compData`) restated for a field that is never built.
+2. The move takes only `y − b` with `b` an ordinate and `v − a` with `a` rational: it covers
+   residues in one quadratic direction whose bad points share an ordinate (2a); a general version
+   (Cantor reduction over the subfield where the divisor is rational, with points over its
+   extensions) would need the oracle on Mumford representations.
+3. E side: `(e⁵ˣ − 3e³ˣ − 8e²ˣ)/((2e³ˣ − 4)√(e⁴ˣ − e³ˣ + 2e²ˣ + 3))` (`D = v³ − 2`, field of degree 6)
+   is *elementary* but in 7.4 s (not added): `mqJ`/`zJ` recompute the residue coordinates at each
+   point (`O(m² n³)` evaluations per component), and the witnesses over the field of degree 6
+   (`witW`, `supPrincipalC`) are the rest; the E route also runs only after `uDecideCM` failed
+   (1.9 s here). The tower route (`QK M₂ d`) has no E side.
+4. The faster columns and jets are only in `prinTestRF` (modulo `p`); `prinTestK` (the test over
+   `K` at `t`) and `witW` still use `colsN`/`branchCN`.

@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.SupFrontHint
+import RischTragerBronstein.Mixed.ColsFast
 
 /-!
 # The torsion oracle by proposal, with the principality tests checked on a proposed relation
@@ -18,7 +19,8 @@ Here:
   `nullSearch_ne_none_of_kerTest`: a checked relation makes `nullSearch` succeed
   (`nullSearch_complete`);
 * `prinTestRF` (the checked relation first, else `prinTestR`'s search), **`prinTestRF_eq`**:
-  `prinTestRF = prinTestR`;
+  `prinTestRF = prinTestR`; (a101) the columns of the checked relation by `colsNG`
+  (`ColsFast.lean`, each column in linear time, `colsNG_eq`);
 * `torsDecideF`, `torsWithF`, `torsOracleF`: `torsDecideH`, `torsWithH`, `torsOracleH` with
   `prinTestRF`, **`torsOracleF_eq`**: `torsOracleF = torsOracleH`;
 * `superLogDecideF` (the oracle evaluated once per component), **`superLogDecideF_eq`**;
@@ -147,15 +149,17 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K] [DecidableEq K]
 `prinTestR`). -/
 def prinTestRF (R : RedFns p K) (fK : CPoly K) (n : ℕ) {r : ℕ} (α β : Fin r → K)
     (mq : Fin r → ℕ) (m : ℕ) : Bool :=
-  let cols := colsN (fK.map R.red) n (fK.length - 1)
-    (gammaL (fun q ↦ R.red (α q)) (fun q ↦ R.red (β q)) mq m) (m * ∑ q, mq q)
-  kerTest p cols || (nullSearch cols).isSome
+  -- (a101) the columns of the relation's check by `colsNG` (each in linear time, `colsNG_eq`)
+  kerTest p (colsNG (fK.map R.red) n (fK.length - 1)
+      (gammaL (fun q ↦ R.red (α q)) (fun q ↦ R.red (β q)) mq m) (m * ∑ q, mq q)) ||
+    (nullSearch (colsN (fK.map R.red) n (fK.length - 1)
+      (gammaL (fun q ↦ R.red (α q)) (fun q ↦ R.red (β q)) mq m) (m * ∑ q, mq q))).isSome
 
 /-- **`prinTestRF` is `prinTestR`.** -/
 theorem prinTestRF_eq (R : RedFns p K) (fK : CPoly K) (n : ℕ) {r : ℕ} (α β : Fin r → K)
     (mq : Fin r → ℕ) (m : ℕ) : prinTestRF R fK n α β mq m = prinTestR R fK n α β mq m := by
   unfold prinTestRF prinTestR supPrincipalC
-  simp only []
+  simp only [colsNG_eq]
   cases h : kerTest p (colsN (fK.map R.red) n (fK.length - 1)
     (gammaL (fun q ↦ R.red (α q)) (fun q ↦ R.red (β q)) mq m) (m * ∑ q, mq q))
   · simp
