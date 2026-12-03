@@ -994,3 +994,119 @@ the Mac's load (a104's work beside the benchmark). The four outputs: `b_default.
   of `asnDC`; test `e₁ ≡ 0` first.
 * Profile untrusted+checked deciders with `unsafeBaseIO` timers through `@[implemented_by]` in a probe file; the
   interpreter is ~10× slower than the binary.
+
+
+
+
+# a106 (session 26): a quadratic pole in the top arcsine (#1233); the square root of a logarithm split off (#1507)
+
+Clone `~/src/rtb-a106` on the Mac at main 8564a14. New files `RischTragerBronstein/Mixed/AsinQRCore.lean`
+(`QRC.quad_residue`, `QRC.qr_not_elem`), `Mixed/UnifiedAsinQR.lean` (`QR.linZ`, `linZ_val`, the reading `qev`,
+`lder`, `prep`, the check `qrCore`, `qrCore_spec`, the deciders `qrTry`, `qrAt`, `qrD`, `qrD₁`, the route `qrB`,
+`qrB_spec`, the gate `qrGate`), `Mixed/AsinQKCore.lean` (`QKC.not_sq_adjoin`, `QKC.no_sqrt_closure`,
+`QKC.y_not_mem`), `Mixed/UnifiedAsinQK.lean` (`QK.quadG_spec`, `ysplit`, `qkCore`, `qkCore_spec`, `qkTry`, `qkD`,
+`qkU`, `qkD₁`, `qkB`, `qkB_spec`, `qkGate`); changed `CLI/Parse.lean` (one import hunk; two route functions
+`a106Text`, `a106QKText`; one call `(a106Text p).orElse fun _ ↦ a106QKText p search` in `refTextE` right after the
+a103 call), `RischTragerBronstein.lean` (four imports). Diff: `a106.diff`; vectors: `newvectors.txt` (18).
+
+## Task 1: #1233, the residue at `t² + a` (`AsinQRCore`, `UnifiedAsinQR`)
+
+`(−x log(x + 1) − x log 2 + √(4 − x²) θ₂ − log(x + 1) − log 2)/(x √(4 − x²) θ₃² + √(4 − x²) θ₂²)` =
+`(θ₂ + c)/(θ₂² + xθ₃²)`, `c = −(x + 1)ℓ/√(4 − x²)`, `ℓ = log(2x + 2)`.
+
+* **`quad_residue`** (generic base `F₀`, `t` primitive transcendental, no new constants): a Liouville form of
+  `A(t) + (β₁ t + β₀)/(t² + a)` with `Δ = 4η²a + a′² ≠ 0` gives `ρ₀′ = 0`, `ρ₀ = (2ηaβ₁ + a′β₀)/Δ`. Proof:
+  `residueTest_step_primitive` with `sd = X² + a` (squarefree: `a ≠ 0` since `Δ ≠ 0`), `b = A·sd + β₁X + β₀`,
+  `r = ρ₁X + ρ₀` (`ρ₁ = (a′β₁ − 2ηβ₀)/Δ`; `r(a′ + 2ηX) − b = sd·(2ηρ₁ − A)`); `T(r, sd) − 2ρ₁′ sd =
+  2ρ₀′X − 2ρ₁′a − ρ₁a′` has degree `≤ 1` and is divisible by `sd`, hence `0` (`eq_zero_of_dvd_of_natDegree_lt`).
+  (The second condition, `(ρ₁²a)′ = 0`, is not used.)
+* **`qr_not_elem`**: `F = C(w, y)` (`exists_kumBase`), the tower `F ⊂ F(ℓ) ⊂ F(ℓ)(b) ⊂ F(ℓ)(b)(t)` with `ℓ` a
+  logarithm (derivative `N_ℓ/L`, even), `θ_e′ = N_e/L` over the same squarefree `L`, a witness
+  `N_e[i]N_ℓ[j] ≠ N_e[j]N_ℓ[i]` (`even_cert` with `A = N_e`, `N = N_ℓ`, any `k`; `N_ℓ ≠ 0`), `θ_o` odd (`odd_cert`
+  through `split_rel` with the even part `k₁η_ℓ + k₂η_e`). `hlift`: a derivative in `F(ℓ)` of an element of `F`
+  is `κη_ℓ + d′` (`liouville_step_primitive`, empty sum). Then `quad_residue` over `F(ℓ)(b)`: `N = κΔ` with
+  `N = ∑ n_k bᵏ`, `Δ = ∑ d_k bᵏ`, `n_k, d_k ∈ C(w, y, ℓ)`; `b` transcendental over `F(ℓ)` kills every coefficient
+  (`hpolyb`), so `n_{k₀} = 0` for a power `k₀` absent from `Δ`, and `d_{k₁} = 0` would make `Δ = 0`; both are
+  polynomials in `ℓ` with a nonzero coefficient `b₀ + b₁y` (`hpolyℓ`: `ℓ` transcendental, `EXC.uniq`). For
+  #1233 (`t = θ₂`, `b = θ₃`): `k₀ = 1` (`n₁ = −2x(x + 1)η₂η₃ℓ`), `k₁ = 2`.
+* **The reading** (`UnifiedAsinQR`): a full rational reading of `e` is not needed and the normal forms cannot
+  prove `t² + a ≠ 0` (`zeroTK 2 g (g − g)` is false on every reading of #1233). Instead `e = U + W·D⁻¹`
+  syntactically (`linZ`, `linZ_val`, no hypothesis: `D⁻¹ = c₂⁻¹(t² + a)⁻¹` holds in any field), then zero tests
+  without the inverse: `D ≡ c₂(t·t + a)`, `W ≡ c₂(β₁t + β₀)`, `U ≡ P(t)`, `c₂ ∈ F` a nonzero `r₀` or `r₁y`. The
+  polynomials (`qev`, untrusted) read `log(x + 1)` as `ℓ` and the constant logarithms as `0`; `ℓx = log(x + 1) +
+  c₀` with `c₀` tried among `0` and the constant logarithms of `e` (`c0Cands`), and the zero tests decide which
+  is right (#1233: `c₀ = log 2`). `N`, `Δ` computed formally (`lder`), checked against `dUE t`, `dUE a` by
+  `zeroTK 2`. The constant nodes are absorbed through `hconst` (`cstX_deriv`): `ρ(log g) = ℓ − c₀`.
+* **The route** `qrB`: `brFind` (`√(4 − x²) = 2√(1 − x²/4)`), `asnDC`, `RNG.rnRun`, `dzRun`, `qrD` (both orders
+  of the arctangents, at most three inverted subterms containing `t`). Gate `qrGate`: two arcsines, a
+  non-constant logarithm, no exponential, an inverted sum containing the square of an arctangent. In
+  `refTextE` right after `a103Text`. No vector of the suite passes the gate (`probe/gate.lean`).
+* Results: #1233 N in the four modes (default 0.50 s, `--total` 0.50, `--ref` 0.36, `--nocert` 0.38); the family
+  0.2–0.5 s. The E twins (`(η₂θ₁ − θ₂η₁)/(θ₁² + θ₂²) + 1/(x + 1)`, `(log(θ₂² + xθ₃²))′`) are outside every route
+  (5–16 s to say so); the route stays silent on them (`N = Δ`: no power `k₀`).
+
+## Task 2: #1507, `√L₂` split off (`AsinQKCore`, `UnifiedAsinQK`)
+
+`(4x + 3)θ/(2p₁√L₂) + √L₁/(2√(1 − x²/4))` = `θL₁′/(2√L₂) + √L₁θ′`, `Lᵢ = log pᵢ`, `θ = asin(x/2)`.
+
+* **The idea**: with `y = √L₂`, `e = U + W y`, `U = √L₁θ′`, `W = θL₁′/(2L₂)`, both in the field `N` of the other
+  nodes. If `y ∉ N`, `∫ e` elementary over `E = N(y)` makes `∫ U` elementary over `N`
+  (`hasElementaryIntegral_quadratic_split`, Elementary/QuadSplit, unused until now by the deciders). `∫ U` is
+  decided *not elementary* by `uDecideS` on the read `U` (the tool already decided `√L₁/(2√(1 − x²/4))` by
+  `asinCDecide`).
+* **`quadG_spec`** (unified): `subG_spec`'s construction of `N` (derivation-closed, `Realizes`, `Gen` in `N`),
+  then `quad_decomp_mem` (`gen_closure`) and the quadratic split; the decision for `U` comes from `D` on `U` and
+  `zsum_spec` (`zOK U Rl`, the other nodes of `e` put back).
+* **`y_not_mem`**: `θ`, `L₁`, `L₂` primitives with derivatives `Nᵢ/L` (`S3.cert_deriv`), a nonzero minor
+  (`S3C.lim_cert`); `θ` over `C(w)`, `L₁` over `C(w)(θ)`, `L₂` over `M = C(w)(θ)(L₁)` (two
+  `liouville_step_primitive`, as `top_residue`'s `htrB`); the roots `R` (`r^n ∈ C(w, θ, L₁)`) are integral, so `L₂`
+  stays transcendental over `M(R)` (`Transcendental.extendScalars`, Mathlib) and is not a square in `M(R)(L₂)`
+  (`not_sq_adjoin`: `r² = X s²` in `M(R)[X]`, `no_sq_poly`). **A first version with the trace
+  (`trace_deriv` down from `M(R)`) ran 8 min at 8 GB without finishing**: the five nested `IntermediateField`
+  levels; the algebraic-extension argument needs no derivation on `M(R)` and compiles in seconds.
+* **The split** (`ysplit`, untrusted; `none` for zero parts, otherwise `uDecideS` chokes on `θ·0` terms):
+  `1/(v y) = y/(v L₂)`, `1/(u + v y) = (u − v y)/(u² − v² L₂)`; checked by `zeroTK 2`. `qkCore`: the nodes of `U`,
+  `W` in `e` and free of `y`, no other node contains `y`, the nodes of `e₀ = U + zsum(Rl)` are the three
+  primitives, roots of expressions in `x, n₁, n₂` and constants (`nodeOK`), the certificate (`primData`,
+  `lowest`, `lcmC`, `minor` of `UnifiedAsinS3`).
+* **The route** `qkB srch`: `brFind` (the two forms of `√(1 − x²/4)`), `asnDC`, `RNG.rnRun`, `dzRun`, `qkD (qkU
+  srch)`, each `√(log a)` node tried as `y`. Gate `qkGate`: two square roots of logarithms, an arcsine, no
+  exponential. Called after `a106Text`.
+* Results: #1507 N in the four modes (default 2.9 s, `--total` 2.9, `--ref` 2.6, `--nocert` 2.7); the family
+  0.06–0.5 s. The E twin `(asin x √log(x + 1) + √log(x + 2))′` is decided E by the existing routes (2.3–2.7 s);
+  the route answers only *not elementary*.
+
+## Task 3 (#1316): not done
+
+`θ₃′/(2√A(θ₅² + 1))`, `A = atan θ₃`: one radical only (`U = 0` in the split above, no conclusion). Needs the
+Kummer component `b′ + (A′/(2A))b = θ₃′/(2(θ₅² + 1))` over `F(θ₃, θ₅, A)` on the curve of the two conics.
+
+## Secondary task (#581 under 3 s): not done
+
+The residue `ρ = g/θ′` is a monomial in the original variable (`(1/3)(3x − 1)^{−3/4}`), but after the conic on
+a line and `SPX.terms` it is a sum of 44 terms, so a syntactic logarithmic-derivative test (`(ρ′/ρ)` rational,
+`monoLD`, written and proved but not used, `unused/UnifiedMonoLD.lean`) does not apply. Next step: regroup the
+terms of `g` by their common root factors (all 44 share `∏ yᵢ^{kᵢ}`), check `g ≡ R(w)·∏ yᵢ^{kᵢ}` with one zero
+test, and apply `monoLD` to the product (`ρ′ = (R′/R + ∑ kᵢ pᵢ′/(nᵢpᵢ))ρ`).
+
+## Independent checks (sympy, `py/indep_qr.py`, `py/indep_qk.py`, outputs `*.out`)
+
+#1233 family (10 N): `e − P − (β₁t + β₀)/(t² + a) = 0` at three points (≤ 1e−158), and `ρ₀′ ≠ 0` at three points
+for `ρ₀ = (2ηaβ₁ + a′β₀)/(4η²a + a′²)` (the residue at `t² + a` is not constant). #1507 family (7 N): `e − U −
+W y = 0` at three points; `U` not elementary: classical for `1/log(x + 1)`, `√log x`, `1/√log(x + 3)`,
+`x/√log(x + 2)` (li, erfi types), the tool's `asinCDecide` on the original form for `√L₁/(2√(1 − x²/4))`; the E
+twin `F′ − e = 0`.
+
+## What remains (1 of 75; the cluster at 74 of 75 in the four modes)
+
+#1316. #581 is decided but slow (7–10 s).
+
+## Lessons
+
+* A zero test of `e − form` needs the normal forms to prove every inverted denominator nonzero; when they cannot
+  (`t² + a`), split `e = U + W·D⁻¹` syntactically and test only the inverse-free identities.
+* Deep `IntermediateField` towers (5 levels) can make elaboration explode; replace derivation arguments on the top
+  level by algebraic ones (transcendence is preserved by algebraic extensions: `Transcendental.extendScalars`).
+* `UE` constructor names shadow nothing, but a local `Ne : ℚ[X]` shadows `Ne.symm`: write `_root_.Ne.symm`.
+* A constant node (`log 2`) beside a logarithm is absorbed by reading `ℓ = log(x + 1) + log 2` as one variable;
+  `hconst` puts the constant into `Kc`.
