@@ -195,6 +195,8 @@ import RischTragerBronstein.Mixed.UnifiedAsinQK
 import RischTragerBronstein.Mixed.QuartPointRoute
 import RischTragerBronstein.Mixed.UnifiedAsinLogM
 import RischTragerBronstein.Mixed.UnifiedAsinAK
+import RischTragerBronstein.Mixed.QuartTraceRoute
+import RischTragerBronstein.Mixed.RelMum
 
 /-!
 # Text input for the integrator
@@ -8185,6 +8187,22 @@ def PE.powRead (p : PE) : Option PE :=
   let q := PE.powRw bases p
   if q == p then none else some q
 
+/-- (a108) **A constant curve, elementary by a Mumford pair over `ℚ`** (`Uni.uDecideRelMX`): a
+pole orbit `S_T = 0` whose ordinates are `Y₀(t)`, `Y₀ ∈ ℚ[t]` (the divisor of the orbit is the
+pair `(S_T, Y₀)`, defined over `ℚ`): `U = p + q θ` vanishing on it found by linear algebra over
+`ℚ`, `e = c (U′/U − Ū′/Ū)/2 + e′` checked in normal forms. The field of the poles is never built.
+Tried after `constTrace?`. -/
+def PE.constRelM? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideRelMX u
+  pure [s!"integrand = {p.str}, an expression in the exponentials of x",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideRelMX on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), U " ++
+      "vanishing on a pole orbit given by a Mumford pair over Q (proposed by relPropM: linear " ++
+      "algebra over Q modulo the orbit's polynomial, untrusted), checked in normal forms " ++
+      "reduced by the relation of the radical (relCheck_iff, lgUE_hei); e' = 0, or decided by " ++
+      "rtDecideE, uDecideS or uDecideTw (relRun_spec, uDecideRelM_ok, uDecideRelMX_spec)]"]
+
 /-- **The relation case**: one square root over the exponentials of the multiples of one
 polynomial, the poles of its coefficient in a class of finite order on the curve of the radical.
 The proposal (`Uni.RelP.relProp`, untrusted; it fails at once outside this shape):
@@ -8238,7 +8256,9 @@ def relPE (p : PE) : Option (List String) := do
     -- at infinity free (even degree), Pell units, genus 0 (`Uni.RelPE.relPropE`)
     -- (a88: when the points above a pole need `sqrt(kappa)`, `a(c) = kappa s^2`, the same on
     -- `e[sqrt(a) -> sqrt(a/kappa)]`, `Uni.uDecideKapRel`)
-    let b ← (Uni.uDecideRelXEWK (up.read bU)).orElse fun _ ↦ Uni.uDecideKapRel (up.read bU)
+    match (Uni.uDecideRelXEWK (up.read bU)).orElse fun _ ↦ Uni.uDecideKapRel (up.read bU) with
+    | none => p.constRelM? (up.read bU)
+    | some b =>
     pure [hd, if b then "elementary" else "not elementary",
     "[certified decision: the value of uDecideRelXEWK (or of uDecideKapRel: the same on " ++
       "e[sqrt(a) -> sqrt(a/kappa)], kappa a rational constant proposed from the values of a at " ++
@@ -8344,6 +8364,44 @@ def PE.constQuartP? (p : PE) (u : Uni.UE) : Option (List String) := do
       "Q(alpha, beta), by descent; the field of all the poles only in the proof " ++
       "(supPtsQC_soundF, kum_transferQP, uDecideQ4P_spec, uDecideCQP_spec)]"]
 
+/-- (a108) **A constant curve, a rational pole by a trace** (`Uni.uDecideCT`, odd degree;
+`Uni.uDecideCQT`, a quartic on a83's cubic model): the residue `r₀ β` at a rational pole
+`(a₀, β)`, `β² = f(a₀)`, is outside the span of the other residues because the trace of `x/β`
+vanishes on them: each is `c(α) β′` with `c ∈ ℚ(α)`, `β′² = f(α)` and `f(α)/f(a₀)` not a square in
+`ℚ(α)` (one prime per factor of the other poles), whatever the relations between the other
+ordinates; on the model the residues are first shown odd in `y` by an identity of the forward
+map. The class `(a₀, β) − (a₀, −β)` certified non-torsion at two primes over `ℚ(β)`. Tried after
+`constQuartP?`; only *not elementary*. -/
+def PE.constTrace? (p : PE) (u : Uni.UE) : Option (List String) :=
+  match Uni.uDecideCT u with
+  | some b =>
+    some [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of uDecideCT on the expression with exp(k*x) the k-th " ++
+        "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); the " ++
+        "Hermite reduction over Q; a rational pole (a0, beta), its residue r0 beta outside the " ++
+        "span of the others by the trace of x/beta over a finite subfield (trace_odd, " ++
+        "indep_of_trace), f/f(a0) not a square at the other poles by one prime per factor " ++
+        "(Hensel, Euler's criterion: nsCert_sound); Abel's theorem for that functional " ++
+        "(abel_componentL, superLogP_sound); the class (a0, beta) - (a0, -beta) certified " ++
+        "non-torsion at two primes over Q(beta), by descent; the field of the poles only in " ++
+        "the proof (supPtsTC_soundF, kum_transferT, uDecideCT_spec)]"]
+  | none => do
+    let b ← Uni.uDecideCQT u
+    pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of uDecideCQT on the expression with exp(k*x) the k-th " ++
+        "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); the " ++
+        "quartic read on a cubic model (biratRun_spec); a rational pole (a0, beta) of the " ++
+        "quartic and its two images on the model, the residue v0 beta; every other residue of " ++
+        "the model odd, +-V(alpha) beta', above a root alpha of a factor of the other poles " ++
+        "(rev_point, oddOK_eval: identities of the birational maps checked over Q), " ++
+        "q/q(a0) not a square there by one prime per factor (nsCert_sound); the trace of " ++
+        "x/beta separates the pair (indep_of_trace'); Abel's theorem for the functional 1 on " ++
+        "the pair (abel_componentL, superLogP_sound); the class 2 (X1, W1) + 2 (X2, -W2) " ++
+        "certified non-torsion at two primes over Q(beta), by descent (supPtsQTC_soundF, " ++
+        "kum_transferQT, uDecideQ4T_spec, uDecideCQT_spec)]"]
+
 /-- (a96) **A constant curve with irrational poles, one residue component at a time**
 (`Uni.uDecideCN`): tried only where `PE.constRefuse?` refuses. `g(exp x)` as `g(v)/v`, the
 quartic on the cubic model of a83; the field of the poles (degree at most 8) and the poles
@@ -8365,8 +8423,8 @@ def PE.constPiece? (p : PE) : Option (List String) := do
     -- (a99) the poles over two fields: the tower `(ℚ[θ]/(M₂))(√d)`, no field of degree 16 built
     match Uni.uDecideCNQ (up.read bU) with
     | none =>
-      (((p.constPieceE? (up.read bU)).orElse fun _ ↦ p.constPointP? (up.read bU)).orElse
-        fun _ ↦ p.constQuartP? (up.read bU))
+      ((((p.constPieceE? (up.read bU)).orElse fun _ ↦ p.constPointP? (up.read bU)).orElse
+        fun _ ↦ p.constQuartP? (up.read bU)).orElse fun _ ↦ p.constTrace? (up.read bU))
     | some b =>
     pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
       if b then "elementary" else "not elementary",

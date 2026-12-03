@@ -4933,3 +4933,178 @@ vectors take 1128.3 → 1139.7 s (default), 1223.0 → 1234.8 (`--total`), 668.3
 3. a101's `torsMove` for general divisors: not done.
 4. The quartic route takes the first factor of `S_q` with a certificate and a field of degree at most
    8. A quartic whose only certifiable orbit gives a field of degree above 8 is refused.
+
+## Session 27 (a108: a rational pole separated by a trace; the elementary side by a Mumford pair over ℚ; 2026-12-03, clone `rtb-a108` at 0656cb4)
+
+### Result
+
+* **The 18 quartics a105 refused, and the 12 quintics a104 refused** (a105 "Left" 1, a104 "Left" 2,
+  3). 28 of the 30 are now *not elementary* in 0.21 to 1.6 s in each of the four modes (main:
+  refused in 0.2 to 1.1 s). They are the 28 new N vectors. The other two are still refused (see
+  Left).
+* **Why the one-pole certificate could not exist, and what replaces it.** In all 30 the poles are
+  `v = 0` (from `dx = dv/v`) and one irrational orbit `S_T` (`e³ˣ ± 2`, `e³ˣ − 5`, `e³ˣ + eˣ + 1`,
+  `e⁴ˣ ± 2`, `e⁴ˣ + 3`). a104/a105 certify `β₀ ∉ ℚ(all poles, the other ordinates)`; when the norm
+  `∏ q(αⱼ)` over the orbit is in the square class of `q(0)` (including `q(0) = 1`, `N` a square)
+  that fails, for every target. But the residues are still independent: the target is now the
+  **rational** pole `(0, β₀)`, `β₀ = √q(0)`, and the functional is the **trace**
+  `ℓ(x) = Tr(x/β₀)` over a finite subfield containing everything. Every other residue is
+  `c(α) β` with `c ∈ ℚ(α)`, `β² = q(α)`; when `q(α)/q(0)` is not a square in `ℚ(α)`, `β/β₀` has
+  trace `0` over `ℚ(α)` and `ℓ(c(α) β) = 0`; `ℓ(r₀ β₀) = [K : ℚ] r₀ ≠ 0`. That holds whatever the
+  multiplicative relations between the ordinates of the orbit, so the norm obstruction is gone.
+  "`q(α)/q(0)` not a square in `ℚ(α)`" is certified at one small prime per factor (a simple root
+  `r` of `S_k` modulo `p` where `q(0) q(r)` is a non-residue: 3 to 31 here). The divisor of `ℓ` is
+  `(0, β₀) − (0, −β₀)`, over `ℚ(β₀)` (degree ≤ 2), and the oracle certifies it non-torsion
+  (genus 2: orders `(3, 5)`, `(7, 19)` on `y² = v⁵ + v³ + 1`; genus 1 on the model).
+* On the cubic model of a quartic, the residues of the model are not given as `c(α) β`: they are
+  shown **odd in `y`** by an identity of the forward map checked modulo each factor `S_k` (`oddOK`:
+  `L(X(v, y)) W(v, y) = S′(X(v, y)) V_k(v) y` in `(ℚ[v]/(S_k))[y]/(y² − q)`, homogenised), so a
+  model residue above `(α, β)` is `± V_k(α) β` (`oddOK_eval` with `rev_point`).
+* **The elementary side** (task 2): *elementary* answers where the field of the poles is too big
+  to build, when the residue divisor is a **Mumford pair over `ℚ`** (`(S_T, Y₀)`, `A ≡ Y₀²`
+  modulo `S_T`): `U = p + q √A` vanishing on it is found by linear algebra over `ℚ` (modulo
+  `S_T`, no root of `S_T` computed), and `e = c (U′/U − Ū′/Ū)/2 + e′` is checked by the library's
+  relation check (`REL.relCheck`, normal forms). 37 new E vectors
+  `d/dx [log(p + √A) − ½ log D]`, `A = p² − D` (degree 3 or 4), `D ∈ {e⁴ˣ + eˣ + 1, e⁴ˣ − eˣ + 2,
+  e⁴ˣ + 2eˣ + 2}` (splitting field of degree 24) or `{e⁴ˣ ± 2, e⁴ˣ + 3}` (degree 8): *elementary*
+  in about 0.1 s in the four modes (main, default mode: 7 refused, 27 "no answer within the time
+  limit" at 16 s, 3 not ended in 20 s). They are the 37 of a grid of 74 (10 denominators × 9
+  numerators `p`, `A` squarefree of degree 3 to 5) that main did not answer; the other 37 were
+  already *elementary* on main.
+* Task 3 (a101's `torsMove` for general divisors): not started.
+
+### 1. The trace (`TraceCert.lean`)
+
+* **`trace_odd`**: in a finite extension `K/ℚ`, `t` integral, `u² = Q(t)`, `Q(t)` not a square in
+  `ℚ(t)` (stated as `∀ r, r(t)² ≠ Q(t)`, which is the same since `ℚ⟮t⟯ = ℚ[t]`): `Tr(c u) = 0` for
+  `c = P₁(t)/P₂(t)`. Proof: `minpoly_{ℚ(t)} u = X² − Q(t)` (`X_pow_sub_C_irreducible_of_prime`),
+  `trace_eq_finrank_mul_minpoly_nextCoeff`, `Algebra.trace_trace` through `ℚ⟮t⟯`.
+* **`indep_of_trace`** (and **`indep_of_trace'`**, zeros allowed): in any field `F` of
+  characteristic 0, `γ² = q₀ ∈ ℚ*`, `r₀ ∈ ℚ*`, a finite family `yᵢ = P₁ᵢ(tᵢ)/P₂ᵢ(tᵢ) wᵢ`,
+  `wᵢ² = Qᵢ(tᵢ)`, `Qᵢ(tᵢ)/q₀` not a square in `ℚ(tᵢ)`: `r₀ γ ∉ span_ℚ {yᵢ}`. The relation is
+  carried into `K₂ = ℚ⟮γ, tᵢ, wᵢ⟯` (`finiteDimensional_adjoin`), divided by `γ`, and the trace of
+  `K₂/ℚ` is taken (`trace_algebraMap`: `[K₂ : ℚ] r₀ ≠ 0`).
+* `nsCert p S_kZ gZ r` (Hensel: `Jac.hensel_root_red`; Euler: `ZMod.euler_criterion`;
+  `PC.not_sq_of_res`), **`nsCert_sound`**: for a root `t` of the irreducible `S_k`,
+  `s(t)² q₀ ≠ Q(t)` (the minimal polynomial divides `s² q₀ − Q`, so the Hensel lift `z` is a root,
+  and `g(z) = κ_g Q(z) = (q₀ t₀ s(z))²` with `κ_g = q₀ t₀²` would be a square). `FC`, `facsOK`,
+  `prodL`, `facs_root`, `facsOK_mem`, **`facs_ns`**.
+
+### 2. Odd degree (`ConstTrace.lean`, `ConstTraceRoute.lean`)
+
+* `TD`, `othersOK` (`(x − a₀) ∏ S_k = κ S`, the certificates), **`othersOK_ns`**; `supPtsTC`: a104's
+  checks of the Hermite reduction over `ℚ` and of `L`, `S(a₀) = 0`, `L(a₀) ≠ 0`, `othersOK`,
+  `ℚ[θ]/(M₁)` with `β² = f(a₀)`, `β ≠ 0`, `pointNonTors` on `2 (a₀, β)`.
+* **`supPtsTC_soundF`**: a104's `supPtsPC_soundF` with the independence from
+  `indep_of_trace` (`c_{i₀} = r₀ = L(a₀)/S′(a₀) ∈ ℚ*`, `cᵢ = L(aᵢ)/S′(aᵢ)`, `S′(aᵢ) = Sᵢ(aᵢ)` from
+  the product form). Elaboration about 4 minutes.
+* `supPtsT` (untrusted proposals: the linear factors of `S` as targets, `ZFB.factorZB`,
+  `TP.certNS` below 2000, `PP.orbitField` for `ℚ(√f(a₀))`), `supPtsTC_facts`, `supPtsT_spec`,
+  **`kum_transferT`**, `kumSupPtsT`, **`kumSupPtsT_spec`**, `certRNPT`, **`rawSoundN_certPT`**,
+  `Uni.uDecideSHT` (the oracle's hint with the first 4 good primes, then 12: with 12 the hint
+  costs 3 s on `y² = v⁵ + v³ + 1` (Cantor orders to 400 at 12 primes in genus 2), with 4 it costs
+  0.1 s), **`uDecideSHT_spec`**, `Uni.uDecideCT`, **`uDecideCT_spec`**.
+
+### 3. Quartics (`QuartTrace.lean`, `QuartTraceRoute.lean`)
+
+* `QTD` (a `TD` for the quartic's poles `S_q`, the odd parts `V_k`, `v₀`), `oddOK`,
+  **`oddOK_eval`** (`evLY_hom` at `(α, β)`), `tgtTOK` (a105's `tgtOK` with `α = a₀` rational and
+  `c₁ W₁ = v₀ β`, `v₀ ∈ ℚ*`), `supPtsQTC`.
+* **`supPtsQTC_soundF`**: a105's `supPtsQC_soundF` without the poles of the quartic: each model
+  pole `i` outside the pair with `L(aᵢ) ≠ 0` goes back (`rev_point`) to `(α′, β′)`, `S_q(α′) = 0`;
+  `α′ = a₀` would put `aᵢ` at `X₁` or `X₂`; otherwise `α′` is a root of a factor `S_k`, whose
+  certificate and `oddOK_eval` give `cᵢ bᵢ = ±V_k(α′) β′` with `q(α′)/q₀` not a square in
+  `ℚ(α′)`; `indep_of_trace'`. Elaboration about 5 minutes.
+* `supPtsQT` (proposals: a105's `QPP.utvt` for the `V_k` and `v₀`), `supPtsQTC_facts`,
+  `supPtsQT_spec`, **`kum_transferQT`** (a104's transfer: only the model's poles),
+  `kumSupPtsQT`, **`kumSupPtsQT_spec`**, `certRNQT`, **`rawSoundN_certQT`**, `Uni.uDecideSHQT`,
+  **`uDecideSHQT_spec`**, `Uni.uDecideQ4T` (`biratRun`), **`uDecideQ4T_spec`**, `Uni.uDecideCQT`,
+  **`uDecideCQT_spec`**.
+
+### 4. The elementary side by a Mumford pair (`RelMum.lean`)
+
+Untrusted: `RelPM.sqrtMod` (a root of `X² − A(θ)` in `ℚ[θ]/(S_T)`, `PP.adjoinOne` with cap 0),
+`rowsOrb` (`p + q Y₀ ≡ 0` modulo `S_T`), `searchM` (the degrees as in `RelPE.searchU`, with
+`rowsInf` at infinity in even degree), `tryUM`/`propUM` (`RelPE.tryU`/`propU` with the norm
+allowed to contain `S_T`: `tryU` required `p² − A q² = κ tᵐ ∏ (t − cⱼ)^{nⱼ}` with rational `cⱼ`),
+`relPropM`. Proved: `uDecideRelM`, **`uDecideRelM_ok`** (as `uDecideRelE_ok`: `relE_spec`,
+`relRun_ok`), `uDecideRelMX`, **`uDecideRelMX_spec`**.
+
+### CLI (`CLI/Parse.lean`)
+
+Route definitions (new hunks): `PE.constRelM?` (before `relPE`), `PE.constTrace?` (`uDecideCT`,
+then `uDecideCQT`). Chain edits: in `relPE`, `constRelM?` when `uDecideRelXEWK` and
+`uDecideKapRel` give nothing (so it runs early, as the other relation routes: it fails in
+milliseconds when no orbit has a square root of `A`); in `PE.constPiece?`, `constTrace?` after
+`constQuartP?`. Imports: `QuartTraceRoute`, `RelMum` (Parse), the seven new modules
+(`RischTragerBronstein.lean`). `--nocert` runs the same code; the proposals (`factorZB`, `certNS`,
+`orbitField`, `utvt`, the hints, `relPropM`) enter only through `irredQ`, `nsCert`, `othersOK`,
+`oddOK`, `revOK`, `tgtTOK`, the oracle's checks and `relCheck`.
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`; 7 new files; nothing existing edited but `CLI/Parse.lean` and `RischTragerBronstein.lean`)
+
+`Sup.TC.trace_odd`, `Sup.TC.indep_of_trace`, `Sup.TC.indep_of_trace'`, `Sup.TC.nsCert_sound`,
+`Sup.TC.facs_ns`, `Sup.TC.facsOK_mem`, `Sup.othersOK_ns`, `Sup.supPtsTC_soundF`,
+`Curves.MT.Front.kum_transferT`, `Curves.MT.Front.kumSupPtsT_spec`,
+`Curves.MT.Front.rawSoundN_certPT`, `Uni.uDecideSHT_spec`, `Uni.uDecideCT_spec`,
+`Sup.oddOK_eval`, `Sup.supPtsQTC_soundF`, `Curves.MT.Front.kum_transferQT`,
+`Curves.MT.Front.kumSupPtsQT_spec`, `Curves.MT.Front.rawSoundN_certQT`, `Uni.uDecideSHQT_spec`,
+`Uni.uDecideQ4T_spec`, `Uni.uDecideCQT_spec`, `Uni.uDecideRelM_ok`, `Uni.uDecideRelMX_spec`
+(`agents/a108/ax108.out`, after the last build).
+
+### Checked independently (`agents/a108/py/`, plain Python; sympy only to factor `S` and for the E vectors)
+
+* N (`check108.py`, `check108.out`), on the curve itself (the quartic, not the model): the
+  certificate of each other factor (`tcert.py`: a simple root of `S_k` mod `p` with `q(0) q(r)` a
+  non-residue, e.g. `v³ + v + 1` at `(3, 1)`, `v⁴ − 2` at `(31, 15)`), and `P₀ − P̄₀` of infinite
+  order: quartics by a96's `check96.py` (ranks; e.g. `(3, 4)`, `(5, 5)` on
+  `y² = v⁴ + 2v³ + v + 1`), quintics by a104's `cantor.py` (e.g. `(7, 14)`, `(17, 251)` on
+  `y² = v⁵ + v² + 2`). All 28 pass.
+* E (`echeck108.py`, `echeck108.out`): sympy differentiates `log(p + √A) − ½ log D` in `x` and
+  subtracts the integrand: 0 symbolically and at three points, for all 37.
+
+### Benchmarks
+
+Final binary, clone `rtb-a108`, 2527 vectors = 2462 of main + 65 new (28 N, 37 E); two modes at
+a time (default with `--total`, then `--ref` with `60 --nocert`), the Mac shared with a107.
+
+| mode | result | total | the 2462 of main | main (brief) | the 65 new | slowest |
+|---|---|---|---|---|---|---|
+| default (`bench.py 20`) | ok 2527, wrong 0, timeout 0 | 1241.3 s | 1213.9 s | 1202 s | 27.4 s (N 0.21 to 1.56, E 0.07 to 0.14) | 6.96 s `root(2x⁶+1, 6)` |
+| `--total` | ok 2527, wrong 0, timeout 0, outside 0 | 1341.3 s | 1313.5 s | 1296 s | 27.7 s (N 0.22 to 1.58, E 0.07 to 0.14) | 6.89 s (the same) |
+| `--ref` | ok 2527, wrong 0, timeout 0, outside 0 | 759.7 s | 731.7 s | 746 s | 28.0 s (N 0.24 to 1.60, E 0.07 to 0.13) | 6.67 s (the same) |
+| `--nocert` (`bench.py 60`) | ok 2527, wrong 0, timeout 0, outside 0 | 711.2 s | 683.7 s | 695 s | 27.5 s (N 0.23 to 1.57, E 0.07 to 0.13) | 6.59 s (the same) |
+
+Per vector against a106's outputs (`cmp.py`, 2395 common vectors) and a105's (2435): no answer
+changed. Against a106: 1163.1 → 1153.7 s (default), 1259.8 → 1249.8 (`--total`), 700.1 → 676.7
+(`--ref`), 650.4 → 629.1 (`--nocert`); slower by more than 0.5 s only
+`sqrt(exp(5*x)-exp(3*x)+log(x)^2)/(log(x)*(exp(x)-1))` in `--total` (+0.58; 0.71 s *faster* in
+the default mode: load). Against a105, `--total` shows two arcsine vectors slower (+2.1, +1.05):
+a106's routes, merged after a105, not in a106's comparison. Faster: a101's E vectors
+`d/dx [log(p + √A) − ½ log D]` (0.35 to 0.6 s each): `relPE` now answers them by the Mumford pair
+before `uDecideCE` builds the field of the poles. `agents/a108/b_*.out`.
+
+| input | main | now (d / t / r / n) |
+|---|---|---|
+| `√(e⁴ˣ + e³ˣ + 1)/(e³ˣ + eˣ + 1)` (q(0) = 1, `N = 9`) | refused (0.6 s) | N 0.82 / 0.82 / 0.81 / 0.83 |
+| `√(e⁴ˣ + e³ˣ + eˣ + 3)/(e⁴ˣ + 3)` (`N = 48 ∈ 3 ℚ*²`) | refused (1.1 s) | N 1.56 / 1.58 / 1.60 / 1.57 |
+| `√(e⁵ˣ + e³ˣ + 1)/(e⁴ˣ − 2)` (a104 "Left" 3: orders too large over the field of degree 8) | refused (0.6 s) | N 0.60 / 0.60 / 0.61 / 0.60 (target `(0, 1)` over `ℚ`) |
+| the 28 N vectors | refused (0.2 to 1.1 s) | N 0.21 to 1.60 s |
+| `√(e⁴ˣ − 2eˣ + 3)/(e³ˣ − 2)`, `√(e⁵ˣ − eˣ + 2)/(e³ˣ + 2)` | refused | refused (0.2 to 0.6 s) |
+| the 37 E vectors (`D = e⁴ˣ + eˣ + 1`, …) | 7 refused, 30 no answer in 16 s | E 0.07 to 0.14 s |
+
+### Left
+
+1. **All residues on one line.** `√(e⁴ˣ − 2eˣ + 3)/(e³ˣ − 2)` (`q ≡ 3` modulo `v³ − 2`: every
+   residue is a rational multiple of `√3`) and `√(e⁵ˣ − eˣ + 2)/(e³ˣ + 2)` (`f(α)/2` a square in
+   `ℚ(α)`): the functional is forced to be nonzero on the whole orbit, its divisor is
+   `−3 (0, √3) + ∑ (αⱼ, √3) − conj.`, defined over `ℚ(√3)` but with points over the splitting
+   field (degree 6, 12 with `√3`). The oracle would need Mumford representations (Cantor over
+   `ℚ(√3)` with the reduction modulo `p` of a Mumford pair). Still refused.
+2. **Targets of degree > 1.** The trace route needs a rational pole. With all poles irrational and
+   the norm obstruction, a target orbit with `q(α) = s p(α)²` gives the orbit sum, again a Mumford
+   pair; same oracle as 1.
+3. **E side**: one orbit, the divisor once (`N = 1`; multiples need the Hensel lift of `Y₀` modulo
+   `S_Tᴺ`), no rational pole mixed with the orbit; orbits without a square root of `A` modulo
+   `S_T` (the divisor not over `ℚ`) still go to `uDecideCE` (field of degree ≤ 8) or fail.
+4. a101's `torsMove` for general divisors: not done.
