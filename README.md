@@ -2197,9 +2197,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 2342 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1147 s in total, `--total` 1244 s, `--ref` 673 s,
-`--nocert` 627 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)` (two modes at a time beside one agent: the common vectors take 1.5 to 3.6 % longer than in the previous run); at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+**Counts** (`tests/integrals.txt`, 2386 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1130 s in total, `--total` 1223 s, `--ref` 677 s,
+`--nocert` 628 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)` (two modes at a time, no other load); at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2223,7 +2223,7 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1787 complete certified answers** (33 more after a change of variable made by the tool) —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **1831 complete certified answers** (33 more after a change of variable made by the tool) —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 465
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2231,7 +2231,7 @@ displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **2342 of 2342** correctly, none outside the class (1244 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **2386 of 2386** correctly, none outside the class (1223 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -4174,6 +4174,30 @@ Constant curves whose poles are irrational are still refused at once.
   0.85 s (7 E vectors and 8 N vectors added, checked independently in plain Python and sympy).
   Not yet: denominators like `e⁴ˣ − 2` (one field of degree ≥ 32; a per-orbit statement is the
   next step), and an E case over a field of degree 6 still takes 7 s.
+  **Constant curves: one pole at a time** (session 25, a104). The negative side of the
+  constant-curve routes needed one field containing every pole and its ordinate, and was refused
+  when that field has degree above 8: `√(e⁵ˣ + eˣ + 3)/(e⁴ˣ − 2)` needs a field of degree about 64.
+  Abel's theorem only needs one rational functional on the residues. Take the functional that is 1
+  on the residue `ρ₀` at one pole `P₀ = (α, β)` and 0 on all the others: its divisor is `P₀ − P̄₀`,
+  defined over `ℚ(α, β)`. This functional exists as soon as `ρ₀` is outside the span of the other
+  residues, and one prime `p` certifies that: modulo `p` the poles split into distinct roots, and
+  `f` is a nonzero square at all of them except one root conjugate to `α`. Then the field of the
+  other poles and ordinates embeds into `ℚ_p` with `α` sent to the Hensel lift `z₀` of that root
+  (Mathlib's extension of embeddings along split polynomials), and `β` would become a square root
+  of `f(z₀)`, which does not exist (`pCert_sound`, `indep_of_padic`, `ConstPointCert.lean`).
+
+  `abel_componentL` is `abel_component` for any functional with integer values. The front end
+  runs over a field that is never built (`supPtsPC_soundF`, `ConstPoint.lean`). The Hermite
+  reduction is computed over `ℚ` and mapped. The partial fractions come from Lagrange's
+  interpolation, not from a computation. `NFC.exists_nf` supplies the number field only inside the
+  proof (`kum_transferP`). The torsion oracle runs over `ℚ(α, β)` (degree at most 8), and the class
+  descends there.
+
+  Result: 44 quintics in `eˣ` over `e³ˣ ± 2`, `e³ˣ + 3`, `e³ˣ − 5` and `e⁴ˣ ± 2` are *not elementary*
+  in 0.25 to 1.6 s in all four modes (`uDecideCP_spec`, `ConstPointRoute.lean`). This includes the
+  named one and 7 of the 8 quintics among the 18 refusals of session 24, and every vector was
+  checked independently in plain Python. The quartics stay refused: their cubic model has no
+  rational branch point, so it pairs the residues `±ρ` at two different abscissas.
   **Speed, repeated work** (session 16): no new decider; the compiled code of three verified
   functions replaced by equal ones (`csimp` lemmas), a filter of the certificate search, and the
   time limits of `rtb`. (1) The normal forms of the unified expressions (`Uni.AX`, `Uni.LD`,

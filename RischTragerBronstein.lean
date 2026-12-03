@@ -2316,3 +2316,9 @@ import RischTragerBronstein.Mixed.AsinRSCore
 import RischTragerBronstein.Mixed.UnifiedAsinRS
 import RischTragerBronstein.Mixed.AsinLogCore
 import RischTragerBronstein.Mixed.UnifiedAsinLog
+import RischTragerBronstein.Mixed.ConstPointProp
+import RischTragerBronstein.Mixed.ConstPointCert
+import RischTragerBronstein.Mixed.ConstPointDef
+import RischTragerBronstein.Mixed.ConstPointAbel
+import RischTragerBronstein.Mixed.ConstPoint
+import RischTragerBronstein.Mixed.ConstPointRoute

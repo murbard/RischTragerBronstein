@@ -4596,3 +4596,166 @@ more than 0.5 s in any mode; the common vectors take 1043.9 → 1029.2 s (defaul
    (1.9 s here). The tower route (`QK M₂ d`) has no E side.
 4. The faster columns and jets are only in `prinTestRF` (modulo `p`); `prinTestK` (the test over
    `K` at `t`) and `witW` still use `colsN`/`branchCN`.
+
+## Session 25 (a104: one pole at a time; the field of all the poles only in the proof; 2026-12-03, clone `rtb-a104` at faad0c2)
+
+### Result
+
+* **Constant curves of odd degree whose poles need a field of degree > 8** (a101 "Left" 1): the
+  quintics `√(e⁵ˣ + eˣ + 3)/(e⁴ˣ − 2)` (named in a101's Left; *not elementary* in 0.6 s in the four
+  modes), 7 of the 8 quintics among the 18 refusals of a101's sweep (0.25 to 1.4 s), and 36 more
+  quintics over the denominators `e³ˣ ± 2`, `e³ˣ + 3`, `e³ˣ − 5`, `e⁴ˣ ± 2` (a grid of 10 quintics ×
+  6 denominators, `agents/a104/cands.txt`; 44 new N vectors, all
+  0.25 to 1.6 s in each of the four modes; main: refused, 0.1 to 0.8 s). The field of all the poles
+  (degree 24 to 64 there) is never built: **the statement is per pole**. The negative direction
+  needs one functional `ℓ` on the residues with integer values (Abel's theorem, `super_abel`): `ℓ`
+  is 1 on the residue `ρ₀ = c₀ b₀` at one pole `P₀ = (α, β)` and 0 on all the others. It exists as
+  soon as `ρ₀` is outside the `ℚ`-span of the other residues, and that is certified at **one
+  prime** (below). The divisor of `ℓ` is `P₀ − P̄₀`, defined over `ℚ(α, β)` (degree ≤ 8), and the
+  oracle certifies it of infinite order there.
+* Still refused: the 10 **quartics** of the sweep (`e³ˣ ± 2`, `e⁴ˣ − 2`): the theory runs on a
+  model of odd degree, and a83's cubic model of a quartic without a rational branch point
+  (`sqModel`, origin at a point at infinity) is not compatible with `y ↦ −y`: the residues come in
+  pairs `±ρ` at two *different* abscissas of the model (the images of `P` and `P̄`), the
+  ordinate of each pole lies in the field of its abscissa, and the certificate below never exists
+  (the probe printed `cert none` for every orbit of the cubic models). Two of these quartics would
+  fail on the original curve as well: `f(0)` is the norm of the other ordinates' squares
+  (`√(e⁴ˣ + e³ˣ + eˣ + 3)/(e³ˣ + 2)`: `f(α) = 1 − α`, `N(1 − α) = 3 = f(0)`), so `√3` lies in the
+  field of the other points and no prime certifies independence (`cert.py`: none below 20000).
+  Among the quintics: `√(e⁵ˣ + e³ˣ + 1)/(e⁴ˣ − 2)` (reduced orders too large at the small primes of
+  the field of degree 8) and 12 of the 60 candidates below (4 more were decided on main by
+  `uDecideCM`) are still refused (no
+  certificate prime below 5000, or no pair of primes for the oracle), in at most 0.8 s.
+
+### 1. The certificate (`ConstPointCert.lean`)
+
+On `y² = f(x)`, poles `a₁, …, a_m` (all the roots of `S`, the part of `D` prime to `f`), ordinates
+`bᵢ`, the residue at `(aᵢ, ±bᵢ)` is `±cᵢ bᵢ` with `cᵢ = L(aᵢ)/S′(aᵢ) ∈ ℚ(a₁, …, a_m)`. If
+`c₀ b₀ ∈ span_ℚ {cᵢ bᵢ : i ≠ 0}` then `b₀` lies in `K = ℚ(a₁, …, a_m)(bᵢ : i ≠ 0)`.
+
+* `pCert p SZ STZ fZ rs r₀`: modulo the odd prime `p`, `S` has the `deg S` distinct simple roots
+  `rs`; `r₀` is a simple root of the irreducible factor `S_T` of `a₀`; `f(r₀)` is a nonzero
+  non-square and `f(r)` a nonzero square at every other root (Euler's criterion).
+* **`pCert_sound`**: in `ℚ_p`: the Hensel lift `z₀` of `r₀` (a root of `S_T`), `f(z₀)` not a square,
+  `f(w)` a square at every other root `w` of `S`, and `S` splits (the lifts of `rs` are all the
+  roots: `root_mem_of_card`). Hensel for square roots (`sq_of_res`, Mathlib's `hensels_lemma` over
+  `ℤ_p`), non-squares (`not_sq_of_res`).
+* **`indep_of_padic`**: `c₀ b₀ ∉ span {cᵢ bᵢ : i ≠ 0}`: an embedding `ℚ(a₁, …, a_m) → ℚ_p` with
+  `a₀ ↦ z₀` (`exists_algHom_adjoin_of_splits_of_aeval`: the minimal polynomials divide `S`, which
+  splits; `minpoly.eq_of_irreducible` for `S_T(z₀) = 0`), extended to `K`
+  (`exists_algHom_adjoin_of_splits'`: the minimal polynomial of `bᵢ` over `ℚ(a₁, …, a_m)` divides
+  `X² − f(aᵢ)`, whose image `X² − f(w)`, `w ≠ z₀`, splits); `b₀ ∈ K` would map to a square root
+  of `f(z₀)`.
+
+The independent check in a101 (`check101.py`) was of this shape for the point `(0, √c)`; here any
+pole, any field.
+
+### 2. Abel for one functional (`ConstPointAbel.lean`)
+
+`abel_componentL`: `abel_component` with `coord j` replaced by any `ℓ : F →ₗ[ℚ] ℚ` with integer
+values `zᵢₖ` on the residues (`super_abel` with `D = 1`, `Jac.exists_extend_functional ℓ`,
+`gammaAbel`, descent; `mqZ`, `negZ`, `negZ_cast`). `superLogP_sound`: the proof of `superLogN_sound`
+with it: no principal multiple of the divisor of `ℓ` ⇒ not elementary.
+
+### 3. The front end over a field never built (`ConstPoint.lean`, `ConstPointDef.lean`)
+
+`supPtsPC` (all data given; computable): `f` squarefree of odd degree; the Hermite reduction **over
+ℚ** (`hermQ`: `linSolve` on `colsS (1/2) f D S`, the system of `compData`, with rational inputs);
+a proposed `L` with `S ∣ T − f L`, `deg L < deg S` (then `Q′ = (T − f L)/S = B f + B₁`); `S`
+squarefree, `gcd(S, f) = 1`; `S_T` irreducible dividing `S`; `ℚ[θ]/(M₁)` with `α`, `β`:
+`S_T(α) = 0`, `β² = f(α)`, `β ≠ 0`, `L(α) ≠ 0`; `pCert` with `S`, `S_T`, `f` scaled to integers
+(checked: `SZ = κ_S S`, `STZ = κ_T S_T`, `fZ = d² f`); the oracle `torsOracleF` over `ℚ[θ]/(M₁)` on
+`[(α, β, 2)]` answers `some none` (`pointNonTors`; hint `ptHint`, below).
+
+**`supPtsPC_soundF`**: over any `F` (char 0, `QCoords`) containing the roots `aᵢ` of `S`
+(`S = κ ∏ (x − aᵢ)`), square roots `bᵢ` of `f(aᵢ)` and a root `δ` of `M₁`, with `ι : F → Kc`:
+not elementary. Nothing is evaluated over `F`: the Hermite identity is mapped (`LDS_map`); the
+partial fractions `L = ∑ (L(aᵢ)/Sᵢ(aᵢ)) Sᵢ` come from Lagrange (`lagrange_split`,
+`eq_of_degree_sub_lt_of_eval_finset_eq`); `component_identity` then gives the integrand as
+`integrandE … [[], B] [[], B₁] a (fun i ↦ [[], [cᵢ]])` plus a derivative plus `A₀/D`; the point
+`(eα, eβ)` (`e = embG M₁ δ`) is one of the `(aᵢ, ±bᵢ)` (`b` updated at `i₀`); `cᵢ ∈ ℚ(a₁, …, a_m)`
+(`aeval` through `K₁.val`); `ℓ` from `Submodule.exists_dual_map_eq_bot_of_notMem`; the divisor
+`2 (a_{i₀}, b_{i₀})` (the `mqZ` of `ℓ`) descends to `ℚ[θ]/(M₁)` (`principalMulN_descend`), where
+`torsOracleF_spec` refutes every principal multiple.
+
+### 4. The transfer and the route (`ConstPointRoute.lean`, `ConstPointProp.lean`)
+
+**`kum_transferP`**: the roots of `S` in `ℚ̄`, a square root of `f` at each, a root of `M₁`, all in
+one number field `ℚ[γ]/(M)` (`NFC.exists_nf`; `M` exists, it is never computed), the product form
+of `S` there through `rho` (`Splits.eq_prod_roots`, `nodup_roots`), then `kum_transfer` with that
+`M` and `supPtsPC_soundF` with `F = ℚ[γ]/(M)`. `kumSupPtsP`, **`kumSupPtsP_spec`** (`supPtsP_spec`:
+a `true` of the route is a `true` of `supPtsPC` on some data), `certRNPP`, **`rawSoundN_certPP`**,
+`Uni.uDecideSHP` (odd degree only), **`uDecideSHP_spec`**, `Uni.uDecideCP = uDecideE0G uDecideSHP`,
+**`uDecideCP_spec`**. Every answer is `some false`.
+
+Untrusted (`ConstPointProp.lean`): `PP.adjoinOne` (one root of a polynomial over the current
+field: a linear factor of the norm, else a root of the least factor adjoined, as `PF.rootsAll`
+without going on to the splitting field), `PP.orbitField` (`ℚ(α, β)`, cap 8), `PP.invL` (extended
+Euclid), `PP.certP` (primes below 5000: `x^p mod S` for the splitting test, roots by trial on the
+splitting primes, Euler's criterion), and `ptHint` (`PF.hintT`, refused over a field of degree > 4
+when the multiple `t` tested over the field exceeds 8: `√(e⁵ˣ + eˣ + 1)/(e⁴ˣ + 2)` chose `t = 37` over
+a field of degree 8 and ran past 40 s; with the cap it is refused in 0.6 s). The factors of `S`
+are tried by increasing degree; `--nocert` runs the same code, the proposals enter only through
+the checks of `supPtsPC`.
+
+CLI (`CLI/Parse.lean`). Route definition: `PE.constPointP?` (new hunk). Chain edit, inside
+`PE.constPiece?`: `constPieceE?` then (new) `constPointP?` where `uDecideCM` and `uDecideCNQ` gave
+nothing. Imports: `ConstPointRoute` (Parse), the six new modules (`RischTragerBronstein.lean`).
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`; 6 new files; nothing existing edited but `CLI/Parse.lean` and `RischTragerBronstein.lean`)
+
+`Sup.PC.pCert_sound`, `Sup.PC.indep_of_padic`, `Sup.abel_componentL`, `Sup.superLogP_sound`,
+`Sup.lagrange_split`, `Sup.supPtsPC_soundF`, `Curves.MT.Front.kum_transferP`,
+`Curves.MT.Front.kumSupPtsP_spec`, `Curves.MT.Front.rawSoundN_certPP`, `Uni.uDecideSHP_spec`,
+`Uni.uDecideCP_spec` (`agents/a104/ax104.out`, after the last build). `supPtsPC_soundF` elaborates in
+about 4 minutes (`maxHeartbeats 8000000`).
+
+### Checked independently (`agents/a104/py/check104.py`, plain Python; sympy only to factor `S`)
+
+For each of the 44 N vectors, on the quintic itself: a target factor `S_T` with a certificate prime
+(`cert.py`: `S` splits modulo `p` into distinct roots, `f` a nonzero square at all of them but one
+root of `S_T`) and the class of `2P − 2∞` (`P` over `S_T`) of infinite order by two primes with
+incompatible orders (a101's `cantor.py`), e.g. `(11, 72)`, `(13, 21)` for `√(e⁵ˣ + eˣ + 3)/(e⁴ˣ − 2)`
+(target `(0, √3)`, certificate prime 593), `(7, 33)`, `(47, 2129)` for `√(e⁵ˣ + 2eˣ + 1)/(e⁴ˣ − 2)`
+(target over `v⁴ = 2`, certificate prime 233). `agents/a104/py/check104.out`.
+
+### Benchmarks
+
+Final binary, clone `rtb-a104`, 2370 vectors = 2326 of main + 44 new N; two modes at a time
+(default with `--total`, then `--ref` with `60 --nocert`), the Mac shared with a103 (load 5 to 7).
+
+| mode | result | total | main (brief) | the 44 new | slowest |
+|---|---|---|---|---|---|
+| default (`bench.py 20`) | ok 2370, wrong 0, timeout 0 | 1134.4 s | 1089 s | 19.1 s (0.23 to 1.38) | 6.92 s `root(2x⁶+1, 6)` |
+| `--total` | ok 2370, wrong 0, timeout 0, outside 0 | 1232.4 s | 1184 s | 18.6 s (0.23 to 1.35) | 6.94 s (the same) |
+| `--ref` | ok 2370, wrong 0, timeout 0, outside 0 | 668.7 s | 650 s | 19.6 s (0.24 to 1.39) | 6.94 s (the same) |
+| `--nocert` (`bench.py 60`) | ok 2370, wrong 0, timeout 0, outside 0 | 620.2 s | 599 s | 19.1 s (0.24 to 1.37) | 6.81 s (the same) |
+
+Per vector against a101's outputs (`cmp.py`, 2300 common vectors): no answer changed; the common
+vectors take 1079.1 → 1090.8 s (default), 1169.1 → 1180.0 (`--total`), 628.9 → 639.8 (`--ref`),
+582.6 → 592.7 (`--nocert`), the load; slower by more than 0.5 s only
+`exp(x)*acos(x)*acos(x+1)+exp(x)/sqrt(-x^2-2*x)` in `--total` (+2.2 s, an arcsine vector: a102's
+routes, merged after a101's run; the new route is reached only where `constRefuse` refuses or in
+`constN`, after `uDecideCM`, `uDecideCNQ` and `uDecideCE`). The rest of the difference to the brief's
+totals is the 44 new vectors (19 s per mode) and the load. `agents/a104/b_*.out`.
+
+| input | main | now (d / t / r / n) |
+|---|---|---|
+| `√(e⁵ˣ + eˣ + 3)/(e⁴ˣ − 2)` | refused (0.3 s) | N 0.58 / 0.57 / 0.59 / 0.58 |
+| `√(e⁵ˣ + 2eˣ + 1)/(e⁴ˣ − 2)` (target over `v⁴ = 2`, degree 8) | refused (0.36 s) | N 1.38 / 1.35 / 1.39 / 1.37 |
+| the other 6 decided quintics of the sweep (`e³ˣ ± 2`, `(eˣ − 1)(e²ˣ − 2)`) | refused (0.1 to 0.5 s) | N 0.25 to 0.7 |
+| `√(e⁵ˣ + e³ˣ + 1)/(e⁴ˣ − 2)`, the 10 quartics of the sweep | refused | refused (0.2 to 0.8 s) |
+
+### Left
+
+1. Quartics: the per-pole statement needs a model of odd degree compatible with `y ↦ −y` (a rational
+   branch point), or the cubic model's residue pairs `±ρ` at the images of `P` and `P̄` taken
+   together (a target of two abscissas, `z = (1, −1, −1, 1)`, with the certificate stated through
+   the birational map). `abel_componentL` and `supPtsPC_soundF` already take any `z`; the missing
+   piece is the certificate in the model's coordinates.
+2. Residues dependent through a norm (`f(0) = N(f(α))`): a certificate by an automorphism or a
+   second prime, or a target spanning two orbits.
+3. Larger orders: over fields of degree 8 the hint needs two primes with a root of `M₁` and
+   reduced orders ≤ 400 (genus 2: `~p²`); `√(e⁵ˣ + e³ˣ + 1)/(e⁴ˣ − 2)` has orders 188 at 23 and > 400
+   above. The test over the field at `t` is the cost (`t ≤ 8` enforced above degree 4).
+4. The E side and a101's `torsMove` on general divisors (Mumford representations): not done.

@@ -189,6 +189,7 @@ import RischTragerBronstein.Mixed.TowerField
 import RischTragerBronstein.Mixed.ConstPieceE
 import RischTragerBronstein.Mixed.ConstMove
 import RischTragerBronstein.Mixed.UnifiedAsinLog
+import RischTragerBronstein.Mixed.ConstPointRoute
 
 /-!
 # Text input for the integrator
@@ -8297,6 +8298,25 @@ def PE.constPieceE? (p : PE) (u : Uni.UE) : Option (List String) := do
       "component of infinite order at two primes (superFrontPts_spec, torsSearch_spec, " ++
       "torsOracleF_spec, supPtsE_spec, kumSupPtsE_spec, uDecideCE_spec)]"]
 
+/-- (a104) **A constant curve of odd degree, one pole at a time** (`Uni.uDecideCP`): the residue
+at one pole `(α, β)` (over its own field `ℚ(α, β)`, degree at most 8) certified outside the span
+of the other residues by one prime (`f` a non-square at that pole, a nonzero square at the
+others, modulo `p`), so `(α, β) − (α, −β)` would be torsion if the integral were elementary;
+the oracle certifies it is not. The field of all the poles is never built. Tried after
+`constPieceE?`; only *not elementary*. -/
+def PE.constPointP? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideCP u
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCP on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); the " ++
+      "Hermite reduction over Q; one pole (alpha, beta) over its own number field, its residue " ++
+      "outside the span of the other residues by one prime (Hensel, Euler's criterion, the " ++
+      "extension of embeddings into Q_p: pCert_sound, indep_of_padic); Abel's theorem for that " ++
+      "functional (abel_componentL, superLogP_sound); the class (alpha, beta) - (alpha, -beta) " ++
+      "certified non-torsion at two primes over Q(alpha, beta), by descent; the field of all " ++
+      "the poles only in the proof (supPtsPC_soundF, kum_transferP, uDecideCP_spec)]"]
+
 /-- (a96) **A constant curve with irrational poles, one residue component at a time**
 (`Uni.uDecideCN`): tried only where `PE.constRefuse?` refuses. `g(exp x)` as `g(v)/v`, the
 quartic on the cubic model of a83; the field of the poles (degree at most 8) and the poles
@@ -8317,7 +8337,7 @@ def PE.constPiece? (p : PE) : Option (List String) := do
   | none =>
     -- (a99) the poles over two fields: the tower `(ℚ[θ]/(M₂))(√d)`, no field of degree 16 built
     match Uni.uDecideCNQ (up.read bU) with
-    | none => p.constPieceE? (up.read bU)
+    | none => (p.constPieceE? (up.read bU)).orElse fun _ ↦ p.constPointP? (up.read bU)
     | some b =>
     pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
       if b then "elementary" else "not elementary",
