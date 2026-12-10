@@ -197,6 +197,27 @@ import RischTragerBronstein.Mixed.UnifiedAsinLogM
 import RischTragerBronstein.Mixed.UnifiedAsinAK
 import RischTragerBronstein.Mixed.QuartTraceRoute
 import RischTragerBronstein.Mixed.RelMum
+import RischTragerBronstein.Mixed.Tan4Route
+import RischTragerBronstein.Mixed.Tan4Sum
+import RischTragerBronstein.Mixed.Tan4HermRoute
+import RischTragerBronstein.Mixed.Tan4Split
+import RischTragerBronstein.Mixed.ConstMumRoute
+import RischTragerBronstein.Mixed.RelMumN
+import RischTragerBronstein.Mixed.MumSextic
+import RischTragerBronstein.Mixed.ConstSextic
+import RischTragerBronstein.Mixed.ConstQuartKap
+import RischTragerBronstein.Mixed.ConstMobRoute
+import RischTragerBronstein.Mixed.RelTors
+import RischTragerBronstein.Mixed.ConstTail
+import RischTragerBronstein.Mixed.ConstMoveB
+import RischTragerBronstein.Mixed.UnifiedConKScale
+import RischTragerBronstein.Mixed.UnifiedConstOut
+import RischTragerBronstein.Mixed.UnifiedConstSplitN
+import RischTragerBronstein.Mixed.UnifiedConstSplitP
+import RischTragerBronstein.Mixed.UnifiedConstPrim
+import RischTragerBronstein.Mixed.UnifiedConstSplit2
+import RischTragerBronstein.Mixed.UnifiedConstScale
+import RischTragerBronstein.Mixed.OneRad
 
 /-!
 # Text input for the integrator
@@ -263,6 +284,26 @@ def readIdent : List Char → List Char → List Char × List Char
   | c :: cs, acc => if c.isAlphanum || c = '_' then readIdent cs (c :: acc) else (acc.reverse, c :: cs)
   | [], acc => (acc.reverse, [])
 
+/-- (a120) The exponent of a scientific notation after the digits of a number: `e` or `E`
+followed by an optional sign and at least one digit. -/
+def sciExp : List Char → Option (ℤ × List Char)
+  | c :: r =>
+    if c = 'e' || c = 'E' then
+      let (sg, r') : ℤ × List Char := match r with
+        | '-' :: r' => (-1, r')
+        | '+' :: r' => (1, r')
+        | _ => (1, r)
+      match r' with
+      | d :: _ =>
+        if d.isDigit then
+          let (v, _, r'') := readDigits r' 0 0
+          -- not when letters follow the digits (`2e3x` stays `2 e 3 x`)
+          if (r''.head?.map Char.isAlpha).getD false then none else some (sg * (v : ℤ), r'')
+        else none
+      | [] => none
+    else none
+  | [] => none
+
 /-- The tokenizer. -/
 partial def tokenize : List Char → List Tok → Except String (List Tok)
   | [], acc => .ok acc.reverse
@@ -270,16 +311,31 @@ partial def tokenize : List Char → List Tok → Except String (List Tok)
     if c.isWhitespace then tokenize cs acc
     else if c.isDigit then
       let (v, _, r) := readDigits (c :: cs) 0 0
-      match r with
-      | '.' :: r' =>
-        let (w, k, r'') := readDigits r' 0 0
-        tokenize r'' (.num ((v : ℚ) + (w : ℚ) / (10 : ℚ) ^ k) :: acc)
-      | _ => tokenize r (.num (v : ℚ) :: acc)
+      let (q, r) : ℚ × List Char := match r with
+        | '.' :: r' =>
+          let (w, k, r'') := readDigits r' 0 0
+          ((v : ℚ) + (w : ℚ) / (10 : ℚ) ^ k, r'')
+        | _ => ((v : ℚ), r)
+      -- (a120) scientific notation `1e3`, `2.5e-2` (an `e` followed by digits)
+      match sciExp r with
+      | some (z, r') => tokenize r' (.num (q * (10 : ℚ) ^ z) :: acc)
+      | none => tokenize r (.num q :: acc)
     else if c.isAlpha then
       let (s, r) := readIdent (c :: cs) []
       tokenize r (.id (String.ofList s) :: acc)
     else if c = '*' && cs.head? = some '*' then tokenize cs.tail (.sym '^' :: acc)
     else if "+-*/^(),".toList.contains c then tokenize cs (.sym c :: acc)
+    -- (a120) other brackets, and the usual typographic signs
+    else if "[]{}".toList.contains c then tokenize cs (.sym c :: acc)
+    else if c = '·' || c = '×' || c = '⋅' then tokenize cs (.sym '*' :: acc)
+    else if c = '−' || c = '–' then tokenize cs (.sym '-' :: acc)
+    else if c = '÷' then tokenize cs (.sym '/' :: acc)
+    else if c = '²' then tokenize cs (.num 2 :: .sym '^' :: acc)
+    else if c = '³' then tokenize cs (.num 3 :: .sym '^' :: acc)
+    else if c = '√' then tokenize cs (.id "sqrt" :: acc)
+    else if c = '∛' then tokenize cs (.id "cbrt" :: acc)
+    else if c = 'π' then tokenize cs (.id "pi" :: acc)
+    else if c = '∫' then tokenize cs acc
     else .error s!"unexpected character '{c}'"
 
 /-- The value of a constant expression. -/
@@ -306,7 +362,31 @@ def PE.qpow (a : PE) (q : ℚ) : PE :=
 def fnNames : List String :=
   ["exp", "log", "ln", "sqrt", "cbrt", "root", "sin", "cos", "tan", "cot", "sec", "csc",
     "sinh", "cosh", "tanh", "coth", "sech", "csch", "atan", "arctan", "acot", "arccot",
-    "asin", "arcsin", "acos", "arccos", "asinh", "arsinh", "acosh", "arcosh", "atanh", "artanh"]
+    "asin", "arcsin", "acos", "arccos", "asinh", "arsinh", "acosh", "arcosh", "atanh", "artanh",
+    "log10", "log2"]
+
+/-- (a120) Other common spellings of the function names (Mathematica capitals are handled by
+`canonName`, the lower-case form): the name of `fnNames` they stand for. -/
+def fnAlias : String → Option String
+  | "tg" => some "tan" | "ctg" | "cotg" => some "cot" | "cosec" => some "csc"
+  | "arctg" => some "atan" | "arcctg" => some "acot" | "sh" => some "sinh"
+  | "ch" => some "cosh" | "th" => some "tanh" | "cth" => some "coth"
+  | "arcsinh" | "argsinh" | "arsh" => some "asinh" | "arccosh" | "argcosh" | "arch" => some "acosh"
+  | "arctanh" | "argtanh" | "arth" => some "atanh" | "lg" => some "log10" | "lb" => some "log2"
+  | _ => none
+
+/-- (a120) The canonical form of an identifier: a function name of `fnNames`, `x`, `y` or `e`
+as written, else its alias (`fnAlias`), else the lower-case form when that is a function name or
+an alias (`Sin`, `ArcTan`, `Log`, `Sqrt`), `E` for `e`; otherwise the identifier itself. -/
+def canonName (s : String) : String :=
+  if fnNames.contains s || s = "x" || s = "y" || s = "e" then s
+  else match fnAlias s with
+    | some t => t
+    | none =>
+      if s = "E" then "e"
+      else
+        let l := s.toLower
+        if fnNames.contains l then l else (fnAlias l).getD s
 
 /-- Apply a named function (the hyperbolic functions are rewritten with `exp`). -/
 def applyFn (s : String) (e : PE) : PE :=
@@ -340,7 +420,30 @@ def applyFn (s : String) (e : PE) : PE :=
   | "acosh" | "arcosh" => .log (.add e (.root 2 (.add (.mul e e) (.num (-1)))))
   | "atanh" | "artanh" =>
     .mul half (.log (.mul (.add (.num 1) e) (.inv (.add (.num 1) (.neg e)))))
+  -- (a120) logarithms to a constant base: `log(a)/log(b)`
+  | "log10" => .mul (.log e) (.inv (.log (.num 10)))
+  | "log2" => .mul (.log e) (.inv (.log (.num 2)))
   | _ => .log e
+
+/-- (a120) The inverse function written `f^-1` (`sin^-1(x)` is `asin(x)`). -/
+def invName : String → Option String
+  | "sin" => some "asin" | "cos" => some "acos" | "tan" => some "atan" | "cot" => some "acot"
+  | "sinh" => some "asinh" | "cosh" => some "acosh" | "tanh" => some "atanh"
+  | _ => none
+
+/-- (a120) An identifier written as `x`, `e` and a final function name without spaces
+(`xexp`, `xsin`, `xx`, `ex`): its pieces, at least two; `none` otherwise. -/
+def splitIdent (s : String) : Option (List String) :=
+  let rec go : List Char → Option (List String)
+    | [] => some []
+    | c :: r =>
+      if fnNames.contains (String.ofList (c :: r)) then some [String.ofList (c :: r)]
+      else if c = 'x' then (go r).map ("x" :: ·)
+      else if c = 'e' then (go r).map ("e" :: ·)
+      else none
+  match go s.toList with
+  | some l => if 2 ≤ l.length then some l else none
+  | none => none
 
 abbrev P := StateT (List Tok) (Except String)
 
@@ -371,7 +474,8 @@ partial def pTermRest (acc : PE) : P PE := do
   match ← peek with
   | some (.sym '*') => skip; let u ← pUnary; pTermRest (.mul acc u)
   | some (.sym '/') => skip; let u ← pUnary; pTermRest (.mul acc (.inv u))
-  | some (.num _) | some (.id _) | some (.sym '(') => let u ← pPower; pTermRest (.mul acc u)
+  | some (.num _) | some (.id _) | some (.sym '(') | some (.sym '[') | some (.sym '{') =>
+    let u ← pPower; pTermRest (.mul acc u)
   | _ => return acc
 
 partial def pUnary : P PE := do
@@ -397,15 +501,68 @@ partial def pAtom : P PE := do
   match ← peek with
   | some (.num q) => skip; return .num q
   | some (.sym '(') => skip; let e ← pExpr; expect ')'; return e
-  | some (.id s) =>
+  -- (a120) square brackets and braces as parentheses
+  | some (.sym '[') => skip; let e ← pExpr; expect ']'; return e
+  | some (.sym '{') => skip; let e ← pExpr; expect '}'; return e
+  | some (.id s0) =>
     skip
+    let s := canonName s0
     if s = "x" then return .x
     -- the curve variable of `<integrand> where <F(x, y)> = 0` (see `parseXY`)
     else if s = "y" then return .root 0 .x
     else if s = "e" then return .exp (.num 1)
+    else if fnNames.contains s && s != "root" && (← peek) != some (.sym '(') then
+      -- (a120) a function applied without parentheses (`sin x`, `log x`, `√x`), `sqrt[n](a)`,
+      -- and powers of the function written on its name (`sin^2(x)`, `sin^2 x`, `sin^-1(x)`)
+      match ← peek with
+      | some (.sym '[') =>
+        -- `sqrt[n](a)` (an index followed by a bracketed argument), else a bracketed argument
+        -- (`Sin[x]`)
+        match ← get with
+        | .sym '[' :: .num q :: .sym ']' :: nxt :: rest =>
+          -- (`Sqrt[3] x` is `√3 x`, as in Mathematica; `sqrt[3](x)`, `sqrt[3]{x}` the index form)
+          let argNext : Bool := match nxt with
+            | .sym '(' | .sym '{' => true
+            | _ => false
+          if s0 == "sqrt" && argNext && q.den == 1 && decide (2 ≤ q.num) then
+            set (nxt :: rest)
+            let a ← pFnArg
+            return .root q.num.toNat a
+          else
+            let a ← pFnArg
+            return applyFn s a
+        | _ =>
+          let a ← pFnArg
+          return applyFn s a
+      | some (.sym '^') =>
+        skip
+        let neg ← match ← peek with
+          | some (.sym '-') => do skip; pure true
+          | _ => pure false
+        match ← peek with
+        | some (.num q) =>
+          skip
+          let a ← pFnArg
+          if neg then
+            if q = 1 then
+              match invName s with
+              | some t => return applyFn t a
+              | none => throw s!"'{s0}^-1': no inverse function of this name"
+            else return (applyFn s a).qpow (-q)
+          else return (applyFn s a).qpow q
+        | _ => throw s!"expected a number after '{s0}^'"
+      | _ =>
+        let a ← pFnArg
+        return applyFn s a
     else if fnNames.contains s then
       expect '('
       let e ← pExpr
+      -- (a120) `log(a, b)`: the logarithm of `a` to the base `b`
+      if (s == "log" || s == "ln") && (← peek) == some (.sym ',') then
+        skip
+        let b ← pExpr
+        expect ')'
+        return .mul (.log e) (.inv (.log b))
       if s = "root" then
         expect ','
         match ← peek with
@@ -418,9 +575,31 @@ partial def pAtom : P PE := do
       else
         expect ')'
         return applyFn s e
-    else throw s!"unknown name '{s}' (known: x, e, {", ".intercalate fnNames})"
+    else if s = "pi" || s = "Pi" || s = "PI" then
+      throw "the constant π is not supported (constants: rational numbers, roots of them, e)"
+    else if s = "dx" then throw "unexpected 'dx' (write the integrand alone, or end it with 'dx')"
+    else
+      -- (a120) an identifier made of `x`, `e` and a final function name (`xexp`, `xsin`, `xx`)
+      match splitIdent s0 with
+      | some ts =>
+        modify fun l ↦ (ts.map Tok.id) ++ l
+        pAtom
+      | none => throw s!"unknown name '{s0}' (known: x, e, {", ".intercalate fnNames})"
   | some (.sym c) => throw s!"unexpected '{c}'"
   | none => throw "unexpected end of input"
+
+/-- (a120) The argument of a function written without parentheses: a bracketed atom, or a power
+(`sin x^2` is `sin(x^2)`), a number followed by `x` or a bracket being one factor (`sin 2x`). -/
+partial def pFnArg : P PE := do
+  match ← peek with
+  | some (.sym '(') | some (.sym '[') | some (.sym '{') => pAtom
+  | _ =>
+    let a ← pPower
+    if a.const?.isSome then
+      match ← peek with
+      | some (.id "x") | some (.sym '(') => let b ← pPower; return .mul a b
+      | _ => return a
+    else return a
 
 end
 
@@ -434,6 +613,8 @@ def PE.hasY : PE → Bool
 /-- Parse a string in `x` and the curve variable `y`. -/
 def parseXY (s : String) : Except String PE := do
   let toks ← tokenize s.toList []
+  -- (a120) a final `dx` is dropped (`x exp(x) dx`)
+  let toks := if toks.getLast? == some (.id "dx") then toks.dropLast else toks
   let (e, rest) ← pExpr.run toks
   if rest.isEmpty then pure e else throw "unexpected trailing input"
 
@@ -8203,6 +8384,64 @@ def PE.constRelM? (p : PE) (u : Uni.UE) : Option (List String) := do
       "reduced by the relation of the radical (relCheck_iff, lgUE_hei); e' = 0, or decided by " ++
       "rtDecideE, uDecideS or uDecideTw (relRun_spec, uDecideRelM_ok, uDecideRelMX_spec)]"]
 
+/-- (a109) **A constant curve, elementary by a sum of Mumford pairs with multiplicities**
+(`Uni.uDecideRelMNX`): several pole orbits `Sₖ = 0` (rational poles among them) whose ordinates
+are `±Yₖ(t)`, `A ≡ Yₖ²` modulo `Sₖ`, with multiplicities `nₖ`: the pair `(∏ Sₖ^{nₖ}, Y)` (Hensel's
+lift of each `Yₖ`, the Chinese remainder theorem), `U = p + q θ` vanishing on it found by linear
+algebra over `ℚ` (all untrusted), `e = c (U′/U − Ū′/Ū)/2 + e′` checked in normal forms. Tried after
+`constRelM?`. -/
+def PE.constRelMN? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideRelMNX u
+  pure [s!"integrand = {p.str}, an expression in the exponentials of x",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideRelMNX on the expression with exp(k*x) the " ++
+      "k-th power of exp(x): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), U " ++
+      "vanishing on a sum of pole orbits with multiplicities, a Mumford pair over Q (proposed " ++
+      "by relPropMN: Hensel lifts, the Chinese remainder theorem and linear algebra over Q, " ++
+      "untrusted), checked in normal forms reduced by the relation of the radical " ++
+      "(relCheck_iff, lgUE_hei); e' = 0, or decided by rtDecideE, uDecideS or uDecideTw " ++
+      "(relRun_spec, uDecideRelMN_ok, uDecideRelMNX_spec)]"]
+
+/-- (a122) **A constant curve, elementary by a torsion relation read off the residues**
+(`Uni.uDecideRelTX`): every pole orbit `Sₖ` (rational poles included) carries ordinates `±Yₖ(t)`
+over `ℚ` and a constant residue `cₖ ∈ ℚ`; `n` the primitive integer vector of the `cₖ`, `m` the
+order of the class of `∑ nₖ (Sₖ, Yₖ)` at two good primes (Cantor's algorithm; on curves of even
+degree `m ≤ 6`), `U = p + q θ` vanishing on the Mumford pair of `m n` (Hensel, the Chinese
+remainder theorem, linear algebra over `ℚ`; all untrusted); checked:
+`(e − e′) U Ū = c (U′ Ū − Ū′ U)` and `U Ū = c₀ ∏ Sₖ(t)^{eₖ}` in normal forms, each `Sₖ(t)` known
+nonzero; *elementary* when the remainder `e′` is `0`, else the remainder decided by the tool's
+deciders. Tried before `constRelM?`. -/
+def PE.constRelT? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideRelTX u
+  pure [s!"integrand = {p.str}, an expression in the exponentials of x",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideRelTX on the expression with exp(k*x) the " ++
+      "k-th power of exp(x): e = c (U'/U - V'/V), U = p + q sqrt(a), V = p - q sqrt(a), U " ++
+      "vanishing on m times the divisor read off the residues, a Mumford pair over Q (proposed " ++
+      "by relPropT: the residues, the order of the class at two primes by Cantor's algorithm, " ++
+      "Hensel lifts, the Chinese remainder theorem and linear algebra over Q, untrusted), " ++
+      "checked in normal forms reduced by the relation of the radical without inverting U: " ++
+      "(e - e') U V = c (U' V - V' U), U V = c0 prod S_k(exp x)^e_k, each S_k(exp x) " ++
+      "nonzero (zeroNFK_val, nzNF_ne, relCheckT_iff); e' = 0, or decided by rtDecideE, " ++
+      "uDecideS or uDecideTw (uDecideRelT_ok, uDecideRelTX_spec)]"]
+
+/-- (a122) **`PE.constRelT?` after a twist by a constant** (`Uni.uDecideRelTK`): `√a = √κ √(a/κ)`
+with `κ` the squarefree part of a constant value of `a` modulo a pole orbit (`kapCandsT`,
+untrusted), a88's `kapRun`; the remainder after the logarithm decided by the tool's deciders
+(`√(e⁵ˣ + 2e²ˣ − 1)/(e³ˣ + 2)`: the residues in `i ℚ`, the class of order 8 on the twist, the
+remainder a nonzero holomorphic differential: *not elementary*). -/
+def PE.constRelTK? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideRelTK u
+  pure [s!"integrand = {p.str}, an expression in the exponentials of x",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideRelTK on the expression with exp(k*x) the " ++
+      "k-th power of exp(x): sqrt(a) = sqrt(kappa) sqrt(a/kappa), kappa proposed by kapCandsT " ++
+      "(untrusted), e = sqrt(kappa) e-hat checked in normal forms (kapRun_ok); on e-hat the " ++
+      "logarithmic part c log(U/V), U = p + q sqrt(a/kappa) vanishing on m times the divisor " ++
+      "read off the residues (relPropT, untrusted), checked without inverting U (relCheckT_iff), " ++
+      "the remainder decided by rtDecideE, uDecideS or uDecideTw (uDecideRelT_ok, " ++
+      "uDecideRelTK_ok, uDecideRelTK_spec)]"]
+
 /-- **The relation case**: one square root over the exponentials of the multiples of one
 polynomial, the poles of its coefficient in a class of finite order on the curve of the radical.
 The proposal (`Uni.RelP.relProp`, untrusted; it fails at once outside this shape):
@@ -8257,7 +8496,8 @@ def relPE (p : PE) : Option (List String) := do
     -- (a88: when the points above a pole need `sqrt(kappa)`, `a(c) = kappa s^2`, the same on
     -- `e[sqrt(a) -> sqrt(a/kappa)]`, `Uni.uDecideKapRel`)
     match (Uni.uDecideRelXEWK (up.read bU)).orElse fun _ ↦ Uni.uDecideKapRel (up.read bU) with
-    | none => p.constRelM? (up.read bU)
+    | none => (((p.constRelT? (up.read bU)).orElse fun _ ↦ p.constRelTK? (up.read bU)).orElse
+        fun _ ↦ p.constRelM? (up.read bU)).orElse (fun _ ↦ p.constRelMN? (up.read bU))
     | some b =>
     pure [hd, if b then "elementary" else "not elementary",
     "[certified decision: the value of uDecideRelXEWK (or of uDecideKapRel: the same on " ++
@@ -8402,6 +8642,138 @@ def PE.constTrace? (p : PE) (u : Uni.UE) : Option (List String) :=
         "certified non-torsion at two primes over Q(beta), by descent (supPtsQTC_soundF, " ++
         "kum_transferQT, uDecideQ4T_spec, uDecideCQT_spec)]"]
 
+/-- (a109) **A constant curve, every residue in `γ ℚ(α)`** (`Uni.uDecideCMu6`; odd degree, a
+quartic on a83's cubic model, or (a111) a sextic with a rational root on its quintic model): at the
+poles `(α, γ wₖ(α))`, `Uₖ(α) = 0`, `f ≡ q₀ wₖ²` modulo `Uₖ`,
+`γ² = q₀ ∈ ℚ` (checked over `ℚ`), the residue is `γ gₖ(α)`; the trace functional
+`ℓ(z) = N₀ Tr(z/γ)/[K : ℚ]` is constant, `eₖ`, on each orbit; its divisor `∑ 2 eₖ (α, γ wₖ(α))` is
+the twist by `γ` of a sum of Mumford pairs `(Uₖ, wₖ)` over `ℚ`, certified of infinite order at two
+primes (a111: the exact order modulo `p` and a non-principal multiple, each by a Cantor chain of
+`O(log m)` checked steps; a109's Mumford certificate and rank test remain sound). The field of the
+poles is never built. Tried after `constTrace?`; only *not elementary*. -/
+def PE.constMum? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideCMu6 u
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCMu6 on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec), a " ++
+      "quartic read on a cubic model or a sextic with a rational root on a quintic model " ++
+      "(biratRun_spec); the Hermite reduction over Q; the " ++
+      "poles on irreducible factors U_k with f = q0 w_k^2 mod U_k, gamma^2 = q0, the residue " ++
+      "gamma g_k(alpha) (checked over Q); Abel's theorem for the trace functional " ++
+      "N0 Tr(z/gamma)/[K:Q], constant on each orbit (trace_aeval_pb, trC_eq, " ++
+      "exists_trace_functional, abel_componentL, superLogP_sound); its divisor, on the twist " ++
+      "y^2 = f/q0 the sum of the Mumford pairs (U_k, w_k) over Q with multiplicities, " ++
+      "certified non-torsion at two primes: the order and a non-principal multiple by Cantor " ++
+      "chains of checked steps (rep_step, rep_final_pos, rep_final_neg), injectivity of " ++
+      "torsion under good reduction (mumCheckC_sound, mumAny_sound, mum_nonprincA, " ++
+      "supPtsMuC_soundF, kum_transferMu, uDecideCMu6_spec)]"]
+
+/-- (a116) **A constant sextic with a rational root, every odd-degree route on its quintic
+model** (`Uni.uDecideC6X`): `X = 1/(v − x₀)`, `W = y X³` (`sexProp`, the identities checked by zero
+tests, `biratRun`), then on the model a108's rational pole by a trace (the pole `v = 0` and the
+two points at infinity of the sextic, above the rational pole `X = 0` of the model, are rational
+poles there) and a101's full decision over the field of the poles (both answers). Tried after
+`constMum?`. -/
+def PE.constSex? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideC6X u
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideC6X on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); the " ++
+      "sextic y^2 = q(v) with a rational root x0 read on its quintic model W^2 = X^6 q(x0 + 1/X), " ++
+      "X = 1/(v - x0), W = y X^3 (proposed by sexProp, the identities checked by zero tests: " ++
+      "biratRun_spec, sexRun_spec); on the model the first answer of uDecideSHT (a rational " ++
+      "pole by a trace: its residue outside the span of the others, the class certified " ++
+      "non-torsion at two primes) and uDecideSHE (the full decision over the field of the " ++
+      "poles) (sexInner_spec, uDecideS6X_spec, uDecideC6X_spec)]"]
+
+/-- (a116) **A constant quartic without a rational point, after the twist by its leading
+coefficient** (`Uni.uDecideCK4`): `√q = √κ √(q/κ)`, `κ` the non-square part of the leading
+coefficient (`kapCandsLC`), so the two points at infinity of `ŷ² = q/κ` are rational and a83's
+cubic model exists; a88's rescaling (`kapRun_ok`: the realization extended by `√κ`, a constant)
+then runs on `ê = e[√q ↦ √(q/κ)]` two quartic routes of `constPiece?` (`uDecideCQT`,
+`uDecideCMu6`). Tried after `constSex?`; only *not elementary*. -/
+def PE.constKap4? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideCK4 u
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCK4 on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): sqrt(q) = sqrt(kappa) sqrt(q/kappa), kappa the non-square part of the " ++
+      "leading coefficient of the quartic q (proposed by kapCandsLC, untrusted), e = " ++
+      "sqrt(kappa) e-hat checked in normal forms, the realization extended by a root of " ++
+      "X^2 - kappa (kapRun_ok); on e-hat, whose curve has rational points at infinity, the " ++
+      "first answer of uDecideCQT (a rational pole by a trace) and uDecideCMu6 (Mumford " ++
+      "pairs over Q), each on a83's cubic model (k4Inner_ok, uDecideCK4_ok, " ++
+      "uDecideCK4_spec)]"]
+
+/-- (a118) **A constant sextic without a rational root, on its quintic model at a root `θ` of
+`f`, inside the proofs only** (`Uni.uDecideCMob`): `t = 1/(v − θ)`, `w = y t³`, the derivation
+divided by `t′` (`mobLog_sound`); the poles split into orbits where `f/q₀` is a square (a109's
+Mumford pairs) and the others (a108's certificate prime); the images of the two points at
+infinity have residues in `√lc · ℚ(θ)`, killed by the trace functional when `lc/q₀` is not a
+square in `ℚ(θ)` (one prime); the divisor certified non-torsion by Cantor chains on the model
+modulo two primes where `θ` has a `p`-adic image (`mobCheckC_sound`). Tried after
+`constKap4?`; only *not elementary*. -/
+def PE.constMob? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideCMob u
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCMob on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); the " ++
+      "sextic y^2 = f(v) without a rational root read, inside the proof, on its quintic model " ++
+      "w^2 = t^6 f(theta + 1/t) at a root theta of an irreducible factor of f, t = 1/(v - theta), " ++
+      "w = y t^3, the derivation divided by t' (mobLog_sound, superLogR_sound, " ++
+      "abel_componentR); the Hermite reduction over Q; the poles in orbits where f/q0 is a " ++
+      "square (Mumford pairs over Q, residues gamma g_k(alpha), checked) and the others (f/q0 " ++
+      "not a square at one prime: facsOK); the residues at the images (0, +-sqrt(lc f)) of the " ++
+      "points at infinity in sqrt(lc) Q(theta) (res_struct0), killed by the trace functional " ++
+      "as lc/q0 is not a square in Q(theta) (one prime); the trace functional (" ++
+      "exists_trace_functional2, mob_divisor) and its divisor on the model certified " ++
+      "non-torsion at two primes by Cantor chains on the model modulo p at a p-adic root of " ++
+      "f (embed_theta, pBaseM_facts, mobCheckC_sound, supPtsMobC_soundF, kum_transferMob, " ++
+      "uDecideCMob_spec)]"]
+
+/-- (a101) **A constant curve, a residue component of infinite order over the field of the
+poles** (`Uni.uDecideCM`: `uDecideCNFast` with a component moved by a checked principal divisor as
+a second oracle); only *not elementary*. (a122: a route of its own, tried after the cheaper ones
+in `PE.constPiece?`, as `Uni.uDecideCMC 100 400 48`: the candidate primes below 100 in place of
+400, and no oracle on a divisor of degree above 48 (`torsCap`). On the surveys it answered every
+input that `uDecideCM` answered and no other route did, and 14 more; it gives up in under a
+second on the quartics and quintics where `uDecideCM` runs without end.) -/
+def PE.constCM? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideCMC 100 400 48 u
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCN on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); a " ++
+      "quartic read on a cubic model (biratRun_spec); the field of the poles, the poles and " ++
+      "their ordinates proposed and checked; a residue component of infinite order, its " ++
+      "points read over a subfield (proposed, checked through the embedding) and the class " ++
+      "certified non-torsion at two primes there, by descent (torsSubN_spec, superLogN_sound, " ++
+      "superFrontPtsN_sound, supPtsN_sound, uDecideCN_spec; the principality tests modulo " ++
+      "the primes on a proposed relation, checked: uDecideCNFast_spec; or the component " ++
+      "first moved by a proposed principal divisor, checked, to points over a smaller field: " ++
+      "torsMove_spec, supPtsM_sound, uDecideCM_spec; the oracles capped: torsCap_spec, " ++
+      "supPtsMC_sound, uDecideCMC_spec)]"]
+
+/-- (a99) **A constant curve, the poles over two fields** (`Uni.uDecideCNQ`: the tower
+`(ℚ[θ]/(M₂))(√d)`, no field of degree 16 built); only *not elementary*. (a122: a route of its own,
+tried last in `PE.constPiece?`, after `PE.constCM?`.) -/
+def PE.constCNQ? (p : PE) (u : Uni.UE) : Option (List String) := do
+  let b ← Uni.uDecideCNQ u
+  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCNQ on the expression with exp(k*x) the k-th " ++
+      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); a " ++
+      "quartic read on a cubic model (biratRun_spec); the poles in two orbits, those with " ++
+      "coordinates in Q(sqrt d) and the others in a number field Q[t]/(M2), proposed and " ++
+      "checked in the tower Q[t]/(M2)(sqrt d), a field because d is not a square in " ++
+      "Q[t]/(M2) (one prime: Q[t]/(M2) embeds in Q_p and d is not a square mod p, " ++
+      "nsqCert_sound); the residue component along sqrt d, on the points over Q(sqrt d), " ++
+      "certified non-torsion at two primes there, by descent (torsSubG_spec, " ++
+      "superFrontPtsN_sound, supPtsQ_sound, kum_transfer2, uDecideCNQ_spec)]"]
+
 /-- (a96) **A constant curve with irrational poles, one residue component at a time**
 (`Uni.uDecideCN`): tried only where `PE.constRefuse?` refuses. `g(exp x)` as `g(v)/v`, the
 quartic on the cubic model of a83; the field of the poles (degree at most 8) and the poles
@@ -8416,40 +8788,105 @@ def PE.constPiece? (p : PE) : Option (List String) := do
   let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
   let bU ← (PE.ofPoly bE).toUE
   let up ← p.toUP kE
-  -- (a101) `uDecideCNFast` with a component moved by a checked principal divisor as a second
-  -- oracle (`uDecideCM`)
-  match Uni.uDecideCM (up.read bU) with
-  | none =>
-    -- (a99) the poles over two fields: the tower `(ℚ[θ]/(M₂))(√d)`, no field of degree 16 built
-    match Uni.uDecideCNQ (up.read bU) with
-    | none =>
-      ((((p.constPieceE? (up.read bU)).orElse fun _ ↦ p.constPointP? (up.read bU)).orElse
-        fun _ ↦ p.constQuartP? (up.read bU)).orElse fun _ ↦ p.constTrace? (up.read bU))
-    | some b =>
-    pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
-      if b then "elementary" else "not elementary",
-      "[certified decision: the value of uDecideCNQ on the expression with exp(k*x) the k-th " ++
-        "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); a " ++
-        "quartic read on a cubic model (biratRun_spec); the poles in two orbits, those with " ++
-        "coordinates in Q(sqrt d) and the others in a number field Q[t]/(M2), proposed and " ++
-        "checked in the tower Q[t]/(M2)(sqrt d), a field because d is not a square in " ++
-        "Q[t]/(M2) (one prime: Q[t]/(M2) embeds in Q_p and d is not a square mod p, " ++
-        "nsqCert_sound); the residue component along sqrt d, on the points over Q(sqrt d), " ++
-        "certified non-torsion at two primes there, by descent (torsSubG_spec, " ++
-        "superFrontPtsN_sound, supPtsQ_sound, kum_transfer2, uDecideCNQ_spec)]"]
-  | some b =>
-  pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
-    if b then "elementary" else "not elementary",
-    "[certified decision: the value of uDecideCN on the expression with exp(k*x) the k-th " ++
-      "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); a " ++
-      "quartic read on a cubic model (biratRun_spec); the field of the poles, the poles and " ++
-      "their ordinates proposed and checked; a residue component of infinite order, its " ++
-      "points read over a subfield (proposed, checked through the embedding) and the class " ++
-      "certified non-torsion at two primes there, by descent (torsSubN_spec, superLogN_sound, " ++
-      "superFrontPtsN_sound, supPtsN_sound, uDecideCN_spec; the principality tests modulo " ++
-      "the primes on a proposed relation, checked: uDecideCNFast_spec; or the component " ++
-      "first moved by a proposed principal divisor, checked, to points over a smaller field: " ++
-      "torsMove_spec, supPtsM_sound, uDecideCM_spec)]"]
+  -- (a122) the routes by their cost on the surveys (a116's grid, a122's grid of 400, the
+  -- constant-curve vectors of the benchmark): the twist of a quartic (`uDecideCK4`), the Mumford
+  -- pairs (`uDecideCMu6`) and the trace at a rational pole (`uDecideCT`, `uDecideCQT`) first,
+  -- then the sextics (`uDecideC6X`, `uDecideCMob`), one pole at a time
+  -- (`uDecideCP`, `uDecideCQP`), and last the routes over the field of the poles, which run for
+  -- tens of seconds or without end on some inputs that the others refuse or answer in a second
+  -- (`uDecideCMC`, `uDecideCNQ`; every answer of `uDecideCE` on the surveys was also one of
+  -- `uDecideCM` or, on the elementary side, of `uDecideRelTX`: not tried here)
+  -- (`Uni.quartKapOnly`: a quartic with a leading coefficient that is not a square and a pole
+  -- factor of degree at least 4, where only the twist answered on the surveys: the twist alone)
+  let u := up.read bU
+  let routes : List (Unit → Option (List String)) :=
+    if Uni.quartKapOnly u then [fun _ ↦ p.constKap4? u] else
+    [fun _ ↦ p.constKap4? u, fun _ ↦ p.constMum? u, fun _ ↦ p.constTrace? u,
+      fun _ ↦ p.constSex? u, fun _ ↦ p.constMob? u, fun _ ↦ p.constPointP? u,
+      fun _ ↦ p.constQuartP? u, fun _ ↦ p.constCM? u, fun _ ↦ p.constCNQ? u]
+  routes.findSome? (· ())
+
+/-- (a116) **A constant curve of genus 1** (one square root of a cubic with constant coefficients
+in `exp(x)`): the routes of `PE.constPiece?` (all of them read `g(exp x)` as `g(v)/v` on the curve
+over `ℚ`; the field of the poles is built only up to degree 8), before the routes whose torsion
+oracles run over the tower or over the splitting field and do not end on such inputs
+(`√(−e³ˣ − e²ˣ + 1)/(e²ˣ + 1)`: no answer in 300 s before, *not elementary* now). `none` when they
+give no answer: the later routes run as before. -/
+def PE.constCubic? (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  if p.radicands.any (fun (r : ℕ × PE) ↦ r.1 != 2) then none
+  let es ← p.expArgs.mapM PE.polyArg?
+  let bE ← polyBase es
+  let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+  let bU ← (PE.ofPoly bE).toUE
+  let up ← p.toUP kE
+  let ue := up.read bU
+  if !(Uni.sqrtConstRad 3 ue && !Uni.sqrtConstRad 4 ue) then none
+  p.constPiece?
+
+/-- (a116) **A constant quartic curve whose leading coefficient is not a square**: the twist of
+`PE.constKap4?` (`Uni.uDecideCK4`) before the routes that read the quartic on a cubic model
+through a rational point (there may be none) or over the field of the poles, whose oracles do not
+end on some of these inputs (`√(−3e⁴ˣ + 11e³ˣ − 11e²ˣ + 5eˣ − 6)/(e³ˣ + 2e²ˣ − eˣ − 2)`, rational
+poles: no answer in 60 s before). `none` when it gives no answer: the later routes run as before. -/
+def PE.constQuartK? (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  if p.radicands.any (fun (r : ℕ × PE) ↦ r.1 != 2) then none
+  let es ← p.expArgs.mapM PE.polyArg?
+  let bE ← polyBase es
+  let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+  let bU ← (PE.ofPoly bE).toUE
+  let up ← p.toUP kE
+  let ue := up.read bU
+  if !(Uni.sqrtConstRad 4 ue && !Uni.sqrtConstRad 5 ue) then none
+  p.constKap4? ue
+
+/-- (a122) **The refusal of a constant curve of degree at least 3 with a pole off `exp x = 0`**
+(`Uni.constTail`) that the curve routes did not answer. -/
+def PE.constTailText (p : PE) : List String :=
+  [s!"integrand = {p.str}, an expression in the powers of exp(x)",
+    "no answer: a square root of a polynomial of degree at least 3 with constant coefficients " ++
+      "in exp(x) (a constant curve of genus at least 1) with a pole off exp(x) = 0, where no " ++
+      "route on the curve over Q gave an answer (the twist of a quartic, Mumford pairs, the " ++
+      "trace at a rational pole, the sextic models, one pole at a time, the field of the " ++
+      "poles); refused (Uni.constTail)"]
+
+/-- (a122) **A constant curve of degree at least 4 with a pole off `exp x = 0`**
+(`Uni.constTail`, an untrusted gate): the routes of `PE.constPiece?` (formerly reached through
+`constN` at the end of the chain; for a quartic of `Uni.quartKapOnly` `PE.constQuartK?` ran the
+twist), before `uDecideCQ4`; then *no answer*, at once. On the surveys every input of this kind
+that a later route answered (`uDecideCQ4`, a93's `uDecideCH`) was also answered by these routes,
+and the later routes ran for seconds to minutes or without end on the others
+(`√(e⁴ˣ + e³ˣ − 10e²ˣ − 6eˣ + 3)/(e²ˣ − eˣ − 2)`: 13 s by `uDecideCQ4`, 0.4 s by `uDecideCMu6`;
+`√(e⁴ˣ − 3e³ˣ + 3e²ˣ + eˣ − 2)(e²ˣ + 2eˣ)/(e²ˣ − eˣ − 2)`: no answer, `uDecideCQ4` does not end). -/
+def PE.constEarly? (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  if p.radicands.any (fun (r : ℕ × PE) ↦ r.1 != 2) then none
+  let es ← p.expArgs.mapM PE.polyArg?
+  let bE ← polyBase es
+  let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+  let bU ← (PE.ofPoly bE).toUE
+  let up ← p.toUP kE
+  let ue := up.read bU
+  if !Uni.constTail ue || !Uni.sqrtConstRad 4 ue then none
+  if Uni.quartKapOnly ue then some p.constTailText else
+  some ((p.constPiece?).getD p.constTailText)
+
+/-- (a122) **A constant cubic curve with a pole off `exp x = 0` that `PE.constCubic?` did not
+answer** (`Uni.constTail`, an untrusted gate): *no answer*, at once; the routes after `q4` never
+answered such an input on the surveys and some run without end
+(`√(−e³ˣ − e²ˣ − 3eˣ − 3) eˣ/(e⁴ˣ − 2)`: no answer in 60 s). Degree at least 4:
+`PE.constEarly?`. -/
+def PE.constTail? (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  if p.radicands.any (fun (r : ℕ × PE) ↦ r.1 != 2) then none
+  let es ← p.expArgs.mapM PE.polyArg?
+  let bE ← polyBase es
+  let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+  let bU ← (PE.ofPoly bE).toUE
+  let up ← p.toUP kE
+  if !Uni.constTail (up.read bU) then none
+  some p.constTailText
 
 /-- (a89) **A root over `x`, `log x`, `exp(k x)` in a denominator, not light** (`Uni.xlRefuse`,
 an untrusted gate): the Risch equation over the two transcendentals of every route does not end
@@ -9133,6 +9570,137 @@ def paramAntiLines (p : PE) : List String :=
       !l.startsWith "integrand" && !l.startsWith "[certified decision") |>.map
     fun (l : String) ↦ l.replace "elementary; antiderivative" "antiderivative"
 
+/-- (a113) **Radicals with constants of any kind**, two routes (`Mixed/UnifiedConK*.lean`):
+* genus `0`: one square root of a quadratic polynomial, or one root of a linear polynomial, in
+  `t = x` or `t = exp(u)` (`u′` constant), the coefficients constant expressions
+  (`√(x² + √2)`, `1/((x − √2)√(x² + 1))`, `∛(x + √2)`, `√(e²ˣ + √2)`); `x g(x²)` read in
+  `w = x²` first if needed. Always elementary (`Uni.akcDecideA_ok`);
+* a binomial radicand `c xⁿ + b`, `c`, `b` products of roots of nonzero rationals (a117: or sums
+  `c₀ + c₁ √q` of nonzero norm, `(1 + √5)/2`, `Uni.akzSum`): `x = λ u`,
+  `y = μ y'` with `λⁿ = b/c`, `μᵏ = b` adjoined, then `uDecideX` on the weighted homogeneous
+  expression in `u`, `y' = root k (uⁿ + 1)` (`Uni.akzDecideX_ok`): `√(x³ + √2)`,
+  `1/√(x⁴ + √2)` not elementary, `x²/√(x³ + √2)` elementary. -/
+def akcText (p : PE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) :=
+  match p.toUE with
+  | none => none
+  | some ue =>
+    match Uni.akcDecideA ue with
+    | some b => some ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+      "[certified decision: the value of akcDecideA on the parsed expression: a rational " ++
+        "expression in t (t = x, or t = exp(u) with u' constant) and one radical y with " ++
+        "y^2 a polynomial of degree <= 2 in t, or y^n of degree <= 1, all coefficients " ++
+        "constants of any kind (algebraic constants included); x g(x^2) read in w = x^2 " ++
+        "first if needed (uDecideSqG_spec). The curve has genus 0: with the square root of " ++
+        "the leading coefficient adjoined (exists_sqrt_ext), Euler's substitution makes the " ++
+        "field C(w), and every integrand is elementary (conic_elem, akcDecide_spec)]"]
+    | none =>
+      (Uni.akzDecideX (uSearchU search) radC ue).map fun (b : Bool) ↦
+        ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+        "[certified decision: the value of akzDecideX on the parsed expression: the radicand " ++
+          "is c x^n + b with nonzero constants c, b (roots of rationals, or sums " ++
+          "c0 + c1 sqrt(q) of nonzero norm c0^2 - q c1^2: akzSum); with l^n = b/c, " ++
+          "m^k = b adjoined (a splitting field, algebraic), x = l u and y = m y' give " ++
+          "y'^k = u^n + 1, the expression is K l^i m^j e'(u, y') (akzT_val), and e' is " ++
+          "decided by uDecideX for the derivation l d/dx (hasElementaryIntegral_rescale_iff, " ++
+          "hasElementaryIntegral_isAlgebraic_iff, const_mul; akzDecide_ok)]"]
+
+/-- (a115) **Algebraic constants outside the radicals** (after `akcText`), `Uni.acsDecide`
+(`Uni.acsDecide_ok`), the parts decided by `uDecideX`; (a117) `Uni.acsDecideP`
+(`Uni.acsDecideP_ok`): each part `(n₀ + n₁ y)/d` of the split read as `n₀/d + N/(Q y)` (the
+rational `n₀/d` dropped), then `uDecideX` when its simple poles are rational, else the
+constant-curve routes on the algebraic expression (`Uni.cChain`): `uDecideX` ran over 60 s on the
+parts of `√(x⁴ + 1)/(x² − √2)`, `1/((x − √3)√(x⁴ + x + 1))`; nonzero constant factors taken out
+(`Uni.cpDecide_ok`: `√2 (x + √3)/√(x³ + 1)`); the split beside a root of odd prime order
+(`Uni.csDecideP_ok`: `(x + √2)/∛(x³ + 1)`, `κ ∉ ℚ(x, y)` by the degrees `2` and `p`):
+* `f₀ + √d f₁`, `f₀, f₁ ∈ ℚ(x, √a(x))`, `d` not a square: elementary iff `∫ f₀` and `∫ f₁` are
+  (`Uni.csDecide_ok`, the conjugation `√d ↦ −√d` over `ℚ(x, √a)`): `(x + √3)/√(x³ + 1)`,
+  `1/((x − √2)√(x³ + 1))` not elementary;
+* `log a + K`, `K` a constant expression, read as a new logarithm of `a`
+  (`Uni.lsDecide_ok`): `√(log x + √2)` not elementary;
+* constant summands dropped (`Uni.cdDecide_ok`); the power rule `c R′ R^{±1/n}` with quadratic
+  constants in `R` (`Uni.prDecide_ok`): `(3x² + √2)/√(x³ + √2 x + 1)` elementary. -/
+def acsText (p : PE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) := do
+  let ue ← p.toUE
+  let b ← Uni.acsDecideP (uSearchU search) radC ue
+  pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+    "[certified decision: the value of acsDecideP on the parsed expression (acsDecideP_ok): " ++
+      "(1) a rational expression in x, y = sqrt(a(x)) (a squarefree, not constant) and one " ++
+      "constant k = sqrt(d) (d rational, not a square) is f0 + k f1, f0, f1 in Q(x, y) " ++
+      "(norm4); k is not in Q(x, y) (kappa_notin) and the conjugation k -> -k gives: " ++
+      "elementary iff the integrals of f0 and f1 are (split_main; csDecide_ok); each part " ++
+      "(n0 + n1 y)/d is n0/d + N/(Q y), n1 a Q = N d checked, n0/d rational (runRat_spec), " ++
+      "N/(Q y) decided by uDecideX or by the constant-curve routes cChain (onNorm_ok, " ++
+      "cChain_ok, csPartD_ok); or y = root(a(x), p), p an odd prime, k not in Q(x, y) by " ++
+      "the degrees 2 and p (kappa_notinP), e read as e0 + k e1 syntactically (kspl_spec) and " ++
+      "split the same way (split_mainP, csDecideP_ok); or nonzero constant factors taken " ++
+      "out (cpDecide_ok); or (2) every " ++
+      "log a occurs in log a + K, K constant: l = log a + K is a logarithm of a, the " ++
+      "expression is e'(l) in the same field over the constants (lsCore, lsDecide_ok); the " ++
+      "parts decided by uDecideX; or (3) constant summands dropped, (c x)' = c " ++
+      "(cdDecide_ok); or (4) Q (R^(1/n))^(+-1) with Q = c R', R with quadratic constants, " ++
+      "checked on the normal forms (prOK): the antiderivative c n/(n +- 1) R (R^(1/n))^(+-1) " ++
+      "(pr_deriv, prDecide_ok)]"]
+
+/-- (a121) **Algebraic constants beside towers and radicals** (after `acsText`),
+`Uni.acsDecide3` (`Uni.acsDecide3_ok`):
+* one root of a rational number `κ` beside one or two primitives `log u`, `atan u` (`u` a
+  rational function over `ℚ(κ)`) or a primitive and an exponential of a polynomial over `ℚ(κ)`:
+  decided by the tower deciders over the number field `ℚ(κ)` (`Uni.pkDecide_ok`):
+  `log(x)(x + √2)/(x² + 1)`, `log x/(x − √2)`, `atan x/(x + √3)` not elementary,
+  `log(x + √2)`, `(x + √2) log² x` elementary;
+* two square-root constants beside a square root (`Uni.cs2Decide_ok`, `√d ∉ ℚ(x, y, √d₂)`):
+  `(x + √2 + √3)/√(x³ + 1)` not elementary;
+* a square-root constant beside a fourth root (`Uni.cs4Decide_ok`, `√d ∉ ℚ(x, ∜a)`):
+  `(x + √2)/∜(x⁴ + 1)` not elementary;
+* a square-root constant inside an exponential (`Uni.rsDecide_ok`): `x = κ u` makes the
+  expression `κ^w e'(u)` over `ℚ`, decided for the derivation `κ d/dx`:
+  `e^{√2 x} √(x² + 1)` (`e^{2u} √(2u² + 1)`) not elementary. -/
+def acs2Text (p : PE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) := do
+  let ue ← p.toUE
+  let b ← Uni.acsDecide3 (uSearchU search) radC ue
+  pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary",
+    "[certified decision: the value of acsDecide3 on the parsed expression (acsDecide3_ok): " ++
+      "(1) one root k of a rational number beside one or two primitives log(u), atan(u) (u " ++
+      "rational in x over Q(k)) or a primitive and exp(a), a in Q(k)[x]: decided in " ++
+      "Q(k)(x)(t) or Q(k)(x)(t1)(t2) by Tower.decidePrim / Tower.decide3 over the number " ++
+      "field Q[k]/(f), for every irreducible factor f of the minimal equation of k " ++
+      "(t' = u'/u or u'/(1 + u^2) checked by cross-multiplication: etaK_deriv; pkFor_spec, " ++
+      "runPK_spec, pkDecide_ok); or (2) two constants sqrt(d), sqrt(d2) beside y = sqrt(a(x)), " ++
+      "d, d2, d d2 not squares: sqrt(d) is not in Q(x, y, sqrt(d2)) (kappa_notin3), e read " ++
+      "as e0 + sqrt(d) e1 (kspl_spec), elementary iff the integrals of e0 and e1 are " ++
+      "(split_gen, cs2Decide_ok); or (3) sqrt(d) beside y = a(x)^(1/4): sqrt(d) is not in " ++
+      "Q(x, y) (kappa_notin4), the same split (cs4Decide_ok); the parts decided by " ++
+      "acsDecideP, uDecideX or chebDecide (partD_ok); or (4) k = sqrt(d) inside the argument " ++
+      "of an exponential: x = k u, the expression read as k^w e'(u) with e' over Q (rsT_val; " ++
+      "the nodes of e' realized by the nodes of e they come from, checked: rsOK), decided by " ++
+      "partD for the derivation k d/dx (hasElementaryIntegral_rescale_iff, rsDecide_ok)]"]
+
+/-- (a121) **Sines and cosines of several arguments with a second algebraic constant**
+(`sin(√2 x) cos x`): the reading through `exp(i bⱼ)` (`runTrigN`) decided by `kkDecide` over
+`ℚ(i, κ)` (`Uni.tDecideKKN_spec`: `Uni.runTrigN_spec`, `Uni.kkDecide_ok`). -/
+def trigKKNText (p : PE) : Option (List String) := do
+  if p.trigArgs.isEmpty then none
+  let bk := trigBasesOf p.trigArgs
+  if bk.1.length < 2 then none
+  let bs ← bk.1.mapM PE.toUE
+  let e ← p.toUTN bk.2
+  let b ← Uni.tDecideKKN bs e
+  pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+      "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
+      "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+      "i = root(-1, 2)", if b then "elementary" else "not elementary",
+    "[certified decision: the value of tDecideKKN on the parsed expression: the reading " ++
+      "through exp(i b_j), then kkDecide: the number field Q(i, k) of the two constants " ++
+      "with a checked primitive element, and Tower.decideExpExp over it (tDecideKKN_spec: " ++
+      "runTrigN_spec, kkDecide_ok; in every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
+      "S_j^2 + C_j^2 = 1)]"]
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -9303,6 +9871,19 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     match p.constRefuse? with
     | some ls => (p.constPiece?).getD ls
     | none =>
+    -- (a116) a constant curve of genus 1 (a cubic radicand): the routes of `constPiece?` first
+    match p.constCubic? with
+    | some ls => ls
+    | none =>
+    -- (a116) a constant quartic with a leading coefficient that is not a square: the twist first
+    match p.constQuartK? with
+    | some ls => ls
+    | none =>
+    -- (a122) the routes of `constPiece?` on a constant curve of degree at least 4 with a pole
+    -- off `exp x = 0`, before the quartic route `q4`, then no answer (`PE.constEarly?`)
+    match p.constEarly? with
+    | some ls => ls
+    | none =>
     -- one square root of a quartic with rational coefficients in the powers of `exp x` (a
     -- constant curve of genus 1 with two places at infinity), before the other routes, whose
     -- torsion oracles over the tower or over a number field do not end
@@ -9330,6 +9911,12 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "torsion oracle by proposal (uDecideSHF_spec, uDecideCQ4_spec; the principality " ++
           "tests modulo the primes on a proposed relation, checked: uDecideCQ4Fast_spec)]"]
     match q4 with
+    | some ls => ls
+    | none =>
+    -- (a122) a constant cubic with a pole off `exp x = 0` that `constCubic?` did not answer: no
+    -- answer, at once (`PE.constTail?`; the routes below never answered such an input and some
+    -- do not end)
+    match p.constTail? with
     | some ls => ls
     | none =>
     -- (a89) one root over `x`, `log x` and the `exp(k x)`, in a denominator (`1/√(eˣ + 2 log x
@@ -9706,6 +10293,25 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "derivation rescaled by dx/dw (uDecideConPG_spec), then chainK (conPDecide_spec)]"]
         match (if conPE && !conPX then Uni.conPDecide (uSearchU search) radC ue else none) with
         | some b => some (conPMsg b)
+        | none =>
+        -- (a124) one radical `ⁿ√P(x)`, `n = 2, 3`, `3 ≤ deg P ≤ 6`, rational coefficients, times a
+        -- rational function: the constant-curve deciders in the variable `x` (`Uni.uDecideOR`),
+        -- before `uDecideS`, whose search runs the torsion oracle over the field of a branch
+        -- point (`√(−2x⁴ + 2x + 3)`, `∛(2x³ + x + 1)`: no answer in 300 s before)
+        match Uni.uDecideOR ue with
+        | some b => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uDecideOR on the parsed expression: the curve " ++
+              "y^n = P(x) over Q; a square root by the residue-free class (uDecideSG), the " ++
+              "Mumford pairs certified non-torsion by Cantor chains at two primes (uDecideSQ6Mu), " ++
+              "the full decision over the field of the poles (uDecideSHE), a83's cubic model of " ++
+              "a quartic (uDecideQ4E), a116's quintic model of a sextic at a rational root " ++
+              "(uDecideS6X), a118's model at an irrational root (uDecideSHMob), each also on the " ++
+              "twist by the leading coefficient (kapRun_ok); a radicand q^2 s read as q sqrt(s) " ++
+              "(rnRunD_ok); a cube root of a cubic projected from a rational point onto " ++
+              "W^2 = Delta(s), then a83's cubic model from its rational point, the identities " ++
+              "checked by zero tests (biratRun_spec, cubeRunW_ok), after the twist " ++
+              "root(P, 3) = root(k, 3) root(P/k, 3) when the leading coefficient k is not a cube " ++
+              "(kapNRun_ok) (uDecideOR_spec)]"]
         | none =>
         -- (`--nocert`: for one radical with factors of different multiplicities, the covers of
         -- the library's candidates first, `uDecideSC`)
@@ -12370,6 +12976,58 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "kappa_span); split by characters, each term decided by Tower.decide3 " ++
           "(xbForR_spec, the proof of xbForC2_spec; tDecideXBR_spec: runTrigN, in every " ++
           "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+    -- (a110) sines and cosines of two arguments in a denominator (`x/(2 + cos(eˣ) cos x)`): the
+    -- reading is a rational function of `τ₁ = exp(i r₁)`, `τ₂ = exp(i r₂)` over `ℚ(i)(x)(v)`,
+    -- `v = exp(a₁)`, a tower of height 4 (`tDecideT4_spec`); last, it answers only its class
+    -- (a112) the search first, both orders of the two exponentials, the summands grouped by
+    -- their denominators in the two exponentials, each group decided on its own (`t4Sum`:
+    -- `D′/D + 1`, `5 D′/D`, `D′/D + cos x/x`, `D₁′/D₁ + D₂′/D₂`; `tDecideT4S_spec`)
+    -- (a114) repeated factors `τ₂ᵏ sdᵐ`: Hermite reduction in the codes, one congruence per step,
+    -- the summands grouped by the factors of their denominators (`tDecideT4H_spec`)
+    -- (a119) the residue read at a point (`hTestP`: the jets of the codes at a point of `ℚ(i)³`,
+    -- no exact identity but the Hermite chains), several logarithms with constants read at
+    -- points, one fraction split over its denominator (`tDecideT4R_spec`)
+    let trigT4 : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.length < 2 then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      let b ← Uni.tDecideT4R bs e
+      pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
+          "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+          "i = root(-1, 2)", ans b,
+        "[certified decision: the value of tDecideT4 on the parsed expression: the reading " ++
+          "through exp(i b_j) with one node i is a rational function of two exponential " ++
+          "nodes t1 = exp(i r1), t2 = exp(i r2), r1, r2 in Q[x, v], over the base Q(i)(x)(v), " ++
+          "v = exp(a1(x)); the tower C(x)(v)(t1)(t2) is transcendental when r1', r2' are " ++
+          "linearly independent over Q (indOK, a nonzero 2 x 2 minor of their coefficients; " ++
+          "tower_cert); not elementary: a residue at a factor sd of the denominator in t2 " ++
+          "that is not constant, certified fraction-free over a model of C(x)(v)(t1) by the " ++
+          "Bezout identities modulo sd and a nonzero remainder of the residue test " ++
+          "(nChk, res_core, residueTest_step_exponential; nCore, t4_not: the strong Liouville " ++
+          "theorem); elementary: c log D, c the constant residue found by the search, checked " ++
+          "by gCheck over the model of the four levels (t4_el); both orders of t1, t2 " ++
+          "(t4PairX_spec, t4DecideX_spec); a sum: the summands grouped by their denominators " ++
+          "in t1, t2, each group padded with 0*n for the four nodes and decided on its own " ++
+          "(t4DecideX, or xbDecideC2, xbDecide, xbDecideU without such a denominator), " ++
+          "elementary when every group is, not elementary when exactly one group is not " ++
+          "(combL_spec: HasElementaryIntegral.add/.sub), the whole by t4DecideX when two are " ++
+          "not; a denominator t2^k sd^m, m >= 2: Hermite reduction fraction-free, one checked " ++
+          "congruence per step for each summand (hRun_spec, hPreG_spec), elementary when the " ++
+          "sum of the last remainders is c0 D'/D (remLogOK, hElCore, t4_elH), not elementary " ++
+          "when its residue at sd is not constant (nChkS, res_coreS, hCore, t4_notH); first, " ++
+          "for t2^k sd^m, m <= 2, deg sd <= 4: not elementary when the residue of the last " ++
+          "remainder is not constant, certified at a point of Q(i)^3 by the jets of the " ++
+          "codes (a ring morphism on " ++
+          "the local ring of the point: x, v, t1 algebraically independent) and a nonzero " ++
+          "remainder of the residue test modulo sd, sd squarefree by a resultant over the " ++
+          "local ring (res_coreQ, models3J, dvd_transfer, coprime_transfer, hCoreP, " ++
+          "t4_notP); elementary: sum c_i log D_i, the c_i read at points, checked by gCheck " ++
+          "(t4PairL_spec); one fraction split over its denominator, the equality checked " ++
+          "over the four levels (t4_eqv, t4PairS_spec) (t4SumS_ok, tDecideT4R_spec: " ++
+          "runTrigN, in every differential field with " ++
+          "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
     -- real exponentials of `ℚ[x, v]` beside the base `v = exp(a₁)` (a91; `exp(x eˣ) cos(eˣ)`): the
     -- functional on the non-constant monomials `xᵃ vʲ` (`tDecideXBR2_spec`); after `trigXBR`
     let trigXBR2 : Unit → Option (List String) := fun _ ↦ do
@@ -12394,14 +13052,18 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "characters, each term decided by Tower.decide3 (xbForR2_spec, the proof of " ++
           "xbForR_spec; tDecideXBR2_spec: runTrigN, in every differential field with " ++
           "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
-    match (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse constP).orElse powL).orElse powB).orElse powM).orElse constN).orElse dep).orElse pow).orElse vsub).orElse
+    match ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse constP).orElse powL).orElse powB).orElse powM).orElse constN).orElse dep).orElse pow).orElse vsub).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigME).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (((asn2 u).orElse asnTPa).orElse asnXPa).orElse fun _ ↦
           (asnP1Text p search).orElse fun _ ↦ (axBCText p).orElse fun _ ↦ (a98Text p search).orElse fun _ ↦ a100TextD p).orElse asnL).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK).orElse fun _ ↦ a102Text p search with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK).orElse trigT4).orElse fun _ ↦ a102Text p search with
     | some ls => ls
-    | none => ["outside the class of uDecide (uClass is false)"]
+    | none =>
+      -- (a113) genus `0` with algebraic constants (`akcText`), last
+      ((((akcText p search radC).orElse fun _ ↦ acsText p search radC).orElse fun _ ↦
+        acs2Text p search radC).orElse fun _ ↦ trigKKNText p).getD
+        ["outside the class of uDecide (uClass is false)"]
 
 /-- **A certified antiderivative alone** (`trigAnti`, `atanAnti`, `towerAnti`: a candidate
 checked by `trig_spec`, `mono1_spec`, `Lev.spec`), for `rtb`, which runs it beside the full

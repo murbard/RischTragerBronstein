@@ -5108,3 +5108,878 @@ before `uDecideCE` builds the field of the poles. `agents/a108/b_*.out`.
    `S_Tᴺ`), no rational pole mixed with the orbit; orbits without a square root of `A` modulo
    `S_T` (the divisor not over `ℚ`) still go to `uDecideCE` (field of degree ≤ 8) or fail.
 4. a101's `torsMove` for general divisors: not done.
+
+## Session 28 (a109: divisors given by Mumford pairs over ℚ, the trace functional on whole orbits; 2026-12-03 to 12-09, clone `rtb-a109` at 22dcc19)
+
+### Result
+
+* **a108's two remaining refusals are decided.** `√(e⁵ˣ − eˣ + 2)/(e³ˣ + 2)` and
+  `√(e⁴ˣ − 2eˣ + 3)/(e³ˣ − 2)` are *not elementary* in all four modes (2.6 s and 1.2 s; main:
+  refused in 0.2 to 0.7 s).
+* **28 more quintics are decided** from a grid of 216 (`agents/a109/ncands109.txt`). They are
+  `√f(eˣ)/S(eˣ)` with `f = q₀ w² + S h`, `h(0) = 0`, `S ∈ {e³ˣ ± 2, e³ˣ + 3, e³ˣ + eˣ + 1}`, and all of
+  them were refused on main. Together with the two targets these are the **30 new N vectors**,
+  0.7 to 3.4 s.
+* **The elementary side for sums of orbits** (task 2). `U = p + q√A` now vanishes on
+  `∑ nₖ (Sₖ, ±Yₖ)`: several orbits, rational poles among them, multiplicities up to 4. It is found
+  over `ℚ` by Hensel lifts, the Chinese remainder theorem and a108's `searchM`, then checked by
+  `relCheck`. There are **21 new E vectors** `d/dx [log(p + √A) − ½ log((eˣ − r) D)]`
+  (`D` a quartic with splitting field of degree 24, a rational pole `eˣ = r` and the orbit of `D`
+  each once), 0.17 to 1.4 s, from a grid of 101 (`py/evec109.py`). Main refused all 21. Of the
+  rest, 36 of the 67 mixed vectors were already *elementary* on main and 10 are still refused; the
+  34 vectors with `Nm = D²` (one orbit twice) were all already *elementary* on main through other
+  routes.
+* Task 3 (a101's `torsMove` for general divisors) was not started.
+
+### 1. The Mumford oracle (`MumRed`, `MumTest`, `MumTors`, `MumSound`, `MumProp`)
+
+The setting is `y² = f`, `f ∈ ℚ[x]` squarefree of odd degree, and a divisor
+`Γ = ∑ₖ mₖ ∑_{uₖ(α)=0} (α, wₖ(α))` given by components `(uₖ ∈ ℤ[x], wₖ ∈ ℚ[x], mₖ)` with
+`uₖ ∣ wₖ² − f`. Its points lie in the splitting field of the `uₖ`, which is never built.
+
+* `MR.principal_reduce`: a principal multiple over `ℚ_p` reduces to a principal multiple
+  modulo `p` (integral normalisation of the function `W(x, y)`).
+* `MR.PrincipalMulN.twist` (`y ↦ c y`), `restrict` (points of multiplicity 0 are dropped),
+  `unscale`; `vanish_of_mum`, `principal_of_mum` (the Mumford form of the principality test).
+* `MO.posTest` / **`principal_of_posTest`**: `m Γ̄` is principal modulo `p` when
+  `U = ∏ (x − r)^{m mₖ}`, `U ∣ V² − f` and `U ∣ A + B V` hold, with the degree bounds. Both
+  divisibilities are checked **by proposed quotients** (`V² − f = Q₁ U`, `A + B V = Q₂ U`, one
+  product each). The first version used `CPoly.divMod`, which is cubic, because its step
+  multiplies by a monomial list: a pair of orders around 200 cost 40 s; with the quotients it
+  costs 0.25 s.
+* `MO.negTest` / **`negTest_sound`**, `not_principal_of_negTest`: `t Γ̄` is not principal (a rank
+  test on the columns `xⁱ mod Uₜ`, `xⁱ V mod Uₜ`).
+* `MO.pOKF` (one prime: every `uₖ` splits into distinct simple roots, the ordinates are nonzero,
+  base points and non-speciality as in `supCheckR`), **`pOKF_facts`**, `pOKF_split` (Hensel,
+  `comp_lifts`: the field of the points embeds in `ℚ_p`), `negOK`, `mumCheck` (two primes,
+  `t = gcd(m_p p^{m_p+m_q}, m_q q^{m_p+m_q})`).
+* **`MO.mumCheck_sound`**: over any field of characteristic 0 that contains the points (a family
+  `α` with the components `κ`, all the roots of each `uₖ` once), no multiple of `Γ` is principal.
+* `MP.propose` (untrusted): roots modulo `p` by trial, Cantor orders up to `maxOrd`, the branch
+  `V` by Newton's iteration, `(A, B)` by the extended Euclidean algorithm, and the quotients.
+
+### 2. The trace functional on whole orbits (`ConstMumAux`, `MumTrace`, `ConstMum`)
+
+a108's "residues on one line" turned out to be too narrow. For `√(e⁵ˣ − eˣ + 2)/(e³ˣ + 2)` the
+residues `√2 w(αⱼ)/(−6)` span a space of dimension 3, not a line. The general shape is this: the
+ordinates at the roots of each factor `Uₖ` of the poles are `γ wₖ(α)`, with `γ² = q₀ ∈ ℚ` and
+`f ≡ q₀ wₖ²` modulo `Uₖ`, so every residue is `γ gₖ(α)` with `gₖ ≡ L wₖ / S′` modulo `Uₖ`. The
+functional `ℓ(z) = N₀ Tr_{K/ℚ}(z/γ)/[K:ℚ]` takes the value `N₀ Tr(gₖ(α))/deg Uₖ` on every residue
+of the orbit `k`, the same value for all conjugates. So its divisor is a sum of Mumford pairs,
+the twist by `γ` of `∑ eₖ (Uₖ, wₖ)` on `y² = f/q₀`. For the quintic target it is
+`3 (0, 1) + ∑ (αⱼ, wⱼ)`.
+
+* **`comp_partition`**: with pairwise coprime factors and `∏ Uₖ = κ S`, each pole is a root of
+  exactly one `Uₖ`, and `Uₖ` has `deg Uₖ` of them. The proof counts:
+  `∑ #fibre = m = ∑ deg Uₖ`, and each fibre is bounded by `deg Uₖ`.
+* **`mum_nonprinc`**: restrict to one sign, unscale the 2 of `mqZ`, twist by `γ⁻¹`, then
+  `mumCheck_sound`.
+* **`trace_aeval_pb`**: in a power basis, `Tr(g(θ)) = ∑ⱼ [Xʲ](g Xʲ mod μ)`. This is a108's
+  `trace_gen_pow` generalised.
+* `trC` (computable), **`trC_eq`**: the same sum through `CPoly.divMod` by `U`, with remainders
+  unique against the monic `U/lc U`.
+* **`exists_trace_functional`**: the functional is built on `K = ℚ⟮γ, aᵢ⟯` (finite) and extended
+  to `F`. Its value at `γ g(aᵢ)` is `Tr_{ℚ⟮aᵢ⟯/ℚ}(g(aᵢ))/deg Uᵢ`, through `Algebra.trace_trace`,
+  `trace_algebraMap`, `adjoin.powerBasis`, `minpoly.eq_of_irreducible_of_monic` and
+  `finrank_mul_finrank`.
+* `supPtsMuC` (all data given): a104's Hermite checks over `ℚ`, `q₀`, `N₀ ≠ 0`, `∏ Uₖ = κ S`, and
+  `mcompsOK` for each `k`: `Uₖ` irreducible (`irredQ`), `f ≡ q₀ wₖ²`, `S′ gₖ ≡ L wₖ`,
+  `N₀ trC(Uₖ, gₖ) = eₖ deg Uₖ`, pairwise `gcdOne`; then `mumCheck` on `f/q₀`.
+  **`mum_divisor`** (the ordinates `γ wₖ(aᵢ)`, the functional with the values `±eₖ`, no principal
+  multiple), **`supPtsMuC_soundF`** (a104's proof around it; the integrand of the logarithmic
+  part is moved into `integrandE_two_form`: inside the main proof the same steps ran out of 8M
+  heartbeats).
+
+### 3. The route (`ConstMumRoute`)
+
+`supPtsMu` (untrusted proposals) works as follows:
+
+1. Factor the poles (`factorZB`).
+2. Take the candidates `q₀`: the norms `N(f(α))` over the factors of odd degree, `1`, and `±` the
+   discriminants of the factors of even degree, each reduced to its squarefree representative
+   (`sqClass`).
+3. For each factor, find `wₖ` with `f ≡ q₀ wₖ²` (`RelPM.sqrtMod`) and `gₖ` (`PP.invL`); set
+   `ρₖ = trC/deg`, `N₀ = lcm(den)/gcd(num)`, and put the signs in `wₖ` and `gₖ`.
+4. Run `MP.propose` on `f/q₀`: primes below 400, the first 8 candidates, orders up to 400, and
+   `t ∑ mₖ ≤ 60`.
+
+The theorem chain is `kum_transferMu` (a104's transfer, with no field but the poles and their
+ordinates), `kumSupPtsMu_spec`, `rawSoundN_certPMu`, `Uni.uDecideSHMu_spec`, then
+`Uni.uDecideQ4Mu_spec` (a quartic on a83's cubic model via `biratRun`; the model's residues lie
+in `√3 ℚ(X)`, `q₀ = 12 ~ 3` from the discriminant of `X² − 3`), `uDecideSQMu_spec`, and finally
+`Uni.uDecideCMu_spec` (`uDecideE0G`). Every answer is *not elementary*.
+
+### 4. The elementary side for sums of Mumford pairs (`RelMumN`)
+
+`RelPMN.relPropMN` (untrusted) proceeds in four steps:
+
+1. Take the orbits of the denominator with `A ≡ Yₖ²` modulo them: at most 4, including rational
+   poles, with at least one of degree ≥ 2.
+2. Take the multiplicity vectors `nₖ ∈ [−4, 4]` with `∑ |nₖ| deg Sₖ ≤ 12` and `∑ |nₖ| ≥ 2`, the
+   first 40 by total degree.
+3. Build `pairOf`: Newton's lift of `±Yₖ` modulo `Sₖ^{|nₖ|}` (`henselSqrt`), then `crt`.
+4. Run a108's `searchM` on `(∏ Sₖ^{|nₖ|}, Y)`.
+
+`uDecideRelMN` (`relE`/`relRun`), **`uDecideRelMN_ok`**, `uDecideRelMNX`,
+**`uDecideRelMNX_spec`**.
+
+### CLI (`CLI/Parse.lean`)
+
+* Route definitions (new hunks): `PE.constRelMN?` (before `relPE`) and `PE.constMum?` (before
+  `PE.constPiece?`).
+* Chain edits: in `relPE`, `constRelM?` falls back to `constRelMN?`; in `PE.constPiece?`,
+  `constMum?` is tried after `constTrace?`.
+* Imports: `ConstMumRoute`, `RelMumN` (Parse), and the ten new modules (`RischTragerBronstein.lean`).
+* `--nocert` runs the same code. The proposals enter only through `mumCheck`, `mcompsOK`, the
+  product check and `relCheck`.
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`; 10 new files; nothing existing edited but `CLI/Parse.lean` and `RischTragerBronstein.lean`)
+
+`Sup.MR.principal_reduce`, `Sup.MO.negTest_sound`, `Sup.MO.principal_of_posTest`,
+`Sup.MO.not_principal_of_negTest`, `Sup.MO.pOKF_facts`, `Sup.MO.mumCheck_sound`,
+`Sup.comp_partition`, `Sup.mum_nonprinc`, `Sup.trace_aeval_pb`, `Sup.trC_eq`,
+`Sup.exists_trace_functional`, `Sup.mum_divisor`, `Sup.supPtsMuC_soundF`,
+`Curves.MT.Front.kum_transferMu`, `Curves.MT.Front.kumSupPtsMu_spec`,
+`Curves.MT.Front.rawSoundN_certPMu`, `Uni.uDecideSHMu_spec`, `Uni.uDecideQ4Mu_spec`,
+`Uni.uDecideCMu_spec`, `Uni.uDecideRelMN_ok`, `Uni.uDecideRelMNX_spec`
+(`agents/a109/ax109.out`, after the last build).
+
+### Checked independently (`agents/a109/py/`, plain Python; sympy only for factoring, numeric traces and the E vectors)
+
+* N (`check109.py`, `check109.out`): the trace values `Tr(g)/deg U` (numerically, rounded), the
+  multiplicities, and Cantor orders on `y² = f/q₀` at the first primes where every factor splits.
+  All 29 quintics have an incompatible pair, for example the target `e = (3, 1)` with orders
+  `(31, 278), (43, 261)`. The quartic target (`checkq109.py`): the class is `−4 [(0, √3) − conj]`
+  (the function `(y − √3)/(y + √3)` has the other points as zeros), and a96's `check96.py` (ranks
+  on the quartic itself) gives orders `(11, 15), (13, 7)`: incompatible.
+* E (`echeck109.py`, `echeck109.out`): sympy finds `v F′(v) − g/√A` symbolically zero, and the
+  difference is zero at three points, for all 21.
+
+### Benchmarks
+
+These ran on the final binary in clone `rtb-a109`, over 2594 vectors (main's 2543 plus 51 new:
+30 N, 21 E), two modes at a time. Agent a110 was running its own four benchmarks on the Mac at
+the same time, so absolute totals are inflated.
+
+| mode | result | total | the 2543 of main | main (brief) | the 51 new | slowest |
+|---|---|---|---|---|---|---|
+| default (`bench.py 20`) | ok 2594, wrong 0, timeout 0 | 1326.2 s | 1257.8 s | 1228 s | 62.2 s (0.14 to 3.26) | 7.58 s `root(2x⁶+1, 6)` |
+| `--total` | ok 2594, wrong 0, timeout 0, outside 0 | 1419.9 s | 1348.3 s | 1324 s | 62.2 s (0.14 to 3.30) | 7.24 s (the same) |
+| `--ref` | ok 2594, wrong 0, timeout 0, outside 0 | 822.6 s | 759.4 s | 773 s | 62.8 s (0.13 to 3.39) | 6.61 s (the same) |
+| `--nocert` (`bench.py 60`) | ok 2594, wrong 0, timeout 0, outside 0 | 778.0 s | 714.0 s | 725 s | 63.6 s (0.13 to 3.44) | 6.65 s (the same) |
+
+Per vector against a108's outputs (2518 common vectors, `agents/a108/b_*.out`), no answer
+changed:
+
+| mode | a108 | now |
+|---|---|---|
+| default | 1235.3 s | 1249.9 s |
+| `--total` | 1331.9 s | 1340.2 s |
+| `--ref` | 759.3 s | 754.3 s |
+| `--nocert` | 710.8 s | 709.0 s |
+
+Vectors slower by more than 0.5 s: 4 in default mode (`log(x)·log(x²+√(x⁴+4))` +0.92 s, then
+`root(2x⁶+1, 6)`, `1/(1+∛tan x)`, `root(x²+x+2, 4)/x`, between +0.57 and +0.62 s; trig and log
+inputs that never reach the new routes, so this is load), 1 in `--total`, 0 in `--ref` and
+`--nocert`. Files: `agents/a109/b_*.out`.
+
+| input | main | now (d / t / r / n) |
+|---|---|---|
+| `√(e⁵ˣ − eˣ + 2)/(e³ˣ + 2)` | refused (0.2 s) | N 2.64 / 2.67 / 2.68 / 2.67 |
+| `√(e⁴ˣ − 2eˣ + 3)/(e³ˣ − 2)` | refused | N 1.18 / 1.17 / 1.17 / 1.18 |
+| the 28 grid quintics | refused (0.3 to 1.1 s) | N 0.7 to 3.4 s |
+| the 21 mixed E vectors | refused | E 0.17 to 1.4 s |
+
+### Left
+
+1. **Cost on refusals.** The route adds about 0.5 to 1 s to constant-curve inputs that are
+   refused anyway (it runs to the end of `constPiece?`). It mostly goes to `MP.propose` scanning
+   the primes below 400 and to `sqrtMod` for each candidate `q₀`.
+2. **Orders above 400.** 175 of the 216 grid quintics are still refused (13 were already *not
+   elementary* on main). For most, the twisted
+   class has no two primes with orders ≤ 400 below 400 where every factor splits (`check109.out`:
+   `cert=None`). Larger orders need Cantor beyond 400 and a cheaper `posTest` (the product is
+   `O(m² deg Γ²)`).
+3. **Even degree.** Quartics go through the cubic model. Curves of even degree > 4 are not
+   covered.
+4. **E side.** The 34 `Nm = D²` vectors were already answered on main by other routes, so N > 1
+   on a single orbit is implemented but has no new vector. Multiplicity vectors are capped at
+   `|nₖ| ≤ 4`, total degree 12, and 40 vectors. 10 of the mixed grid are still refused.
+5. a101's `torsMove` for general divisors (task 3): not done. `mumCheck` now gives the oracle
+   for any divisor whose components are Mumford pairs over `ℚ`, which is the piece it needs.
+
+## Session 29 (a111: Cantor chains for the Mumford oracle; orders of any size; sextics with a rational root; 2026-12-09, clone `rtb-a111` at 22dcc19 + a109 + a110)
+
+### Result
+
+* **Orders of any size.** a109's oracle certified `m Γ̄` principal modulo `p` by one function of
+  degree `m deg Γ` and `t Γ̄` non-principal by a rank test of size `t deg Γ`; it was limited to
+  orders ≤ 400 at primes < 400. Both are now **Cantor chains**: `O(log m)` steps, each a function
+  `A + B y` of degree at most `deg Γ + 2g + …`, checked by a handful of polynomial divisibilities
+  over `𝔽_p`. Orders of `10⁵` (the largest seen: 365 734 at `p = 593`) cost a few
+  milliseconds. The proposer computes the **exact** order (baby-step giant-step in the
+  Hasse–Weil interval, then the prime factors stripped).
+* **The grid.** Of a109's 216 grid quintics `√f(eˣ)/S(eˣ)`, **215 are decided** *not elementary*
+  (a109: 41); the last one has order 8 at every prime (torsion, presumably elementary). The 11
+  quartic-pole inputs `…/(e⁴ˣ ± 2)` that are now decided take 10–18 s, all of it in the routes
+  tried before (main itself spends 11–12 s refusing them): they are not test vectors.
+* **Sextics** `y² = q(v)`, `deg q = 6`, with a rational root `x₀`: read on the quintic model
+  `X = 1/(v − x₀)`, `W = y X³` (`biratRun`, `MumSextic.lean`). 67 sample vectors (from a grid of
+  265, `sexcands111.txt`) are *not elementary* in 0.2–1.5 s.
+* **Refusals** are cheaper than in a109 (no Cantor scan to order 400, no `posTest` of degree
+  `m deg Γ`): the remaining grid refusal costs 0.37 s (a109: 1.1 s; main: 0.2–0.7 s).
+
+### 1. Linear equivalence along a chain (`MumChain.lean`)
+
+The setting is `S : SuperData C L`, `S.n = 2`, `deg S.p` odd, over a perfect field `C`, orders at
+the points over an algebraically closed `K` (later `C = 𝔽_p`, `K = 𝔽̄_p`).
+
+* `eD K u v`: the divisor of a Mumford pair, `mult_a u` at `(a, v(a))`. `Valid S u v`: `u ≠ 0`,
+  `u ∣ v² − p`, `gcd(u, p) = 1` (no Weierstrass point).
+* **`ordAt_mum`**: `U ∣ A + B V` with `(U, V)` valid and the pole bounds (`2 deg A ≤ deg U`,
+  `2 deg B + deg p ≤ deg U`) gives `div(A + B y) = eD U V − (deg U)∞` (a109's `vanish_of_mum`,
+  `le_ordAt_iff_vanish`, `exact_divisor`, the sum of the root multiplicities).
+* `ordAt_polyX_valid`: `div u(x) = eD u v + eD u (−v)`.
+* `Rep S gam c u v`: a function with divisor `c · gam − eD u v` at the finite points.
+* **`rep_step`**: the general Cantor step. `d` the cancelling part of `D₁ + D₂` (`u₁ = d q₁`,
+  `u₂ = d q₂`, `d ∣ v₁ + v₂`), `D₁₂ = (q₁ q₂, W)`, the reduced `D₃ = (u₃, v₃)`, `c` the common part
+  of `D₁₂` and `D₃` (`q₁ q₂ = c q₁₂`, `u₃ = c q₃`, `W ≡ v₃` modulo `c`), and `A + B y` vanishing on
+  `(D₁₂ − c) + ι (D₃ − c)` (branch `V` modulo `q₁₂ q₃`): the new function is
+  `G₁ G₂ d(x) (A + B y) / q₃(x)`. `rep_cancel`: `D₂ = ι D₁`, the function `G₁ G₂ u₁(x)`.
+  `rep_zero`, `rep_base` (the base pair is `Γ` itself).
+* **`rep_final_pos`**: `Rep (eD U₀ V₀) m (const) _` gives `PrincipalMulN` of `m Γ` (the degree
+  theorem `degree_eq` with `ζ = −1` for the pole order, `elem_repr`, the descent of vanishing).
+* **`rep_final_neg`**: `Rep (eD U₀ V₀) t u v` with `0 < deg u < deg p` forbids a principal
+  `t Γ`: the quotient `W_t/G` would be integral with divisor `eD u v`, so a polynomial in `x`
+  (`elem_repr`, pole order `< deg p`), whose orders at `(a, ±v(a))` agree, while `eD u v` is
+  `≥ 1` at one and `0` at the other.
+
+No group law, no Jacobian: every step is a function of small degree.
+
+### 2. The checker (`MumChainCheck.lean`, `MumChainSound.lean`)
+
+* `stepOK` (all divisibilities by `divMod` remainders, the quotients `q₁, q₂, q₁₂, q₃` computed by
+  the checker; `coprimeC` by `egcd`), `cancelOK`, `run`, `chainEnd`, `endPos`, `endNeg`;
+  **`stepOK_sound`**, `cancelOK_sound`, **`run_sound`**, `chainEnd_good`, **`chain_pos`**,
+  **`chain_neg`**.
+* `pBase` (a109's `pOKF` without the multiple) and a109's proofs ported (`pBase_comp`,
+  `pBase_nodup`, `pBase_base`, `pBase_split`, `pBase_facts`).
+* `CStepN`, `CPrime` (a109's base data, `V₀`, the steps), `pOKC`, `mAt`, `mC`; `tC`:
+  `gcd(m_p p^K, m_q q^K)` with `K = ⌊log₂(m_p + m_q)⌋` (**`gcd_dvd_gcd_log`**: enough, since
+  `v_ℓ(m) ≤ log₂ m`; a109's exponent `m_p + m_q` would make `p^K` a number of millions of digits
+  at orders of `10⁵`), `negC`, `mumCheckC`.
+* `pos_at`, `neg_at`, `negC_at`, **`mumCheckC_sound`** (the statement of `mumCheck_sound`; the
+  proof is a109's with the two tests replaced).
+* `MCert` (a109's certificate or a chain), `mumAny`, **`mumAny_sound`**; `MumAnyAux.lean`:
+  **`mum_nonprincA`** (a109's `mum_nonprinc` with `mumAny`).
+* `ConstMum.lean` (edited): `MuD` carries an `MCert`; `supPtsMuC` checks `mumAny`;
+  `mum_divisor` uses `mum_nonprincA`. The theorem chain above (`supPtsMuC_soundF` …
+  `uDecideCMu_spec`) is unchanged.
+
+### 3. The proposer (`MumChainProp.lean`, untrusted)
+
+* `candAt`: a109's roots and base data; `U₀ = ∏ (x − r)^{mₖ}`, `V₀` by Newton (modulo
+  `∏ (x − r)^{max(mₖ, 1)}`, so that `V₀(r) = wₖ(r)` also at points of multiplicity 0); the reduced
+  class and its exact order (`orderOf`: baby-step giant-step with a hash map of reduced pairs, in
+  `[(⌊√p⌋ − 1)^{2g}, (⌊√p⌋ + 2)^{2g}]`, then `exactOrder`).
+* `mkStep`: `d = gcd(u₁, u₂, v₁ + v₂)`, Cantor's composition of the rest, the reduction, `c`,
+  the composition of `D₁₂ − c` with `ι (D₃ − c)`, `(A, B)` by a109's `euclidAB` (`(1, 0)` when
+  the product is `1`, e.g. when `D₁₂` is already reduced).
+* `chainFor m`: `R₂ = red(2Γ)` first (`Γ` itself may reduce to a pair through a rational
+  Weierstrass point, which cannot be doubled: `√(e⁵ˣ + e⁴ˣ + e²ˣ − 1)/(e³ˣ + 2)`, `f(−1) = 0`);
+  `m = 2k`: double-and-add on `R₂` for `k` (odd) or `k − 1` and a last `+ R₂` (even `k`:
+  `(k/2) R₂` has order 2, a sum of Weierstrass points); `m = 2k + 1`: `k R₂ + Γ` last, the
+  cancellations of `ι R` against `Γ` taken by `d`.
+* `propose`: the candidate primes below 1000 in order (a109: 400; the quartic `v⁴ + v + 1` splits
+  completely at density 1/24 and needs `p` up to 593), at most 8; each new candidate paired with
+  the earlier ones in both orders, the first pair with `m_p ∤ tC` whose chains pass `mumCheckC`.
+
+### 4. Sextics (`MumSextic.lean`)
+
+`mob6` (`X⁶ q(x₀ + 1/X)`), `ratRoot` (small fractions), `sexProp`; `uDecideS6Mu`,
+**`uDecideS6Mu_spec`** (`biratRun_spec` with `uDecideSHMu`), `uDecideSQ6Mu` (odd degree, the
+quartic's cubic model, the sextic's quintic model), **`uDecideSQ6Mu_spec`**, `uDecideCMu6`,
+**`uDecideCMu6_spec`**. The residues at the two points at infinity are in `√q₀ ℚ` when
+`lc(q) = q₀` (the candidates are built so); on the model these are the points above `X = 0`.
+
+### CLI (`CLI/Parse.lean`)
+
+* Import: `MumSextic` (its own hunk).
+* Route definition: `PE.constMum?` calls `Uni.uDecideCMu6` (was `uDecideCMu`); the certificate
+  line names the chain theorems. No chain edit.
+* `--nocert` runs the same code; the proposals enter only through `mumAny` (`mumCheckC`), a109's
+  `mcompsOK` and the product check.
+
+### Proved (standard axioms only, `ax111.out`)
+
+`Sup.MC.ordAt_mum`, `rep_step`, `rep_cancel`, `rep_final_pos`, `rep_final_neg`, `run_sound`,
+`chain_pos`, `chain_neg`; `Sup.MO.pBase_facts`, `gcd_dvd_gcd_log`, `pos_at`, `neg_at`,
+`mumCheckC_sound`, `mumAny_sound`; `Sup.mum_nonprincA`, `Sup.mum_divisor`,
+`Sup.supPtsMuC_soundF`, `Curves.MT.Front.rawSoundN_certPMu`, `Uni.uDecideSHMu_spec`,
+`Uni.uDecideQ4Mu_spec`, `Uni.uDecideCMu_spec`, `Uni.uDecideS6Mu_spec`, `Uni.uDecideSQ6Mu_spec`,
+`Uni.uDecideCMu6_spec`.
+
+### Checked independently (`agents/a111/py/`, plain Python; sympy for factoring, numeric traces, series)
+
+* Quintics (`ord111.py`, `ord111.out`): the multiplicities from the numeric traces (a109's
+  method), exact Cantor orders (baby-step giant-step, independent code) at the primes where every
+  orbit splits, and the oracle's argument (`o_p ∤ gcd(o_p p^K, o_q q^K)`): 215 of 216 certified
+  (the 216th has order 8 at every prime).
+* Sextics (`checksex111.py`, `checksex111.out`): residues at `v = 0`, at the roots of `S` and at
+  the two points at infinity (the coefficient of `1/v` at infinity, checked against a contour
+  integral), multiplicities, the divisor moved to the quintic model, Cantor orders, the same
+  argument: 67 of 67 (and 66 of 66 on a second sample).
+
+### Benchmarks
+
+Merged tree (a109 to a113 together, the Mac's main copy, two modes at a time, 2906 vectors): default ok 2906, wrong 0, timeout 0, 1364.4 s; `--total` ok 2906, outside 0, 1462.0 s; `--ref` ok 2906, 896.3 s; `--nocert` (60 s) ok 2906, 847.0 s; the slowest vector `root(2x^6+1, 6)` at about 7 s in every mode. The agent's own runs in its clone covered the default and `--total` modes on the 2611 earlier vectors only.
+
+### Left
+
+1. **Weierstrass points inside a chain.** A step whose reduced sum contains a Weierstrass point
+   fails (`Valid`); the proposer then tries the next pair of primes. A step `2D` with `D`
+   containing a Weierstrass point could be certified by `u(x)` itself (`2 (a, 0) = div(x − a)`):
+   not done.
+2. **Sextics without a rational root** have no odd model over `ℚ`; they need the oracle on the
+   even model (two points at infinity), i.e. `SuperData` without `gcd(n, deg p) = 1`.
+3. **Higher genus**: the chain lemmas are for any odd degree; the proposer's orders use the
+   Hasse–Weil interval for genus `g` and become slow beyond `g = 2` at large `p` (the interval has
+   width `~ 4g p^{g − 1/2}`).
+4. a101's `torsMove` for general divisors (task 4): not started.
+5. The quartic-pole inputs over `e⁴ˣ ± 2` take 10–18 s in the routes tried before `constMum?`.
+
+## Session 30 (a116: the survey; genus 1 first; sextics with a rational root on every odd route; quartics twisted by their leading coefficient; 2026-12-09, clone `rtb-a116` at 22dcc19 + a109 … a113)
+
+### Result
+
+* **The survey** (`agents/a116/grid116.txt`, 320 inputs `√f(eˣ)/S(eˣ)` and `√f(eˣ)·P(eˣ)/S(eˣ)`,
+  `deg f ∈ {3, 4, 5, 6}`, 20 denominators of degree 2 to 4, reducible and irreducible, rational
+  poles among them; 150 random `f`, 170 with `f = q₀ w² + S h`; `rtb --ref`, 40 s, three at a
+  time). Before: 152 N, 1 E, **111 refused, 56 without an answer in 40 s**. The 167 undecided,
+  by cause (`survey_cls.txt`, `py/classify.py`):
+
+  | class | before | after |
+  |---|---|---|
+  | genus 1, cubic radicand (any poles): every one ran without end (300 s on `√(−e³ˣ − e²ˣ + 1)/(e²ˣ + 1)`) | 35 TIMEOUT | **35 N** |
+  | quartics, leading coefficient not a square (26 with no rational point found, so no cubic model over Q; the 6 timeouts have rational poles) | 31 R, 6 TIMEOUT | **31 N**, 6 R |
+  | quartics, leading coefficient a square | 1 R, 1 TIMEOUT | unchanged |
+  | quintics (a101's move `uDecideCM` runs without end on 3, before `constTrace?` would answer) | 1 R, 3 TIMEOUT | unchanged |
+  | sextics with a rational root (a111's route needs residues on one line) | 14 R, 2 TIMEOUT | **16 N** |
+  | sextics without a rational root: no odd model over `ℚ` | 64 R, 9 TIMEOUT | unchanged |
+
+  After (`grid116_ref_after.out`): **234 N, 1 E, 72 R, 13 TIMEOUT** (+82 decided). No answer
+  changed; no N slower by 0.5 s; refusals 0.08 s slower on average. Four quartic refusals with a
+  non-square leading coefficient pay the failed twist: +0.6 to +1.8 s (below).
+* The largest class left (73 of the 85) is **genus 2 without a rational Weierstrass point**: it
+  needs Abel's theorem and the reduction argument with two places at infinity (`SuperData`,
+  `superLogP_sound`, `PrincipalMulN` all assume `gcd(n, deg f) = 1`). a101's `torsMove` and the
+  "several functionals" case (task 4 of a109/a111) did not appear as a class in the random grid
+  (one quintic, a111's order-8 example, is the only trace-torsion input known).
+
+### 1. Genus 1 first (`CLI/Parse.lean`: `PE.constCubic?`)
+
+The cubic constant curves never reached the constant-curve routes: `Uni.constRefuse` gates only
+degree 4 (poles failing `q4FieldOK`) and degree ≥ 5 (poles not small rationals), and the later
+routes for degree 3 (`constE`: `uDecideE0` with the search over the splitting field, `dep`, `pow`)
+run their torsion oracles without end. `PE.constCubic?` (one square root of a cubic with constant
+coefficients in `exp(x)`: `sqrtConstRad 3 ∧ ¬ sqrtConstRad 4`) runs `PE.constPiece?` right after
+`constRefuse?` in `refTextE`, and falls through on `none`. No new theorem: the answers are those
+of `uDecideCM_spec`, `uDecideCNQ_spec`, `uDecideCE_spec`, `uDecideCP_spec`, `uDecideCT_spec`, …
+All 35 grid cubics are *not elementary* in 0.3 to 1.8 s; the two cubic vectors of main
+(`√(e³ˣ − 5e²ˣ + 4eˣ + 1)/((eˣ − 1)(eˣ − 4))` and its factored form) went from 2 s to 0.1/0.3 s.
+
+### 2. Sextics with a rational root on every odd route (`ConstSextic.lean`)
+
+a111's quintic model `X = 1/(v − x₀)`, `W = y X³` (`sexProp`, `biratRun`) for any decider:
+
+* `sexRun D`, **`sexRun_spec`** (`biratRun_spec`, any `D` correct in the shape of `uDecideS_spec`);
+* `sexInner = uDecideSHT ⟨|⟩ uDecideSHE` (a108's rational pole by a trace: the pole `v = 0` and
+  the two points at infinity of the sextic, over the rational pole `X = 0` of the model, are
+  rational poles there; then a101's full decision over the field of the poles), **`sexInner_spec`**;
+  `uDecideS6X`, **`uDecideS6X_spec`**; `uDecideC6X = uDecideE0G uDecideS6X`,
+  **`uDecideC6X_spec`**.
+
+The trace decided all 16 grid sextics with a rational root (0.2 to 1.5 s). a101's move, a99's
+two fields and a104's one pole also run on the model, but their failures cost 5 to 30 s each in
+the interpreter, and the trace answered first on every sample: not included.
+
+### 3. Quartics twisted by the leading coefficient (`ConstQuartKap.lean`)
+
+A quartic `y² = q(v)` without a rational point has no cubic model over `ℚ`, and every quartic
+route refused it at once. But `√q = √κ √(q/κ)` with `κ` the non-square part of `lc(q)`: the twist
+`ŷ² = q/κ` has rational points at infinity, so a83's `sqModel` applies, and a88's `kapRun_ok`
+(the realization extended by a root of `X² − κ`, a constant; `e = √κ ê` checked in normal forms)
+carries any correct decision on `ê = e[√q ↦ √(q/κ)]` back. The poles do not move; the residues are
+divided by `√κ`.
+
+* `k4Inner = uDecideCQT ⟨|⟩ uDecideCMu6` (a108's trace on the cubic model, a109/a111's Mumford
+  pairs), **`k4Inner_ok`** (`UOK`). On the 26 survey quartics each of the two answered alone on some
+  inputs; a99's two fields and a105's one pole never answered where these did not, and failed in up
+  to 20 s (interpreter): not included.
+* `uDecideCK4 = (kapCandsLC e).findSome? (kapRun k4Inner · e)` (`kapCandsLC`: a88's proposal of
+  `κ` from the leading coefficient, untrusted), **`uDecideCK4_ok`**, **`uDecideCK4_spec`**.
+
+CLI: `PE.constKap4?` at the end of `PE.constPiece?` (after `constSex?`), and `PE.constQuartK?`
+(a quartic constant curve, `uDecideCK4` before the quartic routes, which run without end on some
+inputs with rational poles; falls through on `none`; `uDecideCK4` is `none` at once when the
+leading coefficient is a square). The 11 quartic vectors of main with a non-square leading
+coefficient are answered the same, in the same time or faster (`√(2e⁴ˣ + eˣ + 2)/(eˣ − 1)`:
+2.7 s → 0.3 s).
+
+### CLI (`CLI/Parse.lean`)
+
+* Imports: `ConstSextic`, `ConstQuartKap` (one hunk).
+* Route definitions (new hunks): `PE.constSex?`, `PE.constKap4?` (before `PE.constPiece?`);
+  `PE.constCubic?`, `PE.constQuartK?` (after it).
+* Chain edits: in `PE.constPiece?`, `constMum?` falls back to `constSex?`, then `constKap4?`; in
+  `refTextE`, after `constRefuse?`: `constCubic?`, then `constQuartK?`.
+* `--nocert` runs the same code; the proposals (`sexProp`, `kapCandsLC`, `kapNum`) enter only
+  through `biratRun`'s and `kapRun2`'s zero tests and the checks of the inner deciders.
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`; 2 new files; nothing existing edited but `CLI/Parse.lean` and `RischTragerBronstein.lean`)
+
+`Uni.sexRun_spec`, `Uni.sexInner_spec`, `Uni.uDecideS6X_spec`, `Uni.uDecideC6X_spec`,
+`Uni.k4Inner_ok`, `Uni.uDecideCK4_ok`, `Uni.uDecideCK4_spec` (`agents/a116/ax116.out`).
+
+### Checked independently (`agents/a116/py/check116.py`, plain Python; sympy only to parse and factor over `ℚ`)
+
+For every new vector: a rational pole `a` (`f(a) ≠ 0`, nonzero residue `r₀ √f(a)`); at every other
+pole `α` (each irreducible factor), `f(α)/f(a)` not a square in `ℚ(α)`, by a simple root of the
+factor modulo a prime where `f/f(a)` is a non-residue; for even degree, `lc(f)/f(a)` not a square.
+Then a functional is 1 on `r₀ √f(a)`, −1 on its conjugate, 0 elsewhere, and an elementary integral
+would make `P = (a, f(a))` torsion on the twist `Y² = f(a) f(v)`. Non-torsion: orders `o_p, o_q`
+at two good primes with `o_p ∤ gcd(o_p p⁶⁴, o_q q⁶⁴)`; odd models by a111's Cantor code
+(`cantor.py`, `ord111.order`), sextics on the quintic model at a rational root, quartics (no odd
+model over `ℚ`) by linear algebra modulo `p`: `n[(a, b) − (a, −b)]` is principal iff some `A + B Y`
+with `deg A ≤ n`, `deg B ≤ n − 2` vanishes to order `2n` at `(a, b)` (Riemann–Roch on
+`L(n∞₊ + n∞₋)`), `n` running over the divisors of `#C(𝔽_p)`. 53 of the 82 new grid answers (the checker was run on the 35 cubics, the 16 sextics and 27 of the 31 quartics) have
+such a pole and pass (`check_tgt1.out`, `check_q4.out`, `check_q4to.out`); those are the vectors.
+
+### Benchmarks
+
+These ran on the final binary in clone `rtb-a116`, over 2959 vectors (the 2906 of the clone's
+initial state plus the 53 new), two modes at a time (default with `--total`, then `--ref` with
+`--nocert`; other agents' benchmarks ran on the Mac at the same time).
+
+| mode | result | total | the 2906 | merged main (brief) | the 53 new | slowest |
+|---|---|---|---|---|---|---|
+| default (`bench.py 20`) | ok 2959, wrong 0, timeout 0 | 1393.3 s | 1365.2 s | 1364 s | 28.1 s (0.2 to 1.5) | 7.19 s `root(2x⁶+1, 6)` |
+| `--total` | ok 2959, wrong 0, timeout 0, outside 0 | 1489.0 s | 1461.1 s | 1462 s | 27.9 s (0.2 to 1.6) | 7.05 s (the same) |
+| `--ref` | ok 2959, wrong 0, timeout 0, outside 0 | 909.7 s | 887.3 s | 896 s | 22.4 s (0.1 to 1.4) | 6.91 s (the same) |
+| `--nocert` (`bench.py 60`) | ok 2959, wrong 0, timeout 0, outside 0 | 862.7 s | 840.6 s | 847 s | 22.1 s (0.1 to 1.4) | 6.93 s (the same) |
+
+Per vector against a115's outputs of the same day (2897 common vectors, `agents/a115/b_*.out`; a
+reference run under comparable load): no answer changed, no vector slower by more than 0.5 s
+except `√((eˣ − 5)²(1 − e³ˣ)) − (eˣ − 5)√(1 − e³ˣ)` in `--total` (+0.51 s; two radicals, it reaches
+none of the new routes; 1.33 s in `tests/baseline-total.txt`, 1.40 to 1.47 s rerun under load).
+The two cubic vectors of main: 2.0 s → 0.1 s (`--ref`). Files: `agents/a116/b_*.out`.
+
+### Left
+
+1. **Genus 2 without a rational Weierstrass point** (73 of the 85 grid inputs left): needs the
+   even-degree theory (two places at infinity in `PrincipalMulN`, Abel's theorem, the reduction
+   argument, a Cantor/balanced-divisor checker). No birational trick: a genus-2 curve has an odd
+   model over `ℚ` iff it has a rational Weierstrass point; twisting only scales the radicand.
+2. **The quartic twist pays on failure**: 4 grid refusals with a non-square leading coefficient
+   are 0.6 to 1.8 s slower (`CQT` and `CMu6` both run on the twist).
+3. a101's move `uDecideCM` runs without end on 3 grid quintics
+   (`√(2e⁵ˣ − 4e⁴ˣ − 13e³ˣ − 31e²ˣ − 11eˣ − 5)/(e³ˣ + e²ˣ − 3eˣ − 3)`), where `uDecideCT` answers in 3 s
+   (interpreter); `constPiece?` tries `uDecideCM` first. 36 further quintics with mixed rational
+   and quadratic poles were all answered, so the hang is rare; not reordered.
+4. 7 quartics (cubic model available or twisted) and one quintic are refused by every route; one
+   quartic with rational poles and a square leading coefficient runs without end in
+   `constPiece?` itself.
+5. a101's `torsMove` / several functionals: no class in the random grid; a111's order-8 quintic
+   `√(e⁵ˣ + 2e²ˣ − 1)/(e³ˣ + 2)` has all its residues on `iℚ` with `f + 1 = v²S`, the divisor
+   `5[(0, i) − ∞]`; presumably elementary through a function of high degree (beyond `relPropMN`'s
+   multiplicity 4).
+
+## Session 31 (a118: sextics without a rational root on their quintic model at a root, inside the proofs only; 2026-12-10, clone `rtb-a118` at 22dcc19 + a109 … a116)
+
+### Result
+
+* **Genus 2 without a rational Weierstrass point is decided on the *not elementary* side.**
+  These are `√f(eˣ)·P(eˣ)/S(eˣ)` with `deg f = 6` and `f` without a rational root (69 of the 73
+  have `f` irreducible). Of the 73 such inputs of a116's grid, 64 are *not elementary* in 0.1 to
+  1.6 s (`--ref`). The other 9 are refused in at most 0.15 s. Before, all 73 were refused or ran
+  without end.
+* **On the whole grid** (320 inputs, `--ref`, 40 s, `grid116_ref_a118.out`, compared by
+  `py/cmpgrid.py`):
+
+  | | N | E | R | TIMEOUT |
+  |---|---|---|---|---|
+  | a116 | 234 | 1 | 72 | 13 |
+  | now | **298** | 1 | 17 | 4 |
+
+  The 64 new answers are 55 refusals and 9 timeouts that are now *not elementary*; all are
+  sextics. No answer changed. The 17 refusals that remain are 0.013 s slower on average (at most
+  0.44 s). Two quintics were 0.7 and 0.9 s slower: they never reach the new route, which gives up
+  on degree ≠ 6 first, so this is load from the benchmarks running at the same time.
+* No computation over `ℚ(θ)`: the root `θ` of `f` and `√lc(f)` exist only in the proofs, in
+  a104's number field of the poles.
+* **60 new N vectors**, each checked independently in plain Python (`py/check118.py`,
+  `check118.out`).
+* The elementary side (task 4) was not started.
+
+### 1. Design (written before coding; the choice and why)
+
+The survey (`py/proto118b.py`, `proto118b.out`) showed two things:
+
+* a109's class covers 13 of the 73 inputs. That class needs one `q₀` with `f ≡ q₀ w²` modulo
+  every factor of the poles.
+* **69 of 73** become reachable when the orbits where `f/q₀` is not a square are killed by the
+  trace (a108's `trace_odd` with one certificate prime per factor). In that case the divisor on
+  the support has orders at two primes that are incompatible on the model at a `p`-adic root.
+
+The candidates were weighed as follows:
+
+* **(b) The even-degree theory** needs orders at `∞±`, the degree theorem and `PrincipalMulN`
+  with two poles. a91's `superFrontMob_spec` already avoids all of that by moving a branch point
+  to infinity.
+* **(a) Taken literally** (an odd model over `ℚ(θ)` at the expression level) would need deciders
+  with coefficients in number fields.
+* **(c) Alone** gives the oracle but not Abel's theorem.
+
+The mix chosen: **the model at `θ` inside the proofs**. The Abel side runs on the odd model
+through the rescaled derivation. The new theory is only the residue at the images of infinity,
+and only structurally: it lies in `√lc · ℚ(θ)`, and its value is never computed. The oracle runs
+on the same model over `K = ℚ(θ)(α)`. Each prime embeds `K` with its own `p`-adic root, and the
+reductions are the models of `f̄` at roots `r` modulo `p`.
+
+### 2. The Abel side on the model (`MobAbel`, `MobRes`, `MobLog`, `MobBase`, `MobTrans`)
+
+* **`abel_componentR`**: a104's `abel_componentL` with the residues given as data (`ρ i k` at
+  `(aᵢ, ζᵏbᵢ)`, zero at the other non-branch points) in place of `res_integrand`.
+* `MobRes`, the residues read off the expansion:
+  * **`res_struct0`**: at `(0, β)`, for `N(x)/H(x) · y` over a subfield `F₀` that defines `p`, the
+    residue is `β μ(s)` with `s ∈ F₀`. The branch is `β Z`, where `Z² = p/p(0)` over `F₀` and
+    `Z(0) = 1`, by uniqueness of square roots with a given constant term (`ps_sq_unique`). The
+    denominator is `X^k H₁`, `H₁(0) ≠ 0`, with `PowerSeries.map` and the inverse (`ps_map_inv`).
+  * **`res_frac_reg`**: no residue where every denominator is nonzero.
+  * **`res_simple`**: residue `c β` at a simple pole (a104's `res_elemW_div`).
+* **`superLogR_sound`**: on `w² = P(t)` (odd degree), the integrand is given in two ways:
+  * globally, as fractions over `F₀` whose denominators divide `t^E P^E ∏ (t − aᵢ)`;
+  * near each `aᵢ ≠ 0`, as `cᵢ w/(t − aᵢ) + regular`.
+
+  If `ℓ` is integral on the `cᵢ (±bᵢ)` and vanishes on `b_{i₀} F₀` (with `a_{i₀} = 0`), and no
+  multiple of the divisor is principal, then the integrand is not elementary. The proof goes
+  through `super_lift`, `super_abel` and `abel_componentR`.
+* `MobBase`:
+  * `mobC f e = rev((trim f(x + e)).drop 1)` (a91's `mobData` curve);
+  * **`mobC_coeff'`** (any characteristic): the coefficients are the Taylor coefficients backwards;
+  * `mobC_length`.
+* **`mobLog_sound`** (`MobTrans`): `t = 1/(x − θ)`, `w = y t³`, the derivation divided by `t′`
+  (`hasElementaryIntegral_rescale_iff`).
+  * The global form takes the three terms `B`, `B₁/f` and `L/S` as `F₀`-fractions (`revS`,
+    `eval_revS`). The factor `t^{deg S} S(θ + 1/t)` over `F` is `r ∏ (t − aᵢ')` (`revS_fac`).
+  * The form near the poles uses `pole_id` and `split_id`.
+  * The points are `mobPtA`, `mobPtB` and `mobZ`, with the image of infinity last.
+
+### 3. The oracle on the model (`MobOracle`)
+
+* The checks:
+  * `pBaseM` checks a109's base data on the model modulo `p`, a simple root `r` of `ḡ`, and the
+    roots `x ≠ r` of the components;
+  * `pOKCM`, `negCM` and `mobCheckC` are a111's chains on `fmP p f r = mobC f̄ r`, with the points
+    `1/(x − r)`.
+* The reduction of the model:
+  * **`model_coeff_lift`**: the coefficients of the model over `K` are `p`-integral under `φ`,
+    with reduction `mobC f̄ r` (`exists_fZ`: the integral model of `f`);
+  * `model_map`: the model commutes with embeddings.
+* **`embed_theta`**: `ℚ(θ)(α) → ℚ_p` with `θ ↦ θ_p` (`algHomAdjoinIntegralEquiv`, then
+  `nonempty_algHom_adjoin_of_splits` over `ℚ(θ)`).
+* **`pBaseM_facts`** gives `SupGoodData` for the model through `supCheckR_spec`. The model point
+  `1/(z − θ_p)` is a unit inverse. `β'² = P(α')` comes from a91's `P_eval`.
+* `posM_at` and `negM_at` apply `MC.chain_pos` and `MC.chain_neg` on `stdSuper (ZMod p) fm`
+  (`famM`, `branchM_eval`).
+* **`mobCheckC_sound`**: a111's argument over `K` with `fK` the model (odd degree), unchanged.
+* Two models at different roots differ by a 2-torsion class, so the orders `m_p` and `m_q`
+  belong to the same class over `K`, the one with its fixed `θ`.
+
+### 4. The functional, the check and the route (`MobFun`, `ConstMob`, `MobProp`, `ConstMobRoute`)
+
+* **`exists_trace_functional2`**: a109's trace functional on `ℚ(γ, aᵢ, zⱼ)`. It keeps a109's
+  values and vanishes on every `c(t) u` with `u² = Q(t)` and `Q(t)/q₀` not a square
+  (`trace_odd`).
+* `MobD`, **`supPtsMobC`**. The check covers:
+  * a104's Hermite checks;
+  * the support (a109's `mcompsOK`);
+  * the other factors (`TC.facsOK` for `f`);
+  * all factors pairwise coprime, their product `κF S`;
+  * `g` and `√(lc/q₀) ∉ ℚ(θ)` (`TC.facsOK` for the constant `lc`);
+  * `mobCheckC` on `f/q₀`.
+* **`mob_divisor`**: the partition of the poles (a109's `comp_partition` on the combined list),
+  the ordinates `γ wₖ` on the support, and the values `±eₖ`, `0` and `0` at infinity. On the
+  model, no principal multiple:
+  * `restrict` to the support, first sheet;
+  * `unscale 2`;
+  * `twist γ⁻¹`, the model of `f/q₀` being `q₀⁻¹` times that of `f` (`model_smul`);
+  * then `mobCheckC_sound`.
+* **`supPtsMobC_soundF`**: a109's proof with `mobLog_sound` (`F₀ = ℚ⟮θ⟯`).
+* `MobP.propose` (untrusted): a111's proposer on the model. It uses the root `r`, `findBase` and
+  `solveLam` on `fm`, the exact order, and the chains.
+* `MobR.proposeMob` (untrusted):
+  * the support from a109's `compFor`;
+  * `TP.certNS` for the other factors and for `lc`;
+  * `g` the factor of `f` of smallest degree (at least 2);
+  * the `q₀` candidates of a109.
+* The rest is the usual chain:
+  * **`kum_transferMob`** (`θ` and `√lc` added to `NFC.exists_nf`);
+  * `kumSupPtsMob_spec`, `rawSoundN_certPMob`, `Uni.uDecideSHMob_spec`;
+  * **`Uni.uDecideCMob_spec`** (`uDecideE0G`).
+
+  Every answer is *not elementary*.
+
+### CLI (`CLI/Parse.lean`)
+
+* Import: `ConstMobRoute` (its own hunk).
+* Route definition: `PE.constMob?` (`Uni.uDecideCMob`), placed before `PE.constPiece?`.
+* Chain edit: in `PE.constPiece?`, `constKap4?` falls back to `constMob?`.
+* `--nocert` runs the same code. The proposals enter only through `supPtsMobC`, which covers
+  `mobCheckC`, `mcompsOK`, `facsOK`, the product and the Hermite checks.
+
+### Proved (standard axioms only, `ax118.out`)
+
+`Sup.abel_componentR`, `Differential.SuperData.res_struct0`, `res_frac_reg`, `res_simple`,
+`Sup.superLogR_sound`, `Sup.mobC_coeff'`, `Sup.revS_fac`, **`Sup.mobLog_sound`**,
+`Sup.MO.model_coeff_lift`, `Sup.MO.model_map`, `Sup.MO.embed_theta`, `Sup.MO.pBaseM_facts`,
+`Sup.MO.posM_at`, `Sup.MO.negM_at`, **`Sup.MO.mobCheckC_sound`**,
+`Sup.exists_trace_functional2`, `Sup.model_smul`, **`Sup.mob_divisor`**,
+**`Sup.supPtsMobC_soundF`**, `Curves.MT.Front.kum_transferMob`, `kumSupPtsMob_spec`,
+`rawSoundN_certPMob`, `Uni.uDecideSHMob_spec`, **`Uni.uDecideCMob_spec`**. 10 new files. Nothing
+existing was edited except `CLI/Parse.lean` and `RischTragerBronstein.lean`.
+
+### Checked independently (`agents/a118/py/check118.py`, plain Python; sympy for parsing, factoring over `ℚ` and numeric roots)
+
+For each vector, for some `q₀`:
+
+* the support orbits (`f/q₀` a square modulo `U`, `w` interpolated and checked exactly), with
+  trace values `ρ_U` (numeric, rounded) and multiplicities `e_U = N₀ ρ_U`;
+* a certificate prime for every other orbit;
+* `lc/q₀` not a square in `ℚ(θ)` (a root of the factor `g` modulo `p`, with `lc/q₀` a
+  non-residue);
+* the orders of `∑ e_U (P − ιP)` at two primes. They are computed on the quintic model at a root
+  modulo `p` with a111's Python Cantor code (baby-step giant-step). They are cross-checked on the
+  model at a second root when there is one. They are taken for the doubled class, which does not
+  depend on the root.
+
+Result: `o_p ∤ gcd(o_p p⁶⁴, o_q q⁶⁴)` for 64 of 64.
+
+### Benchmarks
+
+The agent's own runs were not finished. Merged tree (a109 to a119 together, the Mac's main copy, 3123 vectors, two modes at a time, under heavy load from three other agents): default ok 3123, wrong 0, timeout 0, 2185.5 s; `--total` ok 3123, outside 0, 2254.8 s; `--ref` ok 3123, 1256.4 s; `--nocert` (60 s) ok 3123, 1200.1 s.
+
+### Left
+
+1. **The elementary side** for this class (a checked logarithm through `relCheck` on the
+   sextic): not started.
+2. **The 9 refusals.** The independent checker finds no `q₀` that passes all of these at once:
+   * a non-zero divisor on the support;
+   * certified other orbits;
+   * `lc/q₀` not a rational square, certified in `ℚ(θ)`;
+   * incompatible orders below 1200.
+
+   The likely cause is the case `lc/q₀` a rational square. There the images of the points at
+   infinity carry `±N₀ ρ δ` and must enter the divisor on the model as a component `(t, δ)`.
+   That needs the value of the residue at `t = 0`: it is `β∞ s(θ)` with `s(θ)` rational, and it
+   would be computed by the checker in `ℚ(θ)`. Not done.
+3. The same machinery gives sextics with a rational root and quartics with a root of degree ≤ 3
+   of the radicand *without* a cubic or quintic model over `ℚ`. Quartics would need the cubic
+   model at `θ`: `mobC` with `deg f = 4` and the same proofs at degree 3. They are not wired.
+4. Curves of higher even degree (`deg f = 2g + 2`): the proofs fix `deg f = 6` only in
+   `mob_facts`, `mobLog_sound` and `mobCheckC`. Generalizing them is bookkeeping.
+
+## Session 32 (a122: the constant-curve family without runaways; the elementary side by torsion relations read off the residues; 2026-12-10, clone `rtb-a122` at 22dcc19 + a109 … a119)
+
+### Result
+
+* **No runaway on the family.** On 720 inputs `√f(eˣ)·P(eˣ)/S(eˣ)` (a116's grid of 320 and a new
+  grid of 400, `py/grid122.py`), `--ref`, 40 s, three at a time:
+
+  | | N | E | R | no answer in 40 s | over 3 s | over 5 s | total |
+  |---|---|---|---|---|---|---|---|
+  | a116's grid, after a118 | 298 | 1 | 17 | 4 | 36 | 16 | 528 s |
+  | a116's grid, now | **300** | 1 | 19 | **0** | 2 | 1 | 129 s |
+  | grid of 400, before | 360 | 0 | 21 | 19 | 96 | 51 | 1620 s |
+  | grid of 400, now | **375** | 0 | 25 | **0** | 10 | 1 | 218 s |
+
+  No answer changed: 17 timeouts are now *not elementary*, 6 are refusals (in under 1 s), and
+  the refusals that stayed refusals are 1.2 s faster on average. The slowest input takes 7.7 s
+  (`√(−e⁴ˣ + 2e²ˣ + 6eˣ + 2)(eˣ + 1)/(e²ˣ + eˣ + 1)`, a101's route).
+* **The elementary side** (`RelTors.lean`): the multiplicities of `U = p + q√A` read off the
+  residues, the order of the class at two primes, `U` by linear algebra on the Mumford pair (up
+  to 48 zeros), and a check that never inverts `U`. On a family of 144 elementary integrals built
+  from torsion points of orders 3 to 8 (genus 1 and 2, sextics without a rational root,
+  `py/efam.py`), before: 122 *elementary* (16 over 5 s), 20 refused, 2 without an answer; now
+  143 *elementary* and 1 *not elementary* (a111's order-8 quintic, which turns out not to be
+  elementary), all in at most 0.8 s.
+* **40 new vectors** (34 E, 6 N), each checked independently.
+
+### 1. Where the time went (`agents/a122/Prof.lean`, a `diag` executable; `prof.sh`, `profpy.py`)
+
+Every route of the chain was timed alone (compiled, 6 s cap) on the 720 grid inputs (a116's grid
+and a new grid of 400, `py/grid122.py`, seed 122: 100 random radicands with numerators of degree up
+to 4, 80 reducible radicands, 80 repeated poles `S²` and `S² T`, 140 structured `f = q₀ w² + S h`,
+28 denominators) and on the 564 constant-curve vectors of the benchmark that reach the curve
+routes. Findings:
+
+* **Order.** `PE.constPiece?` tried a101's `uDecideCM` and a99's `uDecideCNQ` first. They run for
+  tens of seconds or without end on inputs that a108's trace (`uDecideCT`, 20 ms to fail, 0.1 s
+  to answer) or a116's twist (`uDecideCK4`) answer at once. On the surveys every answer of
+  `uDecideCM`/`uDecideCNQ` but 7 was also an answer of a cheaper route, and every answer of
+  a101's `uDecideCE` was also one of `uDecideCM` or (elementary side) of the new `uDecideRelTX`.
+* **Multiplicities.** a109's Mumford proposer (`MPR.proposeQ`) and a118's (`MobR.proposeMob`)
+  turn the residue ratios into multiplicities; on two quartics they were 16, 64, 64, 21, 16 and
+  16, 16, 291 (the base pair of degree in the hundreds): `uDecideCMu6` ran without end. Every
+  answer seen had multiplicities at most 4.
+* **Eager evaluation.** The quartics that `constPiece?` answers in 0.4 s reached it only through
+  `constN` at the end of the chain, after `uDecideCQ4` (13 s on `√(e⁴ˣ + e³ˣ − 10e²ˣ − 6eˣ + 3)/
+  (e²ˣ − eˣ − 2)`).
+* **The tail.** For a constant curve with a pole off `eˣ = 0`, no route after `q4` and `constP`
+  (`uDecideCH`) answered on the surveys, and some of them did not end
+  (`√(−e³ˣ − e²ˣ − 3eˣ − 3) eˣ/(e⁴ˣ − 2)`: no answer in 60 s).
+* **Quartics with a quartic pole and a non-square leading coefficient**: every quartic route
+  spent 2 to 5 s before failing (19 s in all); only the twist ever answered in that class.
+
+### 2. The fixes (CLI order and untrusted gates; two proposers bounded)
+
+* **`PE.constPiece?` by cost** (chain edit): `uDecideCK4` (the twist; `none` at once unless a
+  quartic with a non-square leading coefficient), `uDecideCMu6`, `uDecideCT`/`uDecideCQT`
+  (`constTrace?`), `uDecideC6X`, `uDecideCMob`, `uDecideCP`, `uDecideCQP`, then
+  `uDecideCMC 100 400 48` and `uDecideCNQ`. `uDecideCE` is no longer tried there (it never
+  answered alone on the surveys; its one benchmark answer, elementary, is now `uDecideRelTX`'s).
+  The two routes that were inline in `constPiece?` became `PE.constCM?` and `PE.constCNQ?` (route
+  definitions, texts unchanged but for the theorem names).
+* **`uDecideCMC B mo K0`** (`ConstMoveB.lean`): a101's `uDecideCM` with the candidate primes
+  below `B` and the orders up to `mo` as parameters, and both oracles capped: `torsCap K0 t` gives
+  no answer on a divisor whose multiplicities add up to more than `K0` (**`torsCap_spec`**), then
+  `supPtsMC` (**`supPtsMC_sound`**, a101's proof), `kumSupPtsMC`, `certRNPMC`,
+  **`rawSoundN_certPMC`**, **`uDecideCMC_spec`**. The runaways were the oracle on divisors of large
+  degree: on the cubic model of `√(e⁴ˣ − 3e³ˣ + 3e²ˣ + eˣ − 2)(e²ˣ + 2eˣ)/(e²ˣ − eˣ − 2)` the
+  residues `−1/3, 4/3, 4/3, −7/16, −1/3` give 16, 64, 64, 21, 16 at rational points. On the 236
+  survey inputs that `uDecideCM` answered or ran on for more than 6 s: `uDecideCM` 211 answers
+  within 10 s, `uDecideCMB 100 400` (primes below 100) 215, **`uDecideCMC 100 400 48` 223**, every
+  one that no other route answers, and it runs past 12 s only on 5 that a cheaper route answers
+  first. Bounding the orders instead (`mo = 100`, `60`) lost answers; the cap 96 or 160 left more
+  runaways.
+* **`Uni.quartKapOnly`** (`ConstTail.lean`, untrusted): a quartic whose leading coefficient is
+  not a square and with a pole factor of degree ≥ 4: the twist alone (on the surveys only the
+  twist answered in that class; the other quartic routes spent 2 to 5 s each).
+* **`PE.constEarly?`** (route definition; chain edit after `constQuartK?`; gate
+  `Uni.constTail`): on a constant curve of degree ≥ 4 with a pole off `eˣ = 0`, the routes of
+  `constPiece?` before `uDecideCQ4` (13 s → 0.4 s on `√(e⁴ˣ + e³ˣ − 10e²ˣ − 6eˣ + 3)/(e²ˣ − eˣ −
+  2)`), then *no answer* (`PE.constTailText`). Every answer of `uDecideCQ4` and of a93's
+  `uDecideCH` on the benchmark and the grids is also one of these routes (but
+  `eˣ/√(e⁴ˣ + 1)`, without a pole there, so not gated), and `uDecideCQ4` ran without end on
+  `√(e⁴ˣ − 3e³ˣ + 3e²ˣ + eˣ − 2)(…)/(e²ˣ − eˣ − 2)`, `uDecideCH` on
+  `√(2e⁵ˣ + 3e⁴ˣ − 13e³ˣ − 8e²ˣ + 12eˣ + 3)(e⁴ˣ + 1)/(e²ˣ + eˣ − 6)`.
+* **`PE.constTail?`** (route definition; chain edit after `q4`): the same refusal for a constant
+  cubic with a pole off `eˣ = 0` that `constCubic?` did not answer (the tower routes after it ran
+  past 60 s on `√(−e³ˣ − e²ˣ − 3eˣ − 3) eˣ/(e⁴ˣ − 2)`). `constCubic?` and `constRefuse?` are
+  unchanged.
+* **Multiplicities** (two untrusted proposers, one line each): a109's `MPR.proposeQ` gives up on a
+  `q₀` whose multiplicities exceed 16 (`ConstMumRoute.lean`), a118's `MobR.proposeMob` on those
+  above 64 (`ConstMobRoute.lean`; 16 lost four sextic answers there). The checkers and theorems
+  are untouched.
+* **Eagerness** (a lesson): a route bound by a plain `let` in a `do` block is computed before the
+  `orElse` that should guard it (an earlier draft of `constTail?` ran `uDecideCH` for 16 s before a
+  route that answers in 50 ms); the routes of `constPiece?` are a list of thunks.
+
+### 3. The elementary side: torsion relations read off the residues (`RelTors.lean`)
+
+* **The family** (`py/efam.py`, `py/checkE.py`): `c d/dx log((p + q√f)/(p − q√f))`, `v = eˣ`,
+  with `div(p + q y)` a torsion relation of order 3 to 8: Tate normal forms `E(b, c)` (orders 4
+  to 8) moved to `v = a`, `curve3` (order 3); `n T`, the conjugate pair `Q` on a line through `T`
+  (`Q ~ −T`, so `n Q`), `Q + (n − 1)(−T)`, the cubic orbit `C` on a conic through `T`
+  (`n C`, `2n C`, `C + (n − 1)(−T)`); genus 2: `f = p₀² − c (v − r)⁵` (`T` of order 5), quartic
+  orbits through `T` (`5 C`, `C + 4(−T)`); `f = p² − c ∏ Sₖ^{nₖ}` (quintics, sextics with and
+  without a rational root, `p² − f = 2(v² + 1)³` etc.); a111's quintic. `U` by linear algebra in
+  sympy. 144 inputs, written `A(eˣ)/(B(eˣ) √f(eˣ))`; the forms `√f A/(B f)` (radicand in the
+  denominator) also all pass.
+* **Before** (clone's initial state, `--ref`, 40 s): 122 *elementary* (16 over 5 s, up to 31 s,
+  by `uDecideCE`, `uDecideRelK`, `uDecideRelXEWK`…), 20 refused (the genus-2 quartic orbits, two
+  sextics, a111's quintic), 2 without an answer (cubic orbits of order 7).
+* **The route.** `RelPT.relPropT` (untrusted): the orbits of the denominator (rational poles
+  included) with `A ≡ Yₖ²` modulo them, the residue `cₖ` on the sheet `θ = Yₖ` by `resConst`
+  (simple poles; all must be constants), the points above `t = 0` when `e₁(0)` is finite and
+  `A(0)` a nonzero square, `n` the primitive vector (`primVec`, `∑ |nₖ| deg Sₖ ≤ 48`), the
+  multiples `m` (`mults`: odd degree, the order of the Mumford pair of `n` at the first two good
+  primes below 113 by a111's `orderOf`, kept only when equal; even degree `1 … 6` with
+  `m ∑ ≤ 24`), `pairOf` (a109), `searchMC 48 52` (a108's `searchM` with larger bounds), and
+  `propUT`: `N = p² − A q²` factored as `c₀ tʲ ∏ Sₖ^{eₖ}`, the constant and remainder of
+  a108's `tryUM`, `F` when found.
+* **The check** (`RLT`): `zeroNFK K` (a108's `zeroNF` with `K` levels of the nonzero test:
+  the integrands' denominators have up to 10 terms in `eˣ`), `nzNF` (the numerator of a normal
+  form known nonzero), `prodL`; **`relCheckT_iff`**: under `(e − e′) U Ū = c (U′ Ū − Ū′ U)`,
+  `U Ū = c₀ ∏ fs`, `c₀ ≠ 0`, every factor `nzNF`, `HasElementaryIntegral e ↔
+  HasElementaryIntegral e′`. a108's `relCheck` fails on all of these (its normal forms must
+  invert `U`, and `nzT 8` does not reach norms of 9+ terms; with 24 levels it took 24 s and still
+  failed on a cubic orbit `× 4`).
+* **The deciders.** `uDecideRelT D` (*elementary* when `e′ = 0`, else `dF D` on `e′`),
+  **`uDecideRelT_ok`**, `uDecideRelTX = uDecideRelT relDE` (**`uDecideRelTX_spec`**);
+  `kapCandsT` (`κ` the squarefree part of a constant `A mod Sₖ`), `uDecideRelTK` (a88's
+  `kapRun`), **`uDecideRelTK_ok`**, **`uDecideRelTK_spec`**.
+* **CLI**: `PE.constRelT?`, `PE.constRelTK?` (route definitions); in `relPE`, before
+  `constRelM?` (chain edit). Cost on the 720 grid inputs: at most 0.7 s (the even-degree
+  multiples), 0.03 s typically.
+* **After**: all 144 answered in at most 0.8 s (143 *elementary*, a111's quintic *not
+  elementary*: the class `(S, −1) + 3(0, 1)` on `y² = 1 − 2v² − v⁵` has order 8, `U` has 48
+  zeros, and the remainder `−(19v + 5) dv/(24 √g)` is holomorphic and nonzero).
+
+### Proved (standard axioms: `propext`, `Classical.choice`, `Quot.sound`)
+
+`Uni.RLT.zeroNFK_val`, `Uni.RLT.nzNF_ne`, `Uni.RLT.prodL_ne`, **`Uni.RLT.relCheckT_iff`**,
+**`Uni.uDecideRelT_ok`**, `Uni.uDecideRelTX_ok`, **`Uni.uDecideRelTX_spec`**,
+`Uni.uDecideRelTK_ok`, **`Uni.uDecideRelTK_spec`** (`RelTors.lean`); `Sup.torsCap_spec`,
+**`Sup.supPtsMC_sound`**, `Curves.MT.Front.kumSupPtsMC_spec`, `rawSoundN_certPMC`,
+`Uni.uDecideSHMC_spec`, `Uni.uDecideQ4MC_spec`, **`Uni.uDecideCMC_spec`**, and the uncapped
+`uDecideSHMB_spec`, `uDecideQ4MB_spec`, `uDecideCMB_spec` (`ConstMoveB.lean`); `Uni.uDecideCMu6_spec`,
+`Uni.uDecideCMob_spec` rechecked after the proposer edits (`agents/a122/ax122.out`). 3 new files
+(`RelTors`, `ConstTail`, `ConstMoveB`); edited: `CLI/Parse.lean`, `RischTragerBronstein.lean`, and
+one guard each in the untrusted proposers of `ConstMumRoute.lean` and `ConstMobRoute.lean`.
+
+### Checked independently
+
+* E (`py/checkE.py`, sympy): `expr(log v) √f − c v (2 p q′ f + p q f′ − 2 p′ q f)/(p² − q² f)`
+  cancels to 0, and the derivative of `c log((p + q√f)/(p − q√f))` at `v = eˣ` matches the
+  expression to 15 digits at three points with `f(eˣ) > 0` (mpmath): 146 of 146 (all forms), the
+  34 new E vectors among them.
+* a111's quintic (`py/checkA111.py`, sympy): residues `−y/6` at the roots of `v³ + 2` (`y² = 1`)
+  and `y₀/2` above `v = 0`; `U` with divisor `8[(S, −1) + 3(0, 1)] − 48∞` by linear algebra
+  (norm `v²⁴ (v³ + 2)⁸`); remainder `(−19v/24 − 5/24) dv/√g`, holomorphic and nonzero, so not
+  exact: *not elementary*.
+* The 5 N grid vectors: a116's `check116.py` (a rational pole `a`, certificate primes for the
+  other orbits, Cantor orders at two primes or, for quartics, linear algebra modulo `p`).
+
+### Benchmarks
+
+Final binary in clone `rtb-a122`, 3163 vectors (the clone's 3123 and the 40 new), two modes at a
+time, other agents' jobs running on the Mac (`agents/a122/b_*.out`):
+
+| mode | result | total | slowest | the 40 new |
+|---|---|---|---|---|
+| default (`bench.py 20`) | ok 3163, wrong 0, timeout 0 | 1715.2 s | 8.68 s `exp(x)/(exp(2x)+sin(2x))` | at most 1.5 s |
+| `--total` | ok 3163, wrong 0, timeout 0, outside 0 | 1851.4 s | 9.50 s `exp(3x)/(exp(2x)+cos(x))` | at most 1.4 s |
+| `--ref` | ok 3163, wrong 0, timeout 0, outside 0 | 1000.1 s | 6.85 s `root(2x^6+1, 6)` | at most 1.5 s |
+| `--nocert` (`bench.py 60`) | ok 3163, wrong 0, timeout 0, outside 0 | 951.5 s | 6.65 s | at most 1.0 s |
+
+Against `tests/baseline*.txt` (2994 common vectors): no answer changed. `--ref` 1004 → 940 s and
+`--nocert` 956 → 888 s on the common vectors; default and `--total` are 13 to 15 % slower on them,
+spread over trigonometric and tower vectors that never reach the changed code (load: the
+slowest moved are `exp(x)/(exp(2x)+sin(2x))`, `1/(1+cbrt(tan(x)))`, `cbrt(x^3+x+1)`). Among the
+constant curves, `√(e⁴ˣ + e²ˣ + eˣ + 1)/(e⁴ˣ + 3)` went from 1.2 to 2.1 s (`uDecideCK4`,
+`uDecideCMu6` fail before `uDecideCQT` answers).
+
+### Left
+
+1. **Three grid inputs still take 5 to 8 s** (`√(−e⁴ˣ + 2e²ˣ + 6eˣ + 2)(eˣ + 1)/(e²ˣ + eˣ + 1)`:
+   `uDecideCMC` 6 s, `uDecideCNQ` would answer in 0.8 s but fails slowly elsewhere;
+   `uDecideCMob` 6 to 9 s on a sextic with multiplicities between 17 and 64). The other routes
+   that can fail slowly (2 to 5 s): `uDecideCQT`, `uDecideCK4`, `uDecideCMu6`, `uDecideCQP` on
+   quartics with large pole fields.
+2. `uDecideCMC` still runs past 12 s on 5 survey inputs; a cheaper route answers each first. The
+   cap is on the degree of the divisor handed to the oracle, not on the oracle itself.
+3. The 9 sextic refusals of a118 (`lc/q₀` a rational square; task 3): not started.
+4. The elementary side on curves of even degree tries `m ≤ 6` (no `orderOf` for two points at
+   infinity), and needs every residue rational after one twist; residues in a number field and
+   double poles are not read (a108's `relPropM`/a109's `relPropMN` remain for those).

@@ -2197,9 +2197,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 2543 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 11): default mode 1228 s in total, `--total` 1324 s, `--ref` 773 s,
-`--nocert` 725 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)` (two modes at a time, no other load); at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+**Counts** (`tests/integrals.txt`, 3432 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini under load from other jobs (load average 4 to 11): default mode 1360 s in total, `--total` 1485 s, `--ref` 880 s,
+`--nocert` 833 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load); at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2223,15 +2223,15 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **1950 complete certified answers** (33 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 503
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **2675 complete certified answers** (33 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 666
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **2543 of 2543** correctly, none outside the class (1324 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **3432 of 3432** correctly, none outside the class (1485 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -3702,6 +3702,231 @@ the fractions), more than two levels over the logarithm, and two nodes whose arg
   elementary* (0.07 to 0.11 s; outside before). Still outside: two arguments in a denominator
   (`x/(2 + cos(eˣ) cos x)`, the tangent kind; design notes §15d for the cost).
 
+  **Two arguments in a denominator: a residue at the top of a tower of height 4** (a110;
+  `Mixed/Tan4Tower.lean`, `Tan4Codes.lean`, `Tan4Residue.lean`, `Tan4Core.lean`, `Tan4Route.lean`).
+  After the reading through `exp(i b)`, `x/(2 + cos(eˣ) cos x)` is a rational function of
+  `τ₁ = exp(i eˣ)`, `τ₂ = exp(i x)` over `ℚ(i)(x)(eˣ)`. The tower `C(x)(v)(τ₁)(τ₂)` is proved
+  transcendental from data (`T4.tower_cert`: `a₁ ∈ ℚ[x]`, `rⱼ ∈ ℚ[x, v]`, a nonzero `2 × 2` minor of
+  the coefficients of `r₁′`, `r₂′`). *Not elementary*: a residue at the factor `sd` of the denominator in
+  `τ₂` that is not constant, certified fraction-free over a computable model of `C(x)(v)(τ₁)` (Bézout
+  identities modulo `sd` multiplied by powers of the leading coefficient, and a nonzero remainder of
+  `q² · residueTest`: `nChk`; `res_core` through `residueTest_step_exponential`; `nCore`, `t4_not` with
+  the strong Liouville theorem; `restrictT` reads the identities in the intermediate field).
+  *Elementary*: `c log D` checked by `gCheck` over the model of the four levels (`t4_el`), `c` a small
+  rational or the constant residue found by the search. `Uni.tDecideT4_spec` (`runTrigN` with
+  `t4Decide_ok : UOK t4Decide`), last in the chain of `refText`: `x/(2 + cos(eˣ) cos x)`,
+  `1/(2 + cos(eˣ) cos x)`, `eˣ/(2 + cos(eˣ) cos x)`, `x/(2 + sin(x + eˣ) sin(eˣ))`,
+  `x/(3 + cos(eˣ) + cos x)`, `x²/(2 + cos(x² + eˣ) cos x)` are *not elementary* (0.8 to 1.7 s; outside
+  before), `(eˣ sin(eˣ) cos x + cos(eˣ) sin x)/(2 + cos(eˣ) cos x)` and four other `c D′/D` are
+  *elementary* (0.1 to 0.7 s), in the four modes. Not yet: repeated factors (Hermite), `deg sd > 2`,
+  constant residues with a remainder that is not `0` (`D′/D + 1`: the Laurent part over a field of
+  height 3), three arguments (design notes §16).
+
+  **Two arguments in a denominator: any constant, both orders, sums of parts** (a112;
+  `Mixed/Tan4RouteX.lean`, `Mixed/Tan4Sum.lean`). The constant `c` of a candidate `c log D` is read
+  at one point of `ℚ(i)` (`c = f D/D′`, values and derivatives in forward mode with
+  `τⱼ′ = i rⱼ′ τⱼ`; untrusted, checked by `gCheck`), before the search, whose Cramer solutions cost
+  about `4.5` s when the residue is constant: `c D′/D` for any `c ∈ ℚ(i)` in `0.1` s (`5 D′/D` took
+  `6` s); the second order of the two exponentials when the first has no denominator with its top
+  exponential (`x/(2 + cos(eˣ)) + cos x` *not elementary*); `t4PairX_spec`, `t4DecideX_spec`. Sums:
+  the summands grouped by their denominators in `τ₁`, `τ₂`, each group padded with `0 · n` for the
+  four nodes (so that it generates the same field) and decided on its own, by `t4DecideX` or by the
+  deciders of sums of exponentials over `ℚ(i)(x)(v)` (`xbDecideC2`, `xbDecide`, `xbDecideU`); the sum
+  is elementary when every group is and not elementary when exactly one is not
+  (`combL_spec`: `HasElementaryIntegral.add/.sub`), the whole by `t4DecideX` when two are not
+  (`t4Sum_ok`, `Uni.tDecideT4S_spec`; the route `trigT4` calls `tDecideT4S`). `D′/D + 1`,
+  `D′/D + cos x`, `D′/D + x`, `D₁′/D₁ + D₂′/D₂`, `D′/D + eˣ cos(eˣ)` are *elementary*,
+  `D′/D + cos x/x`, `D′/D + x eˣ cos(eˣ)`, `D′/D + 1/(2 + cos(eˣ))`, `D₁′/D₁ + x/D₂`,
+  `x/(2 + cos(eˣ)) + cos x` *not elementary* (`D = D₁ = 2 + cos(eˣ) cos x`, `D₂ = 3 + sin(eˣ) sin x`,
+  0.04 to 1.3 s, outside before), in the four modes; the a110 `c D′/D` from 0.1–0.7 s to 0.1 s, `7/2 D′/D`
+  from 6 s to 0.1 s, `x/D + cos x` from 3.5 s to 1.1 s. Not yet: repeated factors (Hermite), a remainder over the same denominator
+  (`(D′ + x D)/D`), remainders outside the sums of exponentials over `ℚ(i)(x)(v)` (design notes §17).
+
+*Algebraic constants inside radicands (a113).* Until now an algebraic constant inside a radicand
+(`√(x² + √2)`, `∛(x + √2)`, `1/√(x³ + √2)`) was refused at once ("several different radicals").
+Two routes, last in the reference chain (`akcText` in `CLI/Parse.lean`):
+**genus 0 is always elementary** (`Mixed/ConicKElem.lean`, `Mixed/UnifiedConK.lean`):
+`Uni.ConK.conic_elem` — in any differential field with `x′ = 1`, if `y² = a t² + b t + c` or
+`yⁿ = b t + c` with constants `a, b, c` of any kind and `t′ ∈ C(t, y)`, every `f ∈ C(t, y)` has an
+elementary integral (rescaling the derivation by `1/t′`; `√a` adjoined as a constant in an
+elementary extension by `exists_sqrt_ext` when it is missing, Euler's substitution `w = y + √a t`
+makes the field `C(w)`, `hasElementaryIntegral_rational_in`, `HasElementaryIntegral.of_extension`;
+degenerate coefficients need no zero test). `Uni.akcDecide` reads the expression (constants
+without `x` of any nesting, `t = x` or `t = exp u` with `u′` constant and the other exponentials
+`C tᵏ`, the radicand's degree in `t`), `akcDecide_spec`, `akcDecideA_ok : UOK akcDecideA` (with
+`x g(x²)` read as `g(w)/2` first): `√(x² + √2)`, `1/((x − √2)√(x² + 1))`, `√(x² + √−1)`,
+`√(x² + (1 + √5)/2)`, `√(e²ˣ + √2 eˣ + 1)`, `x/√(x⁴ + √3)` elementary.
+**Binomial radicands by rescaling** (`Mixed/UnifiedConKScale.lean`): `yᵏ = c xⁿ + b` with `c, b`
+products of roots of nonzero rationals; with `λⁿ = b/c`, `μᵏ = b` adjoined (a splitting field,
+algebraic: `hasElementaryIntegral_isAlgebraic_iff`), `x = λu`, `y = μy'` give `y'ᵏ = uⁿ + 1`; a
+weighted homogeneous expression (`akzT`) is `c₀ · e'(u, y')` with `e'` over `ℚ`, decided by any
+`UOK` decider for the derivation `λ d/dx` (`akzDecide_ok`; `akzDecideX` with `uDecideX`):
+`√(x³ + √2)`, `1/√(x⁴ + √2)`, `1/√(x³ + √−1)`, `(x² + √2)^{1/3}` not elementary,
+`x²/√(x³ + √2)`, `1/(x³ + √2)^{1/3}`, `1/(x⁴ + √2)^{1/4}` elementary. Of a survey of 64 inputs
+with algebraic constants, 7 were answered before and 54 now (all modes, under 1.4 s, 49 new
+vectors). Still unanswered: genus ≥ 1 with a non-binomial radicand over `ℚ(α)`
+(`1/√(x³ + √2 x + 1)`), rational radicands with algebraic coefficients in a sum or a pole
+(`(x + √3)/√(x³ + 1)`), radicals over `log x` with an algebraic constant (`√(log x + √2)`), and a
+radical beside another exponential (`√(x² + √2) eˣ`).
+
+  **Two arguments in a denominator: repeated factors** (a114; `Mixed/Tan4HermCodes.lean`,
+  `Mixed/Tan4HermCore.lean`, `Mixed/Tan4HermRoute.lean`). A denominator `τ₂ᵏ sdᵐ`, `2 ≤ m ≤ 4`, at the
+  top of `C(x)(v)(τ₁)(τ₂)` is reduced by Hermite reduction in the fraction-free codes of a110: one
+  step solves `ũ (j − 1) τ₂ᵏ ∂sd ≡ −q Bⱼ (mod sd)` (Cramer, untrusted) and is checked by the single
+  congruence `ℓᵉ (q Bⱼ + ũ Mⱼ) = Q sd`, the next remainder `p Q − ℓᵉ τ₂ᵏ (p ∂ũ − p′ ũ)` being computed
+  and its value proved (`hRun_spec`); a sum is reduced summand by summand, the last remainders added
+  over a common denominator, exact derivatives dropped (`hPreG_spec`). The integral is *elementary*
+  when the sum of the last remainders is `c₀ D′/D` (`c₀` read at a point, one checked identity:
+  `hElCore`, `t4_elH`), *not elementary* when its residue at `sd` is not constant (`nChkS`,
+  `res_coreS`, `hCore`, `t4_notH`); the summands are grouped by the factors of their denominators
+  (`D` and `D²` together; `t4SumH_ok`, `Uni.tDecideT4H_spec`; the route `trigT4` calls
+  `tDecideT4H`). `d/dx[x/D]`, `d/dx[x/D + log D]`, `d/dx[eˣ/D]`, `D′/D² + cos x`, `D′/D² + D₂′/D₂`,
+  `D₂′/D₂²` are *elementary*, `D′/D² + 1/D`, `D′/D² + x/D`, `D₂′/D₂² + x/D₂` *not elementary*
+  (`D = 2 + cos(eˣ) cos x`, `D₂ = 3 + sin(eˣ) sin x`, 1.9 to 4.8 s, outside before), in the four
+  modes. Not yet: `x/D²` and `1/D²` (the residue certificate after a genuine Hermite step holds
+  but costs 47 s, the scalar `c₁ = p² ℓᵉ` multiplying codes of thousands of leaves; gated off,
+  refused in 1.5 s), a remainder over the same denominator (`(D′ + x D)/D`), and a factor of degree
+  above 2 in both orders (`cos 2x` alone is decided in the other order; design notes §18).
+
+*Algebraic constants outside the radicals (a115).* `Uni.acsDecide` (`Mixed/UnifiedConstOut.lean`,
+`acsDecide_ok`), last in the reference chain (`acsText` after `akcText`), parts decided by
+`uDecideX`. **The split by conjugation** (`Mixed/UnifiedConstSplit.lean`): an expression in `x`,
+`y = √a(x)` and one constant `κ = √d` (`d ∈ ℚ` not a square) is `f₀ + κ f₁` with
+`f₀, f₁ ∈ ℚ(x, y)`; `CS.split_main`: `∫ (f₀ + κ f₁)` is elementary iff `∫ f₀` and `∫ f₁` are —
+the subfields `ℚ(x, y) ⊆ ℚ(x, y, κ)` (over `ℚ`, not over the constants) carry the integrals
+(`hasElementaryIntegral_map_iff`), `κ ∉ ℚ(x, y)` (`kappa_notin`: `d`, `a`, `d a` are not squares
+in `ℚ(x)`), and the conjugation `κ ↦ −κ` splits (`split_sub`): `(x + √3)/√(x³ + 1)`,
+`1/((x − √2)√(x³ + 1))`, `√(x³ + 1)/(x − √2)` not elementary (`csDecide_ok`). **A logarithm
+shifted by a constant** (`Mixed/UnifiedLogShift.lean`, `lsDecide_ok`): when `log a` occurs only
+in `log a + K`, `K` a constant expression, `log a + K` is itself a logarithm of `a` and the
+expression is decided with it as the node (`lsCore`): `√(log x + √2)`, `(log x + √2)^{1/3}`
+not elementary. **Constant summands** are dropped (`cdDecide_ok`), and **the power rule**
+`Q (ⁿ√R)^{±1}`, `Q = c R′` checked on normal forms with quadratic constants
+(`Mixed/UnifiedConstPow.lean`, `prDecide_ok`): `(3x² + √2)/√(x³ + √2 x + 1)` elementary. Of
+a113's 10 open survey inputs 6 are answered (26 new vectors, all four modes, under 1.2 s).
+Still open: a non-binomial radicand over `ℚ(√2)` (`1/√(x³ + √2 x + 1)`), radicals beside an
+exponential (`√(x² + √2) eˣ`, `e^{√2 x}√(x² + 1)`), `√(eˣ + √2 x)`.
+
+  **Two arguments in a denominator: the residue read at a point, several logarithms, one fraction**
+  (a119; `Mixed/Tan4PtEval.lean`, `Tan4Pt.lean`, `Tan4LogRoute.lean`, `Tan4PtRoute.lean`,
+  `Tan4Split.lean`). The certificate of a non-constant residue no longer checks identities of
+  large codes: the codes of `C(x)(v)(τ₁)` are evaluated with their first derivatives (jets) at a
+  point of `ℚ(i)³` by Horner's rule, and the evaluation is a ring morphism on the local ring of the
+  point (`PtEv.regS`, `πS`, `isReg_inv`; `x`, `v`, `τ₁` algebraically independent, `phi3_inj`), so a
+  non-zero value proves a non-zero element. The residue test is reduced modulo `sd` without the
+  residue polynomial (`res_coreQ`: `sd ∣ W₃`, `W₃` from the first derivatives of `B`, two of `sd`,
+  one of `η`), `sd ∤ W₃` is read at the point (`dvd_transfer`, a non-zero remainder computed in
+  `ℚ(i)`), and `sd` squarefree too (`coprime_transfer`: the resultant over the local ring is a unit);
+  only the Hermite chains of a114 stay exact (`hCoreP`, `t4_notP`). Constants of several logarithms
+  are read at points and checked by `gCheck` (`t4PairL_spec`); a numerator with a summand that has
+  the factor of the denominator is split over it (`splitT_val`, the cancelled denominators not zero
+  on their codes, `t4_ne0`; `t4PairS_spec`). `Uni.tDecideT4R_spec` (the route `trigT4`).
+  `x/(2 + cos(eˣ) cos x)²`, `1/(…)²`, `eˣ/(…)²` *not elementary* in 0.9–1.25 s (refused before; the
+  old certificate took 47 s), `D′/D² + x/D` from 4.4–4.8 s to 2.0–2.3 s, the a110 vectors from
+  0.8–1.35 s to 0.11–0.17 s, `deg sd = 4` (`x/(2 + cos(2eˣ) cos 2x)`, `x/((2 + cos x)(3 + cos eˣ)(2 +
+  sin(eˣ) sin x))`) *not elementary* in 0.14–0.38 s, `(D′ + x D)/D`, `(D′ − D)/D`, `(D′ + D²)/D²`
+  *elementary* (0.16–1.9 s; no answer before), `(x + D²)/D²` *not elementary*, `(D₁′D₂ + D₂′D₁)/(D₁D₂)`
+  *elementary*, `(D₁′D₂ + x D₁)/(D₁D₂)` *not elementary* (0.85–1.3 s), in the four modes. Not yet:
+  multiplicities `m ≥ 3` (refused in 0.2 s: the exact Hermite chains cost a minute), a rational part
+  beside several logarithms, numerators expanded into monomials (design notes §19).
+
+*Algebraic constants: the split made fast, constant factors, odd roots, sums (a117).* The parts
+`(n₀ + n₁ y)/d` of a115's split by conjugation are read as `n₀/d + N/(Q y)` (`n₁ a Q = N d`
+checked, the rational `n₀/d` dropped: `Uni.onNorm_ok`) and decided by `uDecideX` when their simple
+poles are rational, else by the inner deciders of the constant-curve routes run on the algebraic
+expression (`Uni.cChain_ok`, `Mixed/UnifiedConstSplitN.lean`): `1/((x − √3)√(x⁴ + x + 1))`,
+`√(x⁴ − 1)/(x² − √2)` not elementary in about 1 s, where a115 ran over 60 s (40 inputs measured:
+no timeout, the slowest 3.4 s). Nonzero constant factors are taken out (`Uni.cpDecide_ok`:
+`√2 (x + √3)/√(x³ + 1)`). Beside a root `y = ᵖ√a` of odd prime order (`Mixed/UnifiedConstSplitP.lean`):
+`√d ∉ ℚ(x, y)` by the degrees `2` and `p` (`CSP.kappa_notinP`: `Xᵖ − a` irreducible over `ℚ(x)`,
+`CSP.no_root`), the expression read as `e₀ + √d e₁` without a normal form (`Uni.kspl_spec`), and
+`∫` elementary iff `∫ e₀` and `∫ e₁` are (`CSP.split_mainP`, `Uni.csDecideP_ok`):
+`(x + √2)/∛(x³ + 1)` not elementary, `x²(√2 + ∛(x³ + 1))` elementary. The rescaling of binomial
+radicands accepts sums `c₀ + c₁ √q` as coefficients, nonzero by the norm `c₀² − q c₁² ≠ 0`
+(`Uni.akzSum`, `Uni.akzC_ne`): `1/√(x³ + (1 + √5)/2)` not elementary. All in `Uni.acsDecideP`
+(`acsDecideP_ok`), the value of `acsText`; 39 new vectors.
+
+**Algebraic constants beside towers and radicals (a121).** A root of a rational number beside
+logarithms and arctangents is decided over the number field it generates, like the exponential
+towers of `uDecide0`: `frKq` reads the arguments as rational functions over `ℚ(κ)`, the
+derivative of each primitive is checked by cross-multiplication (`etaK_deriv`), and
+`Tower.decidePrim` / `Tower.decide3` (`prim2`, `expPrim`) decide in `ℚ(κ)(x)(t)` for every
+irreducible factor of the minimal equation of `κ` (`Uni.pkDecide_ok`): `log(x)(x + √2)/(x² + 1)`,
+`log x/(x − √2)`, `atan x/(x + √3)`, `eˣ log(x + √2)` not elementary, `log(x + √2)`,
+`(x + √2) log² x`, `log x/(x + √2)²` elementary. The split by conjugation is proved once over any
+differential subfield (`Uni.CS2.split_gen`, `IntermediateField.restrict`), which gives two
+constants beside a square root (`√d ∉ ℚ(x, √a, √d₂)`, `kappa_notin3`, `Uni.cs2Decide_ok`:
+`(x + √2 + √3)/√(x³ + 1)` not elementary) and a constant beside a fourth root
+(`√d ∉ ℚ(x, ∜a)`, `kappa_notin4`, `Uni.cs4Decide_ok`: `(x + √2)/∜(x⁴ + 1)` not elementary,
+`(x³ + √2)/∜(x⁴ + 1)` elementary); sines and cosines of `√2 x` and `x` are read through
+`exp(i√2 x)`, `exp(i x)` and decided over `ℚ(i, √2)` (`runTrigN kkDecide`, `Uni.kkDecide_ok`):
+`sin(√2 x) cos x` elementary. All in `Uni.acsDecide2_ok` and `trigKKNText`, at the end of the
+reference chain; every new answer under 1.5 s.
+  The rescaling `x = κu` chosen by an exponential (`rsDecide_ok`) also answers `e^{√2x}√(x²+1)` (*not elementary*).
+
+*Input conveniences (a120).* The parser (`CLI/Parse.lean`, tokenizer and `pAtom`; unverified glue,
+the integrand is echoed as understood) also accepts the ways users usually type integrands:
+functions without parentheses (`sin x`, `log x / x`, `exp x^2` = `exp(x²)`, `sin 2x` = `sin(2x)`,
+`sin x cos x`), powers and inverses written on the name (`sin^2(x)`, `sin^2 x`, `sin^-1(x)` =
+`asin x`), `sqrt[3](x)` / `sqrt[3]{x}` for `∛x`, square brackets and braces as parentheses
+(`[x+1]^2`, `x^{2}`, Mathematica's `Sin[x]`, `Log[x]`, `ArcTan[x]`, `Sqrt[3] x` = `√3·x`,
+`E^x`), capitalised names (`Log`, `Exp`, `Sqrt`), the aliases `tg`, `ctg`, `cotg`, `cosec`,
+`arctg`, `arcctg`, `sh`, `ch`, `th`, `cth`, `arcsinh`/`argsinh`/`arsh` (and `cosh`, `tanh`
+likewise), logarithms to a constant base (`log10`, `lg`, `log2`, `lb`, `log(a, b)` read as
+`log a / log b`), scientific notation (`1e3`, `2.5e-2`), the typographic signs `²`, `³`, `√`, `∛`,
+`·`, `×`, `⋅`, `−`, `÷`, a leading `∫` and a final `dx`, and identifiers glued to a function name
+(`xexp(x)` = `x·exp(x)`). `π` and `abs` are refused with a message (π is a transcendental
+constant outside the input language). On the a120 survey's 56 typed variants of easy integrals,
+52 now parse (28 before); the survey (`survey120.md`) found no wrong answer in 1446 random
+integrands and ranks what remains undecided.
+
+**Towers of `exp`/`log` over `ℚ(x)`: reduced codes at every level (a123).** The compiler `comp`
+builds the code of an integrand with the operations `MO`, which do not reduce fractions
+(`a/b + c/d = (ad + cb)/(bd)`), so a derivative-shaped integrand of height 2 such as
+`d/dx[1/((3x+1)(log(eˣ+1)+3))]` reached the Hermite reduction with every denominator factor
+repeated, and the extended Euclid in `ℚ(x)(t₀)[t₁]` then let the coefficients explode (no answer
+in 40 s in any mode). `frontIntegrateF` (hence `integrateTF`, `lineTotal`, `Uni.runLine` and every
+mode) now runs `elMWFR` (`Mixed/MTFastR.lean`): `elMWF` with the integrand of each level replaced
+by `redFast` (`Mixed/MTRedFast.lean`) before the level's step. `redFast` reads the code as one
+fraction of dense multivariate polynomials in `x, t₀, …` (untrusted code: gcd by primitive
+pseudo-remainder sequences), writes the reduced fraction back in the canonical form of `redL`
+(denominator monic in the last generator, coefficients such codes recursively), and keeps it only
+when the exact zero test of `MO` checks `A′B = AB′`, `B, B′ ≠ 0` (`ev_redFast`: same value). The
+statements are unchanged: `elMWFR_elM` (an answer of `elMWFR` is the answer of `elM` on the same
+code at some bound — the answer of `elM` depends only on the value, `elM_value`), `elMWFR_valid`
+(`stepMW_levelOK`; `LevelOK`/`ValidW` see the integrand only through its value), `elMWFR_none`,
+`elMWFR_elementary`, `elMWFR_isSome_line`; `frontIntegrateF_valid`, `frontIntegrateF_none`,
+`frontF_terminates`, `integrateTF_some/none`, `line_none/line_some` as before (axioms: propext,
+Classical.choice, Quot.sound). Effect, on a120's 41 exp/log-tower inputs without radicals or trigonometric functions that timed
+out or took more than 2 s (36 survey vectors and the 5 minimal reproducers): timeouts of the
+default mode 12 → 4, of `--ref` (≥ 16 s) 21 → 6, total time 241 s → 86 s and 540 s → 163 s; e.g.
+the reproducer above 98 ms (default) / 54 ms (`--ref`), 0127 0.19 s, 0151 0.9 s, 0156 1.4 s,
+0897 0.7 s, 1002 8.3 → 0.7 s. On 60 fresh random derivatives over towers of height 2 and 3:
+default 54 → 58 answered (93 s → 32 s in all), `--ref` 9 timeouts → 1 (249 s → 51 s). The
+README's `exp`/`log` examples are unchanged (40–110 ms). Still slow: codes passed *inside* the Risch equation solvers
+(`rdeSolM → prdeC → paramLimC`, `mchainW → expLimStepC`) and the unreduced logarithmic derivatives
+`ηₘ = g′/g` of the kinds `ksOf` (reducing them would need moving a realization between kinds).
+
+*One radical of a polynomial with random coefficients (a124).* `R(x) ⁿ√P(x)` with `n = 2, 3`,
+`3 ≤ deg P ≤ 6` and rational coefficients is now decided by the constant-curve deciders in the
+variable `x` itself (`Mixed/OneRad.lean`, `Uni.uDecideOR`, **`uDecideOR_spec`**): the curve
+`yⁿ = P(x)` is a curve over `ℚ`, and a83 … a118's deciders, built for `∫ g(eˣ) dx = ∫ g(v)/v dv`,
+are stated for every expression in `x` (`UOK`). Before, `uDecideS` sent a quartic without a
+rational point, a sextic without a rational root and every cube root of a cubic to a branch point
+moved to infinity over the field of a root of `P`, whose torsion search did not end
+(`√(−2x⁴ + 2x + 3)`, `∛(2x³ + x + 1)`: more than 300 s; now 0.04 s and 2.6 s). New pieces:
+a88's twist `ⁿ√a = ⁿ√κ ⁿ√(a/κ)` for every index (`OneRadKap.lean`, **`kapNRun_ok`**), so the
+points at infinity of `P/lc` are rational; a cube root of a cubic projected from a rational point
+onto `W² = Δ(s)` and then onto a83's cubic model, each step checked by `biratRun`'s zero tests
+(`OneRadCube.lean`, **`cubeRunW_ok`**); `u = 1/(x − x₀)`, which turns the two points at infinity
+of a sextic into a pole orbit that a118's model at an irrational root certifies non-torsion
+(**`revRun_ok`**: `√(sextic)` in 0.1 s); `uDecideRN`'s check with any decider for a radicand
+`q² s` (**`rnRunD_ok`**). The route runs just before `uDecideS` in `refText`, so every earlier
+route keeps its answer. On a124's grid of 264 integrands plus a120's 22 slow ones, the inputs
+without an answer within 5 s went from 99 to 27 (`--ref`); none changed its answer. Still slow:
+cube roots of sextics (genus 4), poles over quadratic fields, and a square factor in a sextic with
+poles (`one-radical-speed-notes.md`).
+
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now
 include logarithms `c D′/D` with `D = s g + √a`, arctangents of `g/√a` for `a = α g² + h`, and products of
@@ -4290,6 +4515,123 @@ Constant curves whose poles are irrational are still refused at once.
   `d/dx [log(p + √A) − ½ log D]` with `D` of splitting field of degree 8 or 24 (for example
   `e⁴ˣ + eˣ + 1`), which the tool refused or did not finish within 16 s, are *elementary* in
   about 0.1 s.
+
+  **Divisors given by Mumford pairs over ℚ; the trace functional on whole orbits** (session 28,
+  a109). The poles of a constant curve `y² = f` often form orbits `U(α) = 0` whose ordinates are
+  `γ w(α)`, with `γ² = q₀ ∈ ℚ` and `f ≡ q₀ w²` modulo `U`. Then every residue is `γ g(α)` with
+  `g ∈ ℚ[x]`, and the functional `z ↦ Tr(z/γ)` over a finite subfield containing everything is
+
+  **Cantor chains for the Mumford oracle; sextics on their quintic model** (session 29, a111).
+  a109's oracle proved `m Γ̄` principal modulo `p` with one function of degree `m deg Γ`, so it
+  stopped at orders of a few hundred. The class of `c Γ` is now followed along a **Cantor chain**
+  (`MumChain.lean`): each step adds two classes `D₁`, `D₂` and names the reduced sum `D₃`. A step
+  is certified by one function `A + B y` of small degree that vanishes on `D₁ + D₂ + ι D₃`, the
+  points cancelling between `D₁` and `D₂` or between the sum and `D₃` removed by polynomials in `x`
+  (`rep_step`). The divisors come from the valuations of the superelliptic function field
+  (`ordAt_mum`). A chain ending in a constant pair gives `m Γ` principal (`rep_final_pos`). A chain
+  ending in a pair of degree between 1 and `deg f − 1` shows that `t Γ` is not principal: the
+  quotient would be a polynomial in `x` whose divisor is not symmetric (`rep_final_neg`). The
+  checker (`MumChainCheck.lean`, `MumChainSound.lean`: `mumCheckC_sound`, `mumAny_sound`) costs
+  `O(log m)` small divisibility tests. The untrusted proposer computes exact orders in
+  `Jac(𝔽_p)` by baby-step giant-step, up to `3·10⁵` here. Of a109's 216 grid quintics
+  `√f(eˣ)/S(eˣ)`, 215 are now *not elementary*; a109 decided 41. The last one has order 8 at
+  every prime. The 162 that are new and take at most 4 s are test vectors; each is checked by
+  independent Python code. Sextics with a rational root `x₀` are read on the quintic model
+  `X = 1/(v − x₀)`, `W = y X³` (`MumSextic.lean`, `uDecideCMu6_spec`). 67 sample sextics are *not
+  elementary* in 0.2 to 1.5 s.
+
+  **Genus 1 first; sextics with a rational root on every odd route; quartics twisted by their
+  leading coefficient** (session 30, a116). A survey of 320 constant curves `√f(eˣ)·P(eˣ)/S(eˣ)`
+  (`deg f` 3 to 6, 20 denominators) found 111 refusals and 56 inputs without an answer in 40 s.
+  All 35 genus-1 inputs (a cubic radicand) were among the latter: the gate of the constant-curve
+  routes skipped degree 3, and the routes reached instead ran torsion oracles without end.
+  `PE.constCubic?` now runs the routes of `PE.constPiece?` on them first; all 35 are *not
+  elementary* in at most 1.8 s. Sextics with a rational root were read on their quintic model
+  only by a109's Mumford-pair route. `ConstSextic.lean` (`sexRun_spec`, `uDecideC6X_spec`) runs
+  a108's rational pole by a trace and a101's full decision there as well; all 16 such grid
+  sextics are decided. A quartic without a rational point has no cubic model over `ℚ`. But
+  `√q = √κ √(q/κ)`, with `κ` the non-square part of the leading coefficient, gives a twist whose
+  points at infinity are rational. a88's rescaling (`kapRun_ok`: the realization extended by `√κ`)
+  carries the decision on the twist back to the original. `ConstQuartKap.lean`
+  (`uDecideCK4_spec`) runs a108's trace and a109/a111's Mumford pairs on the twist's cubic model:
+  31 of 37 such quartics are decided, 6 of them inputs with rational poles that ran without end
+  before. On the grid the totals went from 153 to 235 decided. Of the 85 still undecided, 73 are
+  genus-2 curves without a rational Weierstrass point. These have no odd model over `ℚ`, and
+  deciding them needs Abel's theorem with two places at infinity. 53 new vectors; each is checked
+  by independent Python code (a rational pole separated by a non-residue, orders at two primes:
+  Cantor for odd models, Riemann–Roch linear algebra modulo `p` for quartics).
+
+  **Sextics without a rational root: the quintic model at a root, inside the proofs only**
+  (session 31, a118). A genus-2 curve `y² = f(v)` (`deg f = 6`) has a model of odd degree over
+  `ℚ` only when `f` has a rational root. That was 73 of the 85 inputs still undecided on a116's
+  grid. Nothing is computed over `ℚ(θ)`, `θ` a root of `f`. In the proofs, `θ` and `√lc(f)` join
+  a104's number field (`kum_transferMob`). There `t = 1/(v − θ)` and `w = y t³` give
+  `w² = P(t)` of degree 5, and the derivation is divided by `t′` (`mobLog_sound`). The images
+  `(0, ±√lc)` of the two points at infinity are ordinary points of this model. Their residues
+  lie in `√lc · ℚ(θ)` (`res_struct0`, from the expansion alone), so the trace functional kills
+  them when `lc/q₀` is not a square in `ℚ(θ)`; one prime certifies this. Abel's theorem
+  (`abel_componentR`, `superLogR_sound`) then runs on the odd model. The functional is a109's
+  `±eₖ` on the orbits where `f/q₀` is a square, and 0 on the others (a108's certificate prime per
+  factor; `exists_trace_functional2`). Its divisor is certified non-torsion on the model
+  (`mobCheckC_sound`). `ℚ(θ)(α)` embeds in `ℚ_p` with `θ` sent to the lift of a simple root `r`
+  of `g` modulo `p` (`embed_theta`). The model reduces to `mobC f̄ r` with points
+  `1/(x − r)`, so a111's Cantor chains run there unchanged, at a different root for each of the
+  two primes. On the 73 inputs, 64 are now *not elementary* (0.1 to 1.6 s) and 9 are refused in
+  at most 0.15 s. 60 new vectors. Each is checked by independent Python code: square classes,
+  trace values, certificate primes, and orders of the root-independent class `∑ eₖ (P − ιP)` at
+  two primes, cross-checked on the models at two roots.
+
+  **Constant curves without runaways; the elementary side read off the residues** (session 32,
+  a122). Every curve route of the chain was timed alone on 720 inputs `√f(eˣ)·P(eˣ)/S(eˣ)`
+  (a116's grid and a new grid of 400 with reducible radicands, repeated poles `S²` and
+  numerators of degree up to 4) and on the 564 constant-curve vectors of the benchmark. The
+  runaways had three causes. Routes ran in an order that tried the expensive ones first.
+  Proposers turned residue ratios into multiplicities of 64 to 291. And the quartics that a
+  cheap route answers in 0.4 s reached it only after `uDecideCQ4` (13 s) and the whole tower
+  chain. `PE.constPiece?` now tries the routes by cost: the twist, Mumford pairs, the trace at a
+  rational pole, the sextic models, one pole at a time, then a101's route and a99's two fields.
+  a101's route now uses candidate primes below 100, and its torsion oracle is capped at divisors
+  of degree 48 (`uDecideCMC`, `torsCap_spec`, `supPtsMC_sound`); the runaways came from divisors
+  of degree 181. It runs before `uDecideCQ4` for degree ≥ 4 (`PE.constEarly?`). The Mumford
+  proposers skip multiplicities above 16 (a109) and 64 (a118). For a constant curve with a pole
+  off `eˣ = 0`, nothing after these routes ever answered on the surveys, so the rest of the chain
+  is skipped (`Uni.constTail`, an untrusted gate). On the 720 inputs, before: 658 *not
+  elementary*, 1 *elementary*, 38 refused, 23 without an answer in 40 s, 132 over 3 s, 2148 s in
+  all. Now: 675, 1, 44, **0**; 12 over 3 s, 2 over 5 s (at most 7.7 s), 347 s in all. No answer
+  changed (17 timeouts became *not elementary*, 6 became refusals). On the elementary side,
+  `uDecideRelTX` reads the multiplicities of `U = p + q√A` off the residues. Every pole orbit, and the points above
+  `eˣ = 0`, carries a rational residue on the sheet `θ = Yₖ(t)` over `ℚ`. The order of the
+  class comes from two primes by Cantor's algorithm, and `U` from linear algebra on the
+  Mumford pair (up to 48 zeros). The check never inverts `U`: `(e − e′)UŪ = c(U′Ū − Ū′U)` and
+  `UŪ = c₀∏Sₖ(t)^{eₖ}` hold in normal forms, with each `Sₖ` nonzero (`relCheckT_iff`). The
+  remainder `e′` goes to the tool's deciders. With a twist by a constant (`uDecideRelTK`), a111's
+  order-8 quintic `√(e⁵ˣ + 2e²ˣ − 1)/(e³ˣ + 2)` is decided *not elementary*: the logarithm has
+  order 8 on the twist and the remainder is a nonzero holomorphic differential. 144 elementary
+  test integrals were built from torsion points of orders 3 to 8: Tate normal forms, conjugate
+  pairs and cubic orbits through the lines and conics of a torsion point, genus-2 curves
+  `p² − c(v − r)⁵` with quartic orbits, and sextics without a rational root. Before, 122 of them
+  were answered (16 took over 5 s), 20 were refused and 2 timed out. Now all 144 are answered in
+  at most 0.8 s. 40 new vectors, each checked independently.
+  **constant on each orbit**. Its value there, `Tr(g(α))/deg U`, is computed in the power basis
+  of `ℚ[x]/(U)` (`MumTrace.lean`: `trace_aeval_pb`, `trC_eq`, `exists_trace_functional`). So the
+  divisor of the functional is the twist by `γ` of a sum of Mumford pairs `(U, w)` over `ℚ` with
+  multiplicities, and its points are never computed. A new oracle certifies such a divisor of
+  infinite order (`MumTors.lean`, `MumSound.lean`: `mumCheck_sound`). At two primes where every
+  `U` splits, the points embed in `ℚ_p` by Hensel's lemma. The reduced order `m` comes from
+  Cantor's algorithm and is checked by a Mumford certificate `U ∣ V² − f`, `U ∣ A + B V`, the
+  divisibilities given by their quotients. A multiple `t` incompatible with both orders is shown
+  non-principal by a rank test. A principal multiple over `ℚ_p` would reduce to a principal one
+  (`principal_reduce`).
+
+  With this, a108's two last refusals `√(e⁵ˣ − eˣ + 2)/(e³ˣ + 2)` (residues spanning a space of
+  dimension 3) and `√(e⁴ˣ − 2eˣ + 3)/(e³ˣ − 2)` (on the cubic model) are *not elementary*, and so
+  are 28 more quintics over `e³ˣ ± 2`, `e³ˣ + 3`, `e³ˣ + eˣ + 1`. All 30 are decided in 0.7 to 3.4 s in
+  all four modes (`uDecideCMu_spec`), each checked independently in plain Python. On the
+  elementary side, `U = p + q√A` is found vanishing on a sum of orbits with multiplicities,
+  rational poles included: Hensel lifts and the Chinese remainder theorem give the Mumford pair
+  over `ℚ`, and `relCheck` checks the result (`RelMumN.lean`, `uDecideRelMNX_spec`). 21
+  integrands `d/dx [log(p + √A) − ½ log((eˣ − r) D)]` with `D` of splitting field of degree 24,
+  refused before, are *elementary* in 0.2 to 1.4 s.
   **Speed, repeated work** (session 16): no new decider; the compiled code of three verified
   functions replaced by equal ones (`csimp` lemmas), a filter of the certificate search, and the
   time limits of `rtb`. (1) The normal forms of the unified expressions (`Uni.AX`, `Uni.LD`,

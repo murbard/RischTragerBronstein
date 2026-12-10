@@ -1523,3 +1523,387 @@ non-elementary (`i` by 3 and 5). The conditional answers hold under `W ≠ 0` (`
 * `gateR2`: the real exponent must be a polynomial in `x` and the base with rational coefficients;
   `exp(x eˣ + 1/x)` (a rational function) and exponents with logarithms are refused.
 * The tangent kind (§15d).
+
+## 16. a110: two arguments in a denominator, the residue at the top of a tower of height 4
+
+The class of §15d is decided for a stated subclass, by a residue argument at the top of
+`C(x)(v)(τ₁)(τ₂)` (`v = exp a₁(x)`, `τⱼ = exp(i rⱼ)`, `rⱼ ∈ ℚ[x, v]`), without `Tower.decide3` and
+without a resultant: the certificate is a set of fraction-free polynomial identities over a computable
+model of `C(x)(v)(τ₁)`, checked in the model.
+
+### 16a. The tower (`Mixed/Tan4Tower.lean`)
+
+* `T4.tower_trans`: in any differential field, `v` is transcendental over `C(x)`, `τ₁` over `C(x)(v)`
+  and `τ₂` over `C(x)(v)(τ₁)` (`C` all the constants, `Fl` of `ExpPolySum`), when the characters
+  `i r₁′`, `i r₂′` are independent over `ℤ` and no integer combination is a nonzero multiple of `a₁′`
+  (`XB.BaseOK`, `hom_expBase`, `hom_zero_b`, `transcendental_exponential` level by level).
+* `T4.tower_cert`: the same from data: `a₁ ∈ ℚ[x]` (coefficients), `rⱼ` as coefficient lists in `v`
+  over `ℚ[x]` (`rd2`), and `indOK`, a nonzero `2 × 2` minor of the coefficients of `r₁′`, `r₂′`
+  (`ind_of_indOK`); the multiple of `a₁′` is excluded by `kappa_span` (`i s` is never real).
+* The models of the codes of `R(x)`, `R(x)(v)` (`mod1`, `GenAnti.stepMod`) and the lemmas that their
+  values lie in the levels (`mem_stepMod`, `htr_of`).
+
+### 16b. The certificate (`Mixed/Tan4Codes.lean`, `Mixed/Tan4Residue.lean`)
+
+At height 4 the codes of fractions grow beyond use as soon as a Bézout identity is computed with
+divisions. Everything is therefore done with polynomial codes in `τ₂` over the level-3 codes: `rdC`
+reads the tree of the integrand as `B/D` (`rdC_spec`: injective evaluation, the value is
+`ev B / ev D`), and the residue polynomial is found by Cramer's rule on pseudo-remainders (`solveMod`,
+untrusted). The check `nChk` (all identities tested by `GPoly.isZero` in the model): `D = τ₂ᵏ sd`,
+`sd(0) ≠ 0`; `ℓᵉ⁰ (u₀ sd^Δ − c₀) = Q₀ sd` (so `sd` is coprime to `sd^Δ = sd^κ + η τ₂ ∂sd`, hence
+squarefree: `sqf_of_coprime`); `ℓᵉ¹(u₁ τ₂ᵏ − c₁) = Q₁ sd`; `ℓᵉ²(u₂ sd^Δ − c₂ u₁ B) = Q₂ sd`; and
+`ℓᵉʳ T̃ = Qr sd + Rm`, `Rm ≠ 0`, `deg Rm < deg sd`, with `T̃ = (q u₂^κ − q′ u₂) ∂sd − q ∂u₂ sd^κ`,
+`q = c₂ c₁`, which is `q² · residueTest (u₂/q) sd`. `T4.res_core` turns these into the hypotheses of
+`residueTest_step_exponential` (`b = c₁⁻¹ u₁ B`, `r = q⁻¹ u₂`) and concludes that no Liouville form
+over `F(τ₂)` exists (`F` any differential field over which `τ₂` is a transcendental exponential with
+no new constants).
+
+### 16c. The two answers (`Mixed/Tan4Core.lean`)
+
+* `T4.restrictT`: a model whose values lie in a derivation-closed intermediate field `T` is a model of
+  `T` (the identities of `nChk` are then identities of `T[X]`, with the derivation of `T`).
+* `T4.models3`: the models of `R(x)`, `R(x)(v)`, `R(x)(v)(τ₁)` in a field with the tower; atoms,
+  rational constants, and the code of `(i r₂)′`.
+* **`T4.nCore`**: `nTest … cc = true` ⇒ the value of the tree is not `∑ cᵢ uᵢ′/uᵢ + w′` with constants
+  `cᵢ` and `uᵢ`, `w ∈ C(x)(v)(τ₁)(τ₂)` (`res_core` with `F = Fl x [τ₁, v]`; the membership in
+  `F⟮τ₂⟯` through the intermediate field over the constants).
+* **`T4.t4_not`**: in a differential field generated over its constants by `x, v, τ₁, τ₂`, no elementary
+  integral (the strong Liouville theorem in the elementary extension `E`; the tower and the models are
+  rebuilt over the constants of `E`, `constField L E ⊆ Fl` as in `hasElementaryIntegral_term_of_sum_expBase`).
+* **`T4.t4_el`**: a candidate that passes `gCheck` over the model of the four levels (`at4`) proves
+  an elementary integral (`gCheck_elementary`).
+
+### 16d. The route (`Mixed/Tan4Route.lean`) and the tool
+
+* `t4Pair tryE a₁ n₁ n₂ e`: nodes `i`, `exp a₁` (`polyOf`, `a₁′ ≠ 0`), `n₁ = exp(i r₁)`, `n₂ = exp(i r₂)`
+  (`kArg`), `rⱼ` read by `rd2` and `toME2`, the integrand by `toME4`; the gate `indOK` and
+  `t4Small4` (`deg sd ≤ 2`). Order of the attempts: `c log D` with `c ∈ {±1, ±2, ±1/2, ±3}` and `D` a
+  denominator of the tree containing `τ₂` (cheap); then the search `nFind4` and `nTest` (*not
+  elementary*); then `c log D` with `c` the constant residue read from the search (`resCst`,
+  untrusted). `t4Pair_spec` (the `UOK` shape).
+* `t4Decide`: `baseNodes e = [exp a₁]`, `xbNs a₁ e = [n₁, n₂]`, no other nodes; the order whose cheap
+  conditions pass (`t4Gate`) is decided, the other only otherwise (one search only).
+  `t4Decide_ok : UOK t4Decide`; `tDecideT4 = runTrigN t4Decide`, `tDecideT4_spec`, `tDecideT4_tok`.
+* CLI: `trigT4` last in the chain of `refText` (before `a102Text`); the default and `--total` modes
+  reach it through the reference fallback. All four modes answer the 17 new vectors.
+* Times: the not-elementary answers 0.8–1.7 s (3 s for `x/(2 + cos(eˣ) cos x) + cos x`), almost all of
+  it the search `nFind` (Cramer and pseudo-remainders over unnormalized level-3 fractions: 0.5 s) and
+  its check `nChk`; elementary answers with a small constant 0.1–0.3 s; with another constant
+  (`3 D′/D` is in the small list, `5 D′/D` is not) about 6 s. A failure costs at most one search:
+  `D′/D + 1` is refused in 6 s. Reduced fractions (`normalizeBy redFrac` at every level) make the
+  search much slower (over 60 s): the gcds of level-2 polynomials dominate.
+
+### 16e. Limits and what the general case needs
+
+* Only the residue at the factor of the denominator in the top exponential is used, and only for
+  `deg sd ≤ 2` and squarefree `sd` (`x/(2 + cos(eˣ) cos x)²` is refused at once); the elementary side
+  only for `f = c D′/D` exactly (no polynomial part, no other logarithms, no arctangent).
+* When the residues at `τ₂` are constant but `f` is not `c D′/D` (`D′/D + 1`), there is no answer:
+  the general case needs the remainder `f − ∑ cᵢ Dᵢ′/Dᵢ` decided, i.e. the polynomial (Laurent) part in
+  `τ₂` with coefficients in `C(x)(v)(τ₁)` — a Risch equation `y′ + n i r₂′ y = a` over a field of height
+  3 for every `n`, with `a` a rational function of `τ₁` (the splitting theorems of §6–§13 give it only
+  for Laurent polynomials), and the denominator of `f` in `τ₁` treated in the same way one level down.
+* Several factors of the denominator, Hermite reduction for repeated factors (the codes grow: a
+  fraction-free Hermite step would need the same certificate style), residues in a proper algebraic
+  extension of `C` (the residue test only needs `T̃ mod sd ≠ 0`, so non-constant residues of any degree
+  are fine; the elementary side with algebraic residues needs `rs` candidates of `GAnti`), arguments
+  outside `ℚ[x, v]` (logarithms, two bases), and three trigonometric arguments (height 5: the same
+  certificate, one more `stepMod`).
+
+## 17. a112: the constant read at a point, both orders, sums of parts
+
+Three items of §16e, without a new certificate: the elementary side for any constant `c` and with a
+remainder, sums over several denominators, the second order of the two exponentials, and the
+not-elementary side when the remainder (free of denominators in `τ₁`, `τ₂`) is not elementary. The
+proofs reuse `t4_not`, `t4_el` and the deciders of sums of exponentials over `ℚ(i)(x)(v)`; the new
+parts are a proposal (untrusted), a combinator of decisions, and the node bookkeeping.
+
+### 17a. The constant read at a point; both orders (`Mixed/Tan4RouteX.lean`)
+
+* Where the time went (profiled): in `t4Pair` the search `nFind4` costs about `4.5` s when the residue
+  is constant (the Cramer solutions over unnormalized level-3 fractions), `0.5` s when it is not; a
+  `gCheck` costs `0.1`–`0.7` s. `5 D′/D` took `6` s (eight failing small constants, then the search
+  to find `c = 5`); `D′/D + 1` failed after `6` s.
+* `evD` (forward mode: value and derivative of an `ME` tree at a point of `ℚ(i)`, with `x′ = 1`,
+  `v′ = a₁′ v`, `τⱼ′ = i rⱼ′ τⱼ`, `i′ = 0`, the point `x = 3/7`, `v = 5/3`, `τ₁ = 2/3 + i/5`,
+  `τ₂ = 3/4 + 2i/7`: `t4Pt`) and `t4CandsN`: for each denominator `D` of the tree with `τ₂` (not a
+  constant multiple of an atom: `meMono`; the reading of `τ⁻¹` is `inv(1 · τ)`) the candidate
+  `c log D` with `c = f D / D′` at the point (`cstMEr`: a rational `c` without the zero multiple of
+  `i`). Untrusted: the candidate is checked by `gCheck` (`t4_el`).
+* `t4PairX`: the candidates of `t4CandsN` first, then the search (`nTest`: *not elementary*,
+  `t4_not`; `resCst`: the constant residue, `t4_el`). `t4PairX_spec` is the proof of `t4Pair_spec`
+  with the new last step.
+* `t4DecideX`: `t4PairX` with `τ₂ = n₂` on top, then with `τ₂ = n₁` when the first gives no answer
+  and its tree has no denominator with `τ₂` other than a multiple of `τ₂` (`t4HasDen`, a gate for
+  the time: a constant residue at a factor `sd` with both exponentials is a constant residue in the
+  other order too, since `f − c sd′/sd` has no pole at `sd`; `t4DecideX_spec`,
+  `t4DecideX_ok : UOK t4DecideX`). Nothing new is needed for the second order:
+  `t4Pair_spec`/`t4PairX_spec` hold for either order of the two nodes (`t4Decide_spec` already used
+  both). The second order matters when the denominator
+  has only one of the exponentials (`x/(2 + cos(eˣ)) + cos x`: with `exp(i x)` on top `sd` has degree
+  `0`, no answer; with `exp(i eˣ)` on top the residue is not constant, *not elementary*, `0.1` s).
+* Times: the a110 `c D′/D` vectors from `0.1`–`0.7` s to `0.07`–`0.11` s; `5 D′/D`, `7/2 D′/D`
+  `0.11` s; the a110 not-elementary vectors unchanged (`0.5`–`1.3` s; `x/(2 + cos(eˣ) cos x) + cos x`
+  from `3.5` s to `1.1` s through 17b).
+
+### 17b. Sums of parts (`Mixed/Tan4Sum.lean`)
+
+* `adds` (the summands: `add` and `neg` flattened), `dkey` (untrusted: the denominators of a summand
+  that contain `τ₁` or `τ₂` and are not monomials), `grpF` (the summands grouped by key, the first
+  key first; `grpF_sum`, `grpF_mem`), `sumT4` (a list as a sum).
+* Each group `g` is decided as `P_g = sumT4 g + zsum [i, v, τ₁, τ₂]`: the padding `0 · n` makes the
+  nodes of `P_g` exactly those of the integrand (`nodes_closed`, `mem_zsum_nodes`, `adds_nodes`), so
+  `Realizes` (`realizes_mono`) and `Gen` (`gen_sub`) pass from the integrand to the part; the value is
+  that of the group (`zsum_val`). `partDec`: `t4DecideX` for a group with a key, `t4Rest` without
+  (`xbDecideC2`, `xbDecide`, `xbDecideU`: sums of `a m`, `m` a monomial in the exponentials, over
+  `ℚ(i)(x)(v)`); `partDec_ok`.
+* `comb2`, `combL_spec`: the decisions of the parts are the decision of the sum when all parts are
+  elementary (`HasElementaryIntegral.add`) or exactly one is not (`.sub`: `f₁ = (f₁ + f₂) − f₂`);
+  `hei_zero` for the empty sum.
+* `t4Sum`: the reading of `t4Decide`; one group: `t4DecideX` on the integrand; several: the parts;
+  when a part is not elementary and the parts give no answer (two parts not elementary, or a part
+  without answer), `t4DecideX` on the whole: a non-constant residue of one part is a residue of the
+  sum (`x/(2 + cos(eˣ) cos x) + x eˣ cos(eˣ)`, `4.3` s). Gated by `wholeOK`: the other summands have
+  only monomial denominators (with `cos x/x` beside it the search on the whole takes `14` s; refused
+  in `1.1` s instead). `t4Sum_ok : UOK t4Sum`; `tDecideT4S = runTrigN t4Sum`, `tDecideT4S_spec`,
+  `tDecideT4S_tok`.
+* CLI: the route `trigT4` calls `tDecideT4S` instead of `tDecideT4` (same place in the chain, last
+  before `a102Text`; the default and `--total` modes reach it through the reference fallback).
+
+### 17c. Times and vectors
+
+17 vectors (`# a112`), all four modes: `D′/D + 1`, `5 D′/D`, `7/2 D′/D`, `D′/D + cos x`, `D′/D + x`,
+`D₁′/D₁ + D₂′/D₂`, `D′/D + eˣ cos x`, `D′/D + eˣ cos(eˣ)`, `eˣ sin(eˣ)/(2 + cos(eˣ)) + cos x`,
+`2 D₂′/D₂ − D₁′/D₁ + x cos x` *elementary* (0.04–0.37 s); `D′/D + cos x/x`, `D′/D + x eˣ cos(eˣ)`,
+`x/(2 + cos(eˣ)) + cos x`, `D′/D + 1/(2 + cos(eˣ))`, `x/D + 1`, `D₁′/D₁ + x/D₂`,
+`x/D + x eˣ cos(eˣ)` *not elementary* (0.1–4.5 s), with `D = D₁ = 2 + cos(eˣ) cos x`,
+`D₂ = 3 + sin(eˣ) sin x`. Of these, `x/D + 1` and `x/D + x eˣ cos(eˣ)` were answered before (a110,
+the search on the whole; checked with `t4Decide` in the interpreter), `7/2 D′/D` in `6` s; the
+others had no answer. sympy: the ten antiderivatives differentiated (`expand_trig`, `simplify` to
+`0`); the non-elementary remainders `cos x/x`, `x eˣ cos(eˣ)`, `x/(2 + cos(eˣ))`, `1/(2 + cos(eˣ))` by
+`risch_integrate` with `i` replaced by `3` and by `5`; `x/D + 1`, `D₁′/D₁ + x/D₂`,
+`x/D + x eˣ cos(eˣ)` (two exponentials in a denominator) by the tool only.
+
+### 17d. Limits and next steps
+
+* The split is syntactic: a remainder written over the same denominator (`(D′ + x D)/D`) stays in
+  the group of `D`, where the residue is constant and `c log D` fails (no answer, after the search
+  of a110 on the larger numerator: `14` s under load). The algebraic split (the polynomial part of `B/D` in `τ₂` by division in the model,
+  then the remainder as a tree) needs a conversion of model codes back to trees.
+* Remainders outside the deciders of sums of exponentials over `ℚ(i)(x)(v)`: a term of character
+  `0` with the base (`eˣ/x` beside `D′/D`), real exponentials, logarithms.
+* Two parts not elementary with other denominators (`x/D + cos x/x`): the whole is not searched
+  (`wholeOK`); a cheaper certificate for the whole would reuse the part's (`u₂`, `c₂` scaled by the
+  inverse of `τ₂ᵐ` modulo `sd`, the residue test multiplied by a square).
+* Repeated factors (`x/(2 + cos(eˣ) cos x)²`): Hermite reduction in the fraction-free style (task 4,
+  not done): the reduction `f = (A/sd)′ + C/sd` with `A sd′ ≡ B` modulo `sd` (`solveMod`), then the
+  residue test of `C/sd`; it needs the tree of `(A/sd)′` (a derivative of trees, `evD` in symbolic
+  form) or a variant of `nChk`/`res_core` with the Hermite identity as an additional congruence.
+* `deg sd > 2`, three arguments, algebraic residues: as in §16e.
+
+## 18. a114: repeated factors at the top of the tower of height 4 (Hermite reduction)
+
+Item "repeated factors" of §16e/§17d (task 1 of a114): a denominator `τ₂ᵏ sdᵐ`, `m ≥ 2`
+(`x/(2 + cos(eˣ) cos x)²`, the derivatives `d/dx[A/D]`, `d/dx[A/D + c log D]`), by Hermite reduction
+in the fraction-free style of §16b, any `m ≤ 4`. Both sides are proved. The *elementary* side and
+the *not elementary* side when the repeated part is an exact derivative (`D′/D² + x/D`) answer in
+2–5 s; a non-constant residue after a genuine Hermite step (`x/D²`) is proved but gated off by its
+cost (§18d). Tasks 2 and 3: §18d.
+
+### 18a. The steps (`Mixed/Tan4HermCodes.lean`)
+
+* One step from `Bⱼ / (cⱼ τᵏ sdʲ)` (`cⱼ` a code of the level below): the search solves
+  `ũ (j − 1) τᵏ ∂sd ≡ −q Bⱼ (mod sd)` (`solveMod`) and takes the exact quotient
+  `ℓᵉ (q Bⱼ + ũ Mⱼ) = Q sd` (`exactQ`); with `p = q cⱼ`:
+  `Bⱼ₋₁ = p Q − ℓᵉ τᵏ (p ∂ũ − p′ ũ)`, `cⱼ₋₁ = p² ℓᵉ`, rational part `ũ / (p sdʲ⁻¹)`. A division
+  step when `sd | Bⱼ` (`Bⱼ₋₁ = Q`, `cⱼ₋₁ = cⱼ ℓᵉ`, the fake multiplicities of a sum read over the
+  product of its denominators).
+* **The check is one congruence per step** (`hOK`: `q ≠ 0`, `congChk`), the next remainder is
+  *computed* from it (`hNext`) and its value is proved by algebra (`hstep_field`): the first
+  design, one cross-multiplied identity `Bᵢ G² Dₒ − Dᵢ(∂A G − A ∂G)Dₒ − Bₒ Dᵢ G² = 0` per step, did
+  not finish in minutes (products of codes of a few thousand leaves).
+* `hInitOK`: the reading `B/D` of a summand is `Bₘ/(cₘ τᵏ sdᵐ)` (`ℓᵐ D = ℓ_S τᵏ sdᵐ`, one identity).
+* `hRun_spec`: `Bₘ/(cₘ τᵏ sdᵐ) − y′ = B₁/(c₁ τᵏ sd)` with `y ∈ F⟮τ₂⟯`;
+  `hPreG_spec`: the same for a sum, summand by summand (`meAdds`), the last remainders over the
+  common denominator `c τᴷ sd` (a sum is no longer read over the product of its denominators:
+  `d/dx[x/D]` from `7.9` s to `4.2` s, `d/dx[x/D + log D]` from `43` s to `6.7` s).
+* `remLogOK`: `B/(c τᴷ sd) = c₀ (Pₙ′/Pₙ − P_d′/P_d)` (one identity), `nChkS`: `nChk` for
+  `B/(c τᵏ sd)` with the scalar `c` (`c₂` replaced by `c₂ c` in `T̃`).
+
+### 18b. The two answers (`Mixed/Tan4HermCore.lean`)
+
+* `res_coreS`: `res_core` for `B/(c τᵏ sd)` (`B ↦ c⁻¹B`, `c₂ ↦ c₂ c`).
+* `hTest` (chains of the summands, then `nChkS` on the sum of the last remainders) ⇒ **`hCore`**
+  (no Liouville form: `f − y′` is the remainder, whose residue is not constant) ⇒ **`t4_notH`**.
+* `hTestE` (chains, then `remLogOK` with a constant `c₀`, `O.isZero (O.deriv c₀)`) ⇒
+  **`hElCore`** (`f = y′ + c₀ logDeriv(Pₙ/P_d)`, `hasElementaryIntegral_of_liouville_form`) ⇒
+  **`t4_elH`**. No model of the fourth level and no `gCheck` (a `gCheck` of the rational part
+  `ũ/(p sd)` as a code of the four levels took `8.5` s).
+
+### 18c. The route (`Mixed/Tan4HermRoute.lean`) and the tool
+
+* `hShape` (untrusted): `sd` from a denominator of the tree (numerator in `τ₂` without its powers,
+  `1 ≤ deg sd ≤ 2`), every summand of shape `τ₂ᵏ sdᵐ` (`hShape1`: `hInitOK`, `1 ≤ m ≤ 4`), some
+  `m ≥ 2`; `hDsOf`: the steps (`hFind`); `hECands`: `c₀` = the sum of the last remainders over
+  `D′/D` at the point of `t4Pt` (`hevP`, `hevQ`: codes at a point), `0` when it vanishes.
+* `hDec`: *elementary* by a candidate (`hDec_true` ⇒ `hTestE`), else *not elementary* when
+  `hNGate` lets the residue certificate run (`hDec_false` ⇒ `hTest`); `t4PairH`, `t4PairH_spec`;
+  `t4DecideH` (the second order only when the first has no shape: `hHasT`), `t4DecideH_ok`.
+* `t4SumH` = `t4Sum` with `dkeyH` (the key made of the *factors* of the denominators: `D` and
+  `D²` in one group) and `dXH = t4DecideX` then `t4DecideH`; `t4SumH_ok`,
+  `tDecideT4H = runTrigN t4SumH`, `tDecideT4H_spec`, `tDecideT4H_tok`.
+* CLI: the route `trigT4` calls `tDecideT4H` instead of `tDecideT4S` (same place, no chain edit).
+
+### 18d. Times, limits, what remains
+
+* A summand whose last remainder is zero (an exact derivative, `D′/D² = (−1/D)′`) adds nothing
+  to the sum of the remainders (`hPreG`): its large scalar `c₁` does not enter the residue
+  certificate, so `D′/D² + x/D` is *not elementary* by the a110 residue of `x/D` (4.4–4.8 s).
+* Times (`rtb --ref`): *elementary* `D′/D²` 1.9 s, `d/dx[x/D]` 2.5 s, `d/dx[eˣ/D]` 2.6 s,
+  `d/dx[x/D + log D]` 4.3 s, `D′/D² + cos x` 1.9 s, `D′/D² + D₂′/D₂` 2.1 s; *not elementary*
+  `D′/D² + 1/D`, `D′/D² + x/D`, `D₂′/D₂² + x/D₂`, `D′/D² + 1/D + cos x` 4.4–4.8 s; refused
+  `x/D²`, `1/D²`, `eˣ/D²` 1.3–1.6 s. Most of the time is the chain: `hFind` 0.2–0.5 s, `hPreT`
+  0.7–1.5 s (the derivative `p′` of the Cramer scalar and the products `p Q`, `p ∂ũ`),
+  `remLogOK` 0.2–0.6 s; the second order is tried only when the first has no shape (`hHasT`).
+* **Not elementary after Hermite reduction: proved, too slow.** For `x/D²` the certificate
+  `nChkS` of the last remainder holds (checked: `true`) but costs `47` s compiled: the remainder's
+  numerator has about 4000 leaves, its scalar `c₁ = p² ℓᵉ` about 1700, and `T̃` multiplies
+  `q = c₂ c₁ c₁′` by `∂u₂` (`u₂` about 7000 leaves). `hNGate` (size product ≤ 4·10⁵) keeps it off;
+  `x/D²`, `1/D²` are refused in 1.3–1.6 s. The way out: certify `T̃ mod sd ≠ 0` by evaluation at a
+  point instead of an identity (for `deg sd = 2` the coefficient of `X` of `T̃ mod sd` is
+  `s₂ Tr(r)′`; nonzero at a point ⇒ nonzero, which needs a lemma "codes evaluated at a point are a
+  ring morphism on the codes whose denominators do not vanish there", by the transcendence of
+  `x, v, τ₁`), or the admitted zero test.
+* Task 2 (`(D′ + xD)/D` as one fraction): not done. The polynomial part of `B/D` in `τ₂` has
+  coefficients with the leading coefficient of `sd` (`(τ₁² + 1)`) in their denominators (it is
+  `x + iη₂ + ℓ′/ℓ − τ₁′/τ₁`, not `x`), so a division in the codes followed by a conversion to a tree
+  does not give a tree the deciders of the remainder can read; what is needed is the remainder
+  `f − c₀ D′/D` exactly divided by `sd`, its coefficients reduced by a gcd at level 3 (checked by a
+  cross-multiplication), then converted to a tree. Today this input takes about 17 s (the a110
+  search on the large numerator) and gets no answer.
+* Task 3 (`deg sd > 2` in the gate `t4Small4`): measured, not enabled. With `cos 2x` the factor
+  has degree 4 in `exp(i x)`: the search `nFind4` + `nTest` takes 14–25 s (`x/(2 + cos(eˣ) cos 2x)`,
+  `x/(3 + cos(eˣ) + cos 2x)`) and 39 s for the derivative of the log (degree 6 with `τ₂²`); the
+  candidates `c log D` with `gCheck` cost only 0.1–0.2 s at degree 4. These inputs are already
+  decided in the other order (`exp(i eˣ)` on top, degree 2: `t4DecideX` tries it when the first
+  order fails its gate): *not elementary* in 1.5–2.6 s, *elementary* in 0.15–0.25 s (four vectors
+  added). A degree above 2 in both orders (`cos 2eˣ cos 2x`) would need the cheap `c log D` side
+  at degree 4 and a faster search.
+* Other limits: `deg sd ≤ 2`, `m ≤ 4`; a summand without the factor `sd` cannot share a group with
+  the repeated factor (`hShape1` needs `m ≥ 1`; `t4SumH` separates such summands by `dkeyH`, but
+  the whole fallback `dXH e` then fails on them); `c₀ log D` with one `D` only; the remainder after
+  Hermite reduction must be exactly `c₀ D′/D` (no polynomial part in `τ₂`).
+
+## 19. a119: the residue read at a point, several logarithms, one fraction split
+
+Every limit of §18d came from one cost: the certificate `nChk`/`nChkS` checks identities of large
+unnormalized codes (the residue polynomial `u₂` by Cramer's rule, the pseudo-remainder of `T̃`;
+`47` s for `x/D²`, `D = 2 + cos(eˣ) cos x`). The *not elementary* side now uses only one kind of
+exact identity, the congruences of the Hermite chains of §18a; everything else is read at a point
+of `ℚ(i)³`, with a proof that a non-zero value at the point is a non-zero element.
+
+### 19a. A ring morphism at a point (`Mixed/Tan4PtEval.lean`)
+
+* `IsReg φ ε z`: `z φ(d) = φ(n)` with `ε d ≠ 0`, for `φ : A →+* E` injective and `ε : A →+* R`
+  (here `A = R[X][X][X]`, `φ` the evaluation at `x, v, τ₁`, `ε` the evaluation at the point).
+  The regular elements form a subring `regS` (`isReg_add/mul/neg`), `πv` (the value, well defined
+  by the injectivity of `φ`: `πv_eq`) is a ring morphism `πS : regS →+* R`, and `regS` is local:
+  an element with a non-zero value is a unit (`isReg_inv`, `isUnit_of_πS`). Hence
+  `ne_zero_of_πv`: **a non-zero value at the point proves a non-zero element** — the evaluation
+  morphism asked for in the brief, on the local ring of the point rather than on the polynomial
+  ring (the codes are fractions at every level).
+* `JR z a b`: `z`, `z′` regular with values `a`, `b` (first-order jets); closed under `+`, `·`, `−`,
+  inverses of non-zero values (`JR_add/mul/inv`, Leibniz); `jPoly`/`jFrac` (computable, Horner's rule
+  on jets) with `jPoly_spec`/`jFrac_spec`: a code of a fraction of polynomials whose coefficient
+  jets exist has the computed jet. No derivation of codes is ever computed.
+* `P0 P p`: `P ∈ E[X]` lifts to `regS[X]` with image `p ∈ R[X]`; closed under the ring operations,
+  `C`, `X`, `derivative`, `natCast`; `P0_lpE`: a list of jets gives `P0` for the polynomial and for
+  `mapCoeffs` of it (the derivatives of the coefficients).
+* **`dvd_transfer`**: `sd ∣ W` in `E[X]`, `sd` keeping its degree at the point ⇒ `p_sd ∣ p_W`
+  in `R[X]` (`modByMonic` over `regS` after dividing by the unit leading coefficient,
+  `map_modByMonic`). With `remOK` (a non-zero remainder of `p_W` modulo `p_sd`, computed in `R`,
+  checked by `CPoly.beq`): `sd ∤ W` without computing `W`.
+* **`coprime_transfer`**: `f` keeping its degree, `p_f` and `p_g` coprime in `R[X]` (`copOK`:
+  `CPoly.egcd` ends with a non-zero constant) ⇒ `f`, `g` coprime: the resultant of the lifts over
+  `regS` (`exists_mul_add_mul_eq_C_resultant`) has the value `lc^j · resultant p_f p_g ≠ 0`
+  (`resultant_map_map`, `resultant_add_right_deg`, `resultant_ne_zero`), hence is a unit.
+
+### 19b. The residue test without the residue polynomial (`Mixed/Tan4Pt.lean`)
+
+* **`res_coreQ`**: for `B/(c τᵏ sd)` with `sd` coprime to `D(sd) = sd^κ + η X ∂sd` and `sd(0) ≠ 0`,
+  the `b`, `r` of `residueTest_step_exponential` are taken abstractly (`Xᵏ b ≡ B`, `r D(sd) ≡ b`,
+  from `IsCoprime`); `δ = mapCoeffs · ∂sd − ∂ · sd^κ` is a derivation with `δ(sd) = 0`, so
+  `sd ∣ δr` gives `sd ∣ W₃`,
+  `W₃ = Xᵏ⁺¹ δB D(sd) + k Xᵏ sd^κ B D(sd) − Xᵏ⁺¹ B δ(D(sd))` (one `linear_combination` of six
+  identities). `W₃` needs the jets of the coefficients of `B`, two derivatives of those of `sd`
+  (the jets of the codes `mapD sd`), and the jet of `η`. No `u₀`, `u₁`, `u₂`, no `T̃`.
+* **`models3J`**: the explicit model of `models3` with, for every point whose jets of `v`, `τ₁`
+  exist (`tj3`: `v′ = a₁′ v`, `τ₁′ = η₁ τ₁` read from the codes `a1d`, `etaC`), `JR` for every code
+  whose jet `ej3` exists; `phi3_inj` (`x`, `v`, `τ₁` algebraically independent: `inj_eval₂` level by
+  level from `tower_cert`).
+* `ptW`/`ptFin` (computed in `ℚ(i)`): the jets of the last remainder `B/c`, of `sd`, `mapD sd`, `η`;
+  `c`, `sd(0)` non-zero at the point, `deg sd ≥ 1`, `copOK sd D(sd)` at the point (⇒ `sd`
+  squarefree), `remOK` of `W₃` modulo `sd` at the point (`W3C`, `toPoly_W3C`, `P0_W3`).
+  `hTestP` = the chains `hPreT` of a114, then `ptW`; **`hCoreP`**, **`t4_notP`**.
+* Profile (interpreter, `x/D^m`): `m = 1`: `u₀` (Cramer) `1.4` s of `1.5` — removed by the
+  resultant at the point; `m = 2`: chain `7.8` s, steps `1.7`, `ptW` `0.2`; `m = 3`: chain `684` s.
+  The Hermite chain (its exact congruences and next remainders) is what remains.
+
+### 19c. The routes (`Tan4PtRoute.lean`, `Tan4LogRoute.lean`, `Tan4Split.lean`) and the tool
+
+* `hShapeP`: `sd` from a factor of a denominator *or a whole denominator* (products of factors),
+  `1 ≤ deg sd ≤ 4`, every summand `τ₂ᵏ sdᵐ`, `m ≤ 4` (`hShape1`); `hDecP`: nothing for `m ≥ 3`,
+  else the chains, *not elementary* by `ptW` at the point of `t4Pt` or a second point
+  (`hDecP_false` ⇒ `hTestP`), *elementary* as in a114 when some `m = 2` (`hDecP_true` ⇒ `hTestE`);
+  `t4PairP_spec`, `t4DecideP_ok` (second order only without a shape in the first).
+* `t4PairL` (*elementary* only): `∑ cᵢ log Dᵢ` over the factors of the denominators with `τ₁` or
+  `τ₂` (at most four), the `cᵢ` solving the linear system of the values at as many points
+  (`t4Pts`, `gaussS`, untrusted), checked by `gCheck` (`t4_el`); `t4DecideL_ok`.
+* `dXP` (the decider of a group in `t4SumP`): by the multiplicities of the shape (`shOrd`):
+  none, `t4DecideL`, `t4DecideP`, then `dXH` (a114); `m = 1`: `t4DecideL`, `t4DecideP`; `m = 2`:
+  `t4DecideP`, `t4DecideL`; `m ≥ 3`: `t4DecideL` only. With a shape `dXH` is not tried (a constant
+  residue at the point is a constant residue for its search too; this cut `(D′ + x D)/D` from
+  `15` s to `0.4` s before the split existed). `t4SumP_ok`.
+* `t4PairS`: `splitT` writes `n/d` with `n` a sum, some summand of which has the factor `d`, as
+  `(∑ other summands)/d + ∑ cancelled summands` (`cancelD`, `fracPieces`); **`splitT_val`**: the
+  value is kept when the cancelled `d` are not zero, which is checked on their codes over the four
+  levels (`t4_ne0`); the split tree, padded with `0 · n`, is decided by `t4SumP`. `t4SumS` =
+  `t4DecideS`, then `t4SumP`; `tDecideT4R = runTrigN t4SumS`, `tDecideT4R_spec`,
+  `tDecideT4R_tok`. CLI: the route `trigT4` calls `tDecideT4R` (same place, no chain edit).
+* Also proved, unused by the route: `t4_eqv` (a zero test of the codes of `tf − tf′` over the four
+  levels proves `tf = tf′`; slower than `splitT_val` for `D²` denominators).
+
+### 19d. Times (`rtb --ref`, the Mac under load)
+
+* `x/D²`, `1/D²`, `eˣ/D²`: refused in `1.3–1.6` s (`47` s if enabled) → *not elementary*
+  `0.9–1.25` s. `D′/D² + x/D`, `D′/D² + 1/D`: `4.4–4.8` s → `2.0–2.3` s. The a110 *not elementary*
+  vectors `x/D`, `1/D`, `x/(3 + sin(eˣ) cos x)`, …: `0.8–1.35` s → `0.11–0.17` s;
+  `x/D + x eˣ cos(eˣ)` `4.1` → `3.4` s (the whole, still by the search of a110).
+* `deg sd = 4`: `x/(2 + cos(eˣ) cos 2x)` `2.6` s (other order) → `0.14` s; `x/(3 + cos(eˣ) + cos 2x)`
+  `1.2` → `0.18` s; `x/(2 + cos(2eˣ) cos 2x)` (degree 4 in both orders) outside → `0.24` s;
+  `x/((2 + cos x)(3 + cos(eˣ))(2 + sin(eˣ) sin x))` outside → `0.38` s.
+* One fraction: `(D′ + x D)/D`, `(D′ − D)/D`, `(D′ + cos x · D)/D` *elementary* `0.16–0.23` s (no
+  answer in `15–17` s before); `(D′ + D²)/D²` *elementary* `1.9` s; `(x ± D²)/D²`, `(x D + 1)/D`,
+  `(D′ + x eˣ cos(eˣ) D)/D` *not elementary* `0.13–1.0` s.
+* Several logarithms in one fraction: `(D₁′D₂ + D₂′D₁)/(D₁D₂)`, `(2D₁′D₂ − 3D₂′D₁)/(D₁D₂)`,
+  `(D₁′(3 + cos eˣ) + 2eˣ sin(eˣ) D₁)/(D₁(3 + cos eˣ))` *elementary* `0.85–1.3` s;
+  `(D₁′D₂ + x D₁)/(D₁D₂)` *not elementary* `1.3` s (`18` s with the Cramer `u₀` at degree 4).
+* `x/D³`, `x/D⁴`: `59` s and over `60` s with the first version of this route (the chains at
+  `m ≥ 3`) → refused in `0.15–0.25` s.
+* The cost on the elementary a110/a112 vectors: `+0.04` s (the failed point attempt).
+
+### 19e. What remains
+
+* Multiplicities `m ≥ 3`: the Hermite chain is exact and costs a minute at `m = 3` (its
+  congruence `ℓᵉ(q Bⱼ + ũ Mⱼ) = Q sd` and the next remainder grow with each step). A chain at the
+  point is not sound by itself; a one-step reduction modulo `sd^{m−1}`, or the residues of the
+  Laurent expansion at a root read at the point, would be the next design.
+* Summands without the factor `sd` in a group (`m = 0`, `x/D + x eˣ cos(eˣ)` as a whole): `hShape1`
+  needs `m ≥ 1`; a summand `B/(c τᵏ)` could enter `hPreG` as `B sd/(c τᵏ sd)` (its residue is `0`).
+* The split is syntactic: a numerator expanded into monomials (`D′ + x D` multiplied out) is not
+  split; the algebraic split (exact division by `sd`, the coefficients reduced at level 3, codes
+  converted back to trees) is still the general way (§17d, §18d).
+* *Elementary* with a rational part and several logarithms (`(A/D)′ + c₁ D₁′/D₁ + c₂ D₂′/D₂` in one
+  fraction): `remLogOK` has one `c₀`; `t4CandsL` has no rational part.
+* Three arguments (height 5), algebraic residues on the elementary side, arguments outside
+  `ℚ[x, v]`: as in §16e.

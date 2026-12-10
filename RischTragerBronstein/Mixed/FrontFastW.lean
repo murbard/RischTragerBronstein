@@ -1,11 +1,15 @@
 import RischTragerBronstein.Mixed.MTFastW
+import RischTragerBronstein.Mixed.MTFastR
 import RischTragerBronstein.Mixed.FrontFast
 import RischTragerBronstein.Mixed.FrontIntegrate
 
 /-!
 # The expression front end with antiderivatives, fast over the line
 
-`frontIntegrateF` is `frontIntegrate` with `elMWF` in place of `elMW`.
+`frontIntegrateF` is `frontIntegrate` with `elMWFR` in place of `elMW`: `elMWF` (the base
+integrand on a line answered at once) with the integrand of every level reduced by the checked
+fast reduction `redFast` (a123: the compiled codes are unreduced nested fractions, on which the
+Hermite reduction let the coefficients explode).
 `frontIntegrateF_valid`: every returned antiderivative is valid; `frontIntegrateF_none`: the
 answer "not elementary" is correct. `integrateShowF` prints the answer.
 -/
@@ -24,7 +28,7 @@ variable (Fc : BPoly ℚ)
 def frontIntegrateF (e : EE) (N : ℕ) : Option (Option (ADW e.nodesOf.length)) :=
   if curveShape Fc && certC Fc (ksOf Fc e) (lvOf Fc e) e.nodesOf.length then
     (comp Fc e.nodesOf (ksOf Fc e) e.nodesOf.length e).bind fun q ↦
-      elMWF Fc (ksOf Fc e) (lvOf Fc e) e.nodesOf.length q N
+      elMWFR Fc (ksOf Fc e) (lvOf Fc e) e.nodesOf.length q N
   else none
 
 /-- **Integrate and print**, fast over the line. -/
@@ -55,7 +59,7 @@ theorem frontIntegrateF_valid (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree
   have hTr : T.Tr e.nodesOf.length :=
     (T.mspecs hmon hdeg (lvOf Fc e) e.nodesOf.length (by omega) hc).hyp.tr
   exact ⟨q, comp_spec Fc T e.nodesOf e.nodesOf.length hTr e q hq,
-    elMWF_valid hmon hdeg hsh T e.nodesOf.length hn hc hgen q N w hw⟩
+    T.elMWFR_valid hmon hdeg hsh e.nodesOf.length hn hc hgen e.nodesOf.length le_rfl q N w hw⟩
 
 /-- **The answer "not elementary" of `frontIntegrateF` is correct.** -/
 theorem frontIntegrateF_none (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc)
@@ -71,6 +75,6 @@ theorem frontIntegrateF_none (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree 
   have hTr : T.Tr e.nodesOf.length :=
     (T.mspecs hmon hdeg (lvOf Fc e) e.nodesOf.length (by omega) hc).hyp.tr
   rw [← comp_spec Fc T e.nodesOf e.nodesOf.length hTr e q hq]
-  exact elMWF_none hmon hdeg hsh T e.nodesOf.length hn hc hgen q N hw
+  exact T.elMWFR_none hmon hdeg hsh e.nodesOf.length hn hc hgen q N hw
 
 end Curves.MT.Front

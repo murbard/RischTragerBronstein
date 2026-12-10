@@ -49,18 +49,14 @@ theorem integrateTF_elementary {c0 : CPoly ℚ} (e : EE) (h : frontOK c0 e = tru
   unfold frontIntegrateF at he
   rw [if_pos (by rw [hsh, hc]; rfl)] at he
   obtain ⟨q', hq', hw'⟩ := Option.bind_eq_some_iff.mp he
-  obtain ⟨N', hN'⟩ := elMWF_elMW
-    (fun hl q0 ↦ elM_line (lineC_monic c0) (lineC_deg c0) hsh T e.nodesOf.length hc hl q0)
-    e.nodesOf.length q' _ _ hw'
-  have h1 := elMW_isSome (lineC c0) (ksOf (lineC c0) e) (lvOf (lineC c0) e) e.nodesOf.length q' N'
-  rw [hN'] at h1
-  have h2 := (elM_sound (lineC_monic c0) (lineC_deg c0) hsh T e.nodesOf.length hn hc hgen q' N'
-    true h1.symm).1
+  -- (a123) `frontIntegrateF` runs `elMWFR`
+  have h2 := T.elMWFR_elementary (lineC_monic c0) (lineC_deg c0) hsh e.nodesOf.length hn hc hgen
+    q' _ w hw'
   have hTr : T.Tr e.nodesOf.length :=
     (T.mspecs (lineC_monic c0) (lineC_deg c0) (lvOf (lineC c0) e) e.nodesOf.length (by omega)
       hc).hyp.tr
   rw [← comp_spec (lineC c0) T e.nodesOf e.nodesOf.length hTr e q' hq']
-  exact h2.mpr rfl
+  exact h2
 
 /-- The base of an expression: the line `y = −c₀(x)`, or a radical curve `yⁿ = p(x)`. -/
 inductive Base

@@ -179,23 +179,27 @@ lemma elMWF_isSome_of_elMW (Fc : BPoly ℚ) (ks : (m : ℕ) → KindC m) (lv : (
       rw [Option.isSome_map] at h ⊢
       exact ih c N h
 
-/-- `frontIntegrateF` answers whenever `frontIntegrate` does. -/
-lemma frontIntegrateF_isSome_of (Fc : BPoly ℚ) (e : EE) (N : ℕ)
+/-- `frontIntegrateF` answers whenever `frontIntegrate` does, on a line (where `elMWFR`, which
+it runs, always answers: `elMWFR_isSome_line`). -/
+lemma frontIntegrateF_isSome_of (Fc : BPoly ℚ) (hl : isLine Fc = true) (e : EE) (N : ℕ)
     (h : (frontIntegrate Fc e N).isSome = true) : (frontIntegrateF Fc e N).isSome = true := by
   unfold frontIntegrate at h
   unfold frontIntegrateF
   split_ifs at h ⊢ with hcs
   · rcases hq : comp Fc e.nodesOf (ksOf Fc e) e.nodesOf.length e with _ | q
     · simp only [hq, Option.bind_none] at h; cases h
-    · simp only [hq, Option.bind_some] at h ⊢
-      exact elMWF_isSome_of_elMW Fc _ _ _ q N h
+    · simp only [Option.bind_some]
+      exact elMWFR_isSome_line hl _ _ N
   · cases h
+
+lemma isLine_lineC : isLine (lineC c0) = true := by
+  simp [isLine, lineC]
 
 /-- **Termination of the fast front end.** -/
 theorem frontF_terminates (e : EE) (h : frontOK c0 e = true) :
     ∃ N, (frontIntegrateF (lineC c0) e N).isSome = true := by
   obtain ⟨N, hN⟩ := front_terminates c0 e h
-  exact ⟨N, frontIntegrateF_isSome_of _ e N hN⟩
+  exact ⟨N, frontIntegrateF_isSome_of _ (isLine_lineC c0) e N hN⟩
 
 /-- The bound at which the fast front end first answers. -/
 def boundTF (e : EE) (h : frontOK c0 e = true) : ℕ := Nat.find (frontF_terminates c0 e h)
