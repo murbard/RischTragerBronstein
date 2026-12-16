@@ -2009,3 +2009,78 @@ with one of another (`cos x + sin(log x)`, `sin √x + cos x`, `sin(log x) + cos
 * `cos(x)/(2 + sin √x)`: after `w = √x` the shape `2w cos(w²)/(2 + sin w)` (a denominator in one
   exponential, a numerator in another) is refused at once by the gate; `tDecideN` on it takes
   minutes.
+
+## 21. a133: sines and cosines of sines, cosines and exponentials — an exponential of `i x` as the variable
+
+survey130 item 4 ("trigonometric functions of these arguments", 48 refusals; cluster 6). The
+leftovers after a127 (§20d), by shape, on a130's 49 refused inputs (raw data
+`/media/bigdisk/rtb-scratch/agents/a130/raw/`):
+
+| shape | example | inputs | now |
+|---|---|---|---|
+| trig of trig of a linear argument, other trig of linear multiples | `sin(x/3) sin(sin x)`, `cos(sin(2x − 1)) tanh(3x)` | 1189, 1161, 1571, 0437, 1195 | 1189, 1161 decided; `sin(sin(sin x))` (three levels), offsets `sin(x + 2) cos x`, quotients: open |
+| trig or exp of trig of `eˣ`, `log x` | `exp(sin(eˣ))`, `cos(cos(log x))`, `(x + 1) tanh(sin(log x))` | 1574, 1185, 1178, 1196, 1208, 1213 | 1574, 1185, 1178 decided; `tanh(cos(log x)/(x + 3))` (eᵘ inside the argument) open |
+| trig of `cosh`, `sinh` | `tan(cosh(x + 1))` | 1152 | decided |
+| trig of `log x` beside `eˣ`, `√x`, `asin` | `eˣ tan(log x)`, `√x tan(log x)`, `tan(log x) asin(x/3)` | c123, c134, a023, 1147, 1114, 1121 | open: `exp(eᵘ)` is an exponential of a hyperexponential (`expArgHexp`); `√(eᵘ)` a root node; the arcsine a conic |
+| trig of `tan`, quotients | `tanh(tan(eˣ))`, `sin(tan(eˣ))/(3x − 1)`, `cos(sinh(x/3)/(cos(…) + 2))` | 1169, 1181, 1115, 1195, 1205 | refused at once (gate: no quotient inside the arguments; `tanh(tan v)` reads as an exponential of a rational function with poles off `0`, `∞`, minutes in `Tower.decide3`) |
+| trig of `exp(eˣ)` beside `x` | `x cos(exp(eˣ))` | c122 | open (height 3 over `ℚ(i)(v)`) |
+| trig of a rational function beside `eˣ` | `eˣ cos(x/(x + 1))` | c138 | decided (`tqFor0`, in the variable `x`) |
+| derivative-shaped, `asinh`/`asin`/`atan` beside | 0427, 0436, 0442, 0453, 0454, 0459, 0469, 0472, 0486, 0487, 0504, 1134, 1137, 1157, 1163, 1167, 1173, 1174, 1123, 1118 | open (several algebraic or primitive levels beside; 1163, 1173, 1134, 0504, 0455 time out as before) |
+
+### 21a. The reading and the variable (`Mixed/TrigNest.lean`)
+
+`PE.trigNestUE` (CLI, a reading stated in the tag): `sin a = (t − 1/t)/(2i)`, `cos a = (t + 1/t)/2`,
+`t = exp(i a)` at every depth, `t = τᵏ` for the integer multiples of one linear argument, likewise
+for the real exponentials, `exp(−b) = 1/exp(b)`. The read expression has the nodes `i`, an
+exponential `v = exp(α x + β)` (`α = c` or `c i`), and one or two exponentials `exp(bⱼ)` with
+`bⱼ = pⱼ x + Rⱼ(v)` (`linXR`: a polynomial of degree ≤ 1 in `x` over `ℚ`, or a rational function
+of `v` over `ℚ(i)`, `ratKvN`). `exp(i sin x)` is `exp((v − 1/v)/2)` for `v = exp(i x)`.
+
+* `D = (α v)⁻¹ d/dx`: `D v = 1`, `D exp(bⱼ) = ηⱼ exp(bⱼ)`, `ηⱼ = pⱼ/(α v) + Rⱼ′(v)`
+  (`tqEta_deriv`; `ηⱼ = Gnⱼ/Gdⱼ` proposed by `tqRed`, checked by `tqEtaChk`: `Gd ≠ 0`,
+  `Gn·d = Gd·n` over `ℚ(i)`), `θ = α x`, `D θ = 1/v`.
+* The values of the rational functions at `v`: `ratKvN_val` needs the denominators not to vanish:
+  **`nf_eval_ne_zero`** — a non-zero polynomial over the number field (whose image consists of
+  constants) does not vanish at an element with non-zero derivative (`transcendental_of_deriv_ne_zero`
+  over the constants `Kc`, the number field mapped into `Kc` by choice of preimages).
+* One exponential: `Tower.decide3` of `hexpPrim` over `ℚ(i)(v)(θ)` (**`tqFor1_spec`**; `x = θ/α`
+  in the tree, `toMEθ`). Two: `hexpHexp` over `ℚ(i)(v)`, `x` only inside the nodes, under the
+  logarithm `θ` (**`Tower.decide3_hexpHexp_log`**, the proof of `decide3_expHexp_log` for two
+  hyperexponentials; **`tqFor2_spec`**). The independence of the characters is the `certs` of
+  `hexpHexp` (`hexpHexpIndepAll`): no answer when it fails (dependent exponentials).
+* Two exponentials of rational functions of `x` over `ℚ(i)` without a change of variable:
+  **`tqFor0_spec`** (`ratKx`, `decide3_hexpHexp_nat`).
+* `tqDecide` (the exponential nodes as the variable in turn), `tqChain` = `tqDecide`, `twBase
+  tqDecide` (`u = log x`, `v = exp x`), `uDecideRtG` (`w = root(x, k)`), **`tqChain_ok`**.
+
+CLI: `a133TrigText` last in the reference chain, and first (`a133TrigFirst`, inside the first
+`direct`) for a sine or cosine of an expression with a sine or cosine: the routes before it take
+16 s on `x cos(sin x)` (now 0.05 s, not elementary) and `cos(sin x) tanh x`-type inputs. Gates:
+no quotient by an expression with an exponential, a sine or a cosine in the arguments of the
+nested functions (`PE.a133NoDiv`), at most three exponential
+nodes, at most one quotient by a sum with an exponential node (`a133InvExp`: `(1 − tanh² x)
+cos(sin x) − …` takes minutes in `decide3`; refused in 0.08 s). Refusals name the arguments, in
+the default mode ("unsupported: trigonometric functions of these arguments: x, sin(x)") and in
+`--ref` ("outside the class of uDecide (uClass is false); trigonometric functions of the arguments …").
+
+Decided now (all four modes, 0.03–1.2 s): survey c138 `eˣ cos(x/(x + 1))`, 1152 `tan(cosh(x + 1))`, 1161
+`cos(sin(2x − 1)) tanh(3x)`, 1178 `(x + 1) tanh(sin(log x))`, 1185 `cos(cos(log x))`, 1189
+`sin(x/3) sin(sin x)`, 1574 `exp(sin(eˣ))` (all not elementary), and 50 generated inputs
+(`gen/gen4.py`, seed 133): 20 derivatives (E), `exp(sin(x/3)) cos x` (E: the RDE has a Laurent
+solution), 29 not elementary (`x cos(sin x)`, `eˣ sin(sin x)`, `cos(sin x)²`, `sinh(sin x)`,
+`exp(cos(eˣ))`, `x sin(cos(log x))`, …), checked independently by `gen/rdecheck.py`,
+`gen/rdecheck2.py` (sympy: in `v = exp(i c x)` the Risch equations `Y′ + (j(−i)/v + k R′)Y = f_{jk}`
+for the monomials `Wʲ Tᵏ`, `Y` a polynomial in `L = log v` with Laurent coefficients; the orders at
+`0` and `∞` bound the support) or a stated argument (`f(v) T / L`: no solution with a pole at `L = 0`).
+
+### 21b. What remains
+
+* Three nested levels (`sin(sin(sin x))`): an exponential of a Laurent polynomial in an
+  exponential (`expArgExp` takes polynomials only).
+* `eˣ tan(log x)` (`exp(eᵘ)` over `ℚ(i)(v)` with `eᵘ = v^{−i}`: `expArgHexp`), `√x tan(log x)`
+  (`√(eᵘ)` a root node; reading `root(exp a, k)` as `exp(a/k)` is sound in `Realizes` but the
+  factor `eᵘ = x` of the change of variable is then a dependent exponential).
+* Offsets: `sin(x + 2) cos x` (`exp(i(x + 2))` and `exp(i x)` differ by the constant `e^{2i}`).
+* Quotients inside the nested arguments (`tanh(tan(eˣ))`): the decision of `hexpPrim` with a
+  rational `η` with poles off `0`, `∞` takes minutes.
+* The timeouts of the arcsine products (`cos(2x − 1) asin(x/2)`, 16 s) are unchanged.

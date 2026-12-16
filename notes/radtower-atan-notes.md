@@ -118,3 +118,61 @@ route; refusals of gated inputs cost the readings (≤ 1.5 s measured on the clu
 * `cases h, ?_` inside an anonymous constructor parses as a two-target `cases`.
 * A 4th root `(eˣ+4)^{1/4} log x` makes `chainC` search for > 20 s after `v = eˣ`; the gate admits
   roots of index 2 and 3 only.
+
+## a133: the generators of the radicand on top; the eventual answer (survey130 item 8)
+
+survey130 item 8: "no answer at this bound" on radicals over towers (`√(x + e^{−3x−1}) eˣ`,
+`∛(x + e^{−2x−3}) log x`, `(3x − 3)∛(eˣ + 3) e^{√x}`, `√(log(−3x − 2) + 2) e^{2√x} eˣ`). The 25
+inputs of a130's raw data with that message, re-run on main 1d32eef: 10 are decided already
+(a129: constant offsets; c074, a017, a018, a031–a033, 0845, 0854, 0823, 0156); of the rest, the
+radicals over a tower are c073, 0929, 0940, 0927, 0894, 0908 (and 0530 with two algebraic levels).
+
+**Diagnosis.** The eventual-answer theorem the README asks for (missing lemma 1) exists without
+poles: `runRootNP_total` (`Mixed/CompleteRoot.lean`: on `clsNPAt n a e` some residues and bound
+answer) and the total `decideNP`. The CLI never ran `runRootNP`; and the class failed on these
+inputs for a reason unrelated to bounds: `runRootNP` reads the tower from the expression, in the
+order of its nodes, **the radicand first**, and requires the radicand to be a polynomial of
+positive degree in the **top** generator. For `∛(x + eˣ) log x` the tower is `ℚ(x)(eˣ)(log x)`,
+the radicand has degree `0` in `log x`: outside (`clsNPAt` false), although the field is also the
+tower `ℚ(x)(log x)(eˣ)`, in which it is inside.
+
+**What was built** (`Mixed/RootPad.lean`, no sorry, standard axioms):
+
+* `rpPadA pre a = 0·p₁ + (0·p₂ + … + a)` (same value; its nodes, in the order of the tower, start
+  with those of `pre`); `rpRun D n a pre e`: `D` on `e` with the node `ⁿ√a` replaced by
+  `ⁿ√(rpPadA pre a)` (`repl`), the new node valued as the old one; checks `rpOK` (the old node in
+  no other node, the new one not a node of `e`, the node sets match). **`rpRun_ok`**: `UOK D →
+  UOK (rpRun D n a pre)`.
+* `rpNP` (= `rpRun (runRootNP …)`), `rpNP_ok`; the class `rpCls` (`rpOK` and `clsNPAt` on the
+  padded expression); **`rpNP_total`**: on the class, `∃ rls N, (rpNP n a pre rls N e).isSome`
+  (from `runRootNP_total`); `rpNPk`, `rpDecideT` by `Nat.find`, **`rpDecideT_spec`** (the total
+  decision on the class, correct in every realization).
+* `rpPre e a` (the exponentials and logarithms of `e` not in `a`), `rpCands`, `rpDecide sch`
+  (`rpDecide_ok`), `rpChain` = `rpDecide` as it is, after `w = root(x, k)` (`uDecideRtG`), after
+  `v = exp x`/`u = log x` (`twBase`), after both, and after the constant offsets of the exponentials
+  (`affExpDecideG`) (**`rpChain_ok`**); `rpGate`: the class after the same readings (no run).
+
+CLI `a133RootText` (last in the reference chain): `rpChain [([], 0)]` (residues none, bound 0:
+the larger bounds of `krDecideL` take minutes: `∛(eˣ + 3) log x` at bound 5 > 100 s). On the class
+without an answer: "no answer at the bound tried (residues none, bound 0): the expression, or its
+reading …, is in the class of rpNP …, where an answer exists at some bound (rpNP_total,
+runRootNP_total) and the total function rpDecideT answers (rpDecideT_spec) …".
+
+| input | before (default / --ref) | after (default / --ref) |
+|---|---|---|
+| c073 `∛(x + e^{−2x−3}) log x` | no answer at this bound / outside | not elementary 1.1 s / 0.6 s |
+| 0929 `√(log(−3x−2) + 2) e^{2√x} eˣ` | no answer at this bound / outside | not elementary 3.7 s / 1.5 s |
+| 0940 `(3x − 3)∛(eˣ + 3) e^{√x}` | no answer at this bound / outside | in the class, no answer at bound 0 (reason + theorem) |
+| 0927 (sum with `√(e^{x−1} + 3)`) | no answer at this bound / outside | in the class, no answer at bound 0 (reason + theorem) |
+| 0894, 0908 | no answer at this bound | unchanged (a dependent exponential with an exponential of a root beside; two radicals) |
+| new: `∛(x + eˣ) log x`, `∛(x² + eˣ) log x`, `∛(x + e^{2x}) log x`, `∛(x + eˣ) log(x+1)`, `∛(x + eˣ) log² x`, `x∛(2x + eˣ) log x`, `√(log x + 2) e^{2√x}`, `√(x + log x) e^{√x}`, `∛(log x + 3) eˣ` | no answer at this bound | not elementary, 0.1–1.1 s |
+
+The other "no answer at this bound" inputs of the list are not radicals over a tower at a bound:
+0783, 0864 (the constants `e⁻³`, `exp(e⁻¹)` as factors: item 7), 0188 (Hermite case: item 9),
+1144, 1191 (`sinh(eˣ)`, `sinh(√x) cosh(x + 3)`: exponentials of `±b` and of `√x` beside
+`x + 3`), 1204 (`log x/√(log² x + 1)`: a curve with an exponential on top after `u = log x`),
+p23, p25 (hidden zeros).
+
+**Left:** with poles (`runRootTowerX`'s class; the Mordell–Weil case of `kyDecideL`), and a bound
+schedule beyond `0` within the time limit (the components over an exponential search torsion
+certificates at all primes below the bound).

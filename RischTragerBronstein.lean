@@ -2416,3 +2416,6 @@ import RischTragerBronstein.Mixed.CurveRdeFastExamples
 import RischTragerBronstein.Mixed.UnifiedDepExpF
 import RischTragerBronstein.Mixed.UnifiedDepAff
 import RischTragerBronstein.Mixed.UnifiedAcos
+import RischTragerBronstein.Mixed.UnifiedEulerK
+import RischTragerBronstein.Mixed.RootPad
+import RischTragerBronstein.Mixed.TrigNest

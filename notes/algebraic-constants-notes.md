@@ -318,3 +318,28 @@ two-constant sums, `(x + √2)/∜(x⁴ + 1)`, `e^{√2 x}√(x² + 1)`, `1/√(
   be slow in `uDecideX`).
 
 Addendum (after the section above was written): the rescaling route `rsDecide` (`UnifiedConstScale.lean`, `rsDecide_ok`) reads `x = κu` when a root of a rational multiplies `x` inside an exponential, with square-root radicals of degree at most 2, and decides for the derivation `κ d/dx`; `exp(sqrt(2)*x)*sqrt(x^2+1)` is now *not elementary*. Odd-weight cases such as `exp(√2 x²)` remain open.
+
+## Conics without a rational point and the 2026-12-10 files (a132)
+
+* Route: `Uni.uDecideEulerK (uSearchU search) radC ue` in `refTextE`, right after the
+  `conPDecide` hook, same gate `conPE && !conPX` (`Uni.conPEarly`: a logarithm, no arctangent, one
+  non-constant radical, a square root of a quadratic with nonzero discriminant; no exponential).
+  `conPDecide` tries small rational points only (`conPts`) and returns `none` at once on a
+  pointless conic, so the inputs that reach the new hook are exactly those it could not read.
+  Certificate line `eulerKMsg`.
+* What it decides: `log(A + √q)`, `x log(√q)`, `log(√q)·R(x)`, exact derivatives of such terms,
+  for any rational quadratic `q` (also those with a rational point that `conPts` misses, and
+  `a < 0`: `s = √a` is a constant node `root 2 (cst a)`, the field `ℚ(s)` = `NFC.NF (X² − a)`).
+  The decision after the substitution is `pk1NFDecide` (one algebraic constant, one primitive
+  `log u`, `u ∈ ℚ(s)(w)`), 0.05–0.1 s. With an exponential the conic inputs are already decided by
+  `uDecideS` (`eˣ log(x + √(2x² + 3))` not elementary, 7 s in `--ref`); a hook at the `conPX`
+  position (after `uDecideS`) was not added. `atan(x + √(2x² + 3))` stays refused (`conPEarly`
+  excludes arctangents on purpose).
+* `UnifiedAtanLogI`: see `triage-20261210.md`. The measurement to repeat before wiring it again:
+  `rtb --ref "atan(exp(x))/sqrt(x)"` must answer (not elementary) within a few seconds; today
+  `Tower.decide3 (.primExp …)` over `NFC.NF [1,0,1]` with `t₂ = log((1 + i t₁)/(1 − i t₁))` does not
+  finish in 400 s, while the certificate check `(Tower3Spec.primExp …).certs` takes 0.2 s.
+* Files: `/media/bigdisk/rtb-scratch/agents/a132/` (`a132.diff`, `newvectors.txt`,
+  `newvectors_checks.tsv`, `triage-20261210.md`, `files/UnifiedAtanLogI.lean` = the renamed copy
+  that builds, `work/gen.py` (generator; pointless conics by the Hilbert symbol `(a, D)_p`),
+  `work/anti.py` (explicit antiderivatives of `log(A + √q)` for the checks), `b_*.out`).
