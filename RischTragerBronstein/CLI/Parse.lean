@@ -218,6 +218,9 @@ import RischTragerBronstein.Mixed.UnifiedConstPrim
 import RischTragerBronstein.Mixed.UnifiedConstSplit2
 import RischTragerBronstein.Mixed.UnifiedConstScale
 import RischTragerBronstein.Mixed.OneRad
+import RischTragerBronstein.Mixed.UnifiedTrigSubN
+import RischTragerBronstein.Mixed.StepExt
+import RischTragerBronstein.Mixed.UnifiedTwRead
 
 /-!
 # Text input for the integrator
@@ -7649,6 +7652,28 @@ def PE.toUP (kE : PE → Option ℚ) : PE → Option Uni.UP
     else do pure (.log (← PE.toUP kE a))
   | q => if q.expArgs.isEmpty then q.toUE.map Uni.UP.u else none
 
+/-- The expression with the exponentials of the integer multiples `k a` of one argument (`kE`
+gives `k`), as an expression of `Uni.TWP`: `exp(−k a) = 1/exp(k a)`, including under arctangents
+and other exponentials. -/
+def PE.toTWP (kE : PE → Option ℚ) : PE → Option Uni.TWP
+  | .x => some (.u .x)
+  | .num q => some (.u (.cst q))
+  | .add a c => do pure (.add (← PE.toTWP kE a) (← PE.toTWP kE c))
+  | .mul a c => do pure (.mul (← PE.toTWP kE a) (← PE.toTWP kE c))
+  | .neg a => do pure (.neg (← PE.toTWP kE a))
+  | .inv a => do pure (.inv (← PE.toTWP kE a))
+  | .exp a =>
+    match kE a with
+    | some k =>
+      if k.den ≠ 1 ∨ k = 0 then none
+      else if 0 < k then pure (.expK (k.num.toNat - 1))
+      else pure (.inv (.expK ((-k.num).toNat - 1)))
+    | none => do pure (.exp (← PE.toTWP kE a))
+  | .root n a => do pure (.root n (← PE.toTWP kE a))
+  | .log a => do pure (.log (← PE.toTWP kE a))
+  | .atan a => do pure (.atan (← PE.toTWP kE a))
+  | _ => none
+
 /-- `k` with `a = k log x`. -/
 def PE.logXMult? : PE → Option ℚ
   | .log .x => some 1
@@ -9700,6 +9725,49 @@ def trigKKNText (p : PE) : Option (List String) := do
       "with a checked primitive element, and Tower.decideExpExp over it (tDecideKKN_spec: " ++
       "runTrigN_spec, kkDecide_ok; in every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
       "S_j^2 + C_j^2 = 1)]"]
+
+/-- (a126) **Radicals and arctangents over a transcendental level, in a new variable**
+(`Mixed/UnifiedTwRead.lean`): `√(eˣ + 2) log(x + 2)`, `x ∛(eˣ + 3) log x`, `√(log(2 − x) + 2) eˣ`,
+`atan(eˣ)`, `x atan(e²ˣ)`, `atan(log x)`. The same field read in `v = exp x` (`x = log v` a node or
+not), in `u = log x`, or first after an affine change `x = s w + r` that makes the argument of a
+logarithm `α w` (read as `log w`) or that of an exponential `w`, then `chainC`: a tower over a curve or over `ℚ(v)` that the deciders
+take (`Uni.twrRead_ok`). Gated by `twrGate` (an arctangent of a transcendental argument, or a root
+of index 2 or 3 of one beside another exponential or logarithm); last in the chain. -/
+def a126Text (p : PE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let viaPow : Option (List String) := do
+    let es := p.expArgs.filterMap PE.polyArgC?
+    if es.dedup.length < 2 then none
+    let bE0 ← polyBase es
+    let bE := if CPoly.lead bE0 < 0 then CPoly.neg bE0 else bE0
+    let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArgC?)
+    let bU ← (PE.ofPoly bE).toUE
+    let twp ← p.toTWP kE
+    if !Uni.twrGate (twp.read bU) then none
+    let b ← Uni.twrReadP (Uni.chainC (uSearchU search) radC) bU twp
+    pure ["integrand = " ++ p.str ++ ", an expression in the exponentials of the multiples of " ++
+        polyStr bE ++ ", read in v = exp(x), in u = log(x), or after a shift x = s w + r",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of twrReadP (chainC) on the expression with exp(k*b) the " ++
+        "k-th power of exp(b) (twpRun_spec): axDecide (axDecide_ok), or the same field in the " ++
+        "variable v = exp(x) (uDecideE0G_spec, uDecideXE_spec), in u = log(x) (uDecideLGw_ok), " ++
+        "possibly after x = s w + r (twShiftG_ok), the derivation rescaled " ++
+        "(hasElementaryIntegral_rescale_iff); then chainC (chainC_ok) (twrRead_ok, twrReadP_spec)]"]
+  viaPow.orElse fun _ ↦ do
+    let ue ← p.toUE
+    if !Uni.twrGate ue then none
+    let b ← Uni.twrRead (Uni.chainC (uSearchU search) radC) ue
+    pure ["integrand = " ++ p.str ++ ", read in v = exp(x), in u = log(x), or after a shift " ++
+        "x = s w + r with log(a w) read as log(w)", if b then "elementary" else "not elementary",
+      "[certified decision: the value of twrRead (chainC) on the parsed expression: the same " ++
+        "field in the variable v = exp(x) (uDecideE0G_spec: x = log v over the field of g(v)/v, " ++
+        "subG_spec; uDecideXE_spec: x = log v a node), in u = log(x) (logSub_core, " ++
+        "uDecideLGw_ok), possibly after x = s w + r (twShiftG_ok: the polynomial arguments of the nodes in a " ++
+        "canonical form, those of the logarithms monic, the values of the nodes those of the " ++
+        "input, the reading injective on the nodes), the derivation rescaled " ++
+        "(hasElementaryIntegral_rescale_iff); then chainC (chainC_ok) (twrRead_ok)]"]
 
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
@@ -12987,6 +13055,55 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- (a119) the residue read at a point (`hTestP`: the jets of the codes at a point of `ℚ(i)³`,
     -- no exact identity but the Hermite chains), several logarithms with constants read at
     -- points, one fraction split over its denominator (`tDecideT4R_spec`)
+    -- (a127) sines and cosines of arguments of different kinds (`sin x sin √x`, `cos x tan √x`,
+    -- `sin(log x) cos x`): the variable `w = root(x, k)` or `u = log x`, then the deciders of
+    -- several arguments (`tDecideSubR_tok`, `tDecideSubL_tok`); `cos(exp(exp x))`: the variable
+    -- `v = exp x` (`tDecideSubE_tok`); only with a node `root(x, k)`, `log x` or `exp x`, last
+    -- before `trigT4`
+    let trigSub : Unit → Option (List String) := fun _ ↦ do
+      if p.trigArgs.isEmpty then none
+      let bk := trigBasesOf p.trigArgs
+      let bs ← bk.1.mapM PE.toUE
+      let e ← p.toUTN bk.2
+      let ns := (e.shadow bs).nodes
+      let hd := s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+          "multiples of " ++ ", ".intercalate (bk.1.map PE.str)
+      let tl := "then tDecideN, tDecideEH, tDecideXPP, tDecideXBC2, tDecideNA, tDecideEHA or " ++
+          "tDecideT4R on the reading through exp(i b_j) with one node i (subTS_tok); in every " ++
+          "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"
+      let r : Option (List String) :=
+        if (Uni.rootKs ns).isEmpty then none
+        else (Uni.tDecideSubR bs e).map fun (b : Bool) ↦
+          [hd ++ ", read with w = root(x, k) as the variable", ans b,
+            "[certified decision: the value of tDecideSubR on the parsed expression: the " ++
+              "arguments and the parts read in w = root(x, k) (rtSigN, the other nodes carried " ++
+              "along), the integrand multiplied by k w^(k-1); the same field and the same " ++
+              "S_j, C_j with the derivation k w^(k-1) d/dx (hasElementaryIntegral_rescale_iff; " ++
+              "rtSubK_tok, tDecideSubR_tok); " ++ tl]
+      let rL : Unit → Option (List String) := fun _ ↦
+        if !ns.contains (Uni.UE.log .x) then none
+        else (Uni.tDecideSubL bs e).map fun (b : Bool) ↦
+          [hd ++ ", read with u = log(x) as the variable", ans b,
+            "[certified decision: the value of tDecideSubL on the parsed expression: the " ++
+              "arguments and the parts read in u = log x (sigL: x = exp(u)), the integrand " ++
+              "multiplied by exp(u) = x; the same field and the same S_j, C_j with the " ++
+              "derivation x d/dx (hasElementaryIntegral_rescale_iff; logSub_realizes, " ++
+              "lgSubT_tok, tDecideSubL_tok); " ++ tl]
+      match r.orElse rL with
+      | some ls => pure ls
+      | none =>
+        if !ns.contains (Uni.UE.exp .x) then none
+        let b ← Uni.tDecideSubE bs e
+        pure [hd ++ ", read with v = exp(x) as the variable", ans b,
+          "[certified decision: the value of tDecideSubE on the parsed expression: the " ++
+            "arguments and the parts read in v = exp x (sigE: x = log(v), the node log(v) " ++
+            "kept by a term 0*log(v)), the integrand divided by v; the same field and the " ++
+            "same S_j, C_j with the derivation (1/v) d/dx (hasElementaryIntegral_rescale_iff; " ++
+            "expSub_realizes, exSubT_tok); then the reading through exp(i b_j) with one node " ++
+            "i, the term 0*log(v) removed with its node put back (stripG_spec, zsum_spec), " ++
+            "and aeDecideX: Tower.decide3 of the shapes expArgExp, expArgPrim over Q(i) " ++
+            "(exTS_tok, runTrigN_spec, tDecideSubE_tok: in every differential field with " ++
+            "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
     let trigT4 : Unit → Option (List String) := fun _ ↦ do
       if p.trigArgs.length < 2 then none
       let bk := trigBasesOf p.trigArgs
@@ -13057,13 +13174,166 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         trigN).orElse trigEHn).orElse trigEAn).orElse trigXPn).orElse trigXBn).orElse trigXLn).orElse trigME).orElse trigPU).orElse trigXPM).orElse trigDn).orElse trigDPU).orElse trigMU).orElse trigDMU).orElse trigTT).orElse trigXPs).orElse trigPK).orElse trigDPK).orElse trigMK).orElse trigDMK).orElse trigS).orElse rex).orElse cb).orElse cn).orElse conA).orElse
         trigTN).orElse cf).orElse cfl).orElse fsr).orElse sqr).orElse brr).orElse fun u ↦ (((asn2 u).orElse asnTPa).orElse asnXPa).orElse fun _ ↦
           (asnP1Text p search).orElse fun _ ↦ (axBCText p).orElse fun _ ↦ (a98Text p search).orElse fun _ ↦ a100TextD p).orElse asnL).orElse conAt).orElse trigC).orElse
-        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK).orElse trigT4).orElse fun _ ↦ a102Text p search with
+        nest).orElse nestX).orElse trx).orElse twr).orElse trigEHe).orElse trigEAe).orElse trigXPe).orElse trigXBe).orElse trigXLe).orElse trigDe).orElse sumX).orElse sumXM).orElse sumXMU).orElse sumXK).orElse sumXMK).orElse trigXBR).orElse trigXBR2).orElse trigL).orElse trigLK).orElse trigT4).orElse fun u ↦ (trigSub u).orElse fun _ ↦ a102Text p search with
     | some ls => ls
     | none =>
       -- (a113) genus `0` with algebraic constants (`akcText`), last
-      ((((akcText p search radC).orElse fun _ ↦ acsText p search radC).orElse fun _ ↦
-        acs2Text p search radC).orElse fun _ ↦ trigKKNText p).getD
+      (((((akcText p search radC).orElse fun _ ↦ acsText p search radC).orElse fun _ ↦
+        acs2Text p search radC).orElse fun _ ↦ trigKKNText p).orElse fun _ ↦
+        -- (a126) radicals and arctangents over a transcendental level, in a new variable
+        a126Text p search radC).getD
         ["outside the class of uDecide (uClass is false)"]
+
+/-- (a127) The nodes of an expression for the decision term by term: the exponentials, the
+logarithms, the roots, the arctangents, and the sine and cosine pair of each argument (`sin a`
+for both). Their arguments' nodes come first. -/
+def PE.atomsT : PE → List PE
+  | .x => []
+  | .num _ => []
+  | .add a b => a.atomsT ++ b.atomsT
+  | .mul a b => a.atomsT ++ b.atomsT
+  | .neg a => a.atomsT
+  | .inv a => a.atomsT
+  | .exp a => a.atomsT ++ [.exp a]
+  | .log a => a.atomsT ++ [.log a]
+  | .root n a => a.atomsT ++ [.root n a]
+  | .sin a => a.atomsT ++ [.sin a]
+  | .cos a => a.atomsT ++ [.sin a]
+  | .atan a => a.atomsT ++ [.atan a]
+
+/-- (a127) The terms of a sum grouped by common nodes (a term joins every group with which it
+shares a node; the terms without nodes form one group), each group with its nodes. -/
+def termGroups (ts : List PE) : List (List PE × List PE) :=
+  ts.foldl (fun (gs : List (List PE × List PE)) (t : PE) ↦
+    let ats := t.atomsT
+    let (meet, rest) := gs.partition fun (g : List PE × List PE) ↦
+      if ats.isEmpty then g.2.isEmpty else g.2.any fun (n : PE) ↦ ats.contains n
+    let terms := meet.flatMap (·.1) ++ [t]
+    let nodes := (meet.flatMap (·.2) ++ ats).eraseDups
+    rest ++ [(terms, nodes)]) []
+
+/-- A list of terms as a sum. -/
+def sumPE : List PE → PE
+  | [] => .num 0
+  | [t] => t
+  | t :: r => .add t (sumPE r)
+
+/-- (a127) **A sum decided part by part**: the terms grouped by common nodes (`termGroups`),
+each group decided by the reference function in its own field; elementary when every part is,
+not elementary when exactly one part is not. The field of the sum is generated over the field
+of each part by the nodes of the other parts (exponentials, logarithms, roots, arctangents, and
+sine and cosine pairs, each over the field before it), so a part has an elementary integral over
+its own field iff over the field of the sum (`Differential.hei_iff_steps`); then
+`termwise_not`, `termwise_el`. `none` with fewer than two groups, a part without answer, or two
+parts not elementary. -/
+def termwiseRef (decide : PE → List String) (p : PE) : Option (List String) := do
+  let gs := termGroups p.terms
+  if gs.length < 2 then none
+  -- the parts in turn; stop at the first part without answer or at the second "not elementary"
+  let rs ← gs.foldlM (fun (acc : List (PE × Bool × List String)) (g : List PE × List PE) ↦ do
+      if (acc.filter fun (r : PE × Bool × List String) ↦ !r.2.1).length ≥ 2 then none
+      let q := sumPE g.1
+      let r := decide q
+      let ansL := r.filter fun (l : String) ↦ l.startsWith "elementary" ||
+        l.startsWith "not elementary"
+      if ansL.isEmpty then none
+      let b := !ansL.any fun (l : String) ↦ l.startsWith "not elementary"
+      pure (acc ++ [(q, b, r)])) []
+  let nN := (rs.filter fun (r : PE × Bool × List String) ↦ !r.2.1).length
+  if nN ≥ 2 then none
+  let parts := rs.zipIdx.flatMap fun (ri : (PE × Bool × List String) × ℕ) ↦
+    (s!"part {ri.2 + 1}: {ri.1.1.str}: " ++
+        (if ri.1.2.1 then "elementary" else "not elementary")) ::
+      ((ri.1.2.2.filter fun (l : String) ↦ !l.startsWith "integrand" &&
+          !l.startsWith "elementary" && !l.startsWith "not elementary").map
+        fun (l : String) ↦ "  " ++ l)
+  pure ([s!"integrand = {p.str}, a sum of {gs.length} parts without common nodes, each " ++
+      "decided in the field of its own nodes"] ++ parts ++
+    [if nN = 0 then "elementary" else "not elementary",
+     "[certified decision: each part decided by the reference function in the field " ++
+       "generated by x and its own nodes (the certificates of the parts above); the field of " ++
+       "the sum is generated over it by the nodes of the other parts, each an exponential, a " ++
+       "logarithm, a root, an arctangent or a sine and cosine pair of an element of the " ++
+       "field before it, so an element of the field of a part has an elementary integral " ++
+       "over that field iff over the field of the sum (hei_iff_steps: over E(i) the steps " ++
+       "are exponentials, logarithms and algebraic elements); " ++
+       (if nN = 0 then "every part elementary: the sum is (termwise_el, " ++
+          "HasElementaryIntegral.add)]"
+        else "exactly one part not elementary, the others elementary: the sum is not " ++
+          "(termwise_not, HasElementaryIntegral.sub)]")])
+
+/-- (a127) The kinds of nodes of a group (exponential, logarithm, root, arctangent, sine). -/
+def kindSig (ns : List PE) : List ℕ :=
+  [0, 1, 2, 3, 4].filter fun (k : ℕ) ↦ ns.any fun (n : PE) ↦
+    match n, k with
+    | .exp _, 0 => true
+    | .log _, 1 => true
+    | .root _ _, 2 => true
+    | .atan _, 3 => true
+    | .sin _, 4 => true
+    | _, _ => false
+
+/-- (a127) The depth of the nesting of the nodes. -/
+def PE.depthT : PE → ℕ
+  | .x => 0
+  | .num _ => 0
+  | .add a b => max a.depthT b.depthT
+  | .mul a b => max a.depthT b.depthT
+  | .neg a => a.depthT
+  | .inv a => a.depthT
+  | .exp a => a.depthT + 1
+  | .log a => a.depthT + 1
+  | .root _ a => a.depthT + 1
+  | .sin a => a.depthT + 1
+  | .cos a => a.depthT + 1
+  | .atan a => a.depthT + 1
+
+/-- (a127) A sine or a cosine whose argument has a logarithm, a root or an arctangent. -/
+def PE.trigLogArg : PE → Bool
+  | .x => false
+  | .num _ => false
+  | .add a b => a.trigLogArg || b.trigLogArg
+  | .mul a b => a.trigLogArg || b.trigLogArg
+  | .neg a => a.trigLogArg
+  | .inv a => a.trigLogArg
+  | .exp a => a.trigLogArg
+  | .log a => a.trigLogArg
+  | .root _ a => a.trigLogArg
+  | .sin a => a.atomsT.any (fun (n : PE) ↦ match n with
+      | .exp _ => false
+      | .sin _ => false
+      | _ => true) || a.trigLogArg
+  | .cos a => a.atomsT.any (fun (n : PE) ↦ match n with
+      | .exp _ => false
+      | .sin _ => false
+      | _ => true) || a.trigLogArg
+  | .atan a => a.trigLogArg
+
+/-- (a127) **The reference decision with the parts of a sum** (`termwiseRef`), when every part
+has nodes nested at most twice, or three times without a logarithm, a root or an arctangent in
+the argument of a sine or a cosine (a part alone can take longer than the whole:
+`sin(asinh(3x))`):
+first, when the parts are of different kinds (their kinds of nodes differ), where the whole can
+take long; otherwise after the whole, when it gives no decision. -/
+def refTextP (p : PE) (search : Bool := true) (cert : Bool := true) : List String :=
+  let whole : Unit → List String := fun _ ↦ refTextE (.ok p) search cert
+  let parts : Unit → Option (List String) := fun _ ↦
+    termwiseRef (fun (q : PE) ↦ refTextE (.ok q) search cert) p
+  let gs := termGroups p.terms
+  if gs.length < 2 || gs.any (fun (g : List PE × List PE) ↦ g.1.any fun (t : PE) ↦
+      t.depthT > 3 || (t.depthT = 3 && t.trigLogArg)) then
+    whole ()
+  else
+    let sigs := gs.map fun (g : List PE × List PE) ↦ kindSig g.2
+    if sigs.any (· != sigs.headD []) then
+      match parts () with
+      | some ls => ls
+      | none => whole ()
+    else
+      let r := whole ()
+      if r.any (fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary")
+      then r
+      else (parts ()).getD r
 
 /-- **A certified antiderivative alone** (`trigAnti`, `atanAnti`, `towerAnti`: a candidate
 checked by `trig_spec`, `mono1_spec`, `Lev.spec`), for `rtb`, which runs it beside the full
@@ -13082,9 +13352,12 @@ def towerText (s : String) : Option (List String) :=
         List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
           afterMerge mr.2 (("integrand = " ++ p0.str) :: r)
 
-/-- **The reference decision** on a string (`refTextE` on its parse). -/
+/-- **The reference decision** on a string (`refTextE` on its parse; (a127) a sum whose parts
+have no common node also part by part, `refTextP`). -/
 def refText (s : String) (search : Bool := true) (cert : Bool := true) : List String :=
-  refTextE (parse s) search cert
+  match parse s with
+  | .ok p => refTextP p search cert
+  | .error m => refTextE (.error m) search cert
 
 /-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the
 integrand as a rational expression in `x`, `y`; `none` unless all are well formed. -/

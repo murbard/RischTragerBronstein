@@ -2404,3 +2404,9 @@ import RischTragerBronstein.Mixed.OneRadKap
 import RischTragerBronstein.Mixed.OneRad
 import RischTragerBronstein.Mixed.MTRedFast
 import RischTragerBronstein.Mixed.MTFastR
+import RischTragerBronstein.Mixed.MTKindRed
+import RischTragerBronstein.Mixed.StepExt
+import RischTragerBronstein.Mixed.UnifiedTrigSubN
+import RischTragerBronstein.Mixed.UnifiedTwRead
+import RischTragerBronstein.Mixed.CurveRdeFast
+import RischTragerBronstein.Mixed.CurveRdeFastExamples

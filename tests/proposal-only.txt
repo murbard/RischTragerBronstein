@@ -1,0 +1,12 @@
+# Elementary answers reached only by checking an antiderivative proposed by the tool's own search
+# (rtDecidePR / rtDecidePRD on the candidate of towerAnti). Correct in the default, --total and --ref
+# modes; `--nocert` uses no proposal of unverified code and answers "outside the class" (a126).
+E | exp(2*x)*atan(exp(x))
+E | (x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(exp(2*x) + 1)
+E | 2*exp(x)*atan(exp(x))/(exp(2*x) + 1)
+E | (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
+E | 2*exp(2*x)/((x + 1)*(exp(4*x) + 1)) - atan(exp(2*x))/(x + 1)**2
+E | ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
+E | exp(x)/((exp(2*x) + 1)*(atan(exp(x)) + 2))
+E | -exp(-x)*atan(exp(x)) + 1/(exp(2*x) + 1)
+E | exp(x)*atan(exp(x))/(1 + exp(2*x))

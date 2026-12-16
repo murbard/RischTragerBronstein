@@ -184,13 +184,16 @@ it runs, always answers: `elMWFR_isSome_line`). -/
 lemma frontIntegrateF_isSome_of (Fc : BPoly ℚ) (hl : isLine Fc = true) (e : EE) (N : ℕ)
     (h : (frontIntegrate Fc e N).isSome = true) : (frontIntegrateF Fc e N).isSome = true := by
   unfold frontIntegrate at h
-  unfold frontIntegrateF
-  split_ifs at h ⊢ with hcs
-  · rcases hq : comp Fc e.nodesOf (ksOf Fc e) e.nodesOf.length e with _ | q
+  rw [frontIntegrateF_eq]
+  by_cases hcs : (curveShape Fc && certC Fc (ksOf Fc e) (lvOf Fc e) e.nodesOf.length) = true
+  · rw [if_pos hcs] at h ⊢
+    rcases hq : comp Fc e.nodesOf (ksOf Fc e) e.nodesOf.length e with _ | q
     · simp only [hq, Option.bind_none] at h; cases h
     · simp only [Option.bind_some]
-      exact elMWFR_isSome_line hl _ _ N
-  · cases h
+      by_cases hcR : certC Fc (redKinds Fc (ksOf Fc e)) (lvOf Fc e) e.nodesOf.length = true
+      · rw [if_pos hcR]; exact elMWFR_isSome_line hl _ _ N
+      · rw [if_neg hcR]; exact elMWFR_isSome_line hl _ _ N
+  · rw [if_neg hcs] at h; cases h
 
 lemma isLine_lineC : isLine (lineC c0) = true := by
   simp [isLine, lineC]

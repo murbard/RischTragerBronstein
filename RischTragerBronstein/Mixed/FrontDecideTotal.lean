@@ -43,20 +43,7 @@ theorem integrateTF_elementary {c0 : CPoly ℚ} (e : EE) (h : frontOK c0 e = tru
     HasElementaryIntegral (evE (lineC c0) T e.nodesOf e) := by
   have he := integrateTF_eq c0 e h
   rw [hw] at he
-  have hok := h
-  simp only [frontOK, Bool.and_eq_true] at hok
-  obtain ⟨⟨hsh, hc⟩, -⟩ := hok
-  unfold frontIntegrateF at he
-  rw [if_pos (by rw [hsh, hc]; rfl)] at he
-  obtain ⟨q', hq', hw'⟩ := Option.bind_eq_some_iff.mp he
-  -- (a123) `frontIntegrateF` runs `elMWFR`
-  have h2 := T.elMWFR_elementary (lineC_monic c0) (lineC_deg c0) hsh e.nodesOf.length hn hc hgen
-    q' _ w hw'
-  have hTr : T.Tr e.nodesOf.length :=
-    (T.mspecs (lineC_monic c0) (lineC_deg c0) (lvOf (lineC c0) e) e.nodesOf.length (by omega)
-      hc).hyp.tr
-  rw [← comp_spec (lineC c0) T e.nodesOf e.nodesOf.length hTr e q' hq']
-  exact h2
+  exact frontIntegrateF_elementary (lineC_monic c0) (lineC_deg c0) e _ w he T hn hgen
 
 /-- The base of an expression: the line `y = −c₀(x)`, or a radical curve `yⁿ = p(x)`. -/
 inductive Base

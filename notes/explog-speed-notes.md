@@ -76,3 +76,63 @@
   `Rat`/GMP gcds dominate the other profiles); a faster `ℚ(x)` gcd with a `csimp` equality (the
   reduced monic form is canonical) is the likely fix.
 - `--ref` on 0152 (log(exp(a)) nodes): the route is not `integrateTF` (dependent generator).
+
+## a125: reduced kinds through a transfer of realizations
+
+### What changed (and why it is sound)
+- `Mixed/MTKindRed.lean` (new):
+  - `redKinds Fc ks`: every kind's code (`ηₘ` of a logarithmic level, `aₘ` of an exponential
+    level) replaced by its checked fast reduction `redFastL` (a123's `redFast`: untrusted RFP gcd,
+    kept only when `A′B = AB′`, `B, B′ ≠ 0` by the exact zero test of `MO`).
+  - `MTower.KindsEqv T ks'`: below the height, `ks'` has the constructors of `T`'s kinds and codes
+    of the same values (`T.ev`).
+  - `MTower.reKind T ks' h : MTower Fc ks' Cc L`: the same curve, generators, height and
+    constants. The structure's data never depend on the kinds except through `ht`/`hts0`, so the
+    fields `F m` and the values `ev` of the new realization are those of `T` **definitionally**
+    (`reKind_F`, `reKind_ev`, `reKind_Tr`; `F` is structurally recursive, and with
+    `smartUnfolding` off the elaborator unfolds it like the kernel, so `↥(T'.F m)` and `↥(T.F m)`
+    are the same type and no transport is needed).
+  - `reKind_sem`, `reKind_toPoly`, `reKind_ηeK`, `reKind_levelOK`, **`reKind_validW`**: a valid
+    antiderivative witness for the new kinds is valid for `T` (`LevelOK` sees the kinds only
+    through `ηeK`, i.e. through their values, and the models only through `sem`).
+  - **`kindsEqv_redKinds`**: with `T.Tr T.n`, `redKinds` are value-equal kinds (`ev_redFastL`).
+  - `memoTbl`/`memoFn`/`memoFn_memoTbl` (`memoFn (memoTbl n f) f = f`): the kinds of the front
+    end (`ksOf`, a chain of closures that recompute `kindAt`/`comp` at every access) and `lvOf`
+    tabulated once at the call site (eta-expansion memo gotcha).
+- `Mixed/FrontFastW.lean`: `frontIntegrateF` runs `elMWFR` on the reduced kinds when they pass
+  `certC` too (it is checked, not proved: `certC` is cheap, 0–60 ms on the slow inputs), else on
+  `ksOf` as before; `frontIntegrateF_eq` (the definition without the tables),
+  `frontIntegrateF_cases`; `frontIntegrateF_valid`/`_none` re-proved with unchanged statements
+  (the realization `T` of `ksOf` has `T.Tr n` from `certC ksOf` via `mspecs`; `T.reKind` is a
+  realization of the reduced tower with the same `F n`, so `elMWFR_valid`/`_none` apply to it, and
+  `reKind_validW` brings the witness back); new `frontIntegrateF_elementary`.
+- `Mixed/FrontTotal.lean` (`frontIntegrateF_isSome_of`: both branches answer on a line),
+  `Mixed/FrontNatural.lean`, `Mixed/FrontDecideTotal.lean` (use `frontIntegrateF_elementary`
+  instead of unfolding `frontIntegrateF`). All statements unchanged.
+
+### Experiments that did not help
+- Reduced logarithm arguments `lv` too (any `lv` passing `certC` is allowed, no transfer needed):
+  no measurable effect (0178 8.1 → 7.9 s, others equal); not kept.
+- The ℚ(x) item (0159): the time is not a gcd but `curveRdeL → curveRdeG → rdeColsG →
+  scaledWs`: the dense linear-algebra RDE solver multiplies all column denominators together
+  (`prodQs`, a product, not an lcm) with `Rat`-coefficient `CPoly.mul`. A `@[csimp]` for
+  `CPoly.mul` (integer arithmetic) or an lcm in `scaledWs` would have to live in
+  `Computable/CPoly.lean` / `Mixed/CurveRde*.lean` (the compiled callers are specialised copies
+  in already-built modules), i.e. a rebuild of nearly the whole library; 0159 is at 1.4 s in
+  `frontIntegrateF` and below 5 s end-to-end, so it was left.
+- `--ref` on 0152: the reference chain reaches `exDecide` (28 s: `EXS.sysRows`/`LD.cleanH`); the
+  default mode answers via `normalize2` (`log(exp a) = a`), which is not valid in the differential
+  semantics of `--ref` (`log(exp a) = a + c`); no cheap sound route.
+
+### What remains slow and why
+The remaining slow inputs spend their time *inside one level*: the
+Risch-equation solvers (`rdeSolM → prdeC → prdePrimC → limN → paramLimC → primLimStepC /
+expLimStepC → hermite / lcombCode`, 0105, 0178) and the residue computation of the level step
+(`stepMW → residueCheck → residuePoly → solveBezout`, 0709) work over the level-`m` codes with the
+unreducing operations `MO`, so the coefficients of the polynomials in `tₘ` explode within one
+call. Fixing this needs either reducing operations (`MO` with a checked reduction per operation;
+`CField.normalizeBy` already gives the model, but `MO` is the root of the whole library), or
+solver variants that reduce their inputs at the recursive calls (`paramLimC (m+1) W` on
+`W.map redFast`), with `MSpecs`, `levelOK_prim/exp` and the completeness steps `elM_step_prim/exp`
+re-proved for them (the `LimSpec`/`RdeSpecK` specifications see the inputs only through `sem`, so
+the parametric step lemmas `prdePrimX_spec` etc. should carry over; `elM_step_*` are monolithic).
