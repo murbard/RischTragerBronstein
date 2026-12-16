@@ -2415,3 +2415,4 @@ import RischTragerBronstein.Mixed.CurveRdeFast
 import RischTragerBronstein.Mixed.CurveRdeFastExamples
 import RischTragerBronstein.Mixed.UnifiedDepExpF
 import RischTragerBronstein.Mixed.UnifiedDepAff
+import RischTragerBronstein.Mixed.UnifiedAcos

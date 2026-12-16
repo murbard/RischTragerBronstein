@@ -4215,3 +4215,42 @@ N | x*sqrt(x)*(x + 1)**(1/3)
 N | sqrt(x**3 + 1)*sqrt(x**3 + 2)
 N | x/(sqrt(x + 1)*x**(1/3))
 N | sqrt(x)*(x + 1)**(1/3) + 1/(sqrt(x) + sqrt(x + 1))
+# --- a131: acos read exactly as 2*atan(sqrt(1-z^2)/(1+z)) (printed antiderivatives checked by sympy/mpmath at real points on both sides of 0), acoth/asech/acsch
+E | (x^2+1)*acos(1-2*x)
+E | (x^2+1)*acos(x/2)
+E | (x^2+1)*acos(-3*x-1)^2
+E | (x^2+1)*acos(x/2)^2
+E | x^3*acos(x)
+E | acos(x)^3
+E | acos(2*x)
+E | acos(3*x+1)
+E | acos(1-x)
+E | x*acos(x^2)
+E | acos(1/x)
+E | x*acos(1/x)
+E | acos(x)/x^2
+E | acos(x)/sqrt(1-x^2)
+E | acos(x)^2/sqrt(1-x^2)
+E | 1/(sqrt(1-x^2)*acos(x))
+E | exp(acos(x))/sqrt(1-x^2)
+E | acos(x)/(1-x^2)^(3/2)
+E | x*acos(x)/sqrt(1-x^2)
+E | x*acos(x)^2
+E | (acos(x)+asin(x))*x
+E | exp(x)*(acos(x)-1/sqrt(1-x^2))
+E | log(x)*acos(x)+(x*log(x)-x)*(-1/sqrt(1-x^2))
+E | x^2*acos(x/3)+acos(x)
+E | acos(x)/(x+1)^2
+E | acos(sqrt(x))/sqrt(x)
+E | x*acos(sqrt(x))
+E | arccos(x)*x^4
+E | ArcCos[x/5]
+N | acos(x)/(x-2)
+N | acos(x/2)/(x+1)
+N | acos(x)^2/(x-2)
+E | acoth(x)
+E | x*acoth(x)
+E | ArcCoth[x]
+E | asech(x)
+E | acsch(x)
+E | x*acsch(x)

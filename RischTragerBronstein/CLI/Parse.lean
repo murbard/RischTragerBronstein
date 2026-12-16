@@ -223,6 +223,7 @@ import RischTragerBronstein.Mixed.UnifiedTrigSubN
 import RischTragerBronstein.Mixed.StepExt
 import RischTragerBronstein.Mixed.UnifiedTwRead
 import RischTragerBronstein.Mixed.UnifiedDepAff
+import RischTragerBronstein.Mixed.UnifiedAcos
 
 /-!
 # Text input for the integrator
@@ -341,6 +342,15 @@ partial def tokenize : List Char → List Tok → Except String (List Tok)
     else if c = '∛' then tokenize cs (.id "cbrt" :: acc)
     else if c = 'π' then tokenize cs (.id "pi" :: acc)
     else if c = '∫' then tokenize cs acc
+    -- (a131) absolute values: a message (`ln|x|`: `log(x)` has the same derivative)
+    else if c = '|' then
+      match acc with
+      | .id l :: _ =>
+        if ["log", "ln"].contains l.toLower then
+          .error ("absolute values are not supported; for ln|u| write log(u): it has the " ++
+            "same derivative u'/u on each interval where u ≠ 0")
+        else .error "absolute values |…| are not supported"
+      | _ => .error "absolute values |…| are not supported"
     else .error s!"unexpected character '{c}'"
 
 /-- The value of a constant expression. -/
@@ -368,7 +378,7 @@ def fnNames : List String :=
   ["exp", "log", "ln", "sqrt", "cbrt", "root", "sin", "cos", "tan", "cot", "sec", "csc",
     "sinh", "cosh", "tanh", "coth", "sech", "csch", "atan", "arctan", "acot", "arccot",
     "asin", "arcsin", "acos", "arccos", "asinh", "arsinh", "acosh", "arcosh", "atanh", "artanh",
-    "log10", "log2"]
+    "log10", "log2", "acoth", "arcoth", "asech", "arsech", "acsch", "arcsch"]
 
 /-- (a120) Other common spellings of the function names (Mathematica capitals are handled by
 `canonName`, the lower-case form): the name of `fnNames` they stand for. -/
@@ -378,6 +388,8 @@ def fnAlias : String → Option String
   | "ch" => some "cosh" | "th" => some "tanh" | "cth" => some "coth"
   | "arcsinh" | "argsinh" | "arsh" => some "asinh" | "arccosh" | "argcosh" | "arch" => some "acosh"
   | "arctanh" | "argtanh" | "arth" => some "atanh" | "lg" => some "log10" | "lb" => some "log2"
+  | "arccoth" | "argcoth" => some "acoth" | "arcsech" | "argsech" => some "asech"
+  | "arccsch" | "argcsch" => some "acsch"
   | _ => none
 
 /-- (a120) The canonical form of an identifier: a function name of `fnNames`, `x`, `y` or `e`
@@ -414,17 +426,32 @@ def applyFn (s : String) (e : PE) : PE :=
   | "coth" => .mul (.add ep em) (.inv (.add ep (.neg em)))
   | "sech" => .mul (.num 2) (.inv (.add ep em))
   | "csch" => .mul (.num 2) (.inv (.add ep (.neg em)))
-  -- inverse functions: primitives with the right derivative
+  -- inverse functions, read as expressions equal to them on their real domains (principal
+  -- branches, `√` the non-negative root), so that a printed antiderivative is one of the input:
+  -- `atan z` everywhere; `acot z = atan(1/z)` for `z ≠ 0` (the convention with values in
+  -- `(−π/2, π/2]`, a jump at `0`, as in sympy); `asin z = atan(z/√(1 − z²))` on `(−1, 1)`;
+  -- (a131) `acos z = 2 atan(√(1 − z²)/(1 + z))` on `(−1, 1]` (the half-angle formula; the former
+  -- reading `atan(√(1 − z²)/z)` is `acos z − π` for `z < 0`); `asinh z = log(z + √(z² + 1))`
+  -- everywhere; `acosh z = log(z + √(z² − 1))` on `[1, ∞)`; `atanh z = ½ log((1 + z)/(1 − z))` on
+  -- `(−1, 1)`; (a131) `acoth z = ½ log((z + 1)/(z − 1))` for `|z| > 1`, `asech z = acosh(1/z)` on
+  -- `(0, 1]`, `acsch z = asinh(1/z)` for `z ≠ 0`
   | "atan" | "arctan" => .atan e
   | "acot" | "arccot" => .atan (.inv e)
   | "asin" | "arcsin" =>
     .atan (.mul e (.inv (.root 2 (.add (.num 1) (.neg (.mul e e))))))
   | "acos" | "arccos" =>
-    .atan (.mul (.root 2 (.add (.num 1) (.neg (.mul e e)))) (.inv e))
+    .mul (.num 2) (.atan (.mul (.root 2 (.add (.num 1) (.neg (.mul e e))))
+      (.inv (.add (.num 1) e))))
   | "asinh" | "arsinh" => .log (.add e (.root 2 (.add (.mul e e) (.num 1))))
   | "acosh" | "arcosh" => .log (.add e (.root 2 (.add (.mul e e) (.num (-1)))))
   | "atanh" | "artanh" =>
     .mul half (.log (.mul (.add (.num 1) e) (.inv (.add (.num 1) (.neg e)))))
+  | "acoth" | "arcoth" =>
+    .mul half (.log (.mul (.add e (.num 1)) (.inv (.add e (.num (-1))))))
+  | "asech" | "arsech" =>
+    .log (.add (.inv e) (.root 2 (.add (.mul (.inv e) (.inv e)) (.num (-1)))))
+  | "acsch" | "arcsch" =>
+    .log (.add (.inv e) (.root 2 (.add (.mul (.inv e) (.inv e)) (.num 1))))
   -- (a120) logarithms to a constant base: `log(a)/log(b)`
   | "log10" => .mul (.log e) (.inv (.log (.num 10)))
   | "log2" => .mul (.log e) (.inv (.log (.num 2)))
@@ -434,6 +461,7 @@ def applyFn (s : String) (e : PE) : PE :=
 def invName : String → Option String
   | "sin" => some "asin" | "cos" => some "acos" | "tan" => some "atan" | "cot" => some "acot"
   | "sinh" => some "asinh" | "cosh" => some "acosh" | "tanh" => some "atanh"
+  | "coth" => some "acoth" | "sech" => some "asech" | "csch" => some "acsch"
   | _ => none
 
 /-- (a120) An identifier written as `x`, `e` and a final function name without spaces
@@ -589,7 +617,17 @@ partial def pAtom : P PE := do
       | some ts =>
         modify fun l ↦ (ts.map Tok.id) ++ l
         pAtom
-      | none => throw s!"unknown name '{s0}' (known: x, e, {", ".intercalate fnNames})"
+      | none =>
+        -- (a131) the usual non-differentiable functions, and symbolic parameters
+        if ["abs", "sign", "sgn", "floor", "ceil", "max", "min", "heaviside"].contains
+            s0.toLower then
+          throw (s!"'{s0}' is not supported: absolute values and other piecewise functions " ++
+            "are not one formula (on each interval |u| is u or -u)")
+        else if 1 < s0.length && (← peek) == some (.sym '(') then
+          throw s!"unknown function '{s0}' (known: {", ".intercalate fnNames})"
+        else
+          throw (s!"unknown name '{s0}': symbolic constants (parameters) are not supported, " ++
+            s!"x is the only variable; substitute a number for '{s0}' (e.g. 2)")
   | some (.sym c) => throw s!"unexpected '{c}'"
   | none => throw "unexpected end of input"
 
@@ -5923,7 +5961,11 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             if b then "elementary (decided over Q(i); " ++
               "the antiderivative is not displayed)" else "not elementary"] ++
             certD tg
-        | none => ["unsupported: trigonometric functions of these arguments"]
+        | none =>
+          -- (a131) the arguments named
+          let bad := (α :: αs).filter fun (a : PE) ↦ (PE.linCoeff? a).isNone
+          ["unsupported: trigonometric functions of these arguments: " ++
+            ", ".intercalate ((if bad.isEmpty then α :: αs else bad).map PE.str)]
     -- the certified decision: `ℚ(i)(x)(exp b)(exp(i a))`, `integrateExpExp_decidesZ`
     match (if d = 0 then ((((expTrigDecide p0).orElse fun _ ↦ trigPrimDecide p0).orElse fun _ ↦
         trigLogDecide p0).orElse fun _ ↦ logTrigDecide p0).orElse fun _ ↦
@@ -9120,6 +9162,52 @@ def asnMGText (p : PE) : Option (List String) := do
       "the field (subG_spec, mgRun_ok); then asnD2 (the two conics read on lines) or asnDF " ++
       "(asnMG_spec)]"]
 
+/-- (a131) **`acos` decided in its former reading** (`Mixed/UnifiedAcos.lean`): `acos z` is read
+as `2 atan(√(1 − z²)/(1 + z))` (exact on `(−1, 1]`); four deciders tuned to the former reading
+`atan(√(1 − z²)/z)` take the expression with every such term written in that form (`AC.acF`),
+the realization carried over (`acRead_core`: the same derivative when `y² = 1 − z²`, the same
+field, the same value): `asnMG` (`acos(√x) acos(x)/x`), `LG.lgBM` (`log(acos(x/4))/…`), `QR.qrB`
+(`(acos x + log(x + 2))/(acos(x)² + acos(x/2)²)`), `asnTP3` (`acos(x) acos(2x)`). Early in
+`refTextE`, after `asnMGText`; each gated on the former reading. -/
+def acosAText (p : PE) (search : Bool) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let ue' := Uni.AC.acF ue
+  if ue' = ue then none
+  let ans : Bool → String := fun b ↦ if b then "elementary" else "not elementary"
+  let hd : String := "integrand = " ++ p.str ++ ", read with acos(z) = atan(root(1 - z^2, 2)/z) " ++
+    "+ const: " ++ (ueToPE ue').str
+  let rd : String := "the terms 2*atan(root(1 - z^2, 2)/(1 + z)) of the parsed expression " ++
+    "written atan(root(1 - z^2, 2)/z), a node with the same derivative, the other nodes " ++
+    "carried over (acRead_core, ac_deriv: the same field and the same value; acRd_ok)"
+  let brS : String := match Uni.brFind ue' with
+    | some pl => " under the hypothesis " ++ brHypStr pl
+    | none => ""
+  let mg : Unit → Option (List String) := fun _ ↦ do
+    if !Uni.asnMGGate ue' then none
+    let b ← Uni.asnMGA ue
+    pure [hd, ans b, "[certified decision: " ++ rd ++ ", then the value of asnMG: two square " ++
+      "roots merged, then asnD2 or asnDF (asnMGA_spec, asnMG_spec)]"]
+  let lg : Unit → Option (List String) := fun _ ↦ do
+    if !Uni.LG.lgGate ue' then none
+    let b ← Uni.LG.lgBMA ue
+    pure [hd, ans b, "[certified decision" ++ brS ++ ": " ++ rd ++ ", then the value of " ++
+      "LG.lgBM's decider: the root replaced by its term (brRun_spec), log theta integrated by " ++
+      "parts and the residue at theta = 0 not constant (acBr_spec, lgBMA_spec)]"]
+  let qr : Unit → Option (List String) := fun _ ↦ do
+    if !Uni.QR.qrGate ue' then none
+    let b ← Uni.QR.qrBA ue
+    pure [hd, ans b, "[certified decision" ++ brS ++ ": " ++ rd ++ ", then the value of " ++
+      "QR.qrB's decider: the root replaced by its term (brRun_spec), the residue at a " ++
+      "quadratic pole in the top arctangent not constant (acBr_spec, qrBA_spec)]"]
+  let tp : Unit → Option (List String) := fun _ ↦ do
+    if !Uni.asnTPGate ue' then none
+    let b ← Uni.asnTP3A (fun g ↦ Uni.uDecideS (uSearchU search g) g) ue
+    pure [hd, ans b, "[certified decision: " ++ rd ++ ", then the value of asnTP3: two " ++
+      "arctangents over a curve of genus 1, integration by parts checked, the remainder " ++
+      "decided by uDecideS or the leading coefficient refuted (asnTP3A_spec, asnTP3S_spec)]"]
+  (((mg ()).orElse lg).orElse qr).orElse tp
+
 /-- (a100) **Quotient antiderivatives over several primitives** (`x/atan(√(x − 2)) +
 asin(x/3)³/(exp(2x + 1) + asin(x/2))`, `(exp(√x) + acos(x/2) + atan(x + 2)³)/(x + log(atan √x))`,
 `√(√(2x² + x − 1) + asin(x/2))`, `log(log(…)) + log(asin(x/3)) + (4/3) log x`): `F` a combination of
@@ -9861,8 +9949,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     match asnTXText p search with
     | some ls => ls
     | none =>
-    -- (a98) two square roots merged (`acos(√x) acos(x)/x`, `asnMGText`)
-    match asnMGText p with
+    -- (a98) two square roots merged (`acos(√x) acos(x)/x`, `asnMGText`); (a131) `acos` decided
+    -- in its former reading by four deciders tuned to it (`acosAText`)
+    match (asnMGText p).orElse fun _ ↦ acosAText p search with
     | some ls => ls
     | none =>
     -- (a95) a pseudo-elliptic integrand, a candidate checked as the certificate `antiR`
@@ -10295,12 +10384,16 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- there the proposals take the dependent exponentials as independent atoms, and their
         -- systems take from 10 s to minutes, `√(e³ˣ − 5e²ˣ + 4eˣ + x²)/(x(eˣ − 1)(e³ˣ − 4))`;
         -- the same proposals after `normDep`, `rexDecideD`, come before this point)
-        match (if Uni.rexEarlyN ue && !depExpRad then Uni.rexDecideN ue else none) with
+        -- (a131) with `acos`, on its former reading (`rexDecideNA`)
+        match (if Uni.rexEarlyN ue && !depExpRad then
+            (if Uni.AC.acF ue ≠ ue then Uni.rexDecideNA ue else Uni.rexDecideN ue) else none) with
         | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of rexDecideN on the parsed expression: (q F)' plus " ++
               "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
               "radical y = root(p/M, n), y inverted as a nonzero atom, p known nonzero by " ++
-              "elimination (K p' + L p nonzero, nzRec_ne) (rexDecideN_spec)]"]
+              "elimination (K p' + L p nonzero, nzRec_ne) (rexDecideN_spec; with acos, on the " ++
+              "reading acos(z) = atan(root(1 - z^2, 2)/z) + const: rexDecideNA_spec, " ++
+              "acRead_core)]"]
         | none =>
         -- two square roots of linear polynomials with logarithms (and exponentials, no arctangent)
         -- (`log(√x + √(x + 1))`): the first as the variable, the second then a square root of a
@@ -10363,11 +10456,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- with one radical of a non-constant function and exponentials, logarithms or
         -- arctangents: an exact derivative modulo the radical relation first, elementary
         -- (`rexDecide_spec`), before the integrator over the curve, which takes long
-        match (if Uni.rexEarly ue then Uni.rexDecide ue else none) with
+        -- (a131) with `acos`, on its former reading (`rexDecideA`)
+        match (if Uni.rexEarly ue then
+            (if Uni.AC.acF ue ≠ ue then Uni.rexDecideA ue else Uni.rexDecide ue) else none) with
         | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of rexDecide on the parsed expression: (q F)' plus " ++
               "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
-              "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec)]"]
+              "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec; with " ++
+              "acos, on the reading acos(z) = atan(root(1 - z^2, 2)/z) + const: " ++
+              "rexDecideA_spec, acRead_core)]"]
         | none =>
         -- one radical `root(q, 4)` of a quadratic with irrational roots: the curve `y⁴ = q(x)`
         -- read in the variable `y`, `x = −b/(2a) + √p(y)` (an elliptic integrand), before the
@@ -10532,11 +10629,14 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             -- an exact derivative `(q F)′` (`F′` the formal derivative, denominators in `x`
             -- alone or `1 + a²` for a node `atan a`) plus terms of `ldDecide`: elementary
             -- (`exDecide_spec`)
-            match Uni.exDecide ue with
+            -- (a131) with `acos`, on its former reading (`exDecideA`: the ansatz is quick there)
+            match (if Uni.AC.acF ue ≠ ue then Uni.exDecideA ue else Uni.exDecide ue) with
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision: the value of exDecide on the parsed expression: (q F)' " ++
                 "(F' the formal derivative of F, checked by cross multiplication) plus a sum of " ++
-                "terms of ldDecide, an integral q F plus a sum of q log D (exDecide_spec)]"]
+                "terms of ldDecide, an integral q F plus a sum of q log D (exDecide_spec; with " ++
+                "acos, on the reading acos(z) = atan(root(1 - z^2, 2)/z) + const: exDecideA_spec, " ++
+                "acRead_core)]"]
             | none =>
             -- a primitive `atan u` / `log u` and the exponential of `q t + p(x)`
             match Uni.hexpDecide ue with
@@ -12419,11 +12519,14 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     let rex : Unit → Option (List String) := fun _ ↦ do
       if !p.trigArgs.isEmpty then none
       let ue ← p.toUE
-      match Uni.rexDecide ue with
+      -- (a131) with `acos`, on its former reading (`rexDecideA`)
+      match (if Uni.AC.acF ue ≠ ue then Uni.rexDecideA ue else Uni.rexDecide ue) with
       | some b => pure ["integrand = " ++ p.str, ans b,
           "[certified decision: the value of rexDecide on the parsed expression: (q F)' plus " ++
             "terms of ldDecide, checked by cross multiplication modulo y^n M = p for the " ++
-            "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec)]"]
+            "radical y = root(p/M, n), y inverted as a nonzero atom (rexDecide_spec; with " ++
+            "acos, on the reading acos(z) = atan(root(1 - z^2, 2)/z) + const: " ++
+            "rexDecideA_spec, acRead_core)]"]
       | none =>
         let b ← Uni.rexDecideD ue
         pure ["integrand = " ++ p.str ++ ", with dependent exponentials or roots written as " ++
