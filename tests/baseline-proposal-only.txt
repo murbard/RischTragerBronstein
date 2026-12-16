@@ -1,13 +1,13 @@
-ok       E        0.056s  exp(2*x)*atan(exp(x))
-ok       E        0.155s  (x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(exp(2*x) + 1)
-ok       E        0.152s  2*exp(x)*atan(exp(x))/(exp(2*x) + 1)
-ok       E        0.187s  (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
-ok       E        0.192s  2*exp(2*x)/((x + 1)*(exp(4*x) + 1)) - atan(exp(2*x))/(x + 1)**2
-ok       E        0.158s  ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
-ok       E        0.178s  exp(x)/((exp(2*x) + 1)*(atan(exp(x)) + 2))
-ok       E        0.137s  -exp(-x)*atan(exp(x)) + 1/(exp(2*x) + 1)
-ok       E        0.150s  exp(x)*atan(exp(x))/(1 + exp(2*x))
-ok       E        0.285s  acos(x)*asin(x)
+ok       E        0.145s  exp(2*x)*atan(exp(x))
+ok       E        0.314s  (x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(exp(2*x) + 1)
+ok       E        0.360s  2*exp(x)*atan(exp(x))/(exp(2*x) + 1)
+ok       E        0.366s  (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
+ok       E        0.392s  2*exp(2*x)/((x + 1)*(exp(4*x) + 1)) - atan(exp(2*x))/(x + 1)**2
+ok       E        0.192s  ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
+ok       E        0.360s  exp(x)/((exp(2*x) + 1)*(atan(exp(x)) + 2))
+ok       E        0.316s  -exp(-x)*atan(exp(x)) + 1/(exp(2*x) + 1)
+ok       E        0.334s  exp(x)*atan(exp(x))/(1 + exp(2*x))
+ok       E        0.439s  acos(x)*asin(x)
 ok 10, wrong 0, timeout(20s) 0, no answer/rejected 0, outside the class 0
 complete certified answers: 0; elementary certified without its antiderivative: 10; certified after a change of variable made by the tool: 0
-total time of the correct answers 1.6s, slowest 0.29s (acos(x)*asin(x))
+total time of the correct answers 3.2s, slowest 0.44s (acos(x)*asin(x))

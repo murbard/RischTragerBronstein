@@ -1,0 +1,197 @@
+c256	c10-conic	E	log(x + sqrt(-2*x**2 - 2*x + 1))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c258	c10-conic	E	x*log(sqrt(-x**2 + 3*x - 1))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c259	c10-conic	E	log(-2*x + sqrt(-x**2 + 3*x - 1) - 1)	printed antiderivative differentiated (mpmath, 4 complex points)
+c261	c10-conic	E	log(sqrt(2*x**2 - x - 3) + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c262	c10-conic	E	log(3*x + sqrt(-x**2 + x + 3) + 3)	derivative by construction (sympy diff)
+c070	c4-radtower	E	(x + exp(3*x - 3))**(1/3)*exp(x) + (exp(3*x - 3) + 1/3)*exp(x)/(x + exp(3*x - 3))**(2/3)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c072	c4-radtower	E	(2*exp(2*x - 1)/3 + 1/3)/(x + exp(2*x - 1))**(2/3)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c075	c4-radtower	E	(4*log(x) - 3)/(3*x*(log(x) - 1)**(2/3))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c076	c4-radtower	E	(x*exp(x) + 2*exp(x) + 4)/(2*sqrt(exp(x) + 2))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c077	c4-radtower	E	(3*x*(log(x) - 1) + 1)*exp(x)/(3*x*(log(x) - 1)**(2/3))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c093	c5-atan	E	(2*sqrt(x)*exp(x) - (exp(2*x) + 1)*atan(exp(x)))*exp(-sqrt(x))/(2*sqrt(x)*(exp(2*x) + 1))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c094	c5-atan	E	log(x)*asin(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c102	c5-atan	E	exp(-sqrt(x))*exp(x)/(exp(2*x) + 1) - exp(-sqrt(x))*atan(exp(x))/(2*sqrt(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c106	c5-atan	E	sqrt(x)/sqrt(1 - x**2) + asin(x)/(2*sqrt(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c107	c5-atan	E	exp(-sqrt(x))/(x**2 + 1) - exp(-sqrt(x))*atan(x)/(2*sqrt(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c120	c6-trignp	E	x*cos(sqrt(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c131	c6-trignp	E	sqrt(x)*(tan(sqrt(x))**2 + 1)/2 + tan(sqrt(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c133	c6-trignp	E	(-2*sqrt(x)*sin(sqrt(x))*sin(x) + cos(sqrt(x))*cos(x))/(2*sqrt(x))	sympy integrate antiderivative, differentiated numerically
+c135	c6-trignp	E	x*(-x/(x + 1)**2 + 1/(x + 1))*(tan(x/(x + 1))**2 + 1) + tan(x/(x + 1))	derivative by construction (sympy diff)
+c136	c6-trignp	E	(tan(exp(exp(x)))**2 + 1)*exp(x)*exp(exp(x))*sin(x) + cos(x)*tan(exp(exp(x)))	derivative by construction (sympy diff)
+c157	c7-sums	N	exp(x)*sin(x) + exp(sin(x))	e^x sin x is elementary; e^(sin x) is not (Risch over Q(i)(x, e^(ix)), classical): the sum is not elementary
+c165	c7-sums	N	exp(x)*cos(exp(x)) + log(x)/(x + 1)	e^x cos(e^x) is elementary (sin(e^x)); log(x)/(x+1) is a dilogarithm (Risch: log-part coefficient log(x+1) not constant): the sum is not
+c167	c7-sums	N	exp(x)*sin(x) + sin(x)/x	e^x sin x is elementary; sin(x)/x is Si: the sum is not elementary
+c168	c7-sums	E	log(x)**2 + atan(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c169	c7-sums	E	exp(x)*cos(exp(x)) + cos(log(x))/x	sympy integrate antiderivative, differentiated numerically
+c194	c8-sevrad	E	(-2*x + 2*sqrt(-x**2 - x + 2) - 1)/(4*sqrt(x + sqrt(-x**2 - x + 2))*sqrt(-x**2 - x + 2))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c207	c8-sevrad	E	(1/2 - 3/(4*sqrt(2 - 3*x)))/sqrt(x + sqrt(2 - 3*x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c209	c8-sevrad	E	(sqrt(2*x + 3) + 1)/(2*sqrt(x + sqrt(2*x + 3))*sqrt(2*x + 3))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+g182	c8-sevrad	E	(1/2 - 1/(4*sqrt(-x - 3)))/sqrt(x + sqrt(-x - 3))	printed antiderivative differentiated (mpmath, 4 complex points)
+g184	c8-sevrad	E	(1/2 + 1/(2*sqrt(2*x + 2)))/sqrt(x + sqrt(2*x + 2))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c222	c9-depconst	N	exp(x)*exp(x + 2) + sqrt(5)*exp(x**2)	sympy risch_integrate: NonElementaryIntegral
+c223	c9-depconst	E	2*x*exp(3 - x)*exp(3*x + 1) + exp(3 - x)*exp(3*x + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c224	c9-depconst	N	exp(x)*exp(x + 2) + sqrt(7)*exp(x**2)	sympy risch_integrate: NonElementaryIntegral
+c225	c9-depconst	E	x*exp(x + 2)/(exp(x + 2) + 1) + log(exp(x + 2) + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+c226	c9-depconst	N	exp(x)*exp(x + 2) + sqrt(6)*exp(x**2)	sympy risch_integrate: NonElementaryIntegral
+n468	conic-norat	E	log(x + sqrt(3*x**2 + 1))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n469	conic-norat	E	x*log(sqrt(3*x**2 + 1))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n470	conic-norat	E	log(sqrt(3*x**2 + 1) + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n471	conic-norat	E	x*log(-2*x + sqrt(3*x**2 + 1) - 2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n483	conic-norat	E	log(x + sqrt(7*x**2 + 3*x + 3))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n484	conic-norat	E	x*log(sqrt(7*x**2 + 3*x + 3))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n485	conic-norat	E	log(sqrt(7*x**2 + 3*x + 3) + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n486	conic-norat	E	x*log(3*x + sqrt(7*x**2 + 3*x + 3) + 3)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n525	deplog	N	(log(x**2) - 2*log(x) + 1)*exp(x**2)	sympy risch_integrate: NonElementaryIntegral
+n526	deplog	E	exp(x)*(log(6*x) - log(2*x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n527	deplog	E	1/(x*(log(2*x) + log(x)))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n528	deplog	E	exp(2*x + 1)/(exp(x) + exp(x + 1))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n529	deplog	E	exp(x)*exp(x + 1)/(1 + exp(2*x + 1))	sympy risch_integrate antiderivative, differentiated numerically
+n530	deplog	E	sqrt(exp(2*x - 2) - 3)*exp(x)	sympy integrate antiderivative, differentiated numerically
+n532	deplog	E	-3*exp(x)*exp(-3*x - 2)/(exp(x) + 3)	sympy risch_integrate antiderivative, differentiated numerically
+n534	deplog	E	1/(x - log(x) + log(2*x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n535	deplog	E	exp(x)/(log(x) + log(2*x) + 1) - 2*exp(x)/(x*(log(x) + log(2*x) + 1)**2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n539	deplog	E	1/(x - log(x) + log(3*x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n541	deplog	E	exp(x)/(log(x) + log(2*x) - 2) - 2*exp(x)/(x*(log(x) + log(2*x) - 2)**2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n445	h3-E	E	(x**2 + 2)*exp(x)*exp(atan(x))/(x**2 + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n446	h3-E	E	(-(x**2 + 1)*sin(x) + cos(x))*exp(atan(x))/(x**2 + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n447	h3-E	E	cos(1/x)/x + log(x)*sin(1/x)/x**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n448	h3-E	E	(x**2*log(x)*cos(1/x) + x*cos(1/x) + log(x)*sin(1/x))*exp(x)/x**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n449	h3-E	E	-exp(atan(x))*sin(x) + exp(atan(x))*cos(x)/(x**2 + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n450	h3-E	E	-x*exp(atan(x))*sin(x) + x*exp(atan(x))*cos(x)/(x**2 + 1) + exp(atan(x))*cos(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n452	h3-E	E	exp(x)*exp(exp(atan(x))) + exp(x)*exp(exp(atan(x)))*exp(atan(x))/(x**2 + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n398	inv-N	N	acoth(x)/x	acoth(x) = atanh(1/x); w = 1/x gives -int atanh(w)/w dw, a dilogarithm (Risch: log-part coefficient not constant)
+n405	inv-N	N	asin(2*x)/x	u = asin(2x): the integral of u cot(u) du, Clausen-type (Risch over Q(i)(u, e^(iu)): a non-constant logarithmic coefficient)
+n406	inv-N	N	atan(x/2)/x	the inverse tangent integral Ti2(x/2) (dilogarithm; Risch: log-part coefficient not constant)
+n349	inv-acos	E	-log(x)/(2*sqrt(1 - (x/2 - 1/2)**2)) + acos(x/2 - 1/2)/x	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n350	inv-acos	E	acos(x/2 - 1/2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n351	inv-acos	E	acos(1 - x/2)**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n352	inv-acos	E	-x/(2*sqrt(1 - x**2/4)) + acos(x/2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n353	inv-acos	E	-2*log(x)/sqrt(1 - 4*x**2) + acos(2*x)/x	derivative by construction (sympy diff)
+n354	inv-acos	E	(x**2 + 1)*acos(2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n371	inv-acosh	E	acosh(2*x + 1)/x**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n372	inv-acosh	E	acosh(x/2)**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n373	inv-acosh	E	acosh(x + 3)**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n374	inv-acosh	E	(2*x - 3)*acosh(3*x - 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n375	inv-acosh	E	acosh(x + 3)/x**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n360	inv-acot	E	(((2*x + 1)**2 + 1)*acot(2*x + 1) - 2)*exp(x)/((2*x + 1)**2 + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n361	inv-acot	E	acot(x)/x**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n364	inv-acot	E	exp(x)*acot(2*x + 1) - 2*exp(x)/((2*x + 1)**2 + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n382	inv-acoth	E	(2*x - 3)*acoth(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n383	inv-acoth	E	acoth(x + 3)/x**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n384	inv-acoth	E	2*log(x)/(1 - (2*x + 1)**2) + acoth(2*x + 1)/x	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n395	inv-acsch	E	acsch(x)/x**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n388	inv-asech	E	asech(2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n344	inv-asin	E	(-x*log(x) - sqrt(4 - (x - 2)**2)*asin(x/2 - 1))/(x*sqrt(4 - (x - 2)**2))	derivative by construction (sympy diff)
+n345	inv-asin	E	asin(x/2 - 1)**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n346	inv-asin	E	x*asin(2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n001	lit	N	x/sqrt(x**4 + 10*x**2 - 96*x - 72)	Davenport/Trager: the non-pseudo-elliptic neighbour (-72) of the elementary -71 case (the point divisor is not torsion); also decided N in all four modes
+n003	lit	E	(x**7 - 24*x**4 - 4*x**2 + 8*x - 8)/(x**8 + 6*x**6 + 12*x**4 + 8*x**2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n004	lit	E	(x**4 - 3*x**2 + 6)/(x**6 - 5*x**4 + 5*x**2 + 4)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n005	lit	E	1/(x**3 + x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n006	lit	E	(6*x**5 - 2*x**4 + 4*x**3 + 1)/(x**6 + x**4 + x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n007	lit	E	1/(x**2 - 2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n009	lit	E	1/(x**6 + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n010	lit	E	x/(x**5 + 1)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n015	lit	N	exp(x**2)*x**2	sympy risch_integrate: NonElementaryIntegral
+n016	lit	E	(1 + 2*x**2)*exp(x**2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n018	lit	E	exp(x*log(x))*(1 + log(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n019	lit	N	exp(x*log(x))	sympy risch_integrate: NonElementaryIntegral
+n020	lit	N	log(x)/(x - 1)	sympy risch_integrate: NonElementaryIntegral
+n021	lit	N	x/(exp(x) + 1)	sympy risch_integrate: NonElementaryIntegral
+n028	lit	E	1/(1 + sin(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n029	lit	E	sec(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n030	lit	E	csc(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n031	lit	E	x**2*exp(x)*sin(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n037	lit	E	x*sqrt(1 + x**4)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n038	lit	N	sqrt(1 + x**4)	Chebyshev: m = 0, n = 4, p = 1/2: 1/4 and 3/4 not integers
+n039	lit	N	sqrt(1 - x**3)	Chebyshev: m = 0, n = 3, p = 1/2: 1/3, 5/6 not integers
+n040	lit	N	x/sqrt(1 - x**3)	Chebyshev: m = 1, n = 3, p = -1/2: 2/3, 1/6 not integers
+n041	lit	E	x**2/sqrt(1 - x**3)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n042	lit	N	1/sqrt(x**3 - x)	dx/y on the elliptic curve y^2 = x^3 - x: a differential of the first kind, never elementary
+n044	lit	E	asin(x)*log(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n046	lit	E	x*atan(x)**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n051	lit	E	1/(x*log(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n054	lit	N	exp(x)*log(x)	sympy risch_integrate: NonElementaryIntegral
+n055	lit	E	exp(x)*(1/x + log(x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n056	lit	E	1/(x**(1/3) + x**(1/2))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n304	longsum	N	2*(1/(x*log(x))) + 3*((2*x + 1)/(x**2 + x + 1)) + -3*(x*cosh(x)) + 1*(sin(x)/x) + -3*(1/(1 + cos(x))) + 3*(1/(x**2 - 2*x + 5)) + 1*(1/sqrt(1 - x**2)) + -2*(3*x**2*exp(x**3)) + 3*(cos(x)**3) + 1*(exp(x)/(exp(x) + 1)) + -2*(x*atan(x)) + 3*(tan(x))	sum of elementary terms plus one classical non-elementary term (construction)
+n305	longsum	N	1*(tan(x)) + 3*(3*x**2*exp(x**3)) + 2*((2*x + 1)/(x**2 + x + 1)) + -1*(exp(sin(x))) + 2*(exp(-x)*x**2) + 3*(1/(x**2 - 2*x + 5)) + 3*(cos(log(x))/x) + -1*(x*sqrt(x**2 + 1)) + -1*(sin(x)**2) + 1*(1/(1 + cos(x))) + -1*(asinh(x)) + 2*(1/(x*log(x))) + 1*(sqrt(x + 1)) + 3*(x*atan(x))	sum of elementary terms plus one classical non-elementary term (construction)
+n307	longsum	N	-2*(log(x + 1)) + 2*(x**3 - 2*x) + -2*(x**2*sin(x)) + -1*(x*log(x)) + 2*(cos(x)**3) + 2*(sin(x)**2) + -3*(log(x)/(x + 1)) + -2*(cos(log(x))/x) + -1*(exp(x)*sin(x)) + 1*(sec(x)**2) + 3*(atan(x)) + 2*(exp(-x)*x**2) + -1*(tan(x))	sum of elementary terms plus one classical non-elementary term (construction)
+n308	longsum	E	3*(cos(log(x))/x) + -3*(x*exp(x)) + 1*(x/(x**2 - 4)) + 2*(1/(x*log(x))) + -3*(sin(x)**2) + 2*(cos(x)**3) + -1*(1/sqrt(1 - x**2)) + 2*(x*cosh(x)) + 3*(x*sqrt(x**2 + 1)) + -3*(asinh(x))	sympy integrate antiderivative, differentiated numerically
+n309	longsum	N	-3*(x*cosh(x)) + -1*(asinh(x)) + 2*(tan(x)) + -3*(exp(sin(x))) + -3*(exp(x)/(exp(x) + 1)) + -1*(x*atan(x)) + -2*(x**(1/3)) + -2*(x*log(x)) + 1*(sqrt(x)*log(x)) + 2*(3*x**2*exp(x**3)) + 2*(sec(x)**2) + -1*(1/(x**2 + 1)) + -2*(1/(1 + cos(x)))	sum of elementary terms plus one classical non-elementary term (construction)
+n313	longsum	N	3*(sin(x)**2) + 2*(asinh(x)) + -1*(cos(log(x))/x) + 3*(3*x**2*exp(x**3)) + 2*(asin(x)) + 2*(x*sqrt(x**2 + 1)) + 2*(1/(1 + cos(x))) + 2*(1/(x**2 + 1)) + 1*(log(x + 1)) + -3*(1/(x**2 - 2*x + 5)) + -3*(x*log(x)) + -2*(sqrt(x)*log(x)) + -3*(atan(x)/x) + -3*(exp(-x)*x**2) + -1*(x**3 - 2*x) + 3*(exp(x)*sin(x)) + 2*(x**(1/3))	sum of elementary terms plus one classical non-elementary term (construction)
+n314	longsum	N	2*(sin(x)/x) + 3*((2*x + 1)/(x**2 + x + 1)) + 1*(x*log(x)) + 1*(x**2*sin(x)) + -2*(sin(x)**2) + 1*(sec(x)**2) + -2*(1/(x*log(x))) + 3*(3*x**2*exp(x**3)) + 1*(log(x)**2) + -2*(exp(2*x)/(1 + exp(x))) + -3*(x/(x**2 - 4)) + 1*(1/(1 + cos(x)))	sum of elementary terms plus one classical non-elementary term (construction)
+n319	longsum	N	1*(x*atan(x)) + -1*((2*x + 1)/(x**2 + x + 1)) + 2*(1/(x*log(x))) + 2*(sqrt(x)*log(x)) + 1*(sqrt(x + 1)) + -2*(cos(log(x))/x) + -3*(1/(1 + cos(x))) + -3*(x**(1/3)) + -3*(1/(x**2 - 2*x + 5)) + 3*(exp(x)/x) + -2*(asin(x)) + -1*(cos(x)**3) + 2*(sec(x)**2)	sum of elementary terms plus one classical non-elementary term (construction)
+n322	longsum	N	2*(sin(x)**2) + 1*(x**(1/3)) + -1*(cos(log(x))/x) + 2*(x*sqrt(x**2 + 1)) + 2*(tanh(x)) + -3*(1/(x*log(x))) + 1*(1/(x**2 - 2*x + 5)) + 2*(1/sqrt(1 - x**2)) + 2*(x**3 - 2*x) + 3*(exp(x)/x) + 2*(x**2*sin(x)) + -2*(sqrt(x)*log(x)) + 2*(asin(x)) + 3*(exp(x)/(exp(x) + 1)) + 2*(tan(x))	sum of elementary terms plus one classical non-elementary term (construction)
+n324	longsum	N	1*(1/(1 + cos(x))) + -1*(x*log(x)) + -1*(x**3 - 2*x) + 2*(log(x + 1)) + 3*(log(x)**2) + 3*(exp(x)/x) + -2*(sqrt(x + 1)) + -1*(1/(x*log(x))) + -3*(x**2*sin(x)) + -3*(exp(x)/(exp(x) + 1)) + 3*(tanh(x)) + 2*(1/(x**2 + 1)) + 2*(x*cosh(x)) + 3*(3*x**2*exp(x**3)) + -2*(x**(1/3)) + 3*(sqrt(x)*log(x))	sum of elementary terms plus one classical non-elementary term (construction)
+n326	longsum	N	3*(sin(x)**2) + -3*(exp(x)/(exp(x) + 1)) + -3*(cos(x)**3) + 2*(asinh(x)) + 3*(x*exp(x)) + -2*(sec(x)**2) + 2*(cos(log(x))/x) + -2*(exp(sin(x))) + 2*(x**3 - 2*x) + -3*(exp(-x)*x**2) + 3*(log(x)**2) + -3*(x*sqrt(x**2 + 1)) + 1*(exp(2*x)/(1 + exp(x))) + -3*(x*cosh(x)) + -2*(tanh(x))	sum of elementary terms plus one classical non-elementary term (construction)
+n332	longsum	N	-1*(x*cosh(x)) + 1*(asin(x)) + 2*(exp(x)*sin(x)) + -1*(exp(x)/(exp(x) + 1)) + -3*(x**2*sin(x)) + 2*(1/(x**2 - 2*x + 5)) + -3*(1/(x*log(x))) + 2*(exp(2*x)/(1 + exp(x))) + -2*(cos(x)**3) + -2*(exp(x)/x) + 2*(x/(x**2 - 4)) + 3*(log(x)**2) + -1*(cos(log(x))/x) + -3*(1/sqrt(1 - x**2))	sum of elementary terms plus one classical non-elementary term (construction)
+n334	longsum	N	2*(sqrt(x + 1)) + -3*(log(x + 1)) + 3*(1/sqrt(1 - x**2)) + -3*(x**2*sin(x)) + -3*(sin(x)**2) + 3*(exp(-x)*x**2) + -3*(tan(x)) + -3*(x*exp(x)) + -2*(x*cosh(x)) + 3*(1/(x**2 - 2*x + 5)) + 1*(x*sqrt(x**2 + 1)) + -3*(exp(x**2)) + -2*(sec(x)**2) + -1*(1/(x*log(x))) + -1*(x/(x**2 - 4)) + 2*(tanh(x)) + -1*(asin(x))	sum of elementary terms plus one classical non-elementary term (construction)
+n335	longsum	N	-2*(1/(x**2 + 1)) + -3*(tan(x)) + 1*(x*atan(x)) + 3*(3*x**2*exp(x**3)) + 2*(x*cosh(x)) + -1*(asin(x)) + -2*(log(x)**2) + -3*(log(x + 1)) + -2*(x*exp(x)) + 3*(exp(2*x)/(1 + exp(x))) + -3*(1/(1 + cos(x))) + 1*(atan(x)) + -2*(tanh(x)) + 1*(exp(sin(x))) + 3*((2*x + 1)/(x**2 + x + 1)) + -3*(1/(x*log(x))) + 1*(x**(1/3)) + -3*(x**3 - 2*x)	sum of elementary terms plus one classical non-elementary term (construction)
+n338	longsum	N	3*(tanh(x)) + 1*(x**(1/3)) + 3*(exp(x)/x) + -2*(x**2*sin(x)) + -3*(1/(x**2 + 1)) + 2*(exp(x)*sin(x)) + -2*(sin(x)**2) + -2*(asin(x)) + -3*(x/(x**2 - 4)) + -3*(x*log(x)) + -2*(x**3 - 2*x) + -2*(log(x)**2) + -2*(x*exp(x)) + 1*(x*cosh(x)) + 1*(asinh(x)) + -3*(sqrt(x + 1))	sum of elementary terms plus one classical non-elementary term (construction)
+n342	longsum	N	-3*(x*exp(x)) + 1*(x/(x**2 - 4)) + 3*(sec(x)**2) + -3*(x*sqrt(x**2 + 1)) + -3*(1/(x*log(x))) + 1*(1/(1 + cos(x))) + 3*(sqrt(x + 1)) + -3*(x**(1/3)) + -3*(asin(x)) + -1*(3*x**2*exp(x**3)) + -2*(1/(x**2 + 1)) + 1*(asinh(x)) + 3*(x*log(x)) + 3*(sin(x)/x) + 3*(tanh(x)) + 1*(x**3 - 2*x) + 2*(tan(x)) + -2*(1/sqrt(1 - x**2)) + -1*(sin(x)**2)	sum of elementary terms plus one classical non-elementary term (construction)
+n343	longsum	N	1*(sin(x)**2) + 2*(cos(log(x))/x) + 2*(atan(x)/x) + -3*(exp(-x)*x**2) + -1*(cos(x)**3) + 1*(3*x**2*exp(x**3)) + 2*(sqrt(x)*log(x)) + -1*(x**(1/3)) + 3*(asin(x)) + -3*(log(x + 1)) + 1*(1/(x**2 - 2*x + 5)) + 1*(x*exp(x)) + -1*(tanh(x)) + -2*(1/sqrt(1 - x**2)) + 1*(1/(x*log(x))) + -3*(x*cosh(x)) + -3*(exp(2*x)/(1 + exp(x))) + -1*(1/(x**2 + 1)) + 1*(log(x)**2) + 2*((2*x + 1)/(x**2 + x + 1))	sum of elementary terms plus one classical non-elementary term (construction)
+n409	nest-trig-E	E	(-2*sin(sin(2*x))*cos(2*x) + cos(sin(2*x)))*exp(x)	derivative by construction (sympy diff)
+n411	nest-trig-E	E	-exp(2*x)*sin(exp(x)) + exp(x)*cos(exp(x))	sympy integrate antiderivative, differentiated numerically
+n412	nest-trig-E	E	(tan(sin(x))**2 + 1)*cos(x)	sympy integrate antiderivative, differentiated numerically
+n413	nest-trig-E	E	-sin(x)*cos(cos(x))	sympy integrate antiderivative, differentiated numerically
+n414	nest-trig-E	E	exp(x)*cos(exp(x))	sympy integrate antiderivative, differentiated numerically
+n416	nest-trig-E	E	exp(x)*tan(log(x)) + (tan(log(x))**2 + 1)*exp(x)/x	derivative by construction (sympy diff)
+n417	nest-trig-E	E	-sin(sin(x))*cos(x)	sympy integrate antiderivative, differentiated numerically
+n418	nest-trig-E	E	2*(tan(sin(2*x))**2 + 1)*cos(2*x)	sympy integrate antiderivative, differentiated numerically
+n419	nest-trig-E	E	cos(x)*cos(sin(x))	sympy integrate antiderivative, differentiated numerically
+n420	nest-trig-E	E	-(tan(exp(-x))**2 + 1)*exp(-x)	sympy integrate antiderivative, differentiated numerically
+n422	nest-trig-E	E	exp(x)*sin(sin(2*x)) + 2*exp(x)*cos(2*x)*cos(sin(2*x))	derivative by construction (sympy diff)
+n423	nest-trig-E	E	-(tan(cos(x))**2 + 1)*sin(x)	sympy integrate antiderivative, differentiated numerically
+n424	nest-trig-E	E	(tan(exp(x))**2 + 1)*exp(x)	sympy integrate antiderivative, differentiated numerically
+n425	nest-trig-E	E	-sin(log(x))/x	sympy integrate antiderivative, differentiated numerically
+1513	new-hyp	N	sqrt(sinh(x))	w = sinh x: sqrt(w)/sqrt(1 + w^2) dw, a differential on the genus-1 curve y^2 = w(1 + w^2) with a pole only at infinity of the second kind
+1565	new-nested	E	exp(atan(exp(x)))*exp(x)/(1+exp(2*x))	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n507	numfield	E	sqrt(2)*x*sqrt(x**2 + sqrt(3))	sympy integrate antiderivative, differentiated numerically
+n508	numfield	E	1/(x**2 - sqrt(2))	sympy risch_integrate antiderivative, differentiated numerically
+n509	numfield	E	exp(sqrt(2)*x)*x	sympy risch_integrate antiderivative, differentiated numerically
+n512	numfield	E	x/sqrt(x**4 + sqrt(2))	sympy integrate antiderivative, differentiated numerically
+n513	numfield	E	log(x + sqrt(5))*x	sympy risch_integrate antiderivative, differentiated numerically
+n515	numfield	N	exp(sqrt(2)*x**2)	sympy risch_integrate: NonElementaryIntegral
+n516	numfield	E	sqrt(5)*exp(x)*cos(sqrt(3)*x)	sympy integrate antiderivative, differentiated numerically
+n518	numfield	E	log(x**2 + sqrt(2))	sympy risch_integrate antiderivative, differentiated numerically
+n519	numfield	E	1/((x - sqrt(2))*(x + sqrt(3)))	sympy risch_integrate antiderivative, differentiated numerically
+n520	numfield	E	x**2*sqrt(x**3 + sqrt(2))	sympy integrate antiderivative, differentiated numerically
+n521	numfield	N	x/(x**3 + sqrt(2))**(1/3)	Chebyshev (any nonzero constants): m = 1, n = 3, p = -1/3: 2/3, 1/3 not integers
+n111	param	N	exp(x)/x**2	sympy risch_integrate: NonElementaryIntegral
+n114	param	E	x*exp(-x**2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n116	param	E	exp(x)*sin(2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n117	param	E	1/(cos(x) + 2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n118	param	N	exp(x)/(x + 2)	sympy risch_integrate: NonElementaryIntegral
+n119	param	E	(x + 1)**3*exp(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n121	param	E	sqrt(x**2 + 2*x + 3)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n125	param	E	x*exp(2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n127	param	N	exp(2*x)/x	sympy risch_integrate: NonElementaryIntegral
+n128	param	N	exp(2*x)/x**2	sympy risch_integrate: NonElementaryIntegral
+n129	param	E	1/(x**2 + 4)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n130	param	E	1/(x**2 - 4)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n131	param	N	exp(-2*x**2)	sympy risch_integrate: NonElementaryIntegral
+n132	param	E	x*exp(-2*x**2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n133	param	N	sin(2*x)/x	Si/Ci-type: Liouville over Q(i)(x, e^(ix))
+n134	param	E	x*sin(2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n135	param	E	exp(2*x)*sin(2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n136	param	E	1/(2*cos(x) + 2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n244	param-cheb	N	x*(1 - x**4)**(2/3)	Chebyshev: x^m (a + b x^n)^p is elementary iff p, (m+1)/n or (m+1)/n + p is an integer
+n245	param-cheb	E	x/(3*sqrt(x) - 1)**(1/3)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n246	param-cheb	N	(2*x**2 + 5)**(1/3)/x**2	Chebyshev: x^m (a + b x^n)^p is elementary iff p, (m+1)/n or (m+1)/n + p is an integer
+n247	param-cheb	E	(3*sqrt(x) + 1)**(2/3)/sqrt(x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n248	param-cheb	N	sqrt(x)/(2*x**3 - 1)**(2/3)	Chebyshev: x^m (a + b x^n)^p is elementary iff p, (m+1)/n or (m+1)/n + p is an integer
+n249	param-cheb	E	(2*x**2 + 1)**(3/2)/x**2	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n250	param-cheb	E	x*(3*sqrt(x) + 3)**(3/2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n251	param-cheb	E	x**3/(1 - x**4)**(3/4)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n253	param-cheb	E	sqrt(x)*(5 - x**3)**(3/2)	sympy integrate antiderivative, differentiated numerically
+n254	param-cheb	N	sqrt(x)*(2*x**2 - 1)**(2/3)	Chebyshev: x^m (a + b x^n)^p is elementary iff p, (m+1)/n or (m+1)/n + p is an integer
+n255	param-cheb	N	sqrt(x)/(2*x**2 + 5)**(2/3)	Chebyshev: x^m (a + b x^n)^p is elementary iff p, (m+1)/n or (m+1)/n + p is an integer
+n256	param-cheb	E	(3*sqrt(x) + 3)**(3/2)/x**2	sympy integrate antiderivative, differentiated numerically
+n258	param-cheb	E	sqrt(1 - x**3)/x	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+n259	param-cheb	E	sqrt(x)*sqrt(1 - x**3)	sympy integrate antiderivative, differentiated numerically
+n260	param-cheb	N	1/(sqrt(x)*(5 - x**2)**(1/3))	Chebyshev: x^m (a + b x^n)^p is elementary iff p, (m+1)/n or (m+1)/n + p is an integer
+1116	rnd-trig	E	atan(x**2 - 2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+1120	rnd-trig	E	-tanh(3*x + 2)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+1124	rnd-trig	E	(2 - x)*atan(2*x)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))
+1135	rnd-trig	E	asin(x/3)	printed antiderivative differentiated (mpmath, 4 complex points, and real points in (-4, 4))

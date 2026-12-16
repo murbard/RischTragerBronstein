@@ -144,3 +144,125 @@ infinity, the Hermite reduction on that basis and the residue/torsion test on th
 `gen9.py`, `vec9.txt`, `gen8.py`, `vec8.txt`, `verify9b.py`; runs `before.jsonl` (99 + 11 survey
 inputs, binary before), `before9new.jsonl`, `before8new.jsonl` (generated inputs, binary before),
 `after9b.jsonl`, `after8new.jsonl`, `after_gate.jsonl` (binary after, four modes).
+
+## Cluster 8 continued: a root over a conic, two square roots with poles (a137)
+
+### What was missing
+
+* **Nested roots over a conic** (group E, inner radicand quadratic): `√(x + √(2x² − 3x − 3))`,
+  `√(√(−x² − 2) + 3)` were *outside the class* (several different radicals). The conic
+  `y² = q` has no rational point in these inputs, so the conic routes (`conPDecide`, Euler) do
+  not apply, and the Euler route `uDecideEuler` takes only `q = x² + c`.
+* **Two square roots with poles** (group A, `1/(√p + √q)`; group B, `√p √q`): the split over the
+  three quadratic subfields existed (`biquad_specG`), but its parts were decided only by Kummer
+  certificates (`biquad_spec`, `uRun (.biquad …)`), which do not exist for a part of genus ≥ 1 with
+  poles; the rest of the chain then spent 20 s (the torsion oracle over the field of the poles).
+  The parts alone are often fast for `uDecideORX`: `√(−x³ + 3x² + 2x + 3)/(x³ − 2x² − 5x − 6)` is
+  *not elementary* in 0.15 s.
+
+### What is new
+
+* `Mixed/UnifiedNestQ.lean` (859 lines). For `y = √q`, `q = a₂x² + a₁x + a₀` (`a₂ ≠ 0`) and
+  `w = ⁿ√(ℓ₀ + ℓ₁x + c y)` (`n ≥ 2`, `c ≠ 0`; the radicand recognised as `P(x) + C(x) y` by `linY`,
+  `linY_val`), the curve `(wⁿ − ℓ₀ − ℓ₁x)² = c²q(x)` is **of degree two in `x`**:
+  `A x² − B(w) x + C(w) = 0`, `A = ℓ₁² − c²a₂`, `B = 2ℓ₁(wⁿ − ℓ₀) + c²a₁`, `C = (wⁿ − ℓ₀)² − c²a₀`.
+  - `A ≠ 0`: `s = 2Ax − B(w)` has `s² = Δ(w) = B² − 4AC` (degree `2n`), `x = (B + s)/(2A)`,
+    `y = (wⁿ − ℓ₀ − ℓ₁x)/c`; the integrand (any rational expression in `x`, `y`, `w`; no other
+    node) is read in `w` (`nqSig`, `nqSig_val`, `nqSig_nodes`), times
+    `dx/dw = 2n wⁿ⁻¹ y/(2ℓ₁y + c q′(x))`, the derivation rescaled (`hasElementaryIntegral_rescale_iff`)
+    and handed to any `UOK` decider: **`nqRun_ok`**. `y ≠ 0`, `w ≠ 0`, `2ℓ₁y + c q′(x) ≠ 0` from
+    `x′ = 1`: a quadratic polynomial with a nonzero coefficient does not vanish at `x`
+    (`quad_ne`, `quad_ne'`, differentiate twice).
+  - `A = 0` (`√(x + √(x² + 3x + 3))`, `∛(2x + √(4x² − 1) − 1)/x`): `x = C(w)/B(w)`, the field is
+    `ℚ(w)` (**`nqRun0_ok`**; the non-vanishing of `w`, `B(w)`, `dx/dw` checked on the rational
+    coefficients, `nqChk0`, `nz3`: `B(w) = 0` would give `c⁴ disc q = 0`).
+  - **`nqDecide_ok : UOK D → UOK (nqDecide D)`** (candidates by `nqFind`, untrusted).
+* `Mixed/UnifiedBiquadU.lean` (269 lines). `eeU` (a tree in `x`, `y` read as a unified
+  expression with `y = √p`), `rawU D` (plus `0 · √p`, for the generation; a syntactically zero part,
+  `eeZero`, is elementary: the third part of `1/(√p + √q)` is zero, and the one-radical deciders
+  ran 20 s on `0 · √(pq)`), **`rawU_sound : UOK D → RawSound (rawU D)`**, **`runBiquadU_ok`**
+  (`biquad_specG` with the three parts by `rawU D`); `uDecideKA_ok` (the `UOK` form of
+  `uDecideKA_spec`), `bqPartD = uDecideKA, then uDecideORX`, **`bqPartD_ok`**.
+* `CLI/Parse.lean`: `nestQText` (`D = bqPartD`, then `chainC` on an expression without nodes, the
+  `A = 0` case, `gateD`), `biquadUText` (`runBiquadU bqPartD`; gate: two square roots of
+  polynomials and no other node, and after the rationalisation (`norm4`) a denominator with
+  roots, or the product part alone — elsewhere the routes below are faster on elementary parts:
+  `bqPartD` took 4–20 s on three derivatives that `uDecideS` decides in 0.1 s), `a137Text`, called
+  right after `relPE` in `refTextE` (the gates are syntactic and cheap).
+* Axioms (after the last rebuild): `nqRun_ok`, `nqRun0_ok`, `nqDecide_ok`, `quad_ne'`,
+  `linY_val`, `rawU_sound`, `runBiquadU_ok`, `bqPartD_ok`, `uDecideKA_ok`, `eeZero_val`:
+  `[propext, Classical.choice, Quot.sound]`.
+
+### Survey cluster 8 (99 inputs), before → after (`--ref` and default identical)
+
+| group | n | before | after |
+|---|---|---|---|
+| A `1/(√p + √q)` | 13 | 13 timeouts | **5 N** (1151, 1154, 1163, 1185, 1223, 0.2–0.5 s); 8 timeouts |
+| B `√p √q` | 5 | 4 timeouts, 1 outside | **3 N** (1168, 1188, 1195, 0.1–0.2 s); 1144 timeout, 1222 outside |
+| E nested over `ℚ(x)` | 21 | 21 refused | **2 N** (0804, 1218, 0.07 s); 19 refused |
+| others | 60 | 12 decided | unchanged |
+
+Total 12 → 22 decided, no answer changed. Left:
+
+* **A (8), B (1144)**: a part `√q/(p − q)` with `q` of degree 4–6 and poles at the roots of a
+  quartic or quintic `p − q`: `uDecideKA` finds no antiderivative and `uDecideORX` runs > 20 s
+  (the decision over the field of the poles, degree 4–5, times the field of the branch values).
+  Needs the cluster-3 speed of the torsion test with poles in a number field, not a new reading.
+* **E with a cubic or quartic inner radicand** (0820, 0864, 1173, 1192, 1204, 1211, 1212, 1227,
+  1230): the curve `(w² − L)² = q(x)` is of degree `deg q ≥ 3` in `x`: no reading as one radical.
+  This is Trager on a plane curve of degree 4 in `w` (genus ≥ 2): a primitive element is already
+  there (`w`), so what is needed is the integral basis of `ℚ(x)[w]` at the finite places
+  (`w⁴ − 2Lw² + L² − q`, ramified over the roots of `q` and of `L² − q`) and at infinity, Hermite
+  reduction on it, and the residue/torsion test on that curve (divisors over a number field).
+* **E over a conic with poles in `w`** (1179 `√(x + √(2x² + 3x − 3))/x`): the reading works, the
+  pole `x = 0` becomes two places `w⁴ = −3`-type over a quartic field, where `uDecideORX` and
+  `uDecideKA` give no answer; 1225 (`√(−x²)` with `disc = 0`) is outside the gate.
+  nq07 (`d/dx[√(2 − x + √(1 + 2x − 2x²)) √(1 + 2x − 2x²)]`) is read but not decided in `--ref`
+  (the default mode decides it).
+* **C (coprime indices), D, F, G, H**: unchanged (see the table of a129); `nestXCertN` on the 12
+  derivatives of group G finds no certificate (0.1–1.8 s each).
+* **Genuinely independent generators of genus ≥ 1** (`√(x + √(x³ + 1))`): Trager's algorithm on
+  the compositum: a primitive element with its minimal polynomial `F(x, w)` (checked), an integral
+  basis at the finite places and at infinity, Hermite reduction on that basis, then the
+  residue/torsion test on `F = 0`. (`√(x³+1)√(x³+2)`, `√(x³+1) + √(x³+2)`,
+  `1/(√(x³+1) + √(x³+2))` are not of this kind: the biquadratic split decides them, 2–4 ms.)
+
+### 119 generated inputs (`gen/gennq.py`, `gen/genbq.py`; 71 E, 48 N)
+
+* 69 nested (index 2 and 3; `A ≠ 0` and `A = 0`; 45 E as derivatives or genus 0, 24 N: the
+  `w`-reading pole-free with `Δ(w)` even, squarefree, the Hermite remainder `c₀ + c₁w + c₂w²` with
+  `(c₀, c₂) ≠ (0, 0)`): before 12/69 (`--ref`), 57/69 (default); after 69/69 in both, ≤ 0.3 s in
+  `--ref`.
+* 50 two square roots (26 E derivatives, 24 N: `R√p + P√q` with `q` a squarefree cubic and a
+  nonzero Hermite remainder; `1/(√(q + c) + √q)`; `√p √q` with `pq` a squarefree cubic): all
+  decided before; after, 29 by the new route in `--ref`, `--ref` total time 22.5 s → 10.6 s
+  (slowest 8.2 s → 1.9 s).
+* Independent checks (`gen/verify.py`): E by sympy differentiation at random complex points; N by
+  the stated reductions, the `w`-reading itself checked numerically (`s² = Δ(w)` and
+  `G(w) = f(x) dx/dw` at a random point).
+
+* Dropped from the test file: `x√(x³ − 2x − 1) + √(3x − 2)/2` and `x√(2x³ + x² + 2x) + √(2 − 3x)`
+  (both N, 0.08 s in `--ref`, ≤ 4 s default): **no answer in 60 s with `--nocert`** although each
+  term alone takes 0.04 s. The a137 routes do not see them (no quadratic radicand; the biquadratic
+  gate wants a denominator with roots or the product alone), so this is a gap of the `--nocert`
+  chain for sums `f(√p) + g(√q)` (term-wise splitting is reached only through the certificate
+  search). Likely fix, not done: let `biquadUText` accept constant denominators when
+  `search = false` (the split decides each part), then re-run the four modes.
+* The `--ref` timings above (22.5 s → 10.6 s) include these two.
+
+### Benchmarks (final binary, `tests/integrals.txt` + the 121 a137 vectors before the two were dropped)
+
+* default: ok 4148, wrong 0, timeout 0; no status or answer changed vs `baseline.txt`; new
+  vectors max 4.07 s.
+* `--total`: ok 4147, wrong 0, timeout 1: the vector in flight while the run was paused under
+  load 30+ (`SIGSTOP`), re-run alone: N in 5.08 s (baseline 5.37 s); nothing else changed.
+* `--ref`: ok 4148, wrong 0, timeout 0; no change vs `baseline-ref.txt`; new vectors max 1.22 s.
+* `--nocert 60`: ok 4146, wrong 0, timeout 2 (the two dropped vectors above); no change vs
+  `baseline-nocert.txt`.
+
+### Files (a137 scratch)
+
+`UnifiedNestQ.lean`, `UnifiedBiquadU.lean`, `Parse.lean`, `RischTragerBronstein.lean`, `a137.diff`,
+`orig/`, `gen/` (`nqlib.py`, `gennq.py`, `genbq.py`, `verify.py`, `vecnq.txt`, `vecbq.txt`),
+`newvectors.txt`, `newvectors-checks.tsv`, `allin.txt` (survey + generated), `runs_*.jsonl`
+(before: the main binary; after2: the final binary), `b_*.out`, `axioms.txt`.

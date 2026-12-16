@@ -2120,3 +2120,192 @@ for the monomials `Wʲ Tᵏ`, `Y` a polynomial in `L = log v` with Laurent coeff
   `x/(log 5x − log x + x)`, `log(log 2x − log x + x)`, `log x/(x (log 2x − log x + log x))`
   (no plan applies: the base deciders after the shift do not answer); survey130 item 11
   (`(log 6 − log 2 − log 3) e^{x²}`) and the dependent exponentials of item 7 unchanged.
+
+## 22. a136: the trigonometric leftovers — constant offsets in nested arguments, quotients of two arguments, `eᶜˣ` beside `log x`
+
+Task: the open shapes of §20d, §21b and survey130 item 4. Measured first (old binary, `--ref` and
+default, 20 s): the plain offsets are already decided — `sin(x + 2) cos x` (`tDecideXPP`),
+`cos(x + 1)²`, `sin(2x + 1) eˣ`, `tan(x + 1)` (`tDecide` in the multiples of `x + 1`),
+`tan(x + 1) tan x`, `sin(x + 1) cos x/(2 + cos x)` (`tDecideSN`, under "cos h transcendental"),
+and so are the products of arguments in a numerator (`sin x sin x²`, `cos x cos eˣ`,
+`sin x/x + cos x²`, `cos x cos x² cos x³`, `sin x tan x²`: 25 inputs tried, all decided in
+0.05–0.5 s). What was refused or timed out:
+
+* offsets in nested functions: `exp(sin(x + 1)) cos x`, `sin(cos x) cos(x + 2)` (refused,
+  0.05 s): a133's reading takes the multiples of one linear argument only;
+* a quotient by an expression in one argument beside a numerator in another:
+  `cos x/(2 + sin x²)`, `x cos x²/(2 + sin x)`, `sin x²/(1 + cos² x)`, `cos x/(3 + sin √x)`
+  (timeouts: 16 s default, > 20 s `--ref`); `cos x/(2 + cos eˣ)` was decided;
+* `eˣ tan(log x)` (refused, 0.2 s).
+
+### 22a. A transcendental constant `μ = exp(i η)` in the nested reading (`Mixed/TrigNestMu.lean`)
+
+`PE.trigNestMuUE` (CLI, stated in the tag like a133's reading): the linear trigonometric arguments
+are `k β x + n η` (`η = daQGcd` of the offsets), `exp(i(k β x + n η)) = μⁿ τᵏ`, `τ = exp(i β x)`,
+`μ = US.mu η = exp(i η)`, at every depth. Under `Realizes`, `μ` is only a non-zero constant and the
+answer depends on it: `exp(sin(x + 1)) cos x = cos 1 · exp(sin y) cos y + sin 1 · exp(sin y) sin y`
+(`y = x + 1`) is elementary iff `sin 1 = 0`. So the decision is made over `ℚ(i)(μ)`, `μ`
+transcendental (`UOKS`, a129/a102's hypothesis for `tDecideSN`; Lindemann–Weierstrass for the real
+functions): the deciders `tqFor1`/`tqFor2` of `TrigNest` rewritten for the coefficient field
+`RFC.RatFuncC (NFC.NF fI)` (`tmFor1_spec`, `tmFor2_spec`, `tmDecide_ok : UOKS η (tmDecide η)`), the
+embedding by `sh_embed`. The readings `ratKvG`, `linLeafG`, `linXRG` (rational functions of `v`)
+and the trees `toMEθG`, `toMEvG` take the constant nodes from a table (`lookKM`: `i ↦ k`, `μ ↦ λ`;
+`lookAM`: the atoms `3`, `4` = `csKL 0`, `csKL 1`), so they hold over any field of constants;
+`rf_eval_ne_zero` is `nf_eval_ne_zero` for any field. `α` is read from the node (`tmAlphaOf`) and
+checked against the coefficient (`decide (α = tmAlphaR ak)`). The computation over `ℚ(i)(μ)` costs
+0.7–1.5 s (`--ref`) on the inputs tried, 2–3 s on the derivative-shaped sums.
+
+CLI: `a136MuFirst` (first in `direct`, for a sine, cosine or exponential of an expression with a
+sine or cosine) and `a136MuText` (last), gated as `a133TrigText` (no quotient in the nested
+arguments, at most three exponentials besides `μ`, at most one quotient by a sum in them). The
+certificate line states the hypothesis ("certified decision under the hypothesis that
+mu = exp(i*h) is transcendental over Q …").
+
+### 22b. A quotient by an expression in one argument, a numerator in another (`Mixed/TrigQuot.lean`)
+
+`cos x/(2 + sin x²)` reads as an expression in `i`, `t₁ = exp(i x)`, `t₂ = exp(i x²)`: the shape
+`hexpHexp` over `ℚ(i)(x)` of `tqFor0`. With `t₂` (the exponential of the denominator) on top the
+residues of the denominator are taken over `ℚ(i)(x)(t₁)` and the computation runs for minutes;
+with `t₂` at the bottom the top level is a Laurent polynomial in `t₁` and the decision takes
+0.1–0.3 s (2 s on derivative-shaped sums with a squared denominator, measured in `#eval`).
+`tqDecideQ` uses that order only (`tqInvExps`: the exponential nodes under a quotient by a
+non-monomial; exactly one of the two), `tqChainQ` also in `w = root(x, k)` (`tqChainQ_ok : UOK`).
+CLI `a136QuotText`, in `direct` before `a133TrigFirst` (the routes after it are those that time
+out), gated: no nested trigonometric functions, exactly two exponential nodes in the reading,
+exactly one of them in denominators.
+
+### 22c. `eᶜˣ` beside a sine or cosine of `log x` (`Mixed/TrigExpLog.lean`)
+
+After `u = log x` (`twBase`) `eˣ tan(log x)` has the nodes `i`, `v = exp(i u)`, `W = exp u` and
+`T = exp(c W)`. In the variable `v` (`D = (i v)⁻¹ d/du`) `W` is hyperexponential over `ℚ(i)(v)`
+(`η = 1/(i v)`, `tqEtaChk`) and `T` is the exponential of the polynomial `c W` in it: the shape
+`expArgHexp` (a134's `decide3_expArgHexp_code`, with the tree `W · c`). The field also has
+`θ = i u`, a logarithm of `v` not in the integrand: **`Tower.decide3_expArgHexp_log`** is the proof
+of `decide3_hexpHexp_log` for that shape (the decision in the subfield `Kc(v, W, T)`, `E = N(θ)` an
+elementary extension). `teCoef` reads `c` (`exp(2x)`, `exp(x·(−1))`), `teFor_spec`,
+`teDecide_ok`, `teChain = teDecide ∪ twBase teDecide` (`teChain_ok : UOK`). CLI `a136ExpLogText`,
+last.
+
+### 22d. Tables
+
+(before: the binary of dc5bd47 built in the clone; after: the final binary; `--ref`, seconds;
+"ref." = "outside the class … trigonometric functions of the arguments …", "T" = timeout 20 s)
+
+("after" for the vectors: the times of the final benchmarks, run with a Mac load of ~12;
+the survey inputs: `tab.sh` on the final binary)
+
+Shape 1 offsets (nested):
+
+| ans | input | before `--ref` | before default | after `--ref` | after default |
+|---|---|---|---|---|---|
+| N | `exp(sin(x+1))*cos(x)` | ref. 2.26 | ref. 0.04 | N 0.761 | N 1.216 |
+| N | `cos(sin(x+1))*sin(x)` | ref. 0.04 | ref. 0.05 | N 1.089 | N 1.612 |
+| N | `sin(sin(x+1))*cos(x)` | ref. 0.04 | ref. 0.05 | N 1.102 | N 1.599 |
+| N | `sin(cos(x))*cos(x+2)` | ref. 0.04 | ref. 0.05 | N 1.100 | N 1.848 |
+| N | `cos(x)*exp(cos(x+1))` | ref. 0.04 | ref. 0.05 | N 0.800 | N 1.261 |
+| N | `sin(x+1)*exp(sin(x))` | ref. 0.04 | ref. 0.04 | N 0.900 | N 1.532 |
+| N | `exp(sin(x))*cos(x+1)` | ref. 0.04 | ref. 0.05 | N 1.010 | N 1.270 |
+| N | `cos(cos(x-1))*sin(x)` | ref. 0.05 | ref. 0.05 | N 1.039 | N 1.278 |
+| N | `sin(2*x+1)*exp(cos(x))` | ref. 0.05 | ref. 0.04 | N 1.361 | N 1.601 |
+| N | `exp(sin(x/2+1))*cos(x/2)` | ref. 0.05 | ref. 0.05 | N 0.906 | N 1.033 |
+| N | `sin(x)*sin(sin(x+1))` | ref. 0.04 | ref. 0.05 | N 1.305 | N 1.331 |
+| N | `x*cos(sin(x+1))*cos(x)` | ref. 0.05 | ref. 0.05 | N 1.419 | N 1.607 |
+| N | `sin(sin(x+1))*cos(cos(x))` (not a vector: no independent check, two nested exponentials) | ref. 0.04 | ref. 0.06 | N 1.28 | N 1.48 |
+| N | `exp(cos(x+2))*sin(x-1)` | ref. 0.04 | ref. 0.04 | N 1.215 | N 1.551 |
+| N | `cos(x+1/2)*sin(sin(x))` | ref. 0.05 | ref. 0.05 | N 1.310 | N 1.855 |
+| E | `d/dx[sin(x)*cos(sin(x+1))]` | E 0.04 | E 0.06 | E 0.093 | E 0.219 |
+| E | `d/dx[exp(sin(x+1))*cos(x)]` | ref. 0.05 | ref. 0.05 | E 2.556 | E 2.886 |
+| E | `d/dx[cos(x+2)*sin(cos(x))]` | E 0.05 | E 0.06 | E 0.098 | E 0.234 |
+| E | `d/dx[exp(cos(x-1))*sin(x+1)]` | ref. 0.04 | ref. 0.05 | E 2.908 | E 3.162 |
+| E | `d/dx[sin(2*x)*exp(sin(x+1))]` | ref. 0.04 | ref. 0.05 | E 3.353 | E 3.156 |
+| E | `d/dx[sin(x/2)*cos(sin(x+1))]` | E 0.06 | E 0.06 | E 0.077 | E 0.218 |
+| E | `d/dx[sin(sin(x+1))*cos(cos(x))]` | E 0.05 | E 0.06 | E 0.072 | E 0.251 |
+| E | `d/dx[cos(x)*exp(sin(x+3))]` | ref. 0.04 | ref. 0.05 | E 2.337 | E 2.760 |
+| E | `d/dx[x*sin(x)*exp(cos(x+1))]` | ref. 0.05 | ref. 0.05 | E 2.834 | E 3.513 |
+| E | `d/dx[sin(x+1)*sin(sin(x))]` | E 0.05 | E 0.06 | E 0.044 | E 0.211 |
+
+Shape 2 quotient of two arguments:
+
+| ans | input | before `--ref` | before default | after `--ref` | after default |
+|---|---|---|---|---|---|
+| N | `cos(x)/(2+sin(x^2))` | T  | ref. 16.06 | N 0.157 | N 0.161 |
+| N | `sin(x)/(2+cos(x^2))` | T  | ref. 16.05 | N 0.124 | N 0.148 |
+| N | `x*cos(x^2)/(2+sin(x))` | T  | ref. 16.07 | N 0.144 | N 0.453 |
+| N | `cos(x^2)/(2+sin(x))` | T  | ref. 16.08 | N 0.142 | N 0.143 |
+| N | `sin(x^2)/(1+cos(x)^2)` | T  | ref. 16.05 | N 0.231 | N 0.397 |
+| N | `sin(x)*cos(x^2)/(2+cos(x^2))` | T  | ref. 16.06 | N 0.230 | N 0.199 |
+| N | `sin(x)/(x^2+cos(x^2))` | T  | ref. 16.07 | N 0.193 | N 0.236 |
+| N | `cos(x)/(1+x*sin(x^2))` | T  | ref. 16.07 | N 0.192 | N 0.353 |
+| N | `cos(x)/(2+sin(x^3))` | T  | ref. 16.07 | N 0.109 | N 0.301 |
+| N | `sin(2*x)/(3+cos(x^2))` | T  | ref. 16.05 | N 0.134 | N 0.326 |
+| N | `cos(x)/(3+sin(sqrt(x)))` | T  | ref. 16.05 | N 0.139 | N 0.293 |
+| N | `exp(x)/(2+sin(x^2))` | N 0.72 | N 0.93 | N 0.123 | N 0.468 |
+| N | `cos(x^2)/(2+cos(x))` | T  | ref. 16.06 | N 0.147 | N 0.337 |
+| E | `d/dx[sin(x)/(2+sin(x^2))]` | E 0.04 | E 0.07 | E 0.059 | E 0.247 |
+| E | `d/dx[sin(x^2)/(2+sin(x))]` | E 0.06 | E 0.06 | E 0.047 | E 0.217 |
+| E | `d/dx[cos(x)/(3+cos(x^2))]` | E 0.06 | E 0.07 | E 0.053 | E 0.164 |
+| E | `d/dx[x*sin(x^2)/(2+cos(x))]` | E 0.05 | E 0.07 | E 0.050 | E 0.294 |
+| E | `d/dx[sin(x^3)/(2+cos(x))]` | E 0.06 | E 0.08 | E 0.060 | E 0.065 |
+| E | `d/dx[x^2/(2+sin(x)) + sin(x^2)]` | E 0.72 | E 0.96 | E 0.788 | E 1.520 |
+| E | `d/dx[cos(x)*sin(x^2)/(2+sin(x^2))]` | E 0.04 | E 0.06 | E 0.053 | E 0.246 |
+
+Shape 4 eᶜˣ beside log x:
+
+| ans | input | before `--ref` | before default | after `--ref` | after default |
+|---|---|---|---|---|---|
+| N | `exp(x)*tan(log(x))` | ref. 0.34 | ref. 0.21 | N 0.226 | N 0.469 |
+| N | `x*exp(x)*tan(log(x))` | ref. 0.18 | ref. 0.23 | N 0.253 | N 0.552 |
+| N | `exp(x)/(2+sin(log(x)))` | ref. 0.29 | ref. 0.30 | N 0.305 | N 0.475 |
+| N | `exp(2*x)*tan(log(x))` | ref. 0.18 | ref. 0.19 | N 0.240 | N 0.400 |
+| N | `exp(x)*tan(2*log(x))` | ref. 0.09 | ref. 0.09 | N 0.115 | N 0.232 |
+| N | `exp(x)*sin(log(x))/(2+cos(log(x)))` | ref. 0.22 | ref. 0.23 | N 0.302 | N 0.284 |
+| N | `exp(-x)*tan(log(x))` | ref. 0.21 | ref. 0.19 | N 0.241 | N 0.341 |
+| N | `exp(x)/(x*(2+cos(log(x))))` | ref. 0.10 | ref. 0.11 | N 0.175 | N 0.294 |
+| N | `exp(x)*tan(log(x)/2)` | ref. 0.08 | ref. 0.09 | N 0.134 | N 0.341 |
+| N | `x^2*exp(x)/(3+sin(log(x)))` | ref. 0.35 | ref. 0.36 | N 0.410 | N 0.595 |
+| E | `d/dx[exp(x)*tan(log(x))]` | E 0.06 | E 0.07 | E 0.060 | E 0.078 |
+| E | `d/dx[exp(x)/(2+sin(log(x)))]` | E 0.06 | E 0.06 | E 0.059 | E 0.083 |
+| E | `d/dx[x*exp(x)*tan(log(x))]` | E 0.05 | E 0.06 | E 0.067 | E 0.239 |
+| E | `d/dx[exp(2*x)*tan(2*log(x))]` | E 0.06 | E 0.07 | E 0.078 | E 0.095 |
+| E | `d/dx[exp(x)*cos(log(x))/(2+sin(log(x)))]` | E 0.06 | E 0.06 | E 0.068 | E 0.087 |
+| E | `d/dx[exp(-x)/(3+cos(log(x)))]` | E 0.06 | E 0.06 | E 0.061 | E 0.151 |
+
+The task's and survey130's inputs:
+
+| input | before `--ref` | before default | after `--ref` | after default |
+|---|---|---|---|---|
+| `sin(x+2)*cos(x)` | E 0.25 | E 0.09 | E 0.06 | E 0.07 |
+| `cos(x+1)^2` | E 0.06 | E 0.08 | E 0.04 | E 0.06 |
+| `sin(2*x+1)*exp(x)` | E 0.08 | E 0.25 | E 0.07 | E 0.18 |
+| `tan(x+1)` | E 0.05 | E 0.12 | E 0.06 | E 0.09 |
+| `sin(x)*sin(x^2)` | N 0.10 | N 0.10 | N 0.08 | N 0.10 |
+| `cos(x)*cos(exp(x))` | N 0.08 | N 0.09 | N 0.08 | N 0.10 |
+| `sin(x)/x + cos(x^2)` | N 0.10 | N 0.12 | N 0.09 | N 0.13 |
+| `sin(sin(sin(x)))` | ref. 0.05 | ref. 0.05 | ref. 0.05 | ref. 0.05 |
+| `exp(x)*tan(log(x))` | ref. 0.18 | ref. 0.21 | N 0.24 | N 0.23 |
+| `sqrt(x)*tan(log(x))` | ref. 0.27 | ref. 0.24 | ref. 0.25 | ref. 0.21 |
+| `tan(sqrt(x))*cos(x)` | N 0.16 | N 0.19 | N 0.14 | N 0.14 |
+| `cos(2*x-1)*asin(x/2)` | T  | ref. 16.09 | T  | ref. 16.06 |
+| `sin(x+sqrt(2))*cos(x)` | ref. 1.58 | ref. 1.60 | ref. 1.64 | ref. 1.55 |
+| `x*cos(exp(exp(x)))` | ref. 0.06 | ref. 0.07 | ref. 0.06 | ref. 0.07 |
+| `sin(log(2*x))*cos(log(x))` | ref. 0.06 | ref. 0.06 | ref. 0.05 | ref. 0.07 |
+
+
+### 22e. What is left
+
+* Three nested levels (`sin(sin(sin x))`): `exp(i sin(sin x)) = exp((T₁ − 1/T₁)/2)` is an exponential
+  of a *Laurent* polynomial in the exponential `T₁ = exp(i sin x)`; `expArgHexp` takes polynomials
+  (`argCodeW`: one denominator free of `t₁`). Needs a new `Tower3Spec` shape (or `T₁⁻¹` as a second
+  generator).
+* `√x tan(log x)`: after `u = log x` the node `√(eᵘ)` is a root node; reading it as `exp(u/2)` needs
+  the relation `exp(u) = exp(u/2)²` between two exponential nodes (a dependent exponential).
+* Algebraic offsets (`sin(x + √2) cos x`, refused in 1.6 s): `μ = exp(i√2)` over `ℚ(i, √2)`; the
+  deciders of 22a are written for `fI`; a number field parameter is needed.
+* Offsets of non-linear arguments (`sin(log 2x) cos(log x)`: `log 2x = log x + log 2`, a
+  transcendental offset; `sin(e^{x+1}) cos eˣ`: `e^{x+1} = e · eˣ`, a transcendental factor).
+* `x cos(e^{eˣ})` (a primitive `log v` beside `exp(i eᵛ)`: four levels over `ℚ(i)(v)`).
+* The arcsine products (`cos(2x − 1) asin(x/2)`, `sin x asin x`, `cos x acos x`): unchanged (16 s
+  default, > 20 s `--ref`). Possible route: `x = 2 sin w` turns `cos(2x − 1) asin(x/2) dx` into
+  `2 w cos w cos(4 sin w − 1) dw`, a133's class (`tqFor1`, the constant `−i` in the nested
+  exponent is harmless) — needs a proved change of variable `x = c sin w` carrying the other
+  sines and cosines (an `rtSubK`-type reading for `asin`).

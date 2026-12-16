@@ -176,3 +176,63 @@ p23, p25 (hidden zeros).
 **Left:** with poles (`runRootTowerX`'s class; the Mordell–Weil case of `kyDecideL`), and a bound
 schedule beyond `0` within the time limit (the components over an exponential search torsion
 certificates at all primes below the bound).
+
+
+## a135: arctangents beside other transcendentals as primitives over `ℚ` (survey130 item 5)
+
+**Diagnosis.** The readers refused `log(x) atan(eˣ)`, `eˣ atan(log x)`, `x^{1/4} atan(log x)` because
+every decided tower with more than two generators asks its primitives to be *logarithms*
+(`MT`/`NestX` certificates `ηₘ = vₘ′/vₘ`; `Tower3Spec.nestedLog`/`primExp` with `W = U′/U`), and
+over `ℚ` an arctangent is not one. It is a primitive, though, and the library has Risch's primitive
+case for towers of primitives with **arbitrary nested derivatives**, `Tower.NestP.nestN_decides`
+(`Computable/NestPDecide.lean`), wired nowhere. After the existing readings the target inputs are
+such towers: `log(x) atan(eˣ)` in `v = eˣ` is `log(log v) atan(v)/v` over `ℚ(v)(log v)(log log v)(atan v)`;
+`eˣ atan(log x)` in `v` is `atan(log log v)`; `x^{1/4} atan(log x)` in `w = x^{1/4}` is
+`4w⁴ atan(log w⁴)`; `cosh(x) atan(x)` in `v` is `(v + 1/v) atan(log v)/(2v)`.
+
+**Speed.** `NestP`'s operations (`COps.monomial`) never reduce a fraction: the codes of the nested
+levels swell (height 3, `log log x · atan x / x`: 19 s with the nodes in the order of the
+expression, 0.04 s in another order, over 60 s in a third; profile: the residue test at level 2
+on unreduced level-1 coefficients). Reducing every result (`redF`: a constant denominator divided
+out, else `GPoly.redFrac`) brings every order to 0.05–0.15 s at height 3, 0.5–0.8 s at height 4,
+about 3 s at height 5 (the cost of a reduced operation grows with the height). Since the algorithm
+and the proofs of `NestP` are written for `opsQ`, the reduced tower is a copy: `Tower.NestR`
+(`Mixed/NestRDefs.lean`: `redF`, `opsQ` with `normalizeBy redF`, the ops-dependent definitions word
+for word; `NestRTower` … `NestRDecide`: copies of `Computable/NestP{Tower,Consys,Basics,Param,
+ParamStep,Elem,Decide}.lean` in the namespace `Tower.NestR`, which opens `Tower.NestP` for the generic
+parts `paramPoly`, `polyElem`, … ; the only new proof is `redF_sem` and the `normalizeBy` in the model
+`MPs`). Gotcha: `open NestTower` inside `Tower.NestR` with `Tower.NestP` open is ambiguous
+(`vecOf`, `zc`): write `open Tower.NestR.NestTower`; names of the current namespace win over opened
+ones otherwise.
+
+**What was built** (`Mixed/UnifiedNestPrim.lean`, all theorems `propext`, `Classical.choice`,
+`Quot.sound`): `npComp` (codes of an expression at level `m`, the node of index `m` the generator,
+lower nodes lifted), `npEta` (`g′/g` or `g′/(1 + g²)` of the compiled argument), `npEtaL`/`npLook` (the
+derivatives as data: `List (Σ k, Code (k + 1))`, fixed point `npLook_fix`), `npDecideN nodes e`
+(at most `npMax = 4` nodes, all `log`/`atan`, then `nodesIn`, `npArgsOK`, `nestCert`, `elemN`),
+**`npDecideN_spec`** / `npDecideN_ok`; the realization: `npTower_ht` proves `tₘ′ = evN(ηₘ)` for every
+level by induction, at level `m` through the tower truncated above `m` (`npTr`, `npTower`), whose
+certificate is `nestCert` of the prefix (`npNestCert_congr`, `npParamLim_congr`, …: the data of a
+level depend only on the derivatives below it), then the model's `sem_deriv`. `npChain` = `npCore`
+as it is, after `twrRead` (`v = exp x`, `u = log x`, affine changes), after `w = root(x, k)`, after
+both (**`npChain_ok`**); `npGate`. CLI `a135Text` last in `refTextE`.
+
+**Measured** (`rtb --ref`, final binary): `log(x) atan(eˣ)` N 0.27 s, `eˣ atan(log x)` N 0.34 s,
+`x^{1/4} atan(log x)` N 0.40 s, `cosh(x) atan(x)` N 0.18 s, `atan(log x)/(eˣ + 2)` N 0.40 s. On a130's
+194 survey inputs with `atan`/`asin`/`acos`: 139 answered (6 new: 0476, 1179, 1200, a020, c090,
+c101); the fresh cluster-5 inputs c090–c119: 28/30 (c100, c116 left); a120's reproducers: 1/3 (a020).
+40 generated inputs (`gen/gen.py`: 20 E as derivatives of products with arctangents, 20 N) and
+two survey ones: 41/41 in the four modes, slowest 1.6 s; every N confirmed by sympy's
+`risch_integrate` on `atan u = (i/2) log((1 − iu)/(1 + iu))` (directly or on the remaining integral
+of its decomposition).
+
+**Not covered, and why.** `atan(eˣ)/√x = 2 atan(exp(w²))`, `x^{1/4} atan(eˣ)`, `e^{−√x} atan(eˣ)`,
+`atan(exp(x²))`: an exponential `exp(p)`, `p′` not constant, *below* the arctangent. The arctangent of
+`v ∈ ℚ(x)(exp p)` has the constant residues `±1/(2i)` (it is `(1/2i) log((1 + iv)/(1 − iv))`), so
+`Tower3Spec.liExp` (non-constant residues) refuses its certificate — tried and dropped
+(`a135/work/UnifiedLiExpA.lean.dropped`, it builds) — and `primExp` needs the logarithm over the
+constants `ℚ(i)` (a132: `decide3` over `NFC.NF [1,0,1]` does not finish; its operations are the
+unreduced `monomial` too: a reduced copy of `Integrate3` over `ℚ(i)` is the likely fix). A tower
+theory with exponential levels and non-logarithmic primitives (`MixN` allows them only with data in
+`ℚ(x)`; `NestX`/`MT` need `ηₘ = vₘ′/vₘ` for the structure theorem) would decide them over `ℚ`.
+`e^{−√x} asin x` (a021): genus 1 after `w = √x` (`y² = 1 − w⁴`), unchanged.

@@ -231,6 +231,12 @@ import RischTragerBronstein.Mixed.CurveNFDecide
 import RischTragerBronstein.Mixed.UnifiedConstPrimKK
 import RischTragerBronstein.Mixed.UnifiedTrigHexpMore
 import RischTragerBronstein.Mixed.FrontSemLog
+import RischTragerBronstein.Mixed.TrigNestMu
+import RischTragerBronstein.Mixed.TrigQuot
+import RischTragerBronstein.Mixed.TrigExpLog
+import RischTragerBronstein.Mixed.UnifiedNestPrim
+import RischTragerBronstein.Mixed.UnifiedNestQ
+import RischTragerBronstein.Mixed.UnifiedBiquadU
 
 /-!
 # Text input for the integrator
@@ -10077,6 +10083,160 @@ def a133TrigText (p : PE) : Option (List String) := do
 def a133TrigFirst (p : PE) : Option (List String) :=
   if p.trigArgsAll.any (fun (a : PE) ↦ !a.trigArgsAll.isEmpty) then a133TrigText p else none
 
+/-- (a136) The reading of `PE.toUEn` with constant offsets: `t = μⁿ τTᵏ` when `a = k bT + n η`
+(`μ = exp(i η)`, the node `Uni.US.mu η`). -/
+def PE.toUEm (κ τT μ τE : Uni.UE) (kT : PE → Option (ℤ × ℤ)) (kE : PE → Option ℤ) :
+    PE → Option Uni.UE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toUEm κ τT μ τE kT kE) (← b.toUEm κ τT μ τE kT kE))
+  | .mul a b => do pure (.mul (← a.toUEm κ τT μ τE kT kE) (← b.toUEm κ τT μ τE kT kE))
+  | .neg a => do pure (.neg (← a.toUEm κ τT μ τE kT kE))
+  | .inv a => do pure (.inv (← a.toUEm κ τT μ τE kT kE))
+  | .exp (.neg b) =>
+    match kE (.neg b) with
+    | some k => some (uePZ τE k)
+    | none => do pure (.inv (.exp (← b.toUEm κ τT μ τE kT kE)))
+  | .exp a =>
+    match kE a with
+    | some k => some (uePZ τE k)
+    | none => do pure (.exp (← a.toUEm κ τT μ τE kT kE))
+  | .log a => do pure (.log (← a.toUEm κ τT μ τE kT kE))
+  | .root n a => do pure (.root n (← a.toUEm κ τT μ τE kT kE))
+  | .atan a => do pure (.atan (← a.toUEm κ τT μ τE kT kE))
+  | .sin a => do
+    let t ← (match kT a with
+      | some (k, n) => some (if n = 0 then uePZ τT k else .mul (uePZ μ n) (uePZ τT k))
+      | none => do pure (Uni.UE.exp (.mul κ (← a.toUEm κ τT μ τE kT kE))))
+    pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) κ)))
+  | .cos a => do
+    let t ← (match kT a with
+      | some (k, n) => some (if n = 0 then uePZ τT k else .mul (uePZ μ n) (uePZ τT k))
+      | none => do pure (Uni.UE.exp (.mul κ (← a.toUEm κ τT μ τE kT kE))))
+    pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+
+/-- (a136) The read expression of `PE.toUEm` and the offset `η`: the linear arguments of the
+sines and cosines are `k β x + n η` (`k`, `n` integers, `η` the rational gcd of the offsets, at
+least one offset non-zero). -/
+def PE.trigNestMuUE (p : PE) : Option (Uni.UE × ℚ) := do
+  let κU : Uni.UE := .root 2 (.cst (-1))
+  let lin : PE → Option (CPoly ℚ) := fun (a : PE) ↦
+    match a.polyArgC? with
+    | some q => if (CPoly.trim q).length = 2 then some (CPoly.trim q) else none
+    | none => none
+  let ls := p.trigArgsAll.filterMap lin
+  let cs := (ls.map fun (q : CPoly ℚ) ↦ q.headD 0).filter (· ≠ 0)
+  if cs.isEmpty then none
+  let η := Uni.daQGcd cs
+  if η = 0 then none
+  let bT ← polyBase (ls.map fun (q : CPoly ℚ) ↦ [0, q.getD 1 0])
+  let base : List PE → Option (CPoly ℚ) := fun (as : List PE) ↦
+    match as.filterMap lin with
+    | [] => none
+    | l => polyBase l
+  let bE := base p.expArgsAll
+  let kTf : PE → Option (ℤ × ℤ) := fun (a : PE) ↦ do
+    let q ← lin a
+    let k ← polyRatio bT [0, q.getD 1 0]
+    let n := q.headD 0 / η
+    if k.den = 1 ∧ n.den = 1 then some (k.num, n.num) else none
+  let kEf : PE → Option ℤ := fun (a : PE) ↦ do
+    let k ← polyRatio (← bE) (← lin a)
+    if k.den = 1 then some k.num else none
+  let uT ← (PE.ofPoly (CPoly.trim bT)).toUE
+  let τT : Uni.UE := .exp (.mul κU uT)
+  let τE : Uni.UE := match bE.bind fun (b : CPoly ℚ) ↦ (PE.ofPoly (CPoly.trim b)).toUE with
+    | some u => .exp u
+    | none => .cst 0
+  let ue ← p.toUEm κU τT (Uni.US.mu η) τE kTf kEf
+  pure (ue, η)
+
+/-- (a136) A sine or a cosine inside the argument of a sine, a cosine or an exponential. -/
+def PE.trigNested (p : PE) : Bool :=
+  p.trigArgsAll.any (fun (a : PE) ↦ !a.trigArgsAll.isEmpty) ||
+    p.expArgsAll.any (fun (a : PE) ↦ !a.trigArgsAll.isEmpty)
+
+/-- (a136) **Nested sines and cosines with constant offsets** (`Mixed/TrigNestMu.lean`):
+`exp(sin(x + 1)) cos x`, `cos(sin(x + 1)) sin x`, `sin(cos x) cos(x + 2)`. The reading of
+`a133TrigText` with `exp(i(k b + n η)) = μⁿ exp(i b)ᵏ`, `μ = exp(i η)` a constant node, then
+`Uni.tmDecide` (the deciders of `TrigNest` over `ℚ(i)(μ)`), correct when `μ` is transcendental
+(`Uni.tmDecide_ok : UOKS`; Lindemann–Weierstrass for the functions themselves). Gated as
+`a133TrigText`. -/
+def a136MuText (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty then none
+  if !((p.trigArgsAll ++ p.expArgsAll).all PE.a133NoDiv) then none
+  let (ue, η) ← p.trigNestMuUE
+  if (Uni.tmExps η ue).length > 3 then none
+  if a133InvExp ue > 1 then none
+  let b ← Uni.tmDecide η ue
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+      "t = exp(i*a) at every depth, exp(i(k b + n h)) = mu^n exp(i b)^k for the linear " ++
+      s!"arguments k b + n h, b = c x, h = {qStr η}, mu = exp(i*h), i = root(-1, 2), with an " ++
+      "exponential v of a linear argument as the variable",
+    if b then "elementary" else "not elementary",
+    "[certified decision under the hypothesis that mu = exp(i*h) is transcendental over Q " ++
+      "(true for h rational nonzero by the Lindemann-Weierstrass theorem; a hypothesis of the " ++
+      "theorem, not an axiom): the value of tmDecide on the read expression: Q(i)(mu) " ++
+      "embedded in the constants (sh_embed), D = (a v)^(-1) d/dx for v = exp(a x), the other " ++
+      "exponentials exp(p x + R(v)), R over Q(i)(mu), hyperexponential over Q(i)(mu)(v) " ++
+      "(tmEtaChk), theta = a x with D theta = 1/v: Tower.decide3 of the shape hexpPrim over " ++
+      "Q(i)(mu)(v)(theta) (tmFor1_spec) or hexpHexp under the logarithm theta " ++
+      "(decide3_hexpHexp_log, tmFor2_spec) (tmDecide_ok: correct in every differential field " ++
+      "generated by x and values realizing the nodes of the read expression, mu " ++
+      "transcendental over Q)]"]
+
+/-- (a136) `a136MuText` first, for nested sines and cosines with constant offsets. -/
+def a136MuFirst (p : PE) : Option (List String) :=
+  if p.trigNested then a136MuText p else none
+
+/-- (a136) **A quotient by an expression in one argument, a numerator in another**
+(`Mixed/TrigQuot.lean`): `cos x/(2 + sin x²)`, `x cos x²/(2 + sin x)`, `cos x/(3 + sin √x)`. The
+reading of `a133TrigText`; two exponentials of rational functions over `ℚ(i)`, one of them under
+a quotient by a sum: `Uni.tqChainQ` (`tqFor0` with that exponential at the bottom of the tower,
+also in `w = root(x, k)`; `Uni.tqChainQ_ok`). The routes after it take more than 16 s on these
+integrands. -/
+def a136QuotText (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty then none
+  if p.trigNested then none
+  if !((p.trigArgsAll ++ p.expArgsAll).all PE.a133NoDiv) then none
+  let ue ← p.trigNestUE
+  if (Uni.expNodes ue).length != 2 then none
+  if (Uni.tqInvExps ue).eraseDups.length != 1 then none
+  let b ← Uni.tqChainQ ue
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+      "t = exp(i*a) (exp(i k b) = exp(i b)^k for the multiples of one linear argument b), " ++
+      "i = root(-1, 2)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of tqChainQ on the read expression: two exponentials of " ++
+      "rational functions over Q(i), the one under a quotient by a sum at the bottom of the " ++
+      "tower: Tower.decide3 of the shape hexpHexp over Q(i)(x) (tqFor0_spec, tqDecideQ_ok), " ++
+      "also after w = root(x, k) (uDecideRtG_spec) (tqChainQ_ok: correct in every " ++
+      "differential field generated by x and values realizing the nodes of the read " ++
+      "expression)]"]
+
+/-- (a136) **An exponential of an exponential beside a sine or cosine of `log x`**
+(`Mixed/TrigExpLog.lean`): `eˣ tan(log x)`, `x eˣ tan(log x)`, `eˣ/(2 + sin(log x))`. The
+reading of `a133TrigText`, then `Uni.teChain`: after `u = log x`, `v = exp(i u)` the variable,
+`W = exp u` hyperexponential over `ℚ(i)(v)` and `T = exp W` (the shape `expArgHexp`), the
+logarithm `θ = α u` of `v` not in the decision (`Uni.teChain_ok`). Last in the chain. -/
+def a136ExpLogText (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty then none
+  if !((p.trigArgsAll ++ p.expArgsAll).all PE.a133NoDiv) then none
+  let ue ← p.trigNestUE
+  if (Uni.expNodes ue).length > 3 then none
+  if a133InvExp ue > 1 then none
+  let b ← Uni.teChain ue
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+      "t = exp(i*a), i = root(-1, 2), then u = log(x) or v = exp(x) as the variable",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of teChain on the read expression: after u = log(x) " ++
+      "(twBase_ok), D = (a v)^(-1) d/du for v = exp(a u) (a = q i), W = exp(p u + R(v)) " ++
+      "hyperexponential over Q(i)(v) (tqEtaChk) and T = exp(W): Tower.decide3 of the shape " ++
+      "expArgHexp over Q(i)(v) under the logarithm theta = a u of v " ++
+      "(decide3_expArgHexp_log, teFor_spec), the decision moved back by " ++
+      "hasElementaryIntegral_rescale_iff (teChain_ok: correct in every differential field " ++
+      "generated by x and values realizing the nodes of the read expression)]"]
+
 /-- (a134) **A curve `yⁿ = p(x)` of genus at least 1 over a number field of constants**
 (`Mixed/CurveNFDecide.lean`, `Uni.uDecideCurveNF_ok : UOK`): one root `κ` of a rational
 constant and one radical; the integrand normalized in `ℚ(κ)(x)[y]/(yⁿ − p)` and decided over
@@ -10190,12 +10350,123 @@ def frontSemLogText (p : PE) : Option (List String) := do
       "(depRun_spec) (frontSemLogDecideC_okF: correct whenever exp(m a) = exp(a)^m for the " ++
       "exponential nodes and the roots of one radicand are powers of one branch, RealizesF)]"]
 
+/-- (a137) **A root of `ℓ₀ + ℓ₁x + c√q` over a conic, read in a new variable**
+(`Mixed/UnifiedNestQ.lean`): `√(x + √(2x² − 3x − 3))`, `√(√(−x² − 2) + 3)`,
+`∛(x + √(x² + 3x + 3))/x`. The curve `(wⁿ − ℓ₀ − ℓ₁x)² = c²q(x)` is of degree two in `x`, so the
+field is `ℚ(w, s)`, `s² = Δ(w)` (one square root over `ℚ(w)`); the integrand is read in `w`,
+times `dx/dw`, and decided by `uDecideKA` or `uDecideORX` (`Uni.bqPartD`, `Uni.nqDecide_ok`).
+When `A = ℓ₁² − c²a₂ = 0` (`√(x + √(x² + 3x + 3))`) the field is `ℚ(w)`, `x = C(w)/B(w)`, and
+the rational function is decided by `chainC` (`Uni.nqRun0_ok`). Gated: the nodes are the two
+roots. -/
+def nestQText (p : PE) (ue : Uni.UE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) := do
+  if !ue.nodes.all (fun (n : Uni.UE) ↦ match n with | .root _ _ => true | _ => false) then none
+  if p.radicands.length != 2 then none
+  -- `uDecideKA`, `uDecideORX`; a rational function of `w` (`A = 0`) by `chainC`
+  let D : Uni.UE → Option Bool := fun (e : Uni.UE) ↦ (Uni.bqPartD e).orElse fun _ ↦
+    Uni.gateD (fun (e : Uni.UE) ↦ e.nodes.isEmpty) (Uni.chainC (uSearchU search) radC) e
+  let b ← Uni.nqDecide D ue
+  pure ["integrand = " ++ p.str ++ ", a root of l0 + l1*x + c*sqrt(q), q quadratic, read in " ++
+      "its value w: x = (B(w) + s)/(2A), s^2 = B(w)^2 - 4 A C(w)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of nqDecide on the parsed expression: the curve " ++
+      "(w^n - l0 - l1 x)^2 = c^2 q(x) is A x^2 - B(w) x + C(w) = 0; for A = l1^2 - c^2 a2 " ++
+      "nonzero the field Q(x, y, w) = Q(w, s) with s = 2 A x - B(w), s^2 = B^2 - 4 A C, the " ++
+      "derivation rescaled by dx/dw = 2 n w^(n-1) y/(2 l1 y + c q'(x)) (nonzero: quad_ne), " ++
+      "then uDecideKA or uDecideORX on one square root over Q(w) (nqRun_ok, nqDecide_ok, " ++
+      "bqPartD_ok); when A = 0, x = C(w)/B(w) and a rational function of w decided by " ++
+      "chainC (nqRun0_ok, gateD_ok, chainC_ok)]"]
+
+/-- (a137) **Two square roots, the parts decided by `bqPartD`** (`Mixed/UnifiedBiquadU.lean`):
+`1/(√(x² − 3x − 3) + √(−x³ + 3x² + 2x + 3))`, `√(−3x² + x + 2) √(−x² + 3x + 2)`. The split over
+the three quadratic subfields (`biquad_specG`) with the parts read as one square root each and
+decided by `uDecideKA` or `uDecideORX` (`Uni.bqPartD`, `Uni.runBiquadU_ok`); the Kummer
+certificates of `biquadDecide` do not exist for a part of genus ≥ 1 with poles. Gated: two
+square roots of polynomials, no other node, and a denominator with roots after the
+rationalisation, or the product `√p √q` alone. -/
+def biquadUText (p : PE) (ue : Uni.UE) : Option (List String) := do
+  if !ue.nodes.all (fun (n : Uni.UE) ↦ match n with | .root 2 _ => true | _ => false) then none
+  match p.radicands with
+  | [(2, a1), (2, a2)] =>
+    let a1U ← a1.toUE
+    let a2U ← a2.toUE
+    let pa ← (Uni.UE.polyOf a1U).map CPoly.trim
+    let pb ← (Uni.UE.polyOf a2U).map CPoly.trim
+    if pa.length < 2 || pb.length < 2 then none
+    let g := qgcd pa pb
+    let cc := CPoly.trim (CPoly.mul (qdiv pa g) (qdiv pb g))
+    -- (untrusted gate) a denominator `d` with roots (the conjugate of `1/(√p + √q)`), or the
+    -- product part alone (`√p √q`): the shapes where the Kummer certificates of the parts do not
+    -- exist; elsewhere the routes below are faster on the elementary parts
+    let t ← Uni.UE.toME (.root 2 a1U) (.root 2 a2U) ue
+    let z ← Biquad.norm4 pa pb t
+    if (CPoly.trim z.d).length < 2 &&
+        !(CPoly.isZero z.n0 && CPoly.isZero z.n1 && CPoly.isZero z.n2) then none
+    let b ← Uni.runBiquadU Uni.bqPartD a1U a2U cc g ue
+    pure [s!"integrand = {p.str}, with y1 = sqrt({polyStr pa}), y2 = sqrt({polyStr pb}), " ++
+        s!"y1*y2 = ({polyStr g})*sqrt({polyStr cc}): the parts in (x, y1), (x, y2), (x, y1*y2)",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of runBiquadU bqPartD on the parsed expression: the " ++
+        "split (n0 + n1 y1 + n2 y2 + n3 y1 y2)/d over the three quadratic subfields " ++
+        "(biquad_specG: the square roots independent, biquad_indep), each part read as one " ++
+        "square root (rawU_sound) and decided by uDecideKA (an antiderivative checked on the " ++
+        "curve) or uDecideORX (runBiquadU_ok, bqPartD_ok)]"]
+  | _ => none
+
+/-- (a137) The two routes above, early in the chain of `refTextE` (cheap gates). -/
+def a137Text (p : PE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  let ue ← p.toUE
+  (nestQText p ue search radC).orElse fun _ ↦ biquadUText p ue
+
 /-- (a134) The four routes above, last in the chain of `refTextE`. -/
 def a134Text (p : PE) (search : Bool)
     (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
     Option (List String) :=
   (((curveNFText p).orElse fun _ ↦ pkkText p search radC).orElse fun _ ↦
     hexpMoreText p).orElse fun _ ↦ frontSemLogText p
+
+/-- (a135) **Towers of logarithms and arctangents** (`Mixed/UnifiedNestPrim.lean`):
+`log(x) atan(eˣ)`, `eˣ atan(log x)`, `x^{1/4} atan(log x)`, `atan(x) log(log x)`. As it stands or
+after the readings `v = exp x`, `u = log x`, `x = s w + r`, `w = root(x, k)` (and with `exp(k b)`
+read as `(exp b)ᵏ`), the field is a tower of primitives over `ℚ(x)`: logarithms `t′ = a′/a` and
+arctangents `t′ = a′/(1 + a²)` of elements of the levels below; Risch's primitive case decides it
+over `ℚ` (`Tower.NestR.nestN_decides`, with reduced codes). Gated by `Uni.npGate` (an arctangent,
+only logarithms, arctangents, exponentials and roots of `x`); last in the chain. -/
+def a135Text (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let msg : Bool → String → List String := fun b how ↦
+    ["integrand = " ++ p.str ++ how, if b then "elementary" else "not elementary",
+      "[certified decision: the value of npChain on the expression: as it is, or the same " ++
+        "field in v = exp(x) (uDecideXE_spec), in u = log(x) (uDecideLGw_ok), after x = s w + r " ++
+        "(twShiftG_ok), in w = root(x, k) (uDecideRtG_spec), the derivation rescaled " ++
+        "(hasElementaryIntegral_rescale_iff); then npDecideN: the nodes logarithms log a " ++
+        "(t' = a'/a) and arctangents atan a (t' = a'/(1 + a^2)) of codes of the levels below, " ++
+        "no t' a derivative in the level below (nestCert), elemN (nestN_decides: Risch's " ++
+        "primitive case over a tower of primitives, the codes reduced at every operation) " ++
+        "(npDecideN_spec, npChain_ok: correct in every differential field generated by x " ++
+        "and values realizing the nodes)]"]
+  let viaPow : Option (List String) := do
+    let es := p.expArgs.filterMap PE.polyArgC?
+    if es.dedup.length < 2 then none
+    let bE0 ← polyBase es
+    let bE := if CPoly.lead bE0 < 0 then CPoly.neg bE0 else bE0
+    let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArgC?)
+    let bU ← (PE.ofPoly bE).toUE
+    let twp ← p.toTWP kE
+    let e := twp.read bU
+    if !Uni.npGate e then none
+    let b ← Uni.npChain e
+    pure (msg b (", with exp(k*b) the k-th power of exp(b), b = " ++ polyStr bE ++
+      " (twpRun_spec), a tower of logarithms and arctangents"))
+  viaPow.orElse fun _ ↦ do
+    let ue ← p.toUE
+    if !Uni.npGate ue then none
+    let b ← Uni.npChain ue
+    pure (msg b ", a tower of logarithms and arctangents")
 
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
@@ -10219,6 +10490,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
   | .ok p =>
     -- the relation case first (`relPE`)
     match relPE p with
+    | some ls => ls
+    | none =>
+    -- (a137) a root over a conic read in its value; two square roots split, the parts by
+    -- `uDecideKA`, `uDecideORX` (gated, cheap): before the routes that spend 20 s on them
+    match a137Text p search radC with
     | some ls => ls
     | none =>
     -- (a100) quotient antiderivatives over several primitives (`axQ1`, `axQ2`) and the arctangent
@@ -10437,7 +10713,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     | some ls => ls
     | none =>
     -- the parsed expression itself
-    let direct : Option (List String) := (a133TrigFirst p).orElse fun _ ↦
+    let direct : Option (List String) := (((a136MuFirst p).orElse fun _ ↦
+      a136QuotText p).orElse fun _ ↦ a133TrigFirst p).orElse fun _ ↦
       match p.toUE with
       | none => none
       | some ue =>
@@ -13633,7 +13910,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     | some ls => ls
     | none =>
       -- (a113) genus `0` with algebraic constants (`akcText`), last
-      ((((((((akcText p search radC).orElse fun _ ↦ acsText p search radC).orElse fun _ ↦
+      (((((((((akcText p search radC).orElse fun _ ↦ acsText p search radC).orElse fun _ ↦
         acs2Text p search radC).orElse fun _ ↦ trigKKNText p).orElse fun _ ↦
         -- (a126) radicals and arctangents over a transcendental level, in a new variable
         a126Text p search radC).orElse fun _ ↦
@@ -13644,7 +13921,12 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         (a133RootText p).orElse fun _ ↦ a133TrigText p).orElse fun _ ↦
         -- (a134) four files of 2026-12-10: curves over a number field of constants, two
         -- constants beside a tower, height-three hyperexponential towers, dependent logarithms
-        a134Text p search radC).getD
+        ((a134Text p search radC).orElse fun _ ↦
+        -- (a136) nested sines and cosines with constant offsets; an exponential of an
+        -- exponential beside a sine or cosine of `log x`
+        a136MuText p).orElse fun _ ↦ a136ExpLogText p).orElse fun _ ↦
+        -- (a135) arctangents beside logarithms, exponentials and roots of x, as primitives over ℚ
+        a135Text p).getD
         (["outside the class of uDecide (uClass is false)" ++
           (if p.trigArgsAll.isEmpty then "" else
             "; trigonometric functions of the arguments " ++
