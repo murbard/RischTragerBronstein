@@ -1,0 +1,189 @@
+1478	new-hyp	E	sinh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1479	new-hyp	E	cosh(2*x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1480	new-hyp	E	tanh(x)^2	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1481	new-hyp	E	sech(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1482	new-hyp	E	csch(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1483	new-hyp	E	coth(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1484	new-hyp	E	sech(x)^2	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1485	new-hyp	E	x*sinh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1486	new-hyp	E	exp(x)*cosh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1487	new-hyp	E	sinh(x)*cosh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1488	new-hyp	E	sinh(x)^3	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1489	new-hyp	E	1/cosh(x)^2	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1490	new-hyp	E	cosh(x)/(1+sinh(x)^2)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1491	new-hyp	E	x*asinh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1492	new-hyp	E	acosh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1493	new-hyp	E	x*acosh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1494	new-hyp	E	atanh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1495	new-hyp	E	x*atanh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1496	new-hyp	E	asinh(x)^2	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1500	new-hyp	E	tanh(x)/(1+tanh(x))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1501	new-hyp	E	1/(1+cosh(x))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1502	new-hyp	E	sinh(2*x)*cosh(3*x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1503	new-hyp	E	sinh(log(x))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1504	new-hyp	E	cosh(x)^2*sinh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1505	new-hyp	E	exp(sinh(x))*cosh(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1506	new-hyp	N	sinh(x)/x	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1507	new-hyp	N	cosh(x)/x	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1508	new-hyp	N	tanh(x)/x	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1509	new-hyp	N	sinh(x^2)	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1510	new-hyp	N	cosh(x^2)	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1511	new-hyp	N	exp(cosh(x))	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1512	new-hyp	N	asinh(x)/x	∫ asinh(x)/x involves Li2 (substitute x = sinh u: ∫ u coth u du = u log sinh u − ∫ log sinh u du, dilogarithmic); Liouville
+1514	new-hyp	N	atanh(x)/x	∫ atanh(x)/x = (Li2(x) − Li2(−x))/2; dilogarithm (Liouville)
+1515	new-hyp	N	x/sinh(x)	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1525	new-large	E	1000000*x^20 + 999999*x^19 - 123456*x + 7	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1526	new-large	E	x^20/(x^21+1000000)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1527	new-large	E	1/(x^2+1000000)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1528	new-large	E	1000000/(x^2-1000000)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1529	new-large	E	x^19*exp(x^20)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1530	new-large	E	(x^20+1)^3	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1531	new-large	E	x^20*exp(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1532	new-large	E	x^20*log(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1533	new-large	E	x^20*sin(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1534	new-large	E	x^10*cos(1000000*x)	sympy integrate antiderivative, derivative checked numerically
+1536	new-large	E	(123456*x^2+789012)/(x^3+654321*x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1537	new-large	E	1/(x^20-1)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1538	new-large	E	1/(x^10+1)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1539	new-large	E	x^9/(x^10+1)^5	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1540	new-large	E	(20*x^19+3)/(x^20+3*x+1000000)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1541	new-large	E	1/((x-1)^10*(x+2)^5)	sympy risch_integrate antiderivative, checked numerically
+1542	new-large	E	x^15*sqrt(x^16+1000000)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1543	new-large	E	x*(x^2+999999)^(1/3)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1545	new-large	N	exp(x^20)	sympy risch_integrate: NonElementaryIntegral
+1546	new-large	N	exp(1000000*x^2)	sympy risch_integrate: NonElementaryIntegral
+1547	new-large	N	sin(x^20)	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1548	new-large	N	exp(x)/(x+1000000)	sympy risch_integrate: NonElementaryIntegral
+1549	new-large	N	1/log(1000000*x)	sympy risch_integrate: NonElementaryIntegral
+1551	new-large	N	1/sqrt(x^3+1000000)	holomorphic differential on a genus-1 curve (squarefree cubic): not elementary
+1552	new-large	N	x^20*exp(x^2)	sympy risch_integrate: NonElementaryIntegral
+1553	new-large	N	exp(-1000000*x^2)	sympy risch_integrate: NonElementaryIntegral
+1554	new-large	N	sqrt(1000000*x^3+1)	y dx on y² = squarefree cubic: one place at ∞, no residues, not exact (degree argument): not elementary
+1556	new-nested	E	exp(exp(exp(exp(exp(x)))))*exp(exp(exp(exp(x))))*exp(exp(exp(x)))*exp(exp(x))*exp(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1557	new-nested	E	1/(x*log(x)*log(log(x))*log(log(log(x))))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1558	new-nested	E	1/(x*log(x)*log(log(x))*log(log(log(x)))*log(log(log(log(x)))))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1560	new-nested	E	exp(sin(log(x)))*cos(log(x))/x	sympy integrate antiderivative, derivative checked numerically
+1561	new-nested	E	cos(exp(sin(x)))*exp(sin(x))*cos(x)	sympy integrate antiderivative, derivative checked numerically
+1563	new-nested	E	exp(sqrt(log(x)))/(x*sqrt(log(x)))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1564	new-nested	E	log(log(log(x)))/(x*log(x)*log(log(x)))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1566	new-nested	E	sin(log(log(x)))/(x*log(x))	sympy integrate antiderivative, derivative checked numerically
+1567	new-nested	E	tan(exp(exp(x)))*exp(exp(x))*exp(x)	sympy integrate antiderivative, derivative checked numerically
+1568	new-nested	E	1/(1+exp(exp(exp(x))))*exp(exp(exp(x)))*exp(exp(x))*exp(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1569	new-nested	N	exp(exp(exp(x)))	sympy risch_integrate: NonElementaryIntegral
+1570	new-nested	N	log(log(log(x)))	sympy risch_integrate: NonElementaryIntegral
+1572	new-nested	N	exp(exp(exp(exp(x))))*exp(x)	sympy risch_integrate: NonElementaryIntegral
+1573	new-nested	N	1/log(log(log(x)))	sympy risch_integrate: NonElementaryIntegral
+1576	new-nested	N	log(log(x))*log(x)	sympy risch_integrate: NonElementaryIntegral
+1577	new-nested	N	exp(exp(x))*exp(exp(exp(x)))	sympy risch_integrate: NonElementaryIntegral
+1578	new-nested	N	sin(exp(exp(x)))	sympy risch_integrate (after rewrite(exp)): NonElementaryIntegral
+1293	book	E	x^2*exp(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1294	book	E	x*sin(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1295	book	E	x^2*cos(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1296	book	E	exp(x)*sin(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1297	book	E	exp(2*x)*cos(3*x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1298	book	E	x*log(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1299	book	E	log(x)^2	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1300	book	E	x^3*log(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1301	book	E	atan(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1302	book	E	x*atan(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1303	book	E	asin(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1304	book	E	x*asin(x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1305	book	E	acos(x)	∫ acos x = x acos x − √(1−x²) (sympy diff); NB the antiderivative rtb prints is valid only for x > 0 (survey130 finding 1)
+1306	book	E	log(x)/x^2	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1307	book	E	sin(x)^3	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1308	book	E	sin(x)^2*cos(x)^3	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1309	book	E	cos(x)^4	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1310	book	E	tan(x)^3	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1311	book	E	sec(x)^3	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1312	book	E	tan(x)*sec(x)^3	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1313	book	E	sin(x)^5*cos(x)^2	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1314	book	E	sin(3*x)*cos(5*x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1315	book	E	1/(1+cos(x))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1316	book	E	1/(2+sin(x))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1317	book	E	1/(3+5*cos(x))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1318	book	E	sqrt(1-x^2)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1319	book	E	x^3*sqrt(1-x^2)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1320	book	E	1/(x^2*sqrt(4-x^2))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1321	book	E	sqrt(x^2-4)/x	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1322	book	E	1/sqrt(x^2+4)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1323	book	E	x^2/sqrt(9-x^2)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1324	book	E	1/(x^2+4)^(3/2)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1325	book	E	1/(x*sqrt(x^2-1))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1326	book	E	sqrt(9+x^2)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1327	book	E	(x+1)/(x^2+2*x+5)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1328	book	E	1/(x^2-5*x+6)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1329	book	E	(x^2+1)/(x^3-x)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1330	book	E	1/(x^3+1)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1331	book	E	x^4/(x^2+1)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+1332	book	E	(2*x+3)/((x-1)^2*(x+2))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c240	c10-conic	E	log(x + sqrt(2*x**2 + 3*x - 2))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c241	c10-conic	E	log(x + sqrt(2*x**2 + x - 3))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c242	c10-conic	E	x*log(sqrt(-3*x**2 + 2*x + 2))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c243	c10-conic	E	x*log(sqrt(3*x**2 + x - 3))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c245	c10-conic	E	log(sqrt(2 - 2*x**2) + 1)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c246	c10-conic	E	log(x + sqrt(x**2 - x - 2))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c248	c10-conic	E	log(-2*x + sqrt(1 - 2*x**2) - 3)	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c249	c10-conic	E	log(x + sqrt(x**2 - 2))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c251	c10-conic	E	x*log(sqrt(-3*x**2 + 3*x + 1))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c253	c10-conic	E	x*log(sqrt(x**2 - 3))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c150	c7-sums	N	exp(x)*sin(x) + sin(x**2 + 1)	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c151	c7-sums	E	exp(x)*sin(x) + 1/(2*sqrt(x)*sqrt(x + 1))	printed antiderivative differentiated (sympy/mpmath, 4 points)
+c152	c7-sums	N	x/log(x + 2) + 1/(2*sqrt(x)*sqrt(x + 1))	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c153	c7-sums	N	sin(x**2 + 1) + atan(x)	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c154	c7-sums	N	x/log(x + 2) + (3*x**2 + 1)/(x**3 + x + 1)**(2/3)	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c155	c7-sums	N	exp(x)/x + cos(log(x))/x	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c156	c7-sums	N	log(x)**2 + sin(x**2 + 1)	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c158	c7-sums	E	(3*x**2 + 1)/(x**3 + x + 1)**(2/3) + 1/(2*sqrt(x)*sqrt(x + 1))	sympy integrate antiderivative, derivative checked numerically
+c159	c7-sums	E	(3*x**2 + 1)/(x**3 + x + 1)**(2/3) + cos(log(x))/x	sympy integrate antiderivative, derivative checked numerically
+c160	c7-sums	E	cos(log(x))/x + 1/(2*sqrt(x)*sqrt(x + 1))	sympy integrate antiderivative, derivative checked numerically
+c161	c7-sums	N	x/log(x + 2) + cos(log(x))/x	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c162	c7-sums	N	x/log(x + 2) + exp(x)*sin(x)	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c163	c7-sums	E	x*sqrt(x**2 + 1) + exp(x)*cos(exp(x))	sympy integrate antiderivative, derivative checked numerically
+c164	c7-sums	N	exp(x)*sin(x) + exp(x)/x	one non-elementary term (classical: li, Ei, Si, elliptic, erf, Fresnel, e^{sin x}, dilog) plus elementary terms
+c210	c9-depconst	E	(1 - 4*x)*exp(2 - 3*x)*exp(2 - x)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c211	c9-depconst	E	x*exp(x + 1)/(exp(x + 1) + 3) + log(exp(x + 1) + 3)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c212	c9-depconst	E	(x*exp(x/2 + 1) + 2*(exp(x/2 + 1) + 3)*log(exp(x/2 + 1) + 3))/(2*(exp(x/2 + 1) + 3))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c213	c9-depconst	E	x*exp(x + 1)/(exp(x + 1) + 2) + log(exp(x + 1) + 2)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c214	c9-depconst	E	exp(-3*x - 3)*exp(3*x + 3)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c215	c9-depconst	E	sqrt(2)*(x*cosh(x) + (x**2 + 1)*sinh(x))/sqrt(x**2 + 1)	derivative by construction
+c216	c9-depconst	E	(1 - 3*x)*exp(3 - 2*x)*exp(3 - x)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c217	c9-depconst	N	exp(x)*exp(x + 1) + sqrt(6)*exp(x**2)	sympy risch_integrate: NonElementaryIntegral
+c218	c9-depconst	E	2*x*exp(2*x/3 + 2)/(3*(exp(2*x/3 + 2) + 1)) + log(exp(2*x/3 + 2) + 1)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c219	c9-depconst	E	sqrt(2)*x*cosh(x)/sqrt(x**2 + 1) + sqrt(2)*sqrt(x**2 + 1)*sinh(x)	derivative by construction
+c220	c9-depconst	N	exp(x)*exp(x + 1) + sqrt(3)*exp(x**2)	sympy risch_integrate: NonElementaryIntegral
+c221	c9-depconst	N	exp(x)*exp(x + 3) + sqrt(5)*exp(x**2)	sympy risch_integrate: NonElementaryIntegral
+c000	c2-explog	E	exp(x)/(log(x) + 3) - exp(x)/(x*(log(x) + 3)**2)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c001	c2-explog	E	-3*exp(3*x)/((2 - 2*x)*(exp(3*x) + 1)*(log(exp(3*x) + 1) + 3)**2) + 2/((2 - 2*x)**2*(log(exp(3*x) + 1) + 3))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c002	c2-explog	E	(-x*exp(x) + (exp(x) + 2)*(log(exp(x) + 2) + 1))/((exp(x) + 2)*(log(exp(x) + 2) + 1)**2)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c003	c2-explog	E	-(x + 3)*exp(x)*log(log(x) + 3)/(exp(x) + 1)**2 + log(log(x) + 3)/(exp(x) + 1) + (x + 3)/(x*(exp(x) + 1)*(log(x) + 3))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c004	c2-explog	E	(-x*(x + 1)*(log(x) + 1)*exp(x)*log(log(x) + 1) + x*(exp(x) + 3)*(log(x) + 1)*log(log(x) + 1) + (x + 1)*(exp(x) + 3))/(x*(exp(x) + 3)**2*(log(x) + 1))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c005	c2-explog	E	(x*(log(x) + 1) - 1)*exp(x)/(x*(log(x) + 1)**2)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c007	c2-explog	E	-(x + 1)*exp(x)*log(log(x) + 1)/(exp(x) + 1)**2 + log(log(x) + 1)/(exp(x) + 1) + (x + 1)/(x*(exp(x) + 1)*(log(x) + 1))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c008	c2-explog	E	-2*x*exp(2*x)/((exp(2*x) + 2)*(log(exp(2*x) + 2) + 1)**2) + 1/(log(exp(2*x) + 2) + 1)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c030	c3-onerad	N	sqrt(-2*x**5 + x**4 - 3*x**3 + 3*x**2 + 2*x)	∫ⁿ√p, p squarefree of degree prime to n ≥ 3 coefficients: one place at ∞, no residues, not exact (degree argument)
+c031	c3-onerad	E	(18*x*(-x**3 - 2*x**2 + 3*x + 3) + (3*x**2 - 1)*(-3*x**2 - 4*x + 3))/(3*(-x**3 - 2*x**2 + 3*x + 3)**(2/3))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c032	c3-onerad	N	(-3*x**4 - 3*x**2 - 3*x - 2)**(1/3)	∫ⁿ√p, p squarefree of degree prime to n ≥ 3 coefficients: one place at ∞, no residues, not exact (degree argument)
+c033	c3-onerad	N	(2*x**5 - 2*x**3 - 2*x**2 + x + 3)**(1/3)	∫ⁿ√p, p squarefree of degree prime to n ≥ 3 coefficients: one place at ∞, no residues, not exact (degree argument)
+c034	c3-onerad	N	(2*x**5 + 3*x**4 - 3*x**3 + x**2 + 3*x + 3)**(1/3)	∫ⁿ√p, p squarefree of degree prime to n ≥ 3 coefficients: one place at ∞, no residues, not exact (degree argument)
+c060	c4-radtower	E	x*(2*exp(2*x - 1)/3 + 1/3)/(x + exp(2*x - 1))**(2/3) + (x + exp(2*x - 1))**(1/3)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c063	c4-radtower	E	(2*log(x) + 5)/(2*sqrt(log(x) + 2))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c064	c4-radtower	E	-exp(-3*x - 3)/(exp(-3*x - 3) + 2)**(2/3)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c065	c4-radtower	E	(log(x) - 2)**(1/3)*exp(x) + exp(x)/(3*x*(log(x) - 2)**(2/3))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c066	c4-radtower	E	x*(exp(x)/2 + 1/2)/sqrt(x + exp(x)) + sqrt(x + exp(x))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c068	c4-radtower	E	exp(x)/(2*sqrt(exp(x) - 1))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c092	c5-atan	E	log(x)/sqrt(1 - x**2) + asin(x)/x	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c096	c5-atan	E	((log(x)**2 + 1)*atan(log(x)) + 2)/(2*sqrt(x)*(log(x)**2 + 1))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c097	c5-atan	E	((x**2 + 1)*atan(x) + 1)*exp(x)/(x**2 + 1)	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c098	c5-atan	E	atan(log(x))/(2*sqrt(x)) + 1/(sqrt(x)*(log(x)**2 + 1))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c103	c5-atan	E	(2*x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(2*sqrt(x)*(exp(2*x) + 1))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c104	c5-atan	E	((log(x)**2 + 1)*atan(log(x)) + log(x))/(x*(log(x)**2 + 1))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c121	c6-trignp	E	-sqrt(x)*exp(x)*exp(exp(x))*sin(exp(exp(x))) + cos(exp(exp(x)))/(2*sqrt(x))	derivative by construction
+c124	c6-trignp	E	(sqrt(x)*tan(sqrt(x))**2 + sqrt(x) + tan(sqrt(x)))/(2*sqrt(x))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c125	c6-trignp	E	(-2*x*exp(x)*exp(exp(x))*sin(exp(exp(x))) + cos(exp(exp(x))))/(2*sqrt(x))	derivative by construction
+c126	c6-trignp	E	-sin(x)*cos(sqrt(x)) - sin(sqrt(x))*cos(x)/(2*sqrt(x))	derivative by construction
+c128	c6-trignp	E	x*exp(x)*cos(exp(x)) + sin(exp(x))	derivative by construction
+c130	c6-trignp	E	((tan(exp(x))**2 + 1)*exp(x) + tan(exp(x)))*exp(x)	derivative by construction
+c186	c8-sevrad	E	(6*x**3 + 6*x**2 + 6*x + 9*(1 - x)*(-3*x**2 - 2*x - 1) + 4)/(6*(1 - x)**(2/3)*sqrt(-3*x**3 - 3*x**2 - 3*x - 2))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c193	c8-sevrad	E	-3*x**(1/3)/(2*sqrt(1 - 3*x)) + sqrt(1 - 3*x)/(3*x**(2/3))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c201	c8-sevrad	E	(x + sqrt(x*(x - 2)) - 1)/(2*sqrt(x*(x - 2))*sqrt(x + sqrt(x*(x - 2))))	derivative by construction; printed antiderivative differentiated (sympy/mpmath, 4 points)
+c204	c8-sevrad	E	2**(1/3)*(-6*x**2 + 9*x*(-2*x - 1) - 6*x + 2)/(6*x**(2/3)*sqrt(-3*x**2 - 3*x + 1))	derivative by construction

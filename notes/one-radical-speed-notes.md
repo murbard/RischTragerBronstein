@@ -74,3 +74,84 @@ or no poles. a120's survey: 11/35 unanswered at degree 4, 7/19 at degree 5, 7/14
 * 65 new vectors (18 E, 47 N): ok 65 in the four modes; slowest default 4.06 s, `--total` 4.07 s,
   `--ref`/`--nocert` 9.0 s (`(-3x³ + x² + 5x + 3)^(-2/3)`: the twisted cube route, 2–5 s unloaded;
   the default mode answers these in 0.5 s through the integrator).
+
+
+## a128: the residues at infinity computed; poles one at a time; what remains
+
+Grid: 226 random integrands `R(x) ⁿ√P(x)` (`n = 2, 3`, `deg P = 3 … 6`, coefficients in
+`[−5, 5]`, `P` irreducible or a product of two factors, `R ∈ {1, x, x², x + c}` times no pole, a
+rational pole or `c/(x² + bx + c)` with irrational roots; one derivative `(S ⁿ√P^k)′` per cell;
+seed 128, `a128/grid/gen.py`). a124's own grid was lost with `/tmp`; this one is not modelled on
+it and has many more poles.
+
+### What was done
+
+1. **Residues at infinity when `n ∣ j deg P`** (`SupInfRes.lean`, `SupInfFront.lean`).
+   `super_decides_gen` used `n ∤ j deg P` only to make the residues of `R yʲ/P` at the places at
+   infinity vanish (`res_inf_zero`: the coefficient sits off the lattice `nℤ` of the dilated
+   series). When `n ∣ d j` (`d = deg P`, `q = dj/n`), the same computation gives the residue along
+   the twist `c` as `−n cʲ λʲ [t^{q+1+deg R−d}] (rev R · (rev P)⁻¹ · Vʲ)`, `V = W/λ`,
+   `Vⁿ = rev P/lc P`, `V(0) = 1` (`res_inf_cert`). `infCheckQ` proposes `U ≈ (rev P)⁻¹` and `V`
+   modulo `Xᴹ` (`M = q + 2 + deg R − d`), checks `rev P · U ≡ 1`, `lc · Vⁿ ≡ rev P`, `V(0) = 1`
+   and the vanishing of the coefficient over `ℚ` (`infCheckQ_sound` → `InfOK`); `InfOK` maps to
+   any field (`res_inf_zero_of`) and replaces the hypothesis in copies of `super_decides_gen` /
+   `_pow_gen` (`super_decides_genR`, `super_decides_pow_genR`; the rest of the proof is
+   unchanged). `uDecideSGR` contains `uDecideSG` (`InfOK` holds when `n ∤ dj`).
+   Decided: holomorphic differentials (`y⁻¹ dx`, `y⁻² dx`, `x y⁻² dx`, `x² y⁻² dx` on
+   `y³ = sextic`; `y⁻² dx` on `y³ = cubic`; `dx/y`, `x dx/y` on `y² = sextic`) and exact
+   derivatives, in 1–3 ms of the decider (0.1 s for the tool).
+2. **Poles over a quadratic field, square root of odd degree** (`OneRadX.lean`): a124's `odd2D`
+   ends with `uDecideSHE`, whose field of the poles and ordinates has degree 8 (it refuses after
+   ~1 s, and `uDecideS` then runs for minutes). a105's `uDecideSHP` (one pole at a time over the
+   field of that point, degree ≤ 8, certificate prime) answers in 0.05–2 s; a96's
+   `uDecideSHNFast` is the fallback (0.7–1.5 s). Both answer only *not elementary*.
+3. **Cube roots of cubics in `--ref` / `--nocert`**: the holomorphic ones (`(cubic)^{−2/3}`) now
+   go to `uDecideSGR` (0.06–0.1 s, was 2–10 s; the default mode's `kumDecide` took 0.4 s).
+
+Measurements (Mac, loaded by other agents, load 9–14): grid `--ref` slow-or-unanswered 87 → 79,
+default 89 → 80; no answer changed, no wrong answer. By family (`--ref`, before → after):
+`n2 d5` 7 → 2, `n3 d6` 36 → 32, `n2 d4` 1 → 2 (one quartic answered by a124's chain in
+4.3 s before and 5.5 s after, under load: a124's route, unchanged), everything else unchanged.
+
+### What remains, and why (the cost of the torsion oracle in genus 3 and 4)
+
+* **Cube roots of sextics with a non-zero residue at infinity** (`x ∛(sextic)`, `x/∛(sextic)`,
+  `x² (sextic)^{2/3}`: 32 of the 79). The divisor of the residues is `r(∞₀ + ζ∞₁ + ζ²∞₂)`; a
+  `ℚ`-functional with values `(2, −1, −1)` (one with `ℓ(1) = 2`, `ℓ(ζ) = −1`, through
+  `z ↦ z/(β^k s)`, `s` the residue) turns it into `2∞₀ − ∞₁ − ∞₂ = 3∞₀ − (x)_∞`, and that is
+  torsion iff `∞₀ − ∞₁` is (`σ: y ↦ ζy` acts by a unit of `ℤ[ζ]`). Every piece of a118's
+  route has an `n = 3` analogue: the model at a root `θ` of an irreducible factor `g` of `P`
+  (`t = 1/(x − θ)`, `w = y t²`, `w³ = P̃(t)` of degree 5, coprime) where `∞ⱼ ↦ (0, ζʲβ)`;
+  `abel_componentR`, `principal_at_prime_N`, `PrincipalMulN.gcd/of_dvd`, `principal_reduce`,
+  `supPrincipalC_complete` are stated for every `n`; the residue `s ∈ ℚ(θ)` can be certified
+  non-zero by a computation in `NF g` with proposed truncations as above; and `m (Q₀ − ∞′)`
+  principal modulo `p` has a cheap *certificate* (`W` with `3a + 5j ≤ m`, vanishing to order `m`
+  at `(0, β)`: a jet check, `VanishAtN` is literally that). The obstruction is **size**: the
+  Jacobian has dimension 4, `#J(𝔽_p) ≈ p⁴`, and the usable primes are `p ≡ 1 (mod 3)` with a
+  root of `g` (7, 13, 19, …): orders around 2 400 at `p = 7` and 28 000 at `p = 13`, so the
+  checked `W` has thousands of coefficients and the jet check is `O(m²)` (seconds at `p = 7`,
+  minutes at `p = 13`), and two primes are needed (`principal_at_prime_N` only controls the
+  prime-to-`p` part; two embeddings over the same `p` do not help). The square-root sextics have
+  `#J ≈ p²` and Cantor chains (a111). A route within ~2 s needs reduced-divisor arithmetic on
+  `C₃,₅` curves (Arita / Miura ideals) with checked double-and-add chains, as a111 did for
+  genus 2 — a project of its own. The design above (model at `θ`, functional `(2, −1, −1)`,
+  `(4, 1, 1)` as the effective form `mqZ`, the positive certificate `u^m W₀` from a single-point
+  `W₀`) is ready for it.
+* **Cube roots of quartics and quintics with poles** (24 of the 79; genus 3 and 4, one place at
+  infinity): the full decision needs the field `ℚ(ζ₃, ∛P(a))` of the poles (degree 6 for a
+  rational pole) and the same torsion orders (`p³`, `p⁴`); `uDecideSHFFast` refuses or does not
+  end.
+* **Cube roots of cubics with poles** (12; genus 1): `cubeD` (a124's projection and a83's model,
+  then `uDecideSHE`) answers the rational poles in 0.5–9 s under load and refuses or does not end
+  on quadratic poles (`cubeRunW` with `uDecideSHP` / `uDecideSHNFast` is not faster); a124 kept it
+  off the poles for that reason, and a128 too.
+* **Square roots of sextics with poles over a quadratic field** (6): the residues at infinity are
+  killed by a118's trace functional only together with a Mumford pair on the finite orbit
+  (`f ≡ q₀ w²` modulo the quadratic, i.e. `f(a₁)f(a₂)` a square); random coefficients give none,
+  and `uDecideSHP` needs odd degree.
+* `x √(quintic)/(x² − x + 2)`-type inputs where `uDecideSHP` and `uDecideSHNFast` both refuse
+  (2 on the grid).
+
+Note: `Mixed/ConstMobSq.lean`, `BiquadFast.lean` and several other files committed in main
+861cdc9 are not imported by `RischTragerBronstein.lean` and `ConstMobSq.lean` does not compile
+(unknown fields of `Differential`, `Uni.subPowRun_ok` missing); a128 does not use them.
