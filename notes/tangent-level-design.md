@@ -2084,3 +2084,39 @@ for the monomials `Wʲ Tᵏ`, `Y` a polynomial in `L = log v` with Laurent coeff
 * Quotients inside the nested arguments (`tanh(tan(eˣ))`): the decision of `hexpPrim` with a
   rational `η` with poles off `0`, `∞` takes minutes.
 * The timeouts of the arcsine products (`cos(2x − 1) asin(x/2)`, 16 s) are unchanged.
+
+## 21. a134: height-three hyperexponential towers and dependent logarithms (UnifiedTrigHexpMore, FrontSemLog)
+
+* **`Uni.uDecideHexpMore` (`uDecideHexpMore_ok : UOK`)** and **`Uni.tDecideHexpMoreN`
+  (`tDecideHexpMoreN_tok : TOK`)**, `Mixed/UnifiedTrigHexpMore.lean` (2026-12-10 file, built
+  unchanged): the `Tower3Spec` shapes `expHexp`, `expArgHexp`, `hexpPrim` over `ℚ` and
+  `ℚ(i) = NFC.NF [1, 0, 1]` (`Tower.decide3_expArgHexp_code`), with a hyperexponential
+  `exp(q p(x) + R(x))` whose exponent contains an inner primitive `atan u`/`log u` that does not
+  occur elsewhere (dropped as an elementary step over the subfield, `thm_subfield_hei`), directly
+  or after `twrRead` (`u = log x`, `v = exp x`, shifts). Hooked as `hexpMoreText` (last, in
+  `a134Text`): without sines/cosines it needs an exponential node; with them, the reading of
+  `trigBasesOf` (any number of bases, also non-polynomial ones such as `1/x`, `exp(atan x)`,
+  `x/(x+1)`) and `runTrigN`. Unlike `UnifiedAtanLogI` (a132), its `decide3` shapes are fast:
+  0.07–0.15 s on every input tried. Answers (survey130 item 4 and the file's examples):
+  `cos(x) e^{atan x}`, `sin(x) e^{atan x}`, `cos(kx) e^{atan x}`, `cos(x) e^{1/x}`,
+  `e^{e^{atan x}}`, `cos(e^{atan x})`, `sin(e^{1/x})`, `log(x) cos(1/x)`, `atan(x) sin(1/x)`,
+  `e^{atan(log x)}`, `eˣ cos(x/(x+1))` not elementary (the E derivatives of these shapes were
+  already decided by earlier routes). Still refused (no shape): `√x tan(log x)`, `eˣ tan(log x)`,
+  `x cos(e^{eˣ})`, `sin(sin(sin x))`, and survey130 item 5 (`atan(eˣ)/√x`, `log x · atan(eˣ)`,
+  `eˣ atan(log x)`: an arctangent of a transcendental beside another transcendental, which needs
+  `atan` as a logarithm over `ℚ(i)`, a132's UnifiedAtanLogI, too slow as it is).
+* **`Uni.frontSemLogDecideC` (`frontSemLogDecideC_okF : UOKF`)**, `Mixed/FrontSemLog.lean`: a
+  logarithm node whose argument is a product of other nodes' arguments and rational constants is
+  `⟦lin⟧ + κ` (`LogTree.ok`, `(ρ L − ⟦lin⟧)′ = 0` in every realization); `κ` is absorbed by a
+  shift of another logarithm (`logShiftRun_ok`), of `x` (`varShiftRun_ok`) or by `log(c b) ↦ log b`
+  (`logScaleRun_ok`), so the decision holds for every value of `κ`; base deciders
+  `logBaseDecide` (`uDecide`, `uDecideE0`, `uDecideL0`, `uDecideL`, `uDecide0`, `conDecide`,
+  `hexpDecide`, `rtDecideQ`), two rounds, before and after `normDep` (hence `UOKF`). The file's
+  `frontSemLogDecideF` (branch hypothesis `LogStructRel`, true for the real logarithm) is not
+  wired. Hooked as `frontSemLogText` (gate: `findLogTrees` or `candLogScale` non-empty).
+  Answers: `eˣ/(log(kx) − log x + x)`, `e^{2x}/(log 3x − log x + x)`,
+  `1/(log(x eˣ) − x − log x + log(log x))` not elementary. Refused (correctly: depends on `κ`)
+  `x eˣ/(log 2x − log x + x)²`; refused although elementary for every `κ`:
+  `x/(log 5x − log x + x)`, `log(log 2x − log x + x)`, `log x/(x (log 2x − log x + log x))`
+  (no plan applies: the base deciders after the shift do not answer); survey130 item 11
+  (`(log 6 − log 2 − log 3) e^{x²}`) and the dependent exponentials of item 7 unchanged.

@@ -2419,3 +2419,7 @@ import RischTragerBronstein.Mixed.UnifiedAcos
 import RischTragerBronstein.Mixed.UnifiedEulerK
 import RischTragerBronstein.Mixed.RootPad
 import RischTragerBronstein.Mixed.TrigNest
+import RischTragerBronstein.Mixed.CurveNFDecide
+import RischTragerBronstein.Mixed.UnifiedConstPrimKK
+import RischTragerBronstein.Mixed.UnifiedTrigHexpMore
+import RischTragerBronstein.Mixed.FrontSemLog

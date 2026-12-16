@@ -343,3 +343,54 @@ Addendum (after the section above was written): the rescaling route `rsDecide` (
   `newvectors_checks.tsv`, `triage-20261210.md`, `files/UnifiedAtanLogI.lean` = the renamed copy
   that builds, `work/gen.py` (generator; pointless conics by the Hilbert symbol `(a, D)_p`),
   `work/anti.py` (explicit antiderivatives of `log(A + √q)` for the checks), `b_*.out`).
+
+## Curves over a number field, two constants beside a tower (a134: CurveNFDecide, UnifiedConstPrimKK)
+
+Two of the 2026-12-10 files (triage: `notes/triage-20261210.md`), built unchanged against main,
+statements read, `#print axioms` standard, hooked last in `refTextE` (`curveNFText`, `pkkText` in
+`a134Text`, after `a129Text`).
+
+* **`Uni.uDecideCurveNF` (`uDecideCurveNF_ok : UOK`)**, `Mixed/CurveNFDecide.lean`: exactly one
+  constant root node `ᵐ√c` (`cstRootNF`, `m ≤ 12`) and one non-constant radical `ⁿ√a₀`; `a₀` read as
+  `p ∈ ℚ(κ)[x]` (`UE.polyC` with `κ ↦ k`), squarefree, genus ≥ 1 (`n = 2, deg p ≥ 3` or
+  `n ≥ 3, deg p ≥ 2`); `normCurveNF` gives `Σ (Aⱼ/D) yʲ` (inverse in `F(x)[Y]/(Yⁿ − p)` proposed by
+  a gcd over `GFrac F`, checked by `invModYOK`); then per irreducible factor `M₀` of `kᵐ − c`
+  (`runCurveNF`: all factors must agree): `curveNFFast` (`D | pᵏ`, `n ∤ j deg p`:
+  `super_decides_pow_gen`, no extension), else `gcd(n, deg p) = 1`: `curveNFPtsAt` over the
+  untrusted extension `buildPtsExtNF` (`superFrontPtsG`, `torsNF`), else `n | deg p`:
+  `curveNFMobAt` over `buildMobExtNF` (a branch root `e₀`, `superFrontMobF`). The finite
+  constant-extension transfer is `exists_nf_ext`. This closes the first item of "Still
+  unanswered" above: **`1/√(x³ + √2 x + 1)` not elementary (0.04 s)**; also
+  `(3x² + √2)/√(x³ + √2 x + 1)` (already E by `prDecide`), `(x + √2)/√(...)`, `√(x³ + √2 x + 1)`,
+  `1/√(x⁴ + √2 x + 1)`, `1/∛(x⁴ + √2 x + 1)`, `x/√(x³ + ∛2 x + 1)`, and with a pole
+  `(√2 x + 3)/(x √(x³ + 2x² + 2√2 x + 1))` elementary (`log((1 + √2x − y)/(1 + √2x + y))`,
+  `(1 + √2x)² − y² = −x³`), `(√2 x ± 1)/(...)`-type siblings not elementary. Also a rational
+  radicand with an algebraic pole: `1/((x − √2)√(x⁶ + 1))` not elementary (0.7 s, the torsion
+  oracle; no independent check, not a vector).
+* **Change made to the file (a134)**: `curveNFFor` called the extension builders with cap 12;
+  they reached degree 16 (`1/((x² + 1)√(x³ + √2x + 1))`: 11 s to build, then the torsion search
+  over that field did not finish; `1/((x + 1)√(x⁴ + √2x + 1))`: 33 s; `√(x⁴+1)/(x² − √2)`,
+  `1/(x ∛(x³ + √2x + 1))`: > 20 s). Now cap 4 (extensions only from fields of degree ≤ 4) and the
+  branch is skipped unless `Kron.degC M ≤ 8`; `curveNFFor_spec` re-proved (the builders are
+  untrusted, any `M` is sound). Those inputs are refused in 0.14–0.8 s (`√(x⁴+1)/(x² − √2)`: 3.3 s,
+  1.7 s before). Doc comment of `curveNFFor` still says `deg M ≤ 12`.
+* **`Uni.uDecideEulerPKK` (`uDecideEulerPKK_ok : UOK`)** and **`Uni.tDecidePKKN`
+  (`tDecidePKKN_spec`, `runTrigN` over `pkkOr1Decide`)**, `Mixed/UnifiedConstPrimKK.lean`: two
+  constants `κ₁, κ₂` beside one or two `log`/`atan`/`exp`/hyperexponential generators, decided over
+  the checked primitive element field `ℚ[γ]/(M)`, `γ = κ₂ + t κ₁` (`kkCheck`, `pkkFor_spec`); then
+  one constant (`pk1NFDecide`, `hexpNFDecide`), then Euler's substitution with `s = √a` and the
+  same deciders (`eulerKRun`). Gate in `pkkText`: one or two constant roots among the nodes.
+  Answers: `log(x + √(3x² + √2))`, `x log(x + √(x² + √3))` E; `√(x² + √2) eˣ`,
+  `√(3x² + √2) eˣ` (the "Risch over a conic with an exponential" item above, first half),
+  `sin(x) log(x + √2)`, `cos(x) log(x + √2)` (the "two constants beside a tower" item of a121),
+  `cos(x) e^{1/(x+√2)}`, `log(x + √2) log(x + √3)/x`, `e^{√3 x} log(x + √2)`,
+  `log(x + √2)/(x + √3)` N; 0.07–1.5 s.
+* Still refused: `√(eˣ + √2 x)`, `log x √(log x + √2)`, `1/((x − √2)(x − √3)√(x³ + 1))`,
+  `√(x⁴ + 1)/(x² − √2)` (now 3.3 s), and with the cap: curves whose poles need an extension of
+  degree > 8 (`1/((x² + 1)√(x³ + √2x + 1))`, `1/((x + 1)√(x⁴ + √2x + 1))`,
+  `1/(x ∛(x³ + √2 x + 1))`); E with a double pole `d/dx[√(x³ + √3 x + 2)/(x + 1)]` (0.95 s
+  refusal: `curveNFFast` needs `D | pᵏ`, the torsion route does not do Hermite reduction of a
+  double pole); `−e^{1/(x+√2)}(sin x + cos x/(x+√2)²)` (an exact derivative, refused by `tDecidePKKN`).
+* Files: `/media/bigdisk/rtb-scratch/agents/a134/` (`a134.diff`, `newvectors.txt`,
+  `newvectors_checks.tsv`, `work/targets.txt`, `work/before_ref.tsv`, `work/tg_after.tsv`,
+  `work/gen*_out.txt`, `work/gen_before.tsv`, `work/gen_after.tsv`, `work/nfprobe.txt`, `b_*.out`).

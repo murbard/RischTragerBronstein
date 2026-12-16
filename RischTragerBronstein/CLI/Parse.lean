@@ -227,6 +227,10 @@ import RischTragerBronstein.Mixed.UnifiedAcos
 import RischTragerBronstein.Mixed.UnifiedEulerK
 import RischTragerBronstein.Mixed.RootPad
 import RischTragerBronstein.Mixed.TrigNest
+import RischTragerBronstein.Mixed.CurveNFDecide
+import RischTragerBronstein.Mixed.UnifiedConstPrimKK
+import RischTragerBronstein.Mixed.UnifiedTrigHexpMore
+import RischTragerBronstein.Mixed.FrontSemLog
 
 /-!
 # Text input for the integrator
@@ -10073,6 +10077,126 @@ def a133TrigText (p : PE) : Option (List String) := do
 def a133TrigFirst (p : PE) : Option (List String) :=
   if p.trigArgsAll.any (fun (a : PE) ↦ !a.trigArgsAll.isEmpty) then a133TrigText p else none
 
+/-- (a134) **A curve `yⁿ = p(x)` of genus at least 1 over a number field of constants**
+(`Mixed/CurveNFDecide.lean`, `Uni.uDecideCurveNF_ok : UOK`): one root `κ` of a rational
+constant and one radical; the integrand normalized in `ℚ(κ)(x)[y]/(yⁿ − p)` and decided over
+`NFC.NF f` for every irreducible factor `f` of the equation of `κ` (residue-free route, the
+torsion and pseudo-elliptic route, the branch-point route): `1/√(x³ + √2 x + 1)`. -/
+def curveNFText (p : PE) : Option (List String) := do
+  let ue ← p.toUE
+  let b ← Uni.uDecideCurveNF ue
+  pure ["integrand = " ++ p.str ++ ", on the curve y^n = p(x) with p over the number field " ++
+      "of its constant", if b then "elementary" else "not elementary",
+    "[certified decision: the value of uDecideCurveNF on the parsed expression: one constant " ++
+      "k = root(c, m), y = root(p, n), p squarefree over Q(k) of genus at least 1; the " ++
+      "integrand normalized to sum_j (A_j/D) y^j modulo y^n = p (inverses proposed and checked " ++
+      "by multiplication: normCurveNF_val), decided over the number field Q[k]/(f) for every " ++
+      "irreducible factor f of k^m - c, the answers agreeing (runCurveNF_spec): residue-free " ++
+      "(super_decides_pow_gen, curveNFFast_spec), or the torsion and pseudo-elliptic route " ++
+      "over a finite extension splitting the poles (superFrontPts_spec, curveNFPtsAt_spec, " ++
+      "exists_nf_ext), or the branch-point route (superFrontMob_spec, curveNFMobAt_spec) " ++
+      "(curveNFFor_spec, uDecideCurveNF_ok)]"]
+
+/-- (a134) **Two algebraic constants beside a tower, and Euler conics with an algebraic
+constant** (`Mixed/UnifiedConstPrimKK.lean`): `Uni.uDecideEulerPKK_ok : UOK` (gated: one or two
+constant roots of rationals among the nodes), and through the sines and cosines
+`Uni.tDecidePKKN_spec` (`runTrigN` over `pkkOr1Decide`): `log(x + √(3x² + √2))`,
+`sin(x) log(x + √2)`, `cos(x) exp(1/(x + √2))`. -/
+def pkkText (p : PE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) := do
+  if p.trigArgs.isEmpty then
+    let ue ← p.toUE
+    let nk := (ue.nodes.eraseDups.filterMap Uni.cstRootOf).length
+    if nk == 0 || 2 < nk then none
+    let b ← Uni.uDecideEulerPKK (uSearchU search) radC ue
+    pure ["integrand = " ++ p.str ++ ", over the number field of its constants",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of uDecideEulerPKK on the parsed expression: two " ++
+        "constants k1, k2 (roots of rationals) beside one or two primitives log(u), atan(u), " ++
+        "exponentials or hyperexponentials, decided over Q[g]/(M), g = k2 + t k1 a primitive " ++
+        "element checked by kkCheck for every irreducible factor of the equation of k1 " ++
+        "(pkkFor_spec, runPKK_spec, pkkDecide_ok); or one constant beside such a tower " ++
+        "(pk1NFDecide_ok, hexpNFDecide_ok); or the square root of a x^2 + b x + c with " ++
+        "algebraic b, c read in w = s x + y, s^2 = a adjoined (eulerKRun_ok), then the same " ++
+        "deciders (uDecideEulerPKK_ok)]"]
+  else
+    let bk := trigBasesOf p.trigArgs
+    let bs ← bk.1.mapM PE.toUE
+    let e ← p.toUTN bk.2
+    let b ← Uni.tDecidePKKN bs e
+    pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+        "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
+        "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+        "i = root(-1, 2)", if b then "elementary" else "not elementary",
+      "[certified decision: the value of tDecidePKKN on the parsed expression: the reading " ++
+        "through exp(i b_j), then pkkOr1Decide: the two constants i and k beside primitives " ++
+        "and exponentials over Q[g]/(M) with a checked primitive element (pkkDecide_ok), or one " ++
+        "constant (pk1NFDecide_ok), or runRatK (tDecidePKKN_spec: runTrigN_spec; in every " ++
+        "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+
+/-- (a134) **Height-three hyperexponential towers** (`Mixed/UnifiedTrigHexpMore.lean`): the
+shapes `expHexp`, `expArgHexp`, `hexpPrim` of `Tower3Spec` over `ℚ` and `ℚ(i)`, an unused inner
+primitive dropped (`thm_subfield_hei`); `Uni.uDecideHexpMore_ok : UOK`, and through the sines
+and cosines `Uni.tDecideHexpMoreN_tok : TOK`: `cos(x) exp(atan x)`, `log(x) cos(1/x)`,
+`exp(atan(log x))`. -/
+def hexpMoreText (p : PE) : Option (List String) := do
+  if p.trigArgs.isEmpty then
+    let ue ← p.toUE
+    if (Uni.expNodes ue).isEmpty then none
+    let b ← Uni.uDecideHexpMore ue
+    pure ["integrand = " ++ p.str ++ ", a tower of height three with a hyperexponential",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of uDecideHexpMore on the parsed expression: " ++
+        "Tower.decide3 on the shapes expHexp, expArgHexp (t1' = (Hn/Hd) t1, t2 = exp(v), v in " ++
+        "R(x)[t1]) or hexpPrim over Q or Q(i), the hyperexponential's exponent possibly " ++
+        "containing an inner primitive atan(u) or log(u) that does not occur elsewhere " ++
+        "(an elementary step over the subfield: thm_subfield_hei, hei_iff_steps), directly or " ++
+        "after u = log x, v = exp x or an affine shift (twrRead_ok) (thmBaseDecide_ok, " ++
+        "uDecideHexpMore_ok)]"]
+  else
+    let bk := trigBasesOf p.trigArgs
+    let bs ← bk.1.mapM PE.toUE
+    let e ← p.toUTN bk.2
+    let b ← Uni.tDecideHexpMoreN bs e
+    pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
+        "multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
+        "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+        "i = root(-1, 2)", if b then "elementary" else "not elementary",
+      "[certified decision: the value of tDecideHexpMoreN on the parsed expression: the " ++
+        "reading through exp(i b_j), then uDecideHexpMore: Tower.decide3 on the shapes " ++
+        "expHexp, expArgHexp, hexpPrim over Q(i) (thmBaseDecide_ok, uDecideHexpMore_ok; " ++
+        "tDecideHexpMoreN_tok: runTrigN_spec, in every differential field with " ++
+        "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+
+/-- (a134) **Dependent logarithms up to an additive constant** (`Mixed/FrontSemLog.lean`,
+`Uni.frontSemLogDecideC_okF : UOKF`): a logarithm `log u` with `u` a product of the arguments of
+other logarithm and exponential nodes and of rational constants is `⟦lin⟧ + κ`, `κ` a constant
+(checked by a `LogTree`), and `κ` is absorbed by shifting another logarithm or `x`, or by
+rescaling `log(c b)` (`exp(x)/(log(2x) − log(x) + x)`). Gated: such a logarithm occurs. -/
+def frontSemLogText (p : PE) : Option (List String) := do
+  let ue ← p.toUE
+  if (Uni.findLogTrees ue).isEmpty && (Uni.candLogScale ue).isEmpty then none
+  let b ← Uni.frontSemLogDecideC ue
+  pure ["integrand = " ++ p.str ++ ", the dependent logarithms read up to an additive constant",
+    if b then "elementary" else "not elementary",
+    "[certified decision in the function semantics: the value of frontSemLogDecideC on the " ++
+      "parsed expression: a dependent logarithm L = log(u) with (L - lin)' = 0 certified by a " ++
+      "LogTree (log(ab) = log a + log b + k, log(a^k) = k log a + k', log(exp a) = a + k), the " ++
+      "constant absorbed by shifting an independent logarithm (logShiftRun_ok), x " ++
+      "(varShiftRun_ok, hei_iff_steps) or log(c b) (logScaleRun_ok), for every value of the " ++
+      "constant; then uDecide, uDecideE0, uDecideL0, uDecideL, uDecide0, conDecide, hexpDecide " ++
+      "or rtDecideQ (logBaseDecide_ok, uDecideLogC_ok), twice, before and after normDep " ++
+      "(depRun_spec) (frontSemLogDecideC_okF: correct whenever exp(m a) = exp(a)^m for the " ++
+      "exponential nodes and the roots of one radicand are powers of one branch, RealizesF)]"]
+
+/-- (a134) The four routes above, last in the chain of `refTextE`. -/
+def a134Text (p : PE) (search : Bool)
+    (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
+    Option (List String) :=
+  (((curveNFText p).orElse fun _ ↦ pkkText p search radC).orElse fun _ ↦
+    hexpMoreText p).orElse fun _ ↦ frontSemLogText p
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -13509,7 +13633,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     | some ls => ls
     | none =>
       -- (a113) genus `0` with algebraic constants (`akcText`), last
-      (((((((akcText p search radC).orElse fun _ ↦ acsText p search radC).orElse fun _ ↦
+      ((((((((akcText p search radC).orElse fun _ ↦ acsText p search radC).orElse fun _ ↦
         acs2Text p search radC).orElse fun _ ↦ trigKKNText p).orElse fun _ ↦
         -- (a126) radicals and arctangents over a transcendental level, in a new variable
         a126Text p search radC).orElse fun _ ↦
@@ -13517,7 +13641,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         a129Text p search radC).orElse fun _ ↦
         -- (a133) one radical over a tower with the radicand's generators on top; sines and
         -- cosines of sines, cosines and exponentials
-        (a133RootText p).orElse fun _ ↦ a133TrigText p).getD
+        (a133RootText p).orElse fun _ ↦ a133TrigText p).orElse fun _ ↦
+        -- (a134) four files of 2026-12-10: curves over a number field of constants, two
+        -- constants beside a tower, height-three hyperexponential towers, dependent logarithms
+        a134Text p search radC).getD
         (["outside the class of uDecide (uClass is false)" ++
           (if p.trigArgsAll.isEmpty then "" else
             "; trigonometric functions of the arguments " ++
