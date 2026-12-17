@@ -246,6 +246,7 @@ import RischTragerBronstein.Mixed.UnifiedPadK
 import RischTragerBronstein.Mixed.UnifiedAntiProp
 import RischTragerBronstein.Mixed.UnifiedAntiPrint
 import RischTragerBronstein.Mixed.OneRadPt
+import RischTragerBronstein.Mixed.AsinMore
 import RischTragerBronstein.Mixed.TrigShiftFree
 import RischTragerBronstein.Mixed.TrigExpMu
 
@@ -3822,9 +3823,23 @@ the constant field `ℚ(M)(L)` (`RFC.RatFuncC (RFC.RatFuncC ℚ)`). The exponent
 relation (`Tower.expIndZ_lam` with `K = ℚ(M)`, `ι = M`), so `Tower.decideExpExp` decides
 (`decideExpExp_spec`). The theorem speaks of a differential field that contains `ℚ(M)(L)`: it
 applies to the functions `c₁ˣ`, `c₂ˣ` when `log c₁`, `log c₂` are algebraically independent
-over `ℚ` — which holds (it follows from Schanuel's theorem, a conjecture until 2026, for
-multiplicatively independent `c₁`, `c₂`); the Lean proof of Schanuel is not imported here, so
-the answer names the hypothesis. -/
+over `ℚ` — which holds for multiplicatively independent `c₁`, `c₂` by Schanuel's theorem
+(`Uni.lam2_embed_real`, `Mixed/SchanuelReal.lean`, from the project's one axiom
+`RTB.Schanuel.schanuel`, the statement proved in `openai/math`); the answer says so. -/
+
+/-- **The discharge of a transcendence hypothesis by Schanuel's theorem**, printed in the
+certificate lines: `thm` is the theorem of `Mixed/SchanuelReal.lean` or
+`Transcendence/SchanuelLog.lean` that proves the hypothesis for the real functions. -/
+def schanuelBy (thm : String) : String :=
+  "by Schanuel's theorem: " ++ thm ++ ", axiom RTB.Schanuel.schanuel, proved in openai/math"
+
+/-- The remark on the constant `L = log c` of the `ℚ(L)` routes: transcendental for `c > 0`,
+`c ≠ 1` (`RTB.Schanuel.transcendental_real_log`). -/
+def lamTr (c : ℚ) : String :=
+  if 0 < c ∧ c ≠ 1 then
+    s!"; for the functions themselves L = log({qStr c}) is transcendental over Q (" ++
+      schanuelBy "RTB.Schanuel.transcendental_real_log" ++ ")"
+  else ""
 
 abbrev QLL := RFC.RatFuncC (RFC.RatFuncC ℚ)
 
@@ -3893,19 +3908,20 @@ def lam2Decide (p : PE) : Option (String × Bool × String) :=
     if !meGuard p (fun t ↦ some [CF.ofF t, CF.exp (CF.mul l1 (polyAt b₁ t)),
         CF.exp (CF.mul l2 (polyAt b₂ t)), l1, l2]) e then none
     some (s!"in Q(M)(L)(x)(t1)(t2) with the constants L = log({qStr c₁}), M = log({qStr c₂}) " ++
-        s!"(taken algebraically independent), t1 = exp(L*({polyStr b₁})), " ++
+        s!"(algebraically independent by Schanuel's theorem), t1 = exp(L*({polyStr b₁})), " ++
         s!"t2 = exp(M*({polyStr b₂}))",
       Tower.decideExpExp a₁ a (fun n ↦ if n = 0 then RFC.tvar else mu) e,
       "decideExpExp_spec over Q(M)(L) with expIndZ_lam, on the tree in x, t1, t2, L, M; " ++
-        "for the functions themselves it assumes log(" ++ qStr c₁ ++ "), log(" ++ qStr c₂ ++
-        ") algebraically independent")
+        "for the functions themselves log(" ++ qStr c₁ ++ "), log(" ++ qStr c₂ ++
+        ") are algebraically independent (" ++ schanuelBy "Uni.lam2_embed_real" ++ ")")
   | _ => none
 
 /-- **Constant bases, the weakest hypothesis first**: the deciders whose only hypothesis on the
 constants is `LogLin` (an integer relation `∑ kᵢ log cᵢ = 0` holds only if `∏ cᵢ^kᵢ = 1`: true
 of the real logarithms by unique factorisation), on the expression itself (`logLinDecide_spec`,
 `lpDecide_spec`, `poleDecide_spec`, `prodLLDecide_spec`); `lam2Better` tries `lam2Decide` (which
-takes `log c₁`, `log c₂` algebraically independent, not known) only when none of them applies. -/
+needs `log c₁`, `log c₂` algebraically independent: Schanuel's theorem, `Uni.lam2_embed_real`) only
+when none of them applies. -/
 def llDecide (p : PE) : Option (String × Bool × String) :=
     match p.toUE with
     | none => none
@@ -5844,7 +5860,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
       (lamDecide c p0).map fun (db : String × Bool) ↦
         [s!"integrand = {e.toStr}, in Q(L)(x)(t) with the constant L = log({qStr c}) and " ++
           s!"t = exp(L*({db.1}))", if db.2 then "elementary" else "not elementary",
-          "[certified decision: decideExp_spec over Q(L), on the tree in x, t, L]"]
+          "[certified decision: decideExp_spec over Q(L), on the tree in x, t, L" ++ lamTr c ++
+            "]"]
     | _, _ => none
   let withCert (disp : List String) : List String :=
     match lamCert with
@@ -5914,7 +5931,10 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             "the antiderivative is not displayed)" else "not elementary"]
     | _, _ => none
   match lamGen with
-  | some ls => ls ++ certD "decideExp_spec over Q(L), on the tree in x, t, L"
+  | some ls => ls ++ certD ("decideExp_spec over Q(L), on the tree in x, t, L" ++
+      match p0.constLogs with
+      | [c] => lamTr c
+      | _ => "")
   | none =>
   match p0.trigArgs with
   | α :: αs =>
@@ -7168,7 +7188,8 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
             | [c] => (lamDecide c p0).map fun (db : String × Bool) ↦
               ([s!"integrand = {e.toStr}, in Q(L)(x)(t) with the constant L = log({qStr c}) " ++
                 s!"and t = exp(L*({db.1}))", if db.2 then "elementary" else "not elementary",
-                "[certified decision: decideExp_spec over Q(L), on the tree in x, t, L]"], db.2)
+                "[certified decision: decideExp_spec over Q(L), on the tree in x, t, L" ++
+                  lamTr c ++ "]"], db.2)
             | _ :: _ :: _ => (lam2Better p0).map fun (r : String × Bool × String) ↦
               ([s!"integrand = {e.toStr}, " ++ r.1, if r.2.1 then "elementary"
                 else "not elementary", "[certified decision: " ++ r.2.2 ++ "]"], r.2.1)
@@ -10188,8 +10209,8 @@ def a136MuText (p : PE) : Option (List String) := do
       "exponential v of a linear argument as the variable",
     if b then "elementary" else "not elementary",
     "[certified decision under the hypothesis that mu = exp(i*h) is transcendental over Q " ++
-      "(true for h rational nonzero by the Lindemann-Weierstrass theorem; a hypothesis of the " ++
-      "theorem, not an axiom): the value of tmDecide on the read expression: Q(i)(mu) " ++
+      "(a hypothesis of the theorem, not an axiom; true for h rational nonzero, " ++
+      schanuelBy "Uni.mu_transc_of_algebraic" ++ "): the value of tmDecide on the read expression: Q(i)(mu) " ++
       "embedded in the constants (sh_embed), D = (a v)^(-1) d/dx for v = exp(a x), the other " ++
       "exponentials exp(p x + R(v)), R over Q(i)(mu), hyperexponential over Q(i)(mu)(v) " ++
       "(tmEtaChk), theta = a x with D theta = 1/v: Tower.decide3 of the shape hexpPrim over " ++
@@ -10335,6 +10356,90 @@ def a141NestText (p : PE) : Option (List String) := do
       "decision moved back by hasElementaryIntegral_rescale_iff; also after u = log(x), " ++
       "v = exp(x) (twBase_ok) (tlChain_ok: correct in every differential field generated by " ++
       "x and values realizing the nodes of the read expression)]"]
+
+/-- (a145) A radical of a non-constant radicand. -/
+def a145XRoot : Uni.UE → Bool
+  | .root _ (.cst _) => false
+  | .root _ _ => true
+  | _ => false
+
+/-- (a145) A quotient by an expression with both a radical of a non-constant radicand and an
+exponential node. -/
+def a145MixInv : Uni.UE → Bool
+  | .add a b | .mul a b => a145MixInv a || a145MixInv b
+  | .neg a => a145MixInv a
+  | .inv a => (a.nodes.any a145XRoot && !(Uni.expNodes a).isEmpty) || a145MixInv a
+  | _ => false
+
+/-- (a145) The number of quotients by an expression with an exponential node, with multiplicity
+(`(tan²x + 1)·asin x + tan x/√(1 − x²)`: 9, over 20 s; the decided targets: at most 6). -/
+def a145InvC : Uni.UE → ℕ
+  | .add a b | .mul a b => a145InvC a + a145InvC b
+  | .neg a => a145InvC a
+  | .inv a => (if (Uni.expNodes a).isEmpty then 0 else 1) + a145InvC a
+  | _ => 0
+
+/-- (a145) A quotient by a product of two expressions with an exponential node (`(2 + sin x)²`). -/
+def a145SqInv : Uni.UE → Bool
+  | .add a b | .mul a b => a145SqInv a || a145SqInv b
+  | .neg a => a145SqInv a
+  | .inv (.mul b c) => (!(Uni.expNodes b).isEmpty && !(Uni.expNodes c).isEmpty) ||
+      a145SqInv b || a145SqInv c
+  | .inv a => a145SqInv a
+  | _ => false
+
+/-- (a145) A quotient by an expression with a radical of a non-constant radicand (outside the
+nodes: `1/√(1 − x²)`, not the radical inside the arc node). -/
+def a145RootInv : Uni.UE → Bool
+  | .add a b | .mul a b => a145RootInv a || a145RootInv b
+  | .neg a => a145RootInv a
+  | .inv a => a.nodes.any a145XRoot || a145RootInv a
+  | _ => false
+
+/-- (a145) **The arcsine products left by a140** (`Mixed/AsinMore.lean`): after a140's
+`x = (sin u − q)/p` and `T = exp(i u)`, two exponential nodes beside the arc node
+(`eˣ sin x asin x`, `eˣ cos x asin(x/3)`: the integrand is `u A + B` with three
+exponentials over `ℚ(i)(T)`) are integrated by parts, `∫ u A = G u − ∫ G` with `G` an
+antiderivative of `A` in the field of the nodes (proposed by linear algebra, checked formally:
+`Uni.IB.ibpX_ok`), the rest decided by `tqChain` (two exponentials with dependent characters
+`exp(S)`, `exp(i S)` over `ℚ(i)(T)`, a145's rationality test in `hexpHexpComb`); a quotient by
+an expression in one exponential (`cos x asin x/(2 + sin x)`, `tan x asin x`) is decided with
+the exponential at the bottom and `θ = log T` on top (`primHexp`, `Uni.TQP.tqDecideP_ok`).
+Gated: an arc node of a linear argument, no quotient in the arguments, at most two exponentials
+in the reading; one only with a quotient by an expression with an exponential, and no quotient by
+a product of a radical of `x` and an expression with an exponential (`1/(√(1 − x²)(2 + sin x))`
+beside `asin x/(2 + sin x)²`: 4–10 s and more), not a quotient by a square of such an expression
+beside a quotient by a radical of `x` (`sin x asin(x/2)/(cos x + 3)² + 1/((cos x + 3) 2√(1 − x²/4))`:
+over 20 s), fewer than eight quotients by expressions with an exponential. -/
+def a145AsinText (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty && p.expArgsAll.isEmpty then none
+  if !((p.trigArgsAll ++ p.expArgsAll).all PE.a133NoDiv) then none
+  let ue ← p.trigNestUE
+  if (Uni.AT.findArc ue).isEmpty then none
+  let ne := (Uni.expNodes ue).length
+  if ne > 2 then none
+  if ne ≤ 1 && !a140BadInv ue then none
+  if ne = 2 && a140BadInv ue then none
+  if a145MixInv ue || a145InvC ue ≥ 8 || (a145SqInv ue && a145RootInv ue) then none
+  let b ← Uni.AT.asMore ue
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), " ++
+      "cos a = (t + 1/t)/2, t = exp(i*a), i = root(-1, 2), then in u = asin(L) (or " ++
+      "u = -acos(L)) for a linear L, x = (sin(u) - q)/p",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of asMore on the read expression: the reading in u " ++
+      "(aCoreA_spec, the derivation rescaled by dx/du), sin(u), cos(u) read through " ++
+      "T = exp(i u) (teExp_tdok); then one exponential exp(b) beside T with the logarithm " ++
+      "theta of T on top (Tower.decide3 of the shape primHexp over Q(i)(T), " ++
+      "decide3_primHexpX_spec, tqFor1P_spec), or u^k A + R = (G u^k)' + (R - k G u^(k-1)) " ++
+      "with dUE(G) = A checked in the Laurent normal form over the nodes (step_val, " ++
+      "ibpRed_spec, ibpX_ok) and the rest decided by tqChain (tqChain_ok); also after " ++
+      "another square root of c^2 (1 - L^2) is written +/- c root(1 - L^2, 2), both signs " ++
+      "agreeing (rootSgnK_ok) (asMore_ok: correct in every differential field generated by " ++
+      "x and values realizing the nodes of the read expression)]"]
+
+/-- (a145) a140's arcsine route, then a145's. -/
+def a145AsinFirst (p : PE) : Option (List String) :=
+  (a140AsinFirst p).orElse fun _ ↦ a145AsinText p
 
 /-- (a134) **A curve `yⁿ = p(x)` of genus at least 1 over a number field of constants**
 (`Mixed/CurveNFDecide.lean`, `Uni.uDecideCurveNF_ok : UOK`): one root `κ` of a rational
@@ -10600,9 +10705,10 @@ def a142ShiftText (p : PE) : Option (List String) := do
       s!"h = {hS}: sin(k b + n h) = (w - 1/w)/(2i), cos(k b + n h) = (w + 1/w)/2, " ++
       "w = mu^n t^k, t = exp(i*b), mu = exp(i*h), i = root(-1, 2)",
     if b then "elementary" else "not elementary",
-    "[certified decision under the hypothesis that cos(h) is transcendental over Q (true " ++
-      "for h algebraic nonzero by the Lindemann-Weierstrass theorem: exp(i h) is " ++
-      "transcendental; a hypothesis of the theorem, not an axiom): the value of tDecideSA on " ++
+    "[certified decision under the hypothesis that cos(h) is transcendental over Q (a " ++
+      "hypothesis of the theorem, not an axiom; true for h algebraic nonzero, exp(i h) being " ++
+      "transcendental, " ++ schanuelBy "Uni.mu_transc_of_algebraic" ++ "): the value of " ++
+      "tDecideSA on " ++
       "the parsed expression (tDecideSA_spec_val: in every differential field with " ++
       "S' = b'C, C' = -b'S, S^2 + C^2 = 1 and constants P, Q with P^2 + Q^2 = 1, " ++
       "P transcendental over Q, the sine and the cosine of each argument k b + n h by the " ++
@@ -10675,8 +10781,8 @@ def a142MuText (p : PE) : Option (List String) := do
       "as the variable",
     if b then "elementary" else "not elementary",
     "[certified decision under the hypothesis that mu = exp(i*h) is transcendental over Q " ++
-      "(true for h algebraic nonzero by the Lindemann-Weierstrass theorem; a hypothesis of the " ++
-      "theorem, not an axiom): the value of tmDecide on the read expression, whose node mu is " ++
+      "(a hypothesis of the theorem, not an axiom; true for h algebraic nonzero, " ++
+      schanuelBy "Uni.mu_transc_of_algebraic" ++ "): the value of tmDecide on the read expression, whose node mu is " ++
       "only asked to be a nonzero constant (Realizes) and transcendental (UOKS): Q(i)(mu) " ++
       "embedded in the constants (sh_embed), D = (a v)^(-1) d/dx for v = exp(a x), the other " ++
       "exponentials exp(p x + R(v)), R over Q(i)(mu), hyperexponential over Q(i)(mu)(v) " ++
@@ -11035,8 +11141,8 @@ def a144ExpMuText (p : PE) : Option (List String) := do
       "exp(i*1) of the reading), i = root(-1, 2)",
     if b then "elementary" else "not elementary",
     "[certified decision under the hypothesis that mu = exp(h) is transcendental over Q " ++
-      "(true for h rational nonzero by the Hermite-Lindemann theorem; a hypothesis of the " ++
-      "theorem, not an axiom): the value of " ++ how ++ " on the read expression, whose node " ++
+      "(a hypothesis of the theorem, not an axiom; true for h rational nonzero, " ++
+      schanuelBy "Uni.mu_transc_of_algebraic" ++ "): the value of " ++ how ++ " on the read expression, whose node " ++
       "mu is only asked to be a nonzero constant (Realizes) and transcendental (UOKS): " ++
       "Q(i)(mu) embedded in the constants (sh_embed)]"]
 
@@ -11332,7 +11438,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     | none =>
     -- the parsed expression itself
     let direct : Option (List String) := ((((((a144SfText p).orElse fun _ ↦
-      a140AsinFirst p).orElse fun _ ↦
+      a145AsinFirst p).orElse fun _ ↦
       a136MuFirst p).orElse fun _ ↦ a136QuotText p).orElse fun _ ↦ a133TrigFirst p).orElse fun _ ↦
       a141NestText p).orElse fun _ ↦
       match p.toUE with
@@ -11918,14 +12024,17 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision under LogRel (Hermite-Lindemann: an integer combination of " ++
                 "the logarithms of positive rationals c_i is transcendental unless " ++
-                "prod c_i^k_i = 1): the value of prodDecideL on the parsed expression, the " ++
+                "prod c_i^k_i = 1; it holds for the real logarithms, " ++
+                schanuelBy "Uni.logRel_real" ++ "): the value of prodDecideL on the parsed " ++
+                "expression, the " ++
                 "product c1^q c2^q read as (c1 c2)^q and decided by uDecide0 in its field " ++
                 "(prodDecideL_spec)]"]
             | none =>
             match Uni.ratioDecide ue with
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision under LogRelGS (Gelfond-Schneider: log c / log d is " ++
-                "transcendental for multiplicatively independent positive rationals c, d): the " ++
+                "transcendental for multiplicatively independent positive rationals c, d; it " ++
+                "holds for the real logarithms, " ++ schanuelBy "Uni.logRelGS_real" ++ "): the " ++
                 "value of ratioDecide on the parsed expression, decided in Q(log c/log d)(x)(c^x)" ++
                 "(d^x) with the derivation rescaled by 1/log d (ratioDecide_spec)]"]
             | none =>
@@ -11936,7 +12045,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
                 "L the logarithm of a rational constant c", ans b,
               "[certified decision under the transcendence of L = log c over Q (Hermite-" ++
                 "Lindemann, LogQ for one constant: the clause of Realizes for the logarithm of a " ++
-                "rational other than 1): the value of cxDecide on the parsed expression, decided " ++
+                "rational other than 1; it holds for the real logarithm, " ++
+                schanuelBy "Uni.realizes_log_real" ++ "): the value of cxDecide on the parsed " ++
+                "expression, decided " ++
                 "over the constant field Q(L) (RFC.RatFuncC, with its natural-number test and " ++
                 "rational roots, RatFuncCRoots): a primitive log u or atan u and exp(a), a a " ++
                 "polynomial over Q(L), by Tower.decide3 expPrim (runExpPrimL_spec), or two " ++
@@ -13007,9 +13118,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       pure [s!"integrand = {p.str}, the arguments read as k b + n h with b = {polyStr β}, " ++
           s!"h = {qStr η}: sin(k b + n h) = (w - 1/w)/(2i), cos(k b + n h) = (w + 1/w)/2, " ++
           "w = mu^n t^k, t = exp(i*b), mu = exp(i*h), i = root(-1, 2)", ans b,
-        "[certified decision under the hypothesis that cos(h) is transcendental over Q (true " ++
-          "for h rational nonzero by the Lindemann-Weierstrass theorem; a hypothesis of the " ++
-          "theorem, not an axiom): the value of tDecideSN on the parsed expression " ++
+        "[certified decision under the hypothesis that cos(h) is transcendental over Q (a " ++
+          "hypothesis of the theorem, not an axiom; true for h rational nonzero, " ++
+          schanuelBy "Uni.mu_transc_of_algebraic" ++ "): the value of tDecideSN on the " ++
+          "parsed expression " ++
           "(tDecideSN_spec_val, runTrigS_spec: in every differential field with " ++
           "S' = b'C, C' = -b'S, S^2 + C^2 = 1 and constants P, Q with P^2 + Q^2 = 1, " ++
           "P transcendental over Q, the sine and the cosine of each argument k b + n h by the " ++
@@ -13752,7 +13864,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "sum k_i a_i = sum m_j log b_j gives prod exp(a_i)^k_i = prod b_j^m_j, as " ++
           "exp(a + b) = exp(a) exp(b) and exp(log b) = b; the logarithms of positive rationals " ++
           "are values of log: sum k_i log c_i = 0 when prod c_i^k_i = 1 (log ab = log a + " ++
-          "log b) and transcendental otherwise (Hermite-Lindemann)): the value of cbDecideT " ++
+          "log b) and transcendental otherwise (Hermite-Lindemann); LogQ holds for the real " ++
+          "logarithm, " ++ schanuelBy "Uni.logQ_real" ++ "): the value of cbDecideT " ++
           "on the parsed expression: cbNorm, checked by CBPlan.ok, then " ++ nm ++
           " on the rewritten expression (cbDecideT_spec, cbNorm_spec: the rewritten " ++
           "expression is realized with the same value, generates the same field and " ++
@@ -13767,7 +13880,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         "constants written as integer multiples of log b for one base b (cnNorm)"
       let lq := "under LogQ (the logarithms of positive rationals are values of log: " ++
         "sum k_i log c_i = 0 when prod c_i^k_i = 1, log ab = log a + log b; and transcendental " ++
-        "otherwise, Hermite-Lindemann)"
+        "otherwise, Hermite-Lindemann; it holds for the real logarithm, " ++
+        schanuelBy "Uni.logQ_real" ++ ")"
       match Uni.cnDecide (uSearchU search) ue with
       | some (b, nm) =>
         pure [rd, ans b,
@@ -13785,7 +13899,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "[certified decision under ExpHom and LogQ (the exponential nodes are values of exp: " ++
             "exp(a1)/exp(a2) = b^n when a1 - a2 = n log b; the logarithms of positive " ++
             "rationals are values of log: sum k_i log c_i = 0 when prod c_i^k_i = 1, and " ++
-            "transcendental otherwise, Hermite-Lindemann): the value of ceDecide on the parsed " ++
+            "transcendental otherwise, Hermite-Lindemann; LogQ holds for the real logarithm, " ++
+            schanuelBy "Uni.logQ_real" ++ "): the value of ceDecide on the parsed " ++
             "expression: ceNorm, checked by CNPlan.okE (c = b^k, sum r k = 1, only exponentials " ++
             "with the same canonical exponent made one), then " ++ nm ++ " on the rewritten " ++
             "expression (ceDecide_spec, ceNorm_spec: the rewritten expression is realized with " ++

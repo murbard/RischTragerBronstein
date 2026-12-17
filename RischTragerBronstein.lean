@@ -2453,3 +2453,7 @@ import RischTragerBronstein.Mixed.TrigShiftFree
 import RischTragerBronstein.Mixed.TrigExpMu
 import RischTragerBronstein.Mixed.TrigMu2
 import RischTragerBronstein.Mixed.UnifiedAntiPrint
+import RischTragerBronstein.Transcendence.Schanuel
+import RischTragerBronstein.Transcendence.SchanuelLog
+import RischTragerBronstein.Mixed.SchanuelReal
+import RischTragerBronstein.Mixed.AsinMore

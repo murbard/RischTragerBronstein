@@ -12,7 +12,10 @@ part). If `zη₁ + cη₂ = e′ / e` then `z η₁ᴴ + c η₂ᴴ = 0`
 
 * if exactly one Hermite part vanishes, the relation is impossible;
 * if both are nonzero and not proportional (`linSolve` fails), it is impossible;
-* if `η₁ᴴ = -(1/k) η₂ᴴ`, then `zη₁ + cη₂ = c (k η₁ + η₂)` must have only rational residues;
+* if `η₁ᴴ = -(1/k) η₂ᴴ`, then `k = z/c` is rational: a `k` equal to none of the rational
+  candidates of `HasRatRoots` (`k = i` over `ℚ(i)`: `exp(sin x)` and `exp(i sin x)`, a145)
+  refutes it;
+* else `zη₁ + cη₂ = c (k η₁ + η₂)` must have only rational residues;
   a non-rational residue of the reduced fraction `k η₁ + η₂` refutes it.
 
 Only the case `η₁ᴴ = η₂ᴴ = 0` (both with only simple poles and no polynomial part) is not covered.
@@ -47,7 +50,9 @@ def hexpHexpComb (Hn₁ Hd₁ Hn₂ Hd₂ : CPoly R) : Bool :=
     match linSolve [mul (Tower.hermPartH Hn₁ Hd₁).1 (Tower.hermPartH Hn₂ Hd₂).2]
         (smul (-1) (mul (Tower.hermPartH Hn₂ Hd₂).1 (Tower.hermPartH Hn₁ Hd₁).2)) with
     | none => true
-    | some [k] => nonRatResidue (combFrac k Hn₁ Hd₁ Hn₂ Hd₂)
+    | some [k] =>
+      (HasRatRoots.ratRoots ([-k, 1] : CPoly R)).all (fun q ↦ decide (k ≠ (q : R))) ||
+        nonRatResidue (combFrac k Hn₁ Hd₁ Hn₂ Hd₂)
     | _ => false
 
 /-- **The full independence certificate.** -/
@@ -263,6 +268,25 @@ theorem hexpHexpComb_hom (ι : R →+* S) (hD : ∀ P : S[X], P′ = derivative 
       have h1 := congrArg (Polynomial.map ι) hlc
       rw [Polynomial.map_mul, map_C, ← hcross] at h1
       exact C_inj.mp (mul_right_cancel₀ hv0 h1)
+    -- `k = z/c` is rational: the first disjunct (no rational candidate equal to `k`) is refuted
+    rcases Bool.or_eq_true_iff.mp hcomb with hq | hcomb
+    · exfalso
+      have hkq : k = (((z : ℚ) / c : ℚ) : R) := by
+        apply hιinj
+        rw [hkz, map_ratCast]
+        push_cast
+        rfl
+      have hP0 : toPoly ([-k, 1] : CPoly R) ≠ 0 := by
+        intro h0
+        have := congrArg (Polynomial.coeff · 1) h0
+        simp at this
+      have hmem := HasRatRoots.ratRoots_spec ([-k, 1] : CPoly R) ((z : ℚ) / c) hP0 (by
+        simp only [toPoly_cons, toPoly_nil, mul_zero, add_zero, eval_add, eval_C, eval_mul,
+          eval_X]
+        rw [← hkq]; ring)
+      have := List.all_eq_true.mp hq _ hmem
+      rw [← hkq] at this
+      simp at this
     -- the combined fraction
     set F := combFrac k Hn₁ Hd₁ Hn₂ Hd₂ with hF
     have hF2 : toPoly F.2 ≠ 0 := normCoeff_den_ne_zero _

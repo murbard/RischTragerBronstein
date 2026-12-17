@@ -5398,3 +5398,63 @@ N | 1/(sqrt(3*x**2 - 2*x - 2) + sqrt(-3*x**5 - 2*x**4 + 3*x**3 + 2*x + 2))
 N | 1/(sqrt(2 - 3*x) + sqrt(2*x**5 + 2*x**3 + 3*x**2 + 3*x + 3))
 N | 1/(sqrt(2*x - 1) + sqrt(-x**5 + x**4 - 3*x**3 - x**2 - x + 2))
 N | 1/(sqrt(2*x**2 + 3*x - 3) + sqrt(x**5 + 3*x**3 + 3*x**2 + 2*x + 3))
+# a145 new vectors (appended to tests/integrals.txt for the benchmarks; not in the diff).
+# Independent checks: see each block (ibpcheck = gen/ibpcheck.py: after x = (sin u - q)/p, the integrand
+#   in v = exp(i u) grouped by exponential monomial, each Risch equation y' + R'y = f solved in
+#   Laurent polynomials in v (degree bound 14), none solvable => not elementary; qcheck = gen/qcheck.py).
+
+# a145: two exponentials beside asin/acos after x = (sin u - q)/p (asMore: integration by parts in u, then tqChain with the rationality test in hexpHexpComb); N by ibpcheck (no Risch equation of the coefficient of u solvable); acos = pi/2 - asin, the pi/2 h part elementary
+N | exp(x)*sin(x)*asin(3*x)
+N | exp(x)*sin(x)*asin(2*x - 1)
+N | exp(x)*cos(x)*asin(x/2 + 1/2)
+N | exp(x)*cos(x)*asin(x)
+N | exp(2*x)*cos(x)*asin(2*x - 1)
+N | exp(2*x)*cos(x)*asin(x)
+N | exp(-x)*sin(2*x)*asin(x - 2)
+N | exp(-x)*sin(2*x)*asin(x/3)
+N | cos(x)*sinh(x)*asin(x - 2)
+N | cos(x)*sinh(x)*asin(3*x)
+N | x*exp(x)*sin(x)*asin(2*x - 1)
+N | x*exp(x)*sin(x)*asin(x/2 + 1/2)
+N | exp(x/2)*cos(x)*asin(x/2 + 1/2)
+N | exp(x/2)*cos(x)*asin(x/3)
+N | exp(x)*sin(x)*cos(x)*asin(x)
+N | exp(x)*sin(x)*cos(x)*asin(x/3)
+N | sin(2*x - 1)*cosh(x)*asin(3*x)
+N | sin(2*x - 1)*cosh(x)*asin(x/2)
+N | exp(x)*sin(x + 1)*asin(x)
+N | exp(x)*sin(x + 1)*asin(x/2 + 1/2)
+N | exp(3*x)*sin(x)**2*asin(x/3)
+N | exp(3*x)*sin(x)**2*asin(x - 2)
+N | exp(x)*sin(x)*acos(x)
+N | exp(x)*cos(x)*acos(x/2)
+
+# a145: quotients by a trigonometric or exponential expression beside asin/acos (asMore: tqDecideP, the exponential at the bottom, theta = log T on top); N by qcheck: Liouville for theta = asin(L) over K = C(x, sqrt(1-L^2), T), T = exp(ix) (or exp x), forces h = 2a theta' + b', b in K, and h (the coefficient of asin L) has a simple normal pole in T with a non-zero residue, which b' cannot have
+N | cos(x)*asin(x)/(2+sin(x))
+N | cos(x)*asin(x/3)/(2+sin(x))
+N | tan(x)*asin(x)
+N | asin(2*x-1)*tan(x)
+N | tan(x)*acos(x)
+N | asin(x)/sin(x)
+N | asin(x)/cos(x)
+N | asin(x)/(sin(x)*cos(x))
+N | asin(x)/(2+sin(x))
+N | asin(x/2)/(3+cos(x))
+N | sin(x)*asin(x/2)/(3+cos(x))
+N | x*asin(x)/(2+cos(x))
+N | asin(x)/(1+exp(x))
+N | exp(x)*asin(x)/(1+exp(x))
+N | cos(x)*asin(x)/(sin(x)+2) + 1/sqrt(1-x**2)
+N | tan(x)*asin(x) + tan(x)/sqrt(1-x**2)
+
+# a145: (tan^2 x + 1) asin x and tan^2 x asin x (asMore); N: Liouville gives b = tan x + c (resp. tan x - x + c), a = 0, and then int (tan x + c)/sqrt(1 - x^2) elementary; its Rothstein-Trager residue at T^2 + 1 (T = exp(ix)) is -1/sqrt(1 - x^2), not constant
+N | (tan(x)**2+1)*asin(x)
+N | asin(x)*tan(x)**2
+
+# a145: a constant factor e: exp(x+1) sin x asin x = e * exp(x) sin x asin x, N as exp(x) sin x asin x (ibpcheck: not elementary)
+N | exp(x+1)*sin(x)*asin(x)
+N | exp(x)*sin(x)*asin(x)
+
+# a145: cos x asin x/(2 + sin x) + 1/(2 + sin x) (asMore), N by qcheck on h = cos x/(2 + sin x) (the asin-free term does not enter the coefficient of theta)
+N | cos(x)*asin(x)/(2+sin(x)) + 1/(2+sin(x))
+

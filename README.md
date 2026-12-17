@@ -7,8 +7,16 @@ Bronstein), built so that **both answers are theorems**:
   (`Differential.HasElementaryIntegral`, Bronstein Def. 5.1.3 — constants may grow);
 * if it answers *no*, **no** elementary extension contains an antiderivative.
 
-No `sorry`, no extra axioms, no `native_decide` (every headline theorem depends only on `propext`,
-`Classical.choice`, `Quot.sound`). Kernel computations use `decide +kernel`.
+No `sorry`, no `native_decide`, and **one axiom**: `RTB.Schanuel.schanuel`
+(`Transcendence/Schanuel.lean`), Schanuel's theorem stated verbatim as it is proved in Lean in
+[`openai/math`](https://github.com/openai/math) (commit `0a7d702b`, theorem
+`OAI.NumberTheory.Transcendence.schanuel`; build and kernel replays checked independently at
+https://math.mit.edu/~drew/schanuel/), admitted instead of importing that repository. It is used
+only by the theorems of `Transcendence/SchanuelLog.lean` and `Mixed/SchanuelReal.lean`, which
+prove the named transcendence hypotheses of the deciders (`LogQ`, `LogRel`, `LogRelGS`, the
+logarithm clause of `Realizes`, the two constants of `lam2Decide`, `UOKS`, `MuIndep`) for the real
+functions; every decider, every headline theorem and every other theorem depends only on
+`propext`, `Classical.choice`, `Quot.sound`. Kernel computations use `decide +kernel`.
 
 ## Status — what is decided, with verified executables
 
@@ -1892,7 +1900,7 @@ in `uClass` for `UE` inputs), `kumDecideTotal_spec` (one radical with a tower, c
 | asin/acos (primitive over the conic `y² = 1 − x²`) | `conDecide` | `asin x`, `log(x + √(1−x²))` | a class for `runCon` |
 | exact derivatives, sums of logarithmic derivatives, `a xᵏ u` | `epDecide`, `ldDecide`, `exDecide`, `tDecideLD`, `tDecideEX` | `eˣ·e^{x+1}`, `√x + ∛(x+1) + ⁵√(x+2)` | these answer *elementary* only; their complement is not decided |
 | hyperexponential `exp(q t + p(x))` over a primitive `t` | `hexpDecide` | | a class for its run |
-| constants `cˣ` | `ratioDecide`, `prodDecideL` (conditional on `LogRel`, `LogRelGS` — Hermite–Lindemann, Gelfond–Schneider, not proved), `prodDecideG` | `2ˣ 3ˣ/x` | the transcendence hypotheses |
+| constants `cˣ` | `ratioDecide`, `prodDecideL` (conditional on `LogRel`, `LogRelGS` — Hermite–Lindemann, Gelfond–Schneider; proved for the real logarithms from Schanuel's theorem, `Uni.logRel_real`, `Uni.logRelGS_real`), `prodDecideG` | `2ˣ 3ˣ/x` | the transcendence hypotheses |
 | dependent exponentials `exp(k b)` | the `pow` route (`pRun_spec`, `uRun_spec`): the tool reads `exp(k b)` as `exp(b)ᵏ` | `exp(2x)/(eˣ+1)`, `sinh x/x` | a theorem relating the realizations: in the `Realizes` semantics `exp(2x)` is any solution of `θ′ = 2θ`, i.e. `c·exp(x)²` for a constant `c`, and the answer can depend on `c` (`(exp(2x) − exp(x)²)/x` is `0` under the reading, not elementary for `c ≠ 1`); the function semantics `FrontSem` (`ExpLog`, `normalizeS`) is the right one and is not yet the semantics of `UE` |
 | several radicals through a substitution | `uDecideSg`, `uDecideProd`, `uDecideEuler`, `covDecide` (cover data from tool code), `tDecideRt`, `tDecideRtN`, `sqDecideX` | `√(x²+1) + ⁴√(x²+1)`, `cbrt(x²(x²+1))` with a certificate | classes as for `clsInv`; for `covDecide`, the cover must be computed by library code |
 | roots over a transcendental level | the certificates `rootTower`, `sqrtTower`, `sqrtTowerP`, `rootTowerX` (`UCert.cls = false`) | `x √(eˣ+1)`, `√(eˣ+x)`, `∛(x+eˣ)`, `√(log x + x)/(log x − 1)` | **eventual answers**: `∀ e, clsRT e → ∃ N, (uRun (.rootTower n a N) e).isSome` (proved in the library for the underlying deciders on their tower types — `kr_decided`, `kx_decided`, `kxDecideNC_decides`, `frontSqrtPAuto_decides` — but not stated for `uRun` on `UE`); with it `Nat.find` gives the total function as `front_terminates` did for `integrateTF` |
@@ -2197,9 +2205,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 4845 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini under load from other jobs (load average 4 to 8): default mode 1928 s in total, `--total` 2095 s, `--ref` 1085 s,
-`--nocert` 1023 s, the slowest about 7 s — `⁶√(2x⁶+1)` (two modes at a time); at 4791 vectors under load 4 to 9 the default 1903 s, `--total` 2078 s, `--ref` 1141 s, `--nocert` 1080 s; at 4733 vectors under load 4 to 11 the default 1853 s, `--total` 2023 s, `--ref` 1045 s, `--nocert` 983 s; at 4027 vectors on a quiet Mac the default 1619 s, `--total` 1791 s, `--ref` 917 s, `--nocert` 865 s; at 3960 vectors the default 1686 s beside one agent's benchmark; at 3857 vectors the default 1717 s under heavy load; at 3819 vectors the default 1514 s; at 3542 vectors the default 1419 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load; 10 more inputs answered only by checking a proposal of the tool's own search — 9 elementary arctangent integrals and `acos(x)·asin(x)` — are kept apart in `tests/proposal-only.txt`, correct in the default, `--total` and `--ref` modes; since a147 the arctangents are answered in `--nocert` too, `acos(x)·asin(x)` is outside its class; a139's 11 radicals read up to a sign moved to `tests/integrals.txt` with a147, which answers them in every mode); at 3432 vectors the default 1360 s; at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+**Counts** (`tests/integrals.txt`, 4890 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini (load average 3 to 6): default mode 1937 s in total, `--total` 2100 s, `--ref` 1095 s,
+`--nocert` 1032 s, the slowest about 7 s — `⁶√(2x⁶+1)` (two modes at a time); at 4845 vectors under load 4 to 8 the default 1928 s, `--total` 2095 s, `--ref` 1085 s, `--nocert` 1023 s; at 4791 vectors under load 4 to 9 the default 1903 s, `--total` 2078 s, `--ref` 1141 s, `--nocert` 1080 s; at 4733 vectors under load 4 to 11 the default 1853 s, `--total` 2023 s, `--ref` 1045 s, `--nocert` 983 s; at 4027 vectors on a quiet Mac the default 1619 s, `--total` 1791 s, `--ref` 917 s, `--nocert` 865 s; at 3960 vectors the default 1686 s beside one agent's benchmark; at 3857 vectors the default 1717 s under heavy load; at 3819 vectors the default 1514 s; at 3542 vectors the default 1419 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load; 10 more inputs answered only by checking a proposal of the tool's own search — 9 elementary arctangent integrals and `acos(x)·asin(x)` — are kept apart in `tests/proposal-only.txt`, correct in the default, `--total` and `--ref` modes; since a147 the arctangents are answered in `--nocert` too, `acos(x)·asin(x)` is outside its class; a139's 11 radicals read up to a sign moved to `tests/integrals.txt` with a147, which answers them in every mode); at 3432 vectors the default 1360 s; at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2220,10 +2228,14 @@ never gave
 one. Answers that rest on a named
 hypothesis say so in their certificate line: `LogLin` (proved for the real logarithms), `LogQ`
 (the logarithm of a positive rational other than 1 is transcendental: Hermite–Lindemann),
-`LogRelGS` (Gelfond–Schneider), `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
+`LogRelGS` (Gelfond–Schneider) — the last two, `LogRel` and the algebraic independence of two
+logarithms are proved for the real logarithms from Schanuel's theorem (`Mixed/SchanuelReal.lean`;
+the certificate line says "by Schanuel's theorem: …, axiom RTB.Schanuel.schanuel, proved in
+openai/math") —, `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
-analytic part of its proof).
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **3797 complete certified answers** (66 more after a change of variable made by the tool) —
+analytic part of its proof; proved from Schanuel's theorem for algebraic `h ≠ 0`,
+`Uni.mu_transc_of_algebraic`).
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **3842 complete certified answers** (66 more after a change of variable made by the tool) —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 923
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2231,7 +2243,7 @@ displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **4845 of 4845** correctly, none outside the class (2095 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **4890 of 4890** correctly, none outside the class (2100 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -2336,12 +2348,13 @@ arctangent: `log x · sin x`, `sin(x)/log(x)`, `atan x · sin x` (not elementary
 `exp(x log c)`: the node `log c` of a rational constant is a constant `λ`, and the decision
 depends on its value (`2ˣ/x` is `1/x` for `λ = 0`). `Realizes` therefore says that the
 logarithm of a rational constant other than `1` is transcendental over `ℚ` — the theorem of
-Lindemann, a hypothesis on the field and not an axiom; no other class uses it. Then `ℚ(λ)`
+Lindemann, a hypothesis on the field (proved for the real logarithm from Schanuel's theorem,
+`Uni.realizes_log_real`); no other class uses it. Then `ℚ(λ)`
 embeds in the constants (`RFC.evalHom`), and `Tower.decideExp` over the computable field
 `ℚ(λ)` decides the expressions in `x`, `λ`, `exp(λ b(x))`: `2ˣ/x`, `x/(2ˣ+1)`, `2^(x²)` (not
 elementary), `x 2ˣ`, `(2ˣ log 2 + 1)/(2ˣ + x)` (elementary). Two bases (`2ˣ 3ˣ`) would need the
-algebraic independence of their logarithms (Schanuel's theorem, now proved, is taken as a named
-hypothesis) and stay with the checked antiderivatives.
+algebraic independence of their logarithms (true by Schanuel's theorem, `Uni.lam2_embed_real`;
+this certificate does not use it) and stay with the checked antiderivatives.
 *`x^κ` and sines of `log x`* (`runLogExpK_spec`, the certificate `logExpK` of `uRun0`).
 Expressions in `x`, `log x` and `exp(a(log x))` with an algebraic constant `κ`: with `u = log x`
 as the variable and the derivation `x d/dx`, `x = exp u` and `exp(a(u))` are two exponentials
@@ -2618,7 +2631,8 @@ On the 634 vectors (`scripts/bench.py 20 tests/integrals.txt --ref`,
 slowest 8.4 s, on a curve), none outside. Three answers *not elementary* use a hypothesis on the
 logarithms of the bases, named in the theorem and in the output: `2ˣ 3ˣ/x` (`LogRel`, true by
 Hermite–Lindemann; `prodDecideL_spec`), `2ˣ/(3ˣ + 1)` and `(2ˣ + 3ˣ)/x` (`LogRelGS`, true by
-Gelfond–Schneider; `ratioDecide_spec`); `1/(2ˣ + 3ˣ)` stays in `tests/slow.txt`: its answer, *not
+Gelfond–Schneider; `ratioDecide_spec`) — both proved for the real logarithms from Schanuel's
+theorem since (`Uni.logRel_real`, `Uni.logRelGS_real`); `1/(2ˣ + 3ˣ)` stays in `tests/slow.txt`: its answer, *not
 elementary*, is unconditional — it needs only the algebraic independence of the functions `2ˣ`,
 `3ˣ` over `ℂ(x)`, i.e. the ℚ-linear independence of `log 2`, `log 3` (unique factorization), the
 residue at `3ˣ = −2ˣ` being `1/((log 2 − log 3) 2ˣ)`, not a constant — but the semantics
@@ -2785,15 +2799,17 @@ one if it is ready within 8 s and otherwise the decision if it comes within 16 s
 (`Tower.expIndZ_lam`), and `Tower.decideExpExp` decides on the tree (`decideExpExp_spec`),
 1–4 s. The theorem speaks of any differential field into which `ℚ(M)(L)` maps: for the
 functions `2ˣ`, `3ˣ` themselves that is the algebraic independence of `log 2` and `log 3`,
-which follows from Schanuel's theorem (a conjecture until 2026; its proof has a Lean
-formalisation, published in December 2026, that this project does not import yet) — the answer
-line names the hypothesis. This is a limit of the
+which follows from Schanuel's theorem: `Uni.lam2_embed_real` (`Mixed/SchanuelReal.lean`) embeds
+`ℚ(M)(L)` with `L ↦ log c₁`, `M ↦ log c₂` for multiplicatively independent positive rationals,
+from the project's one axiom `RTB.Schanuel.schanuel` (the statement proved in `openai/math`) — the
+answer line says so. This is a limit of the
 method (the transfer from the generic constants), not of the answers: those that only rely on
 the non-vanishing of integer linear forms in the logarithms, such as *not elementary* for
 `1/(2ˣ + 3ˣ)` (a non-constant residue `1/((log 2 − log 3) 2ˣ)`), hold for the real functions
 unconditionally, the ℚ-linear independence of logarithms of multiplicatively independent
 rationals following from unique factorization. With one base the
-corresponding fact is the transcendence of `log c` (Lindemann). Independently of this, a sum
+corresponding fact is the transcendence of `log c` (Lindemann; `RTB.Schanuel.transcendental_real_log`,
+printed in the certificate line of the `ℚ(L)` routes). Independently of this, a sum
 whose terms all have certified antiderivatives is answered term by term
 (`HasElementaryIntegral.add`): `2ˣ + 3ˣ + 5ˣ`.
 
@@ -2971,7 +2987,8 @@ several bases are read with one base when they are powers of one (`2ˣ 3ˣ = 6ˣ
 `PE.mergeBases`, printed as `reading: log(2) + log(3) = log(6)` — an identity of the real
 logarithms and a hypothesis on the constants of the field). Still unsupported:
 `2ˣ + 3ˣ`, `2ˣ/(3ˣ + 1)` (two independent logarithms of constants: their algebraic
-independence is Schanuel's theorem, whose Lean proof is not imported here),
+independence follows from Schanuel's theorem, `Uni.lam2_embed_real`; decided since, see *Two
+constant bases*),
 `sin(log x)`, and the denominators that mix `sin`/`cos` with a power `≥ 2` of an exponential. The answers that
 had no theorem in it (`log(sin x)`, `exp(sin x)`, `acos(x)/x`, and `√x sin x`, `sin √x`,
 `exp(atan x)`, `2^(x²)` which were unsupported) are now covered as described above.
@@ -3093,13 +3110,15 @@ shape of `Tower.decide3` needs; `Mixed/UnifiedCxL.lean`, `cxDecide_spec`: `log c
 exponential of a polynomial and a logarithm or an arctangent of a rational function, two exponentials
 of independent polynomials, or the exponential of a rational function — `2ˣ log x`, `2ˣ eˣ/x`,
 `2ˣ atan x` not elementary, `2ˣ e^{1/(x+2)}` either way). The transcendence of `log c` is the fifth
-clause of `Realizes`; the certificate line names it (Hermite–Lindemann, `LogQ` for one constant).
+clause of `Realizes`; the certificate line names it (Hermite–Lindemann, `LogQ` for one constant)
+and the theorem that proves it for the real logarithm from Schanuel's theorem
+(`Uni.realizes_log_real`; `LogQ`: `Uni.logQ_real`).
 Logarithms of rationals that are powers of one base are rewritten as multiples of one logarithm
 (`Mixed/UnifiedCxN.lean`, `cnDecide_spec`, under `LogQ`: `(1/2)^{x²} log x`, `(3/2)^{x²} log x`), and
 exponentials `c^{p(x)}` that differ by integer powers of the base are merged (`Mixed/UnifiedCxE.lean`,
 `ceDecide_spec`, under `ExpHom` and `LogQ`: `2^{x+2} = 4·2ˣ`). Not decided: two independent constants
 such as `5^{x/2} 3ˣ…` (that needs the algebraic independence of `log 5` and `log 3`, a consequence
-of Schanuel's theorem), and
+of Schanuel's theorem, `Uni.lam2_embed_real`, not used by this route), and
 `cˣ` inside an arctangent, an exponential or a radical with a further square root.
 
 **Arcsines and arccosines with exponentials, logarithms and radicals** (after that sweep;
@@ -4101,7 +4120,7 @@ also inside the nested arguments. The answer depends on `μ` (`exp(sin(x + 1)) c
 iff `sin 1 = 0`), so the deciders of `TrigNest` are rerun over the computable field
 `ℚ(i)(μ) = RFC.RatFuncC (NFC.NF (k² + 1))`, embedded in the constants when `μ` is transcendental
 (Lindemann–Weierstrass for the real functions; a hypothesis of the theorem, printed in the
-certificate line): `Uni.tmFor1_spec`, `Uni.tmFor2_spec`, **`Uni.tmDecide_ok : UOKS η (tmDecide η)`**,
+certificate line, with its proof from Schanuel's theorem, `Uni.mu_transc_of_algebraic`): `Uni.tmFor1_spec`, `Uni.tmFor2_spec`, **`Uni.tmDecide_ok : UOKS η (tmDecide η)`**,
 `Uni.tmDecide_spec` (the readings `ratKvG`, `linXRG`, `toMEθG`, `toMEvG` take the constant nodes
 from a table, for any field of constants; `rf_eval_ne_zero`). `Mixed/TrigQuot.lean`:
 `cos x/(2 + sin x²)`, `x cos x²/(2 + sin x)`, `sin x²/(1 + cos² x)`, `cos x/(3 + sin √x)` timed out
@@ -4242,7 +4261,7 @@ so the reading `shiftReadA` of arguments `q(x) + a + b√m` (pairs `(a, b)`, int
 one pair) and `tDecideS` decide `sin(x + √2) cos x`, `tan(x + √2) tan x`, `sin(x + √2)/(2 + cos x)`
 (elementary), `sin(x + √2) cos x/x`, `exp(x²) cos x cos(x + √3)` (not elementary) under the hypothesis
 that `cos h` is transcendental (Lindemann–Weierstrass for algebraic `h ≠ 0`, printed in the
-certificate line): **`Uni.tDecideSA_spec_val`**. The nested shapes `exp(sin(x + √2)) cos x`,
+certificate line; `Uni.mu_transc_of_algebraic` proves it from Schanuel's theorem): **`Uni.tDecideSA_spec_val`**. The nested shapes `exp(sin(x + √2)) cos x`,
 `cos(sin(x + √3)) sin x` use a136's `tmDecide 1` on a reading whose constant node `μ` stands for
 `exp(i h)` (`Realizes` asks of it only `μ′ = 0`, `UOKS` its transcendence). Routes `a142ShiftText`,
 `a142MuText`, `a142RootLogText`, last in the reference chain (gated: the square root of one
@@ -4334,10 +4353,11 @@ parse error before; 20–230 ms). `π` is parsed (as `4 atan 1`). *An offset ins
 standing for `e`, and decided with `v = eˣ` as the variable over `ℚ(i)(μ)`
 (**`Uni.uDecideE0M_spec`**, **`Uni.emDecide_ok : UOKS η (emDecide η)`**), under the hypothesis that
 `μ` is transcendental (Hermite–Lindemann, printed in the certificate line; a hypothesis of the
-theorem, not an axiom): `sin(e^{x+1}) cos eˣ` is not elementary, `eˣ sin(e^{x+1}) cos eˣ` is
+theorem, not an axiom, proved for `μ = e` from Schanuel's theorem, `Uni.mu_transc_of_algebraic`): `sin(e^{x+1}) cos eˣ` is not elementary, `eˣ sin(e^{x+1}) cos eˣ` is
 (0.7–1.4 s). *Two independent constants* (`Mixed/TrigMu2.lean`): a136's deciders over
 `ℚ(i)(μ₁)(μ₂)` under the named hypothesis `MuIndep μ₁ μ₂` (algebraic independence,
-Lindemann–Weierstrass): **`Uni.sh2D_ok`**, **`Uni.tm2Decide_ok : UOKS2 η₁ η₂ (tm2Decide η₁ η₂)`**;
+Lindemann–Weierstrass; for `μⱼ = exp(αⱼ)`, `αⱼ` algebraic and linearly independent over `ℚ`, proved
+from Schanuel's theorem: `Uni.muIndep_of_algebraic`): **`Uni.sh2D_ok`**, **`Uni.tm2Decide_ok : UOKS2 η₁ η₂ (tm2Decide η₁ η₂)`**;
 proved, but not in the chain (16–27 s a decision in the nested rational function field). Routes
 `a144SfText` (first in the direct chain), `a144ExpMuText` (last in the reference chain). 38 new
 vectors. All theorems: `propext`, `Classical.choice`, `Quot.sound`.
@@ -4366,6 +4386,32 @@ between a loop period and the residues, PSLQ). Survey cluster 8: 35 → 39 of 99
 certificate for the nonzero test (`normNZ`, `nzN`, proved, not wired) reduces survey 0378's
 `(eˣ + 3)^{1/3} √(log x + 2) + 2 ≠ 0` to `64 − (log x + 2)³ (eˣ + 3)² ≠ 0`, which the derivative
 tests do not prove. All theorems: `propext`, `Classical.choice`, `Quot.sound`.
+
+**Arcsine products with two exponentials, quotients by a trigonometric expression; a rationality
+test for proportional characters** (a145; `Mixed/AsinMore.lean`, one change in
+`Computable/HexpHexpIndep2.lean`). After a140's change of variable `x = (sin u − q)/p` and
+`T = exp(i u)`, `eˣ sin x asin x` becomes `u·A + B` with `A` in the field of two exponentials
+`exp(S)`, `exp(i S)` (`S = (T − 1/T)/(2i)`) whose characters are proportional over `ℚ(i)` with the
+non-rational ratio `i`. The independence certificate `hexpHexpComb` only tested a non-rational
+residue of the combined fraction and refused such pairs, so every route refused (`exp(sin x) sin(sin x)`
+as well); it now also accepts a ratio `k` that is no rational number (`HasRatRoots.ratRoots` of
+`X − k`, all candidates differ from `k`), which is all its consequence `hexpHexpComb_hom` uses.
+`ibpX` integrates by parts in `u` (`u^k A + R = (G u^k)′ + (R − k G u^{k−1})`, `G` proposed by
+linear algebra on Laurent normal forms, `G′ = A` checked formally) and hands the rest to `tqChain`:
+**`Uni.IB.ibpX_ok`**. A quotient by an expression in one exponential (`cos x asin x/(2 + sin x)`,
+`tan x asin x`, `asin x/(1 + eˣ)`) is decided with the exponential at the bottom and the logarithm
+`θ = log T` on top (shape `primHexp` over `ℚ(i)(T)` with the derivation `d/dT`, `θ′ = 1/T`:
+**`Tower.decide3_primHexpX_spec`**, **`Uni.TQP.tqDecideP_ok`**), where a133's order (`θ` in the
+middle, `hexpPrim`) took minutes. **`Uni.AT.asMore_ok : UOK asMore`**; route `a145AsinText` after
+a140's (gate: an arc node, at most two exponentials; one only with a quotient by an expression with
+an exponential; no quotient by a radical of `x` times such an expression, nor by its square beside
+a quotient by a radical of `x`; fewer than eight such quotients: the derivatives of `G asin L` stay
+with `trxH`/`trxU`). `eˣ sin x asin x`, `cos x asin x/(2 + sin x)`, `tan x asin x + tan x/√(1 − x²)`,
+`(tan²x + 1) asin x`: *not elementary* in 0.1–1.5 s (no answer, or over 20 s, before); 45 new
+vectors. Not done:
+`eˣ cosh(3x + 3) asin(x/3)` (the constant `e³` relates the two exponentials: needs a constant node
+in the field), `e^{−√x} asin x` (genus 1 after the substitution), a fourth level
+(`x cos(e^{eˣ})`), `sin(log x) asin(x/3)`, `cos(x asin x)` (notes §27).
 
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now

@@ -2756,3 +2756,161 @@ sums; `e^{kx}` with `k ≠ 1` beside `sin(eˣ + c)`; offsets inside `log` that a
   41 s for a single run of the first while the Mac was swapping — the machine's state, not the
   routes). To be rerun.
 - `--nocert`: not run, for the same reason. To be run.
+
+## 27. a145: two exponentials and quotients after the arcsine substitution; what a fourth level needs
+
+a140's route (§23) took one exponential node beside the arc node, without quotients by an
+expression in it. §23 and §24 listed what was left: two exponential nodes (`eˣ sin x asin x`),
+quotients (`cos x asin x/(2 + sin x)`, `tan x asin x`), `e^{−√x} asin x`, a fourth level
+(`x cos(e^{eˣ})`), and non-linear or mixed arguments (`sin(log x) asin(x/3)`, `cos(x asin x)`).
+
+### 27a. Why `eˣ sin x asin x` was refused: proportional characters
+
+With `x = sin u`, `T = exp(i u)`, `S = (T − 1/T)/(2i)`, the integrand is `u·A + B` with `A`, `B`
+in `ℚ(i)(T)(exp(S), exp(i S))` (`eˣ sin x = exp(S)·(exp(iS) − exp(−iS))/(2i)`). The two
+exponentials have derivatives `S′ exp(S)` and `i S′ exp(iS)`: the characters are proportional with
+the ratio `k = i`. `CPoly.hexpHexpComb` (Computable/HexpHexpIndep2.lean), the certificate that two
+hyperexponentials are algebraically independent, only accepted a combined fraction
+`η₂ − k η₁` with a non-rational residue, so for `η₂ = i η₁` (the combined fraction is `0`) it
+failed, `Tower.certs` failed, and every route refused; the same happened to `exp(sin x) sin(sin x)`.
+Its consequence `hexpHexpComb_hom` only needs that no `z/c` with integers `z, c` equals `k`. The
+test now also accepts: every candidate of `HasRatRoots.ratRoots (X − k)` differs from `k`
+(`ratRoots` returns a superset of the rational roots; for `k = i` over the number field
+`ℚ(i)` it gives `[0, 1, −1, …]`, none equal to `i`). The proof gained one case
+(`Bool.or_eq_true_iff`, then `ratRoots_spec` at `z/c`). This is the only change to a library file;
+it costs a full downstream rebuild (≈ 1 h 40 min on the Mac).
+
+### 27b. Integration by parts in `u` (`Uni.IB`, `Mixed/AsinMore.lean`)
+
+`ibpRed P n e`: if the untrusted proposer `P` gives `(G, R, k)` with `e = u^k A + R`
+syntactically split, `dUE G = some dG` and `dG − A` zero in the Laurent normal form over the nodes
+(`zeroNF`, `LD.nf`/`clean`, `nf_val`), then `e − (G u^k)′ = R − k G u^{k−1}` (`step_val`), repeated
+`n ≤ 4` times. `ibpRed_spec`: the nodes of the result are nodes of `e` and `val e = H′ + val e'`.
+`ibpX P D e = D (pad e e')` (`pad` keeps the nodes of `e` with zero coefficients, so the
+generation hypothesis carries over); **`ibpX_ok (hD : UOK D) : UOK (ibpX P D)`**. The proposer
+`IB.PR.prop` reads `A` as a Laurent polynomial in the exponentials (`PR.nfL`), takes the candidate
+monomials (each exponential monomial with constant logarithmic derivative, shifts −2…2, residues
+of roots of constants) and solves the linear system over `ℚ(i)` (`PR.gaussSolve`).
+
+### 27c. Quotients: the exponential at the bottom (`Uni.TQP`)
+
+a133's `tqFor1` decides `ℚ(i)(v)(θ)(exp b)` (shape `hexpPrim`, `θ = log v` in the middle). With
+a quotient by `2 + sin x` (after the substitution: by a polynomial in `exp(iS)`) that order is slow
+(more than 5 min interpreted on the four quotient targets). `tqFor1P` swaps the two levels
+(`swap12`): `ℚ(i)(v)(exp b)(θ)`, shape `primHexp Hn Hd μ wInvX uX` (`t₂ = log v`,
+`t₂′ = 1/v`). **`Tower.decide3_primHexpX_spec`** (`HasElementaryIntegral ↔ decide3 … = true`
+under `certs`), **`tqFor1P_spec`**, **`tqDecideP_ok : UOK tqDecideP`** (two exponential nodes,
+either order). Interpreted: `tan x asin x` 0.8 s, `cos x asin x/(2 + sin x)` 1.5 s.
+
+### 27d. The decider and the route
+
+`AT.asMoreD e = (TQP.tqDecideP e).orElse (fun _ ↦ IB.ibpX IB.PR.prop tqChain e)`,
+`AT.asMore = sgnTry (asTrig asMoreD)` (a140's reading, both signs of `√(1 − L²)`):
+**`asMore_ok : UOK asMore`**. CLI: `a145AsinText`, tried when `a140AsinFirst` refuses
+(`a145AsinFirst`, replacing `a140AsinFirst` at the head of `direct`). Gates (fail fast): an arc node
+(`findArc`), arguments without quotients, at most two exponential nodes in the read expression;
+with at most one, only when a140 refused for a quotient (`a140BadInv`); no quotient by an
+expression with both a radical of `x` and an exponential (`a145MixInv`: `1/(√(1 − x²)(2 + sin x))`
+beside `asin x/(2 + sin x)²` took 4–10 s); fewer than eight quotients by expressions with an
+exponential, counted with multiplicity (`a145InvC`: `(tan²x + 1) asin x + tan x/√(1 − x²)` has 9
+and took over 20 s in `tqDecideP`; it stays with `trxU`, 2.5 s); no quotient by a square of an
+expression with an exponential beside a quotient by a radical of `x` (`a145SqInv`, `a145RootInv`:
+the derivatives `(asin x/cos x)′`, `(asin x/(2 + sin x))′` written with separate quotients took
+4 s and 9 s in `tqDecideP`, `(asin(x/2)/(cos x + 3))′` over 20 s; `trxU` decides the first two in
+2.3 s). Refusals cost under 1 s (the gates are syntactic; `asMore` itself refuses in under 30 ms
+when the reading has more than two exponentials).
+
+### 27e. Measurements (`rtb --ref`, compiled; before = the same binary without the route)
+
+| input | before | after |
+|---|---|---|
+| `exp(x)*sin(x)*asin(3*x)` | ? (>20 s) | N 0.17 s |
+| `exp(x)*sin(x)*asin(2*x - 1)` | ? (>20 s) | N 0.18 s |
+| `exp(x)*cos(x)*asin(x/2 + 1/2)` | ? (>20 s) | N 0.16 s |
+| `exp(x)*cos(x)*asin(x)` | ? (>20 s) | N 0.18 s |
+| `exp(2*x)*cos(x)*asin(2*x - 1)` | ? (>20 s) | N 0.16 s |
+| `exp(2*x)*cos(x)*asin(x)` | ? (>20 s) | N 0.16 s |
+| `exp(-x)*sin(2*x)*asin(x - 2)` | ? (>20 s) | N 0.17 s |
+| `exp(-x)*sin(2*x)*asin(x/3)` | ? (>20 s) | N 0.17 s |
+| `cos(x)*sinh(x)*asin(x - 2)` | ? (>20 s) | N 0.62 s |
+| `cos(x)*sinh(x)*asin(3*x)` | ? (>20 s) | N 0.62 s |
+| `x*exp(x)*sin(x)*asin(2*x - 1)` | ? 2.68 s | N 0.48 s |
+| `x*exp(x)*sin(x)*asin(x/2 + 1/2)` | ? 3.04 s | N 0.47 s |
+| `exp(x/2)*cos(x)*asin(x/2 + 1/2)` | ? (>20 s) | N 0.16 s |
+| `exp(x/2)*cos(x)*asin(x/3)` | ? (>20 s) | N 0.17 s |
+| `exp(x)*sin(x)*cos(x)*asin(x)` | ? (>20 s) | N 0.30 s |
+| `exp(x)*sin(x)*cos(x)*asin(x/3)` | ? (>20 s) | N 0.32 s |
+| `sin(2*x - 1)*cosh(x)*asin(3*x)` | ? (>20 s) | N 0.66 s |
+| `sin(2*x - 1)*cosh(x)*asin(x/2)` | ? (>20 s) | N 0.66 s |
+| `exp(x)*sin(x + 1)*asin(x)` | ? (>20 s) | N 0.17 s |
+| `exp(x)*sin(x + 1)*asin(x/2 + 1/2)` | ? (>20 s) | N 0.17 s |
+| `exp(3*x)*sin(x)**2*asin(x/3)` | ? (>20 s) | N 0.32 s |
+| `exp(3*x)*sin(x)**2*asin(x - 2)` | ? (>20 s) | N 0.33 s |
+| `exp(x)*sin(x)*acos(x)` | ? (>20 s) | N 0.17 s |
+| `exp(x)*cos(x)*acos(x/2)` | ? (>20 s) | N 0.17 s |
+| `cos(x)*asin(x)/(2+sin(x))` | ? 0.30 s | N 0.28 s |
+| `cos(x)*asin(x/3)/(2+sin(x))` | ? 0.42 s | N 0.29 s |
+| `tan(x)*asin(x)` | ? 0.29 s | N 0.18 s |
+| `asin(2*x-1)*tan(x)` | ? 0.42 s | N 0.17 s |
+| `tan(x)*acos(x)` | ? 0.40 s | N 0.17 s |
+| `asin(x)/sin(x)` | ? 0.25 s | N 0.12 s |
+| `asin(x)/cos(x)` | ? 0.24 s | N 0.12 s |
+| `asin(x)/(sin(x)*cos(x))` | ? 0.27 s | N 0.20 s |
+| `asin(x)/(2+sin(x))` | ? 0.25 s | N 0.20 s |
+| `asin(x/2)/(3+cos(x))` | ? 0.33 s | N 0.18 s |
+| `sin(x)*asin(x/2)/(3+cos(x))` | ? 0.42 s | N 0.28 s |
+| `x*asin(x)/(2+cos(x))` | ? 0.26 s | N 0.21 s |
+| `asin(x)/(1+exp(x))` | N 0.89 s | N 0.10 s |
+| `exp(x)*asin(x)/(1+exp(x))` | N 0.92 s | N 0.10 s |
+| `cos(x)*asin(x)/(sin(x)+2) + 1/sqrt(1-x**2)` | ? 0.47 s | N 0.96 s |
+| `tan(x)*asin(x) + tan(x)/sqrt(1-x**2)` | ? 0.48 s | N 1.42 s |
+| `(tan(x)**2+1)*asin(x)` | ? 0.48 s | N 0.76 s |
+| `asin(x)*tan(x)**2` | ? 0.39 s | N 0.80 s |
+| `exp(x+1)*sin(x)*asin(x)` | ? (>20 s) | N 0.17 s |
+| `exp(x)*sin(x)*asin(x)` | ? (>20 s) | N 0.17 s |
+| `sin(x)*asin(x)/cos(x)**2 + 1/cos(x)/sqrt(1-x**2)` | — | E 2.31 s (trxU, after the last gate) |
+| `-cos(x)*asin(x)/(sin(x)+2)**2 + 1/(sin(x)+2)/sqrt(1-x**2)` | — | E 2.27 s (trxU, after the last gate) |
+| `sin(x)*asin(x/2)/(cos(x)+3)**2 + 1/(cos(x)+3)/(2*sqrt(1-x**2/4))` | — | ? 3.17 s (refused by the gate; other routes) |
+| `(tan(x)**2+1)*asin(x) + tan(x)/sqrt(1-x**2)` | — | E 2.52 s |
+| `cos(x)*asin(x)/(2+sin(x)) + 1/(2+sin(x))` | — | N 1.00 s |
+| `exp(x)*sin(x)*asin(x) + exp(x)*cos(x)*asin(x) + exp(x)*sin(x)/sqrt(1-x**2)` | — | E 0.74 s |
+| `exp(x)*cosh(3*x+3)*asin(x/3)` | ? (>20 s) | ? (>20 s) |
+| `exp(-sqrt(x))*asin(x)` | ? 0.63 s | ? 0.56 s |
+| `x*cos(exp(exp(x)))` | ? 0.03 s | ? 0.03 s |
+| `log(x)*sin(exp(exp(x)))` | ? 0.04 s | ? 0.04 s |
+
+Before: the same binary with the original `CLI/Parse.lean` (a145's certificate change included;
+main's binary was not run). "?" = no answer; times from `rtb --ref --time`. The 44 N inputs of the
+first two blocks are the new vectors (all ≤ 1.5 s). The E inputs are still decided by `trxH`/`trxU`
+(the integration by parts proposes `G` only for Laurent `A`, see 27f).
+
+
+### 27f. What is left, and what each needs
+
+* `eˣ cosh(3x + 3) asin(x/3)`: `exp(4S + 3)` and `exp(−2S − 3)` have rational ratio `−1/2`
+  of characters, so they are dependent up to the constant `e³`; the new rationality test rightly
+  refuses the pair. Deciding it needs the generator `exp(2S)` and the constant `e³` as a constant
+  node of the field (`toMEθ` has no atom for it), or a proof that dropping constant offsets of
+  exponentials keeps the answer. (`eˣ cosh(3x) asin(x/3)` is decided by a140.) Medium.
+* `e^{−√x} asin x`: with `x = sin u`, `√x = √(sin u)` and `y² = (T² − 1)/(2iT)·T²…`, a genus-1
+  curve `y² = T(T² − 1)/(2i)` over `ℚ(i)(T)`: an exponential over an elliptic function field plus
+  the primitive `u`. Not cheap.
+* A fourth level, `x cos(e^{eˣ})`, `log x sin(e^{eˣ})`: `∫ x cos(e^{eˣ})` is `x·A − ∫ A` only
+  if `A = ∫ cos(e^{eˣ})` were elementary (it is not), so integration by parts does not apply; it
+  needs Liouville's theorem for a primitive coefficient over the hexp tower (`decideEL` with a
+  polynomial in `x` of degree ≥ 1 beside the top exponential: the Risch equations
+  `y′ + f y = x g` over `ℚ(i)(e^x)(e^{eˣ})`). a141's `tlChain` already refuses these inputs at the
+  reading (`exp` of a non-Laurent argument after three levels). Real Laurent towers
+  (`exp(exp(eˣ + e^{−x}))`, `cosh(exp(eˣ + e^{−x}))`) are read by `trigNestUE`, but `tlChain`
+  returns `none` on them (tested: all `none` in under 10 ms), so a CLI route would decide nothing
+  yet: `tlFor` takes only the nodes `[i, exp a, exp b₁, exp b₂]` (`nodesIn`), the trigonometric
+  towers of a141 with the node `i`; a real tower needs its own reading without `i`. Not done.
+* `sin(log x) asin(x/3)`: the reading gives the hexp `(3 sin u)^{i}` (`exp(i log(3 sin u))`),
+  with non-rational residues, and `θ`: shape `primHexp` again, but it needs a reader for
+  `exp(c·log R(T))` and the subfield argument for the dropped `log` node. Medium.
+* `cos(x asin x)`: `exp(i θ S)`, an exponential of a primitive times an element of `ℚ(i)(T)`:
+  shape `expArgPrim` over `ℚ(i)(T)`; it needs a reader and a spec like `tqFor1` (UnifiedAsinN's
+  `runAPQ` is over `ℚ` only). Medium.
+* E answers: the integration by parts finds `G` only when `A` is a Laurent polynomial in the
+  exponentials (`PR.nfL`); the derivatives of `h asin L` carry `1/√(1 − L²)` = `1/cos u` and are
+  left to `trxH`/`trxU` (decided there, 1.3–3.2 s).
