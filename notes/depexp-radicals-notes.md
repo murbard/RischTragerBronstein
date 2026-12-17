@@ -266,3 +266,53 @@ Total 12 → 22 decided, no answer changed. Left:
 `orig/`, `gen/` (`nqlib.py`, `gennq.py`, `genbq.py`, `verify.py`, `vecnq.txt`, `vecbq.txt`),
 `newvectors.txt`, `newvectors-checks.tsv`, `allin.txt` (survey + generated), `runs_*.jsonl`
 (before: the main binary; after2: the final binary), `b_*.out`, `axioms.txt`.
+
+## Sums `f(√p) + g(√q)` without certificates (a142)
+
+### The gap
+
+a137 dropped `x√(x³ − 2x − 1) + √(3x − 2)/2` and `x√(2x³ + x² + 2x) + √(2 − 3x)` from the test file:
+N in 0.08 s with `--ref`, ≤ 4 s in the default mode, no answer in 60 s with `--nocert`, although
+each term alone takes 0.04 s (`uDecideORX` on the elliptic part, `uDecideMob` on `√(3x − 2)`).
+The cause is the order in `refTextP` (a127): the parts of a sum are tried first only when their
+kinds of nodes differ (`kindSig`); for two groups of radicals (`[[2], [2]]`) the whole expression
+goes first, and its fast decision in the other modes comes from the certificate search
+(`uDecideS` with the tool's search). Under `--nocert` (`refText s false false`) the whole runs
+through the total deciders, which do not finish on the compositum of the two square roots.
+
+### The change (`CLI/Parse.lean`, `refTextP`, one line)
+
+```
+if sigs.any (· != sigs.headD []) || (!cert && sigs.all (· == [2])) then  -- parts first
+```
+
+Without certificate data, a sum whose groups (`termGroups`: terms without common nodes) all have
+only radicals is decided part by part first (`termwiseRef`: elementary when every part is, not
+elementary when exactly one part is not; `termwise_not`, `termwise_el`, `hei_iff_steps`), and the
+whole only when the parts give no answer (two non-elementary parts, a part without answer).
+The other modes are unchanged (the whole first, where the certificate search makes it fast).
+a137's suggestion (a constant denominator in `biquadUText`) was not needed: the split of
+`termwiseRef` is finer (any number of parts, any decider of the chain on each part) and proved.
+
+### Measurements (`--nocert`, 60 s; 20 generated sums, `gen/gen1.py`: 10 E derivatives
+`d/dx[r₁√p] + d/dx[r₂√q]`, 10 N `r√p + P√q`, `p` linear, `q` a squarefree cubic with a nonzero
+Hermite remainder of `P√q`)
+
+| | before (main binary) | after |
+|---|---|---|
+| 10 E | E, 25–74 ms | E, 5–11 ms |
+| 10 N | 4 N (9 ms – 1.6 s), **6 timeouts** | 10 N, 1–3 ms |
+| a137's two | 2 timeouts | N, 2 ms each |
+
+`--ref` and the default mode are unchanged on these (`--ref`: E 25–72 ms, N 11 ms – 1.6 s).
+Independent checks: E by sympy differentiation of the stated antiderivative at random points
+(`gen/verify.py`); N: the part `P√q` on the elliptic curve `y² = q` has a nonzero Hermite
+remainder `c₀ + c₁x` over `y` (a nonzero class of the first and second kind, no residues), so it
+is not elementary, while the part in `√p` (`p` linear) is: exactly one part is not elementary.
+
+Left: sums with two non-elementary parts in different radicals (`√(x³ + 1) + √(x³ + 2)`: the parts
+give no answer, the whole goes to the total deciders); sums whose radicals share a node.
+
+Benchmarks: see §25e of `notes/tangent-level-design.md` (the four modes, 4517 vectors, all ok, no
+change against the baselines; `--nocert`: no baseline vector slower by more than 1 s with the
+parts tried first).

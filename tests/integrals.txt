@@ -4920,3 +4920,231 @@ N | -1*(cos(x)**3) + -3*(x**3 - 2*x) + -2*(sin(x)/x) + 3*(x*sqrt(x**2 + 1)) + -1
 E | -1*(x**2*sin(x)) + 1*((2*x + 1)/(x**2 + x + 1)) + 1*(x*exp(x)) + 2*(log(x)**2) + -3*(3*x**2*exp(x**3)) + -1*(exp(x)/(exp(x) + 1)) + -1*(atan(x)) + 2*(sec(x)**2) + 3*(x**(1/3)) + 1*(sin(x)**2)
 E | 3*(sqrt(x)*log(x)) + -3*(x*cosh(x)) + -1*(asinh(x)) + -3*(x**2*sin(x)) + 1*(sin(x)**2) + -1*(atan(x)) + -2*(log(x + 1)) + 3*(1/(x**2 - 2*x + 5)) + 3*(sqrt(x + 1)) + 3*(x/(x**2 - 4)) + 2*(x*atan(x)) + 2*(x**3 - 2*x)
 E | sin(x)**2 + tan(x) + sec(x)**2 + cos(x)**3 + x**2*sin(x) + 1/(1 + cos(x)) + exp(x)*sin(x) + x*cosh(x) + tanh(x) + x
+# a140 vectors: an arcsine or arccosine of a linear argument beside sines, cosines and exponentials
+# (N checked by rdecheck2 after x = (sin u - q)/p; E derivatives of products, checked by sympy)
+# --- a140: asin/acos change of variable
+N | cos(2*x - 1)*asin(x/2)
+N | x*cos(x)*asin(x)
+N | cos(x)*acos(x)
+N | -sinh(2*x + 1)*asin(x)
+N | sin(x)*asin(3*x)
+N | sin(x)*asin(x)
+N | cos(x)*asin(x)
+N | cos(x)*asin(x/3)
+N | sin(2*x + 3)*asin(x)
+N | sin(2*x + 3)*asin(x/2 + 1/2)
+N | cos(2*x - 1)*asin(x - 2)
+N | cos(2*x - 1)*asin(x)
+N | exp(x)*asin(x - 2)
+N | exp(x)*asin(3*x)
+N | exp(-2*x)*asin(x/2)
+N | exp(-2*x)*asin(x)
+N | x*sin(x)*asin(3*x)
+N | x*sin(x)*asin(x - 2)
+N | x**2*cos(x)*asin(2*x - 1)
+N | x**2*cos(x)*asin(x/3)
+N | sin(x)**2*asin(x)
+N | sin(x)**2*asin(x/2)
+N | cos(x)**3*asin(x/2)
+N | cos(x)**3*asin(x/2 + 1/2)
+N | (x + 1)*exp(x)*asin(x/2)
+N | (x + 1)*exp(x)*asin(x - 2)
+N | sin(x)*cos(x)*asin(3*x)
+N | sin(x)*cos(x)*asin(2*x - 1)
+N | sin(x)*asin(x/2)**2
+N | cos(x)*asin(2*x - 1)**2
+N | exp(x)*asin(x)**2
+N | sin(x)*acos(x)
+N | cos(2*x)*acos(x/2)
+N | exp(x)*acos(x/3)
+N | x*cos(x)*acos(x)
+E | cos(x)*asin(x - 2) + sin(x)/sqrt(1 - (x - 2)**2)
+E | cos(x)*acos(x - 2) - sin(x)/sqrt(1 - (x - 2)**2)
+E | cos(x)*asin(2*x - 1) + 2*sin(x)/sqrt(1 - (2*x - 1)**2)
+E | cos(x)*acos(2*x - 1) - 2*sin(x)/sqrt(1 - (2*x - 1)**2)
+E | -2*sin(2*x - 1)*asin(x/3) + cos(2*x - 1)/(3*sqrt(1 - x**2/9))
+E | -2*sin(2*x - 1)*asin(x) + cos(2*x - 1)/sqrt(1 - x**2)
+E | exp(x)*asin(x/2 + 1/2) + exp(x)/(2*sqrt(1 - (x/2 + 1/2)**2))
+E | exp(x)*acos(x/2 + 1/2) - exp(x)/(2*sqrt(1 - (x/2 + 1/2)**2))
+E | exp(x)*asin(3*x) + 3*exp(x)/sqrt(1 - 9*x**2)
+E | exp(x)*acos(3*x) - 3*exp(x)/sqrt(1 - 9*x**2)
+E | -x*exp(-x)*asin(2*x - 1) + 2*x*exp(-x)/sqrt(1 - (2*x - 1)**2) + exp(-x)*asin(2*x - 1)
+E | -x*exp(-x)*asin(3*x) + 3*x*exp(-x)/sqrt(1 - 9*x**2) + exp(-x)*asin(3*x)
+E | cosh(x)*asin(x/2) + sinh(x)/(2*sqrt(1 - x**2/4))
+E | cosh(x)*asin(2*x - 1) + 2*sinh(x)/sqrt(1 - (2*x - 1)**2)
+E | -x*sin(x)*asin(x) + x*cos(x)/sqrt(1 - x**2) + cos(x)*asin(x)
+E | -x*sin(x)*asin(x - 2) + x*cos(x)/sqrt(1 - (x - 2)**2) + cos(x)*asin(x - 2)
+E | 2*sin(x)*cos(x)*asin(2*x - 1) + 2*sin(x)**2/sqrt(1 - (2*x - 1)**2)
+E | 2*sin(x)*cos(x)*asin(x - 2) + sin(x)**2/sqrt(1 - (x - 2)**2)
+E | -3*sin(3*x)*asin(x/2 + 1/2) + cos(3*x)/(2*sqrt(1 - (x/2 + 1/2)**2))
+E | -3*sin(3*x)*asin(x/2) + cos(3*x)/(2*sqrt(1 - x**2/4))
+# --- (a142) sums of two radicals in different terms (--nocert term by term), roots of x beside trigonometric functions of log x, arguments with algebraic offsets
+N | x*sqrt(x**3 - 2*x - 1) + sqrt(3*x - 2)/2
+N | x*sqrt(2*x**3 + x**2 + 2*x) + sqrt(2 - 3*x)
+E | 2*x*sqrt(2*x**3 - 2*x**2 - 1) - x/(2*sqrt(-x - 2)) + sqrt(-x - 2) + (x**2 - 1)*(3*x**2 - 2*x)/sqrt(2*x**3 - 2*x**2 - 1)
+E | x*(3/2 - 9*x**2/2)/sqrt(-3*x**3 + 3*x + 1) + sqrt(-3*x**3 + 3*x + 1) + 3/sqrt(3*x + 3)
+E | 2*x*sqrt(-3*x**3 - 3*x**2 - 2*x + 2) + (x**2 - 1)*(-9*x**2/2 - 3*x - 1)/sqrt(-3*x**3 - 3*x**2 - 2*x + 2) - 1/sqrt(1 - 2*x)
+E | x*(3*x**2 + 1/2)/sqrt(2*x**3 + x + 3) + sqrt(2*x**3 + x + 3) + 3/(2*sqrt(3*x - 3))
+E | 2*x*sqrt(x**3 + 2*x**2 - 2*x - 1) - 2*x/sqrt(-2*x**2 - x + 3) + (x**2 - 1)*(3*x**2/2 + 2*x - 1)/sqrt(x**3 + 2*x**2 - 2*x - 1) - 1/(2*sqrt(-2*x**2 - x + 3))
+E | x*(-9*x**2/2 - 3*x - 1/2)/sqrt(-3*x**3 - 3*x**2 - x + 3) - 3*x/sqrt(-3*x**2 - 2) + sqrt(-3*x**3 - 3*x**2 - x + 3)
+E | -3*x**2/sqrt(-3*x**2 - 2) + 2*x*sqrt(3*x**3 - x**2 - 2*x - 3) - 3*x/sqrt(-3*x**2 - 2) + sqrt(-3*x**2 - 2) + (x**2 - 1)*(9*x**2/2 - x - 1)/sqrt(3*x**3 - x**2 - 2*x - 3)
+E | x*(1 - 3*x**2/2)/sqrt(-x**3 + 2*x - 1) + sqrt(-x**3 + 2*x - 1) + 3/(2*sqrt(3*x + 1))
+E | -3*x**2/sqrt(-3*x**2 - 2*x - 1) - x/sqrt(-3*x**2 - 2*x - 1) + sqrt(-3*x**2 - 2*x - 1) + (-3*x**2/2 - 2*x - 1)/sqrt(-x**3 - 2*x**2 - 2*x - 1)
+E | x*(-9*x**2/2 + 3*x - 1/2)/sqrt(-3*x**3 + 3*x**2 - x - 2) + x/sqrt(2*x + 1) + sqrt(2*x + 1) + sqrt(-3*x**3 + 3*x**2 - x - 2) + 1/sqrt(2*x + 1)
+N | x**(3/2) + (2*x - 1)*sqrt(-3*x**3 - x**2 - 3*x + 3)
+N | x*sqrt(2*x**3 - 3*x**2 - 3*x - 1) + sqrt(x - 2)/2
+N | 3*sqrt(-2*x - 1) + sqrt(-x**3 - 3*x**2 - x + 3)
+N | sqrt(1 - 3*x)/2 + sqrt(2*x**3 - 2*x + 2)
+N | x*sqrt(2*x**3 - 3*x**2 - 3*x) + 3*sqrt(3*x + 2)
+N | 3*sqrt(3*x - 3) + sqrt(-x**3 - 3*x**2 + 3*x + 1)
+N | x**2*sqrt(-3*x**3 + 2*x**2 - x - 3) + sqrt(2*x - 3)
+N | sqrt(-3*x - 1)/2 + sqrt(3*x**3 - 2*x + 3)
+N | sqrt(x - 3) + sqrt(-3*x**3 + 2*x**2 + 3)
+N | x**2*sqrt(3*x**3 + x**2 + 3*x - 1) + sqrt(2 - 2*x)/2
+N | x**(5/2)/cos(log(x))
+N | x**(1/4)*tan(log(x))
+N | x**(5/2)*tan(log(x))
+N | x**(1/3)*tan(2*log(x))
+N | x**(5/2)/(sin(log(x)/2) + 2)
+N | x**(3/2)/(sin(2*log(x)) + 2)
+N | x**(2/3)*sin(log(x))/(cos(log(x)) + 2)
+N | x**(3/2)/(sin(log(x)/2) + 2)
+N | x**(1/4)*cos(log(x)/2)/(sin(log(x)/2) + 2)
+N | x**(3/2)/cos(log(x)/2)
+E | x**(3/2)*sin(log(x))/cos(log(x))**2 + 5*x**(3/2)/(2*cos(log(x)))
+E | 1/(2*sqrt(x)*(cos(log(x)) + 3)) + sin(log(x))/(sqrt(x)*(cos(log(x)) + 3)**2)
+E | 4*x**(1/3)/(3*(cos(log(x)) + 3)) + x**(1/3)*sin(log(x))/(cos(log(x)) + 3)**2
+E | 4*x**(1/3)/(3*(cos(2*log(x)) + 3)) + 2*x**(1/3)*sin(2*log(x))/(cos(2*log(x)) + 3)**2
+E | -2*sqrt(x)*sin(log(x))/(sin(log(x)) + 2) + 3*sqrt(x)*cos(log(x))/(sin(log(x)) + 2) - 2*sqrt(x)*cos(log(x))**2/(sin(log(x)) + 2)**2
+E | 5*x**(3/2)/(sin(2*log(x)) + 2) - 4*x**(3/2)*cos(2*log(x))/(sin(2*log(x)) + 2)**2
+E | 2/(3*x**(2/3)*(sin(2*log(x)) + 2)) - 4*cos(2*log(x))/(x**(2/3)*(sin(2*log(x)) + 2)**2)
+E | x**(3/2)*(tan(log(x))**2 + 1) + 5*x**(3/2)*tan(log(x))/2
+E | 1/(2*sqrt(x)*(cos(2*log(x)) + 3)) + 2*sin(2*log(x))/(sqrt(x)*(cos(2*log(x)) + 3)**2)
+E | 1/(sqrt(x)*(sin(log(x)) + 2)) - 2*cos(log(x))/(sqrt(x)*(sin(log(x)) + 2)**2)
+E | sin(x + sqrt(2))*cos(x)
+E | sin(2*x)*cos(x + sqrt(3))
+E | sin(x - sqrt(2))*sin(x + sqrt(2))
+E | cos(x)*cos(2*x + sqrt(3))
+E | sin(x + 2*sqrt(2))*cos(x - sqrt(2))
+E | (tan(x + sqrt(2))**2 + 1)*sin(x) + cos(x)*tan(x + sqrt(2))
+E | cos(x + sqrt(3))/(sin(x) + 3) - sin(x + sqrt(3))*cos(x)/(sin(x) + 3)**2
+E | -x*sin(x)*sin(x + sqrt(2)) + x*cos(x)*cos(x + sqrt(2)) + sin(x)*cos(x + sqrt(2))
+E | exp(x)*sin(x + sqrt(2))/(cos(x) + 2) + exp(x)*cos(x + sqrt(2))/(cos(x) + 2) + exp(x)*sin(x)*sin(x + sqrt(2))/(cos(x) + 2)**2
+E | cos(x)/(cos(x + sqrt(2)) + 2) + sin(x)*sin(x + sqrt(2))/(cos(x + sqrt(2)) + 2)**2
+E | x**2*(tan(x + sqrt(3))**2 + 1)*cos(x) - x**2*sin(x)*tan(x + sqrt(3)) + 2*x*cos(x)*tan(x + sqrt(3))
+N | sin(x + sqrt(2))*cos(x)/x
+N | cos(x)*cos(x + sqrt(2))/x
+N | sin(2*x)*cos(x + sqrt(3))/x
+N | exp(x**2)*sin(x + sqrt(2))*cos(x)
+N | sin(x)*sin(x + sqrt(2))/(x + 1)
+N | exp(x**2)*cos(x)*cos(x + sqrt(3))
+N | sin(x + sqrt(2))*cos(x - sqrt(2))/x
+N | sin(2*x + sqrt(3))*cos(x)/(x - 1)
+N | exp(x**2)*sin(x)*sin(x + sqrt(2))/x
+N | exp(sin(x+sqrt(2)))*cos(x)
+N | cos(sin(x+sqrt(3)))*sin(x)
+N | sin(cos(x))*cos(x+sqrt(2))
+N | exp(cos(x-sqrt(2)))*sin(x+sqrt(2))
+N | sin(sin(x+sqrt(2)))*cos(x)
+N | exp(sin(x+sqrt(3)))*cos(x-sqrt(3))
+E | -exp(sin(x + sqrt(2)))*sin(x) + exp(sin(x + sqrt(2)))*cos(x)*cos(x + sqrt(2))
+E | -sin(x)*sin(sin(x + sqrt(3)))*cos(x + sqrt(3)) + cos(x)*cos(sin(x + sqrt(3)))
+E | -sin(x)*cos(x + sqrt(2))*cos(cos(x)) - sin(x + sqrt(2))*sin(cos(x))
+E | -exp(cos(x - sqrt(2)))*sin(x - sqrt(2))*sin(x + sqrt(2)) + exp(cos(x - sqrt(2)))*cos(x + sqrt(2))
+E | exp(sin(x + sqrt(2)))*sin(2*x)*cos(x + sqrt(2)) + 2*exp(sin(x + sqrt(2)))*cos(2*x)
+# --- a141: three nesting levels (an exponential of a Laurent polynomial in an exponential)
+# E: f = F' checked by sympy (simplify(diff(F) - f) == 0); N: sympy risch_integrate on the
+# real analog (sin a -> (e^a - e^-a)/2, cos a -> (e^a + e^-a)/2, i.e. i -> 1: the same tower
+# shape exp(Laurent in exp) over Q(e^x)) returns NonElementaryIntegral (gen.py N).
+# check: F = sin(sin(sin(x)))
+E | cos(sin(sin(x)))*cos(sin(x))*cos(x)
+# check: F = exp(sin(sin(x)))
+E | exp(sin(sin(x)))*cos(sin(x))*cos(x)
+# check: F = -cos(sin(sin(x)))
+E | sin(sin(sin(x)))*cos(sin(x))*cos(x)
+# check: F = cos(cos(sin(x)))
+E | sin(cos(sin(x)))*sin(sin(x))*cos(x)
+# check: F = -sin(sin(cos(x)))
+E | cos(sin(cos(x)))*cos(cos(x))*sin(x)
+# check: F = -exp(cos(sin(x)))
+E | exp(cos(sin(x)))*sin(sin(x))*cos(x)
+# check: F = -exp(sin(cos(x)))
+E | exp(sin(cos(x)))*cos(cos(x))*sin(x)
+# check: F = sin(sin(sin(2*x)))/2
+E | cos(sin(sin(2*x)))*cos(sin(2*x))*cos(2*x)
+# check: F = sin(sin(sin(x)))^2/2
+E | cos(sin(sin(x)))*cos(sin(x))*cos(x)*sin(sin(sin(x)))
+# check: F = exp(2*sin(sin(x)))/2
+E | exp(2*sin(sin(x)))*cos(sin(x))*cos(x)
+# check: F = sin(sin(x))*sin(sin(sin(x)))
+E | sin(sin(x))*cos(x)*cos(sin(x))*cos(sin(sin(x))) + sin(sin(sin(x)))*cos(x)*cos(sin(x))
+# check: F = exp(sin(sin(x)))*sin(x)
+E | exp(sin(sin(x)))*sin(x)*cos(x)*cos(sin(x)) + exp(sin(sin(x)))*cos(x)
+# check: F = cos(sin(sin(x)))^2
+E | -2*sin(sin(sin(x)))*cos(x)*cos(sin(x))*cos(sin(sin(x)))
+# check: F = sin(sin(x) + sin(sin(x)))
+E | cos(x)*cos(sin(x) + sin(sin(x)))*cos(sin(x)) + cos(x)*cos(sin(x) + sin(sin(x)))
+# check: F = exp(sin(sin(x)))*sin(sin(x))
+E | exp(sin(sin(x)))*sin(sin(x))*cos(x)*cos(sin(x)) + exp(sin(sin(x)))*cos(x)*cos(sin(x))
+# check: F = sin(sin(sin(3*x)))
+E | 3*cos(3*x)*cos(sin(3*x))*cos(sin(sin(3*x)))
+# check: F = exp(sin(sin(x)) + cos(x))
+E | -exp(sin(sin(x)))*exp(cos(x))*sin(x) + exp(sin(sin(x)))*exp(cos(x))*cos(x)*cos(sin(x))
+# check: F = cos(cos(cos(x)))
+E | -sin(x)*sin(cos(x))*sin(cos(cos(x)))
+# check: F = sin(sin(sin(x)))*cos(sin(x))
+E | -sin(sin(x))*sin(sin(sin(x)))*cos(x) + cos(x)*cos(sin(x))^2*cos(sin(sin(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(sin(sin(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | cos(sin(sin(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(sin(sin(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(cos(sin(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | cos(sin(cos(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(cos(sin(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(sin(cos(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(sin(sin(x)))*cos(x)
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | cos(sin(sin(x)))*cos(sin(x))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(sin(sin(x)))*cos(x)
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(sin(sin(x)))*cos(sin(x))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(sin(sin(2*x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(cos(cos(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(sin(cos(x)))*sin(x)
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | cos(cos(cos(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(sin(sin(x)))^2
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(sin(sin(x)))*sin(sin(x))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(sin(sin(x)))*sin(sin(x))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(sin(sin(x)))*cos(sin(x))*sin(x)
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(-sin(sin(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(sin(sin(x))+sin(x))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(2*sin(sin(x)))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | cos(sin(sin(x)))*cos(x)
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | sin(sin(sin(x)))*cos(sin(x))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(sin(sin(x))+cos(x))
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | exp(sin(sin(x)))*sin(x)
+# check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
+N | cos(sin(sin(3*x)))

@@ -2426,6 +2426,9 @@ import RischTragerBronstein.Mixed.UnifiedConstPrimKK
 import RischTragerBronstein.Mixed.UnifiedTrigHexpMore
 import RischTragerBronstein.Mixed.FrontSemLog
 import RischTragerBronstein.Mixed.TrigNestMu
+import RischTragerBronstein.Mixed.ExpLaurentRDE
+import RischTragerBronstein.Mixed.LaurentArgDecide
+import RischTragerBronstein.Mixed.TrigNest3
 import RischTragerBronstein.Mixed.TrigQuot
 import RischTragerBronstein.Mixed.TrigExpLog
 import RischTragerBronstein.Mixed.NestRDefs
@@ -2439,3 +2442,6 @@ import RischTragerBronstein.Mixed.NestRDecide
 import RischTragerBronstein.Mixed.UnifiedNestPrim
 import RischTragerBronstein.Mixed.UnifiedNestQ
 import RischTragerBronstein.Mixed.UnifiedBiquadU
+import RischTragerBronstein.Mixed.AsinTrigSub
+import RischTragerBronstein.Mixed.TrigRootLog
+import RischTragerBronstein.Mixed.TrigShiftAlg

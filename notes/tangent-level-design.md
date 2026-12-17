@@ -2309,3 +2309,296 @@ The task's and survey130's inputs:
   `2 w cos w cos(4 sin w − 1) dw`, a133's class (`tqFor1`, the constant `−i` in the nested
   exponent is harmless) — needs a proved change of variable `x = c sin w` carrying the other
   sines and cosines (an `rtSubK`-type reading for `asin`).
+
+## 23. a140: an arcsine or arccosine of a linear argument — `x = (sin u − q)/p` as a change of variable
+
+The arcsine products of 22e (`cos(2x − 1) asin(x/2)`, `sin x asin x`, `x cos x asin x`, `cos x acos x`)
+took 16 s in the default mode and more than 20 s in `--ref`: the trigonometric routes do not read an
+arcsine, the arcsine routes (`aDecideG`, UnifiedAsin) need every other node free of `x`.
+
+### 23a. The change of variable (`Mixed/AsinTrigSub.lean`)
+
+For a linear `L = q + p x` (`linOf`, `p ≠ 0`) and its arc node `asin L = atan(L/√(1 − L²))` (as
+parsed), put `S = L`, `C = √(1 − L²)` (the node `root 2 (1 − L·L)`, `omL`) and `D = (C/p) d/dx`.
+Then `D S = C`, `D C = −S`, `S² + C² = 1`, and `D u = 1` for `u = asin L`. For `acos L` (parsed
+`2 atan(√(1 − L²)/(1 + L))`) the variable is `u = −2 atan(C/(1 + L))` (`acosN`): `D u = 1` again, and
+`acos L = −u` (the constant `π` of the real functions does not enter the field computation). The
+expression is read in `u` by `sgA : UE → TE`: `x ↦ (sin u − q)/p` (`xImg`), the arc node ↦ `u` (or
+`−u/2` for the `atan` node of `acos`), `√(1 − L²) ↦ cos u`, every other node to its own reading, and
+`tauA` reads back (`x ↦ ...`), the check `tauA (sgA n) = n` on the nodes making the values agree
+(`sgA_val`). The integrand times `dx/du = C/p` is a `TE` expression in `u`, `sin u`, `cos u`; with the
+derivation `D` on the same differential field (`hasElementaryIntegral_rescale_iff` with the factor
+`C/p`, whose inverse exists since `C² = 1 − L²` is a non-zero rational function), every decider
+correct for sines and cosines of the variable (`TDOK`) decides the original integral:
+`aCoreA_spec`, `aReadA_spec`, `aDecA_ok : TDOK DT → UOK (aDecA DT)`.
+
+### 23b. Sines and cosines of `u` through `T = exp(i u)` (`teExp`)
+
+`TDOK` deciders of UnifiedTrigSub take `S`, `C` abstractly. `teRd` writes `sin u = (T − 1/T)/(2i)`,
+`cos u = (T + 1/T)/2`, `T = exp(i u)`, `i = root(−1, 2)` as a `UE` expression, and
+`teExp_tdok : UOK D → TDOK (teExp D)` (the field `E(i)` by `AlgebraicClosure` adjoin as in
+`runTrigN_spec`; the scoped `Differential (constants M)` instance of `Curves.LT`). With a133's
+`tqChain`: `asTq_ok : UOK asTq`. After the change of variable `cos(2x − 1)` becomes
+`cos(4 sin u − 1)`, the exponential `exp(i(4 sin u − 1))` of a Laurent polynomial in `T`; `x eˣ` becomes
+`(sin u) exp(sin u)`: a133's class (exactly the `tqFor1`/`tqFor2` shapes, one or two exponentials
+over `ℚ(i)(T)`).
+
+### 23c. Other square roots of `1 − L²`
+
+sympy writes `d/dx asin(x/3) = 1/(3√(1 − x²/9))` while the parser reads `asin(x/3)` with
+`√(1 − (x/3)·(x/3))`; or `√(9 − x²)`. `sqRatio r y` finds `c` with `r = c² (1 − L²)` as quadratics in
+`x` (`quadOf`); `rootSgnK` replaces `√r` by `c √(1 − L²)` and by `−c √(1 − L²)` (`repl_core`), decides
+both and answers only when they agree (`rootSgnK_ok`; the two realizations cover both values of the
+root); `sgnTry`, `asTqS_ok : UOK asTqS`. When the two answers differ (a derivative `f√r + g√(1−L²)`
+whose integral depends on the sign) the root is read on its real branch: `asBrFind` (a `BRPlan` of
+RealBranch whose `s` is `1 − L²`, checked by `BRPlan.ok`), `asBr_spec` under the printed hypothesis
+`RealBranch` (true of the real principal roots, `realBranch_real`).
+
+### 23d. Gating and placement
+
+`a140AsinFirst` is first in `direct`: an arc node of a linear argument, a sine, cosine or
+exponential, no quotient in their arguments (`a133NoDiv`), at most one exponential node in the
+trigonometric reading (two nodes: `eˣ sin x asin x` did not finish in 25 s), no quotient by an
+expression with an exponential node other than a product of nodes and constants (`a140BadInv`:
+`tan x asin x` 0.1 s, but `tan x asin x + tan x/√(1 − x²)` 9 s, `cos x asin x/(2 + sin x)` 19 s,
+`(tan² x + 1) asin x + ...` more than 25 s). Refusals take 0.1–0.6 s.
+
+### 23e. Results
+
+Before (631fea1, loaded Mac, default mode) and after (default / `--total` / `--ref` / `--nocert`, s):
+
+| input | before (default) | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|---|
+| `cos(2*x-1)*asin(x/2)` | ref. 16.0 | N 0.15 | N 0.15 | N 0.03 | N 0.03 |
+| `sin(x)*asin(x)` | ref. 16.0 | N 0.15 | N 0.15 | N 0.03 | N 0.03 |
+| `x*cos(x)*asin(x)` | ref. 1.2 | N 0.17 | N 0.15 | N 0.03 | N 0.03 |
+| `cos(x)*acos(x)` | ref. 16.0 | N 0.17 | N 0.15 | N 0.03 | N 0.03 |
+| `exp(x)*asin(x)` | N 0.55 | N 0.15 | N 0.15 | N 0.02 | N 0.02 |
+| `-sin(x/3)*asin(x/3)/3 + cos(x/3)/(3*sqrt(1 - x**2/9))` | ref. 3.2 | E 1.7 | E 2.5 | E 0.20 | E 0.20 |
+| `asin(x)*acos(x)` (not this route) | E 0.29 | E 0.29 | E 0.29 | E 0.27 | T (> 25) |
+| `exp(-sqrt(x))*asin(x)` | ref. 0.95 | ref. 1.1 | ref. 1.6 | ref. 0.49 | ref. 0.04 |
+| `exp(x)*sin(x)*asin(x)` (gated off) | ref. 16.0 | ref. 16.0 | ref. 16.0 | T | T |
+| `asin(x)/sin(x)` (gated off) | ref. 0.75 | ref. 0.54 | ref. 0.72 | ref. 0.26 | ref. 0.25 |
+
+Survey inputs with an arcsine or arccosine undecided in the default mode (a138, a130 raw): 9 of 48
+decided now (7 N, 2 E), among them `sin(x)*acos(x)/(x**2 + 1)`, `sin(x)*asin(x - 2)**2`,
+`-sin(-x**2 + x + 1)*asin(x/2)`, `-sinh(2*x + 1)*asin(x)`,
+`(-2*sqrt(4 - x**2)*cos(2*x - 2)*asin(x/2) - sin(2*x - 2))/sqrt(4 - x**2)` (RealBranch). 55 new
+vectors (35 N checked by a133's `rdecheck2` after `x = (sin u − q)/p`, 20 E derivatives), all
+under 2.7 s in every mode. Benchmarks with them (4499 vectors): default 2012.6 s, `--total`
+2148.9 s, `--ref` 1017.3 s, `--nocert` 957.9 s, all `wrong 0`, `timeout 0`, no answer changed.
+
+### 23f. What is left
+
+* Two exponential nodes after the reading (`eˣ sin x asin x`, `eˣ cosh(3x + 3) asin(x/3)`): the
+  `tqChain` shapes with three exponentials over `ℚ(i)(T)` are slow (> 25 s); a cheaper gate or a
+  dedicated shape.
+* Quotients by expressions in `T` (`asin x/sin x`, `tan x asin x`): decided by the route, some in
+  0.1 s, some in 9–20 s; gated off. A degree bound on the denominators would let the cheap ones in.
+* `e^{−√x} asin x`: after `x = sin u`, `√(sin u)` is a radical over `ℚ(i)(T)`, outside `tqChain`.
+* Non-linear arguments (`asin(x²)`, `cos(x asin x)`), several arc nodes with different arguments,
+  `sin(log x) asin(x/3)` (a logarithm of `sin u`).
+
+## 25. a142: a root of `x` beside a trigonometric function of `log x`; algebraic offsets
+
+Task: two leftovers of §22e. Measured first (main binary 631fea1, `--ref`):
+`√x sin(log x)`, `∛x cos(log x)` (`nestXDecideN`), `cos(x + √3)²`, `sin(√2 x) cos x` (`tDecideKKN`),
+`exp(x) sin(x + √2)` were already decided; refused were the quotients in `log x` beside a root
+(`√x tan(log x)`, `√x/(2 + sin(log x))`, `x^{3/2} cos(log x)/(2 + sin(log x))`, 0.05–0.8 s) and every
+product or quotient of two trigonometric functions whose arguments differ by an algebraic
+constant (`sin(x + √2) cos x`, `tan(x + √2) tan x`, `sin(x + √2)/(2 + cos x)`,
+`cos(x + √2) cos(x − √2)`, 0.8–1.7 s), nested or not (`exp(sin(x + √2)) cos x`).
+
+### 25a. A root of `exp u` is an exponential (`Mixed/TrigRootLog.lean`)
+
+After `u = log x` (`uDecideLGw`, `logSubE`) `√x tan(log x)` has the nodes `i`, `v = exp(i u)`,
+`X = exp u` and `R = root(2, X)`. `R` and `X` are dependent, and `R` is itself an exponential:
+`Rᵏ = X`, `X′ = X` give `k Rᵏ⁻¹ R′ = Rᵏ`, `R′ = R/k`. The reading `rxSub k` replaces `R` by
+`W = exp(u/k)` and `X` by `Wᵏ` (the arguments of the other nodes are not read); `rxOK` checks
+`k > 0`, `R` a node, `W` not a node of `e`, and the correspondence of the nodes both ways.
+`rx_core`: with `ρ' W = ρ R` (`rxRho`) the new expression is realized (`Realizes`, five clauses;
+the exponential clause for `W` from `Derivation.leibniz_pow`), generates the same field
+(`X = Wᵏ`), and has the same value (`rxSub_val`). `rxRun_ok : UOK D → UOK (rxRun D k)`.
+Then `i`, `v`, `W` are two exponentials with exponents `i u`, `u/k`, independent over `ℚ`:
+`uDecide0`, or `expExpK` over `ℚ(i)` with the two orders (`rxDec`, `rxDec_ok`).
+`rlDecide = uDecideLGw (twFirst (rxRun rxDec k) (rxKs e))`, **`rlDecide_ok : UOK rlDecide`**.
+CLI `a142RootLogText` (last; gate: `root(k, x)` and `log x` among the nodes of `trigNestUE`).
+
+### 25b. Algebraic offsets (`Mixed/TrigShiftAlg.lean`)
+
+a129/a136's decision for `sin(k β + n η)` reads `exp(i(kβ + nη)) = μⁿ τᵏ` and decides over
+`ℚ(i)(μ)`; its correctness (`tDecideS_spec`, `usOfN_val`) holds in every differential field with
+constants `P`, `Q`, `P² + Q² = 1`, `P` transcendental: the value of `η` is never used. So the
+reading only has to find `β`, the constant `h` and the integers `(kⱼ, nⱼ)`: `shiftReadA` takes
+arguments `qⱼ(x) + aⱼ + bⱼ√m` (pairs `(aⱼ, bⱼ)`; `pairRatio`, the rational gcd of the ratios),
+`tDecideSA` runs `usOfN` and `tDecideS (ueOfPoly β) 1`, **`tDecideSA_spec_val`** (the statement of
+`tDecideSN_spec_val` with `shiftReadA`). The hypothesis is `cos h` transcendental for
+`h = a + b√m ≠ 0` (`m` a rational non-square, checked): Lindemann–Weierstrass (`e^{ih}` is
+transcendental, and `cos h` algebraic would make `e^{ih} = cos h + i sin h` algebraic). The PE side
+(`PE.qdPoly`, `PE.qdArg`: polynomials over `ℚ(√m)` as pairs `(P, Q)`, a quotient by a constant
+only) is untrusted: a wrong reading would only change which statement the answer is about, and
+the reading is printed (`h = a + b*sqrt(m)`).
+
+Nested (`exp(sin(x + √2)) cos x`): `PE.trigNestMuUEA` is a136's `trigNestMuUE` with the offsets in
+`ℚ(√m)` and the constant node `US.mu 1` standing for `exp(i h)`: `Realizes` asks of that node only
+`μ′ = 0`, `μ ≠ 0`, and `tmDecide_ok : UOKS 1 (tmDecide 1)` its transcendence over `ℚ`, both true of
+`exp(i h)`. No new theorem.
+
+CLI `a142ShiftText`, `a142MuText`, last in the chain of `refTextE` (placed first, they took
+derivative-shaped sums that cheaper routes decide in 5–10 ms — `tan(x + √2)` products — and spent
+2–9 s on them; one timed out).
+
+### 25c. Tables (`--ref` / default, ms; "ref." = outside the class; before: main binary)
+
+| ans | input | before `--ref` | after `--ref` | after default |
+|---|---|---|---|---|
+| N | `x**(5/2)/cos(log(x))` | ref. 135 | N 246 | N 264 |
+| N | `x**(1/4)*tan(log(x))` | ref. 262 | N 345 | N 364 |
+| N | `x**(5/2)*tan(log(x))` | ref. 208 | N 298 | N 307 |
+| N | `x**(1/3)*tan(2*log(x))` | ref. 87 | N 168 | N 172 |
+| N | `x**(5/2)/(sin(log(x)/2) + 2)` | ref. 68 | N 717 | N 757 |
+| N | `x**(3/2)/(sin(2*log(x)) + 2)` | ref. 52 | N 671 | N 679 |
+| N | `x**(2/3)*sin(log(x))/(cos(log(x)) + 2)` | ref. 230 | N 445 | N 461 |
+| N | `x**(3/2)/(sin(log(x)/2) + 2)` | ref. 60 | N 681 | N 707 |
+| N | `x**(1/4)*cos(log(x)/2)/(sin(log(x)/2) + 2)` | ref. 145 | N 354 | N 359 |
+| N | `x**(3/2)/cos(log(x)/2)` | ref. 59 | N 159 | N 151 |
+| E | 10 derivatives `d/dx[x^a R(sin(k log x), cos(k log x))]` | E 6–36 | E 6–37 | E 9–46 |
+| E | `sin(x + sqrt(2))*cos(x)` | ref. 1428 | E 1557 | E 1618 |
+| E | `sin(2*x)*cos(x + sqrt(3))` | ref. 927 | E 1083 | E 1113 |
+| E | `sin(x - sqrt(2))*sin(x + sqrt(2))` | ref. 1713 | E 1600 | E 1608 |
+| E | `cos(x)*cos(2*x + sqrt(3))` | ref. 1015 | E 1058 | E 1068 |
+| E | `sin(x + 2*sqrt(2))*cos(x - sqrt(2))` | ref. 1725 | E 1610 | E 1622 |
+| E | `d/dx[sin(x+sqrt(3))/(3+sin(x))]` | ref. 1090 | E 3786 | E 3776 |
+| E | 5 other derivatives (`tan(x+√2) sin x`, `x cos(x+√2) sin x`, …) | E 4–10 | E 4–11 | E 20–32 |
+| N | `sin(x + sqrt(2))*cos(x)/x` | ref. 1447 | N 1603 | N 1762 |
+| N | `cos(x)*cos(x + sqrt(2))/x` | ref. 1457 | N 1582 | N 1660 |
+| N | `sin(2*x)*cos(x + sqrt(3))/x` | ref. 889 | N 1102 | N 1144 |
+| N | `exp(x**2)*sin(x + sqrt(2))*cos(x)` | ref. 8 | N 902 | N 913 |
+| N | `sin(x)*sin(x + sqrt(2))/(x + 1)` | ref. 1418 | N 1687 | N 1781 |
+| N | `exp(x**2)*cos(x)*cos(x + sqrt(3))` | ref. 8 | N 869 | N 903 |
+| N | `sin(x + sqrt(2))*cos(x - sqrt(2))/x` | ref. 1402 | N 1610 | N 1697 |
+| N | `sin(2*x + sqrt(3))*cos(x)/(x - 1)` | ref. 874 | N 1173 | N 1176 |
+| N | `exp(x**2)*sin(x)*sin(x + sqrt(2))/x` | ref. 9 | N 1128 | N 1127 |
+| N | `exp(sin(x+sqrt(2)))*cos(x)` | ref. 3 | N 641 | N 638 |
+| N | `cos(sin(x+sqrt(3)))*sin(x)` | ref. 4 | N 805 | N 838 |
+| N | `sin(cos(x))*cos(x+sqrt(2))` | ref. 4 | N 919 | N 941 |
+| N | `exp(cos(x-sqrt(2)))*sin(x+sqrt(2))` | ref. 3 | N 770 | N 739 |
+| N | `sin(sin(x+sqrt(2)))*cos(x)` | ref. 3 | N 831 | N 866 |
+| N | `exp(sin(x+sqrt(3)))*cos(x-sqrt(3))` | ref. 2 | N 778 | N 739 |
+| E | `d/dx[exp(cos(x-sqrt(2)))*sin(x+sqrt(2))]` | ref. 5 | E 1889 | E 1809 |
+| E | 4 other nested derivatives | E 3–7 | E 3–6 | E 16–20 |
+| E | `d/dx[x*sin(x+sqrt(2))/(2+cos(x))]` (not a vector) | ref. 1454 | E 8653 | E 8906 |
+
+Independent checks (`gen/verify.py`, `gen/rdecheck_mu.py`): E by sympy differentiation of the
+stated antiderivative (sympy's own antiderivative for the five products); N in 25a: with
+`u = log x` the integrand is `exp((α + 1)u) R(v) du`, `v = exp(i k u)`, and an elementary integral
+needs `y ∈ ℚ(i)(u)(v)` with `Dy + (α + 1)y = R` (Risch, exponential case); `R` has a simple pole at a
+point `v ≠ 0` (`v² = −1`, or a root of `2 + sin`), where `Dy + c y` has a pole of order one more
+than `y`: impossible. N in 25b: the term of character `2i` (`c exp(2ix)/x`, `c ≠ 0`) or the term
+`c exp(x²)`, `c = sin(√2)/2 ≠ 0`, has no rational solution of its Risch equation (pole orders);
+the nested ones by a136's `rdecheck_mu.py` with `η = √2`, `√3` (`μ` a generic symbol).
+
+### 25d. What is left
+
+* Two independent algebraic offsets (`sin(x + 1) cos(x + √2)`: `μ₁ = exp(i)`, `μ₂ = exp(i√2)`,
+  needs `ℚ(i)(μ₁, μ₂)` and their algebraic independence — Lindemann–Weierstrass for `1, √2`
+  linearly independent: `e^{i}`, `e^{i√2}` are algebraically independent; a two-parameter
+  `RatFuncC`); offsets in two different quadratic fields (`√2` and `√3`).
+* A square root of a constant also outside the arguments (`√2 sin(x + √2) cos x`): the node
+  `root(2, 2)` is not read by `tDecideS`; needs `ℚ(i, √2)(μ)` (`NFC.NF` of degree 4).
+* Roots of `x` of different indices together (`√x ∛x tan(log x)`): `rxSub` takes one index;
+  `x^{1/6}` from `√x/∛x` needs the roots of unity relating the choices (a constant factor).
+* `x^{3/2}` written `root(2, x³)` (not `x√x`) is not read by `rxKs`.
+* The derivative-shaped sums with algebraic offsets cost 2–9 s in `tDecideS` (the quotient
+  `sin(x + √2)/(2 + cos x)` part); the plain offsets are fast (§22 of a136 measured the same for
+  rational offsets).
+
+### 25e. Benchmarks (final binary, `tests/integrals.txt` + the 73 a142 vectors, 4517 in all)
+
+* default: ok 4517, wrong 0, timeout 0; 2066 s; no status changed vs `baseline.txt`; new vectors
+  max 4.68 s.
+* `--total`: ok 4517, wrong 0, timeout 0; 2136 s; no change vs `baseline-total.txt`; max 4.05 s.
+* `--ref`: ok 4517, wrong 0, timeout 0; 1058 s; no change vs `baseline-ref.txt`; max 3.81 s.
+* `--nocert 60`: ok 4517, wrong 0, timeout 0; 1007 s; no change vs `baseline-nocert.txt`, no
+  vector of the baseline slower by more than 1 s; max 3.69 s.
+
+## 24. a141: three nesting levels — an exponential of a Laurent polynomial in an exponential
+
+§21b listed `sin(sin(sin x))` as open: in the reading of `a133TrigText` (`v = exp(i x)`,
+`D = (i v)⁻¹ d/dx`) the tower is `ℚ(i)(v)(t₁)(t₂)` with `t₁ = exp(i sin x) = exp((v − 1/v)/2)`
+(hyperexponential over `ℚ(i)(v)`, `D t₁ = η t₁`, `η = (v² + 1)/(2v²)`, checked by `tqEtaChk`) and
+`t₂ = exp(i sin(sin x)) = exp((t₁ − 1/t₁)/2)`: `D t₂ = (G/t₁ᵏ) t₂` with `G/t₁ᵏ` a Laurent polynomial
+in `t₁`. `Tower3Spec.expArgHexp` takes polynomial arguments only.
+
+### 24a. The decision at the top level (`Mixed/ExpLaurentRDE.lean`, `Mixed/LaurentArgDecide.lean`)
+
+Hypotheses (`elCerts`, computable): `k ≥ 1`, the coefficient of `t₁⁰` in `G` non-zero (`t₁ ∤ G`),
+`deg G > k` (`elCerts_spec`). Then:
+
+* `Differential.transcendental_exp_laurent`, `exp_laurent_no_new_constants`: `u′ = n (G/t₁ᵏ) u`,
+  `n ≠ 0`, has only `u = 0` in `K₂ = K₁(t₁)` (the order at `t₁ = 0` and the degree at `∞` of a
+  solution would have to balance `−k` and `deg G − k`); `tr3_EL` in the canonical tower.
+* `Differential.rde_denominator_laurent`: a solution of `y′ + z (G/t₁ᵏ) y = A/D` (`z ≠ 0`) is
+  `Y/(t₁^σ D₁)`, `σ` the order of `D` at `t₁` and `D₁` its part prime to `t₁` (no new poles away
+  from `t₁ = 0`: `rde_regularAt_X_laurent`, the normal part as in `RDE/ExponentialDenominator`),
+  and `Y` satisfies `t₁ᵏ D₁ Y′ + (z G D₁ − t₁ᵏ(σ η D₁ + D₁′)) Y = A t₁ᵏ D₁`, a polynomial equation
+  whose leading term `z G D₁` dominates (`deg G > k`): solved top-down by `GPoly.rdeNCLoop`
+  (`GPoly.rdeNCLoop_complete`: when a solution exists the loop's remainder is zero with the fuel
+  `(trim Rm).length − ((trim P₀).length − 1)`).
+* `Tower.rdeEL` (`rdeEL_sound`, **`rdeEL_complete`**): `some Y` iff the equation is solvable.
+* `Tower.integrateEL Hn Hd G k A D`: `D = c t₂ˢ` (`splitX`, `trim = [c]`); `some false` when some
+  `y′ + (j − s)(G/t₁ᵏ) y = Aⱼ/c`, `j ≠ s`, has no solution (Liouville: **`CPoly.not_elementary_EL`**,
+  the argument of `ExpArgHexpLaurentStrong` with the coefficient `G/t₁ᵏ`), `some true` when all are
+  solvable and `Aₛ = 0` (antiderivative `Σ_{j≠s} yⱼ t₂ʲ/t₂ˢ`, `deriv_mono_ts`), `none` otherwise
+  (the `t₂⁰` coefficient would need a decision in `K₂`; never needed on the vectors).
+  **`integrateEL_decides`** (abstract `ModelHW`), `_val`, `_concrete` (canonical `RatFunc` tower).
+* Trees: `elArgChk` (`(tA)′ = G/t₁ᵏ` on the codes of `R(x)(t₁)`, `arg_w₃EL`), `hexpCerts`,
+  `decideEL`, **`decideEL_nat`** (`tree3_spec` with `dec := integrateEL` on the compiled pair,
+  `exists_towerReal` with `tr2_hexp`, `tr3_EL`).
+
+### 24b. The reading (`Mixed/TrigNest3.lean`)
+
+`tlFor av b₁ b₂ e`: nodes `i`, `exp av` (`av` linear, `α = c` or `c i`), `exp b₁`
+(`b₁ = p x + R(v)`, `linXR`), `exp b₂` with `b₂` a tree over `v`, `t₁`, `i` (`toMEvN`); the proposal
+`(G, k)` from the derivative code of `b₂` (`tlArg`: denominator `c t₁ᵏ'`, common powers of `t₁`
+removed), checked by `elArgChk`, `elCerts`, `hexpCerts`. **`Tower.decideEL_log`**: the decision in
+`N = Kc(x, t₁, t₂)` is the decision in `E = N(θ)`, `θ = α x` a logarithm of `v` (as
+`decide3_hexpHexp_log`; `D t₂ ∈ N` by `thm_me_ev_mem_deriv`). `tlFor_spec`, `tlDecide` (the three
+exponential nodes in all six orders), **`tlDecide_ok`**, `tlChain = tlDecide ∨ twBase tlDecide`,
+**`tlChain_ok : UOK tlChain`**.
+
+CLI `a141NestText` (after `a133TrigFirst` in `direct`; gates: `p.trigNested`, no quotient in the
+arguments, exactly three exponential nodes in `trigNestUE`, `a133InvExp ≤ 1`). Refusals are those of
+the routes after it ("unsupported: trigonometric functions of these arguments: …", < 0.1 s).
+
+### 24c. Measurements (Mac, loaded)
+
+| input | before (631fea1) | after (default / `--ref`) |
+|---|---|---|
+| `sin(sin(sin x))` | refused (5 ms) | N 0.08 s / 0.06 s |
+| `exp(sin(sin x))` | refused | N 0.08 s / 0.07 s |
+| `cos(sin(sin x)) cos(sin x) cos x` | E (derivative reading) | E 0.05 s (unchanged route) |
+| `x cos(e^{eˣ})` | refused | refused (four levels, see 24d) |
+| `sin(log 2x) cos(log x)` | refused | refused (constant `2ⁱ`, see 24d) |
+| `sin(e^{x+1}) cos eˣ` | refused | refused (constant `e`, see 24d) |
+
+46 new vectors (`newvectors.txt`): 19 E (12 answered by the derivative reading as before, 7 by
+`tlChain`), 27 N (all by `tlChain`), 0.04–0.15 s in all four modes. E checked by sympy
+(`simplify(F′ − f) = 0`); N by sympy `risch_integrate` on the real analog (`sin a → (eᵃ − e⁻ᵃ)/2`,
+`cos a → (eᵃ + e⁻ᵃ)/2`, the same tower shape over `ℚ(eˣ)`, NonElementaryIntegral in 0.2–40 s).
+Refused, not a vector: `exp(sin(sin x)) + sin(sin(sin x))` (four exponentials in the reading).
+
+### 24d. What is left
+
+* `x cos(e^{eˣ})`: in `v = eˣ` the integrand has `x = log v` outside the nodes (a fourth level,
+  primitive over `ℚ(v)(t₁)(t₂)`); `exp(exp(exp x))·…` with polynomial arguments is `expArgHexp`
+  (already decided). Real Laurent towers (`exp(exp(eˣ + e⁻ˣ) + exp(−eˣ − e⁻ˣ))`) are not routed
+  (`tlChain` itself accepts them; only the CLI gate is trigonometric).
+* Offsets inside `log`/`exp` arguments: `sin(log 2x) cos(log x)` (E: `x^{2i}` terms) needs the constant
+  node `2ⁱ = exp(i log 2)` in place of a136's `μ = exp(i η)`, `η ∈ ℚ` (`UOKS` with the hypothesis
+  "2ⁱ transcendental", Gelfond–Schneider); `sin(e^{x+1}) cos eˣ` the constant `e` multiplying `v`
+  (hypothesis: `e` transcendental, Hermite). Both need the readings `ratKvG`/`linXRG` over
+  `ℚ(i)(μ)` with a node that is not `US.mu η`: a generalization of `TrigNestMu` (≈ 900 lines), not done.
+* Integrands with a denominator that is not a monomial in `t₂`, and the `t₂⁰` coefficient when every
+  equation is solvable (`integrateEL = none`).
+* Four exponentials in the reading (sums mixing `exp(b)` and `exp(i b)`).
