@@ -62,3 +62,90 @@ factorisation of `decideCurveQ`.
    so this changes a decision into no answer only on inputs that time out today).
 3. Default mode: take the quick thread's refusal before `ms1` when the full computation is in a
    route known to burn (needs a progress flag from `integrateText`; not attempted).
+
+## a151 (2026-12-17): size gates on the exact-part candidates; dependent exponentials (four levels); atan over shifted radicals
+
+### 1. Speed gates (`UnifiedExact`, `UnifiedRadExact`, `UnifiedRexNZ`)
+
+`EX.nf3B B` copies `EX.nf3` and returns `none` when an addition or product would multiply more
+than `B` pairs of terms (`cost2`). `EX.nfBound = 20000`; `EX.rowBound = 60000` bounds the term
+products of the linear systems (`EXS.sysCostB`, `RXS.sysRowsRB`). These gates sit only in the
+candidate generators `EXS.cands`, `RXS.cands` and `RXN.cands` (and `RXN.elimQB`). The deciders
+`exDecide`, `rexDecide` and `rexDecideN` answer only after their own checks (`exCheck`,
+`rexCheck`, `rexCheckN`) accept a candidate, and no proof unfolds the candidate lists. A gate
+that fires can therefore only turn an answer into "no answer"; it cannot change an answer. All
+specs compile unchanged.
+
+The gates had to go into the library definitions, not into `Parse`. `exDecide` is called deep
+inside `chainU`, `chainK`, `ibpD`, `uDecideMob` and `uDecideConP`/`conFin`: sampling showed the
+cost of 0877, 1134, f1162, f1184, p03 and p04 there.
+
+Mistake made along the way: `RXN.elimQB` first used `rl0`/no nonzero test where the original
+`RXN.nf0` uses `LD.nzA`/`LD.relA`/`exNZ`. That lost `x^(x−3/2)(x log x + x − 1)/(2√(x^x − x))`
+and 7 relatives. The fixed version uses the same arguments as `nf0`.
+
+Not done:
+* `AX.dnf`, inside the trusted checks `ckC`/`axCheckE` (TRX and `rtDecideE`; f0333, f0346,
+  0504). It already has the hard-coded `bigN 200000` gate. Lower values (5000–50000) cut 0504 to
+  0.4–3 s, but they lose 1 to 12 answers among the 547 benchmark vectors that go through these
+  routes (the `x^x`-radical vectors decided by `rexDecideN`/TRX, and
+  `-x^2 exp(x)/(3(x eˣ+1)^(1/3)…)`). The bound stays at 200000.
+* f0310 (`a133RootText → rpGate → depTryPlans → REL.zeroNFw → AX.nzT`) and f0459 (`rxCands →
+  AXS.evD`) burn in code these gates do not reach.
+* Default mode spends its 16 s on several chains in turn. The gates give 3 of the 78 inputs
+  under 2 s, against 0 before.
+
+Measured on 78 inputs (`speed-gates-notes.md`, a147), 25 s limit, Mac load 10–18:
+
+| mode | before: total / timeouts / answers | after: total / timeouts / answers |
+|---|---|---|
+| `--ref` | 1136 s / 39 / E 1, N 1 | 995 s / 33 / E 1, N 1 (+f1184 N; f0942 N at 26 s on both binaries) |
+| default | 910 s / 50 rejected / E 1 | 885 s / 47 rejected / E 1, N 1 (f1184) |
+
+### 2. Four exponential levels (`Mixed/ExpDepNest.lean`)
+
+a141's Laurent nests were "outside the class" when written with `exp(−A)`, because `normDep`
+only handles arguments that are polynomials in `x`. Written with `1/exp(A)`, `uDecideS` (MT mixed
+towers) already decided them at every height. `EDN.step` finds two exponential nodes `exp a`,
+`exp b` with `exNF e (b − q a)` of empty numerator. `propZ_val` then gives `val b = q·val a` in
+every model. The step replaces `exp b` by `tOf a q = exp(a)^q` (`depPowZU`), checked by
+`replOK`/`repl_core`. `repl_F` transfers `RealizesF` and `Gen` through the replacement. The
+`ExpRel` of the new node follows from `exp(qa) = exp(a)^q`: that is the content of the function
+semantics `RealizesF`, not an axiom. `edDecideU` makes at least one step (at most 8), then
+`depDecide` or `uDecideS`. Proved: `edDecideU_spec` (function semantics).
+
+Results (`--ref`; main binary: outside the class in all cases): the level-3 nest gives N in
+0.08 s; the level-4 nest `exp(C)` gives N in 0.6 s; `d/dx exp(B)` gives E in 0.3 s. The
+derivative of the level-4 `exp(C)` is not decided within 60 s in `--ref`/`--total`: the
+expression has about 40 nodes and the checks of the exact part grow with it. It is not a vector.
+
+### 3. atan(exp(root(…))) (`Mixed/NestPrimShift.lean`)
+
+`atan(exp(√x))`, `atan(exp(∛x))`, products with `x`, `log x` or `1/√x`, and the arguments
+`2√x` and `√x·exp(√x)` were already decided by a135's `npChain`. New in a151: `npRootSh` takes
+the changes `(1/α, −β/α)` for linear radicands `αx + β`, and `npChainS = twFirst (twShiftG
+npChain)` runs `npChain` after each change. This decides `atan(exp(√(x+1)))`,
+`atan(exp(√(2x+1)))`, `atan(exp(∛(x+2)))`, `x·atan(exp(√(x+1)))` and
+`atan(exp(√(x−1)))/x`. Proved: `npChainS_ok`.
+
+**Blocked (documented, not done).** A hyperexponential with a non-linear argument under the
+atan: `atan(exp(x²))`, `atan(exp(x^(3/2)))`, `atan(eˣ)/√x`, `x^(1/4)·atan(eˣ)`,
+`atan(eˣ)·exp(x²)`. Here `θ = exp(p)` with `deg p ≥ 2` (or `p` algebraic) sits below the
+arctangent. `npChain` needs the base field ℚ(w), w = root(x, k), with the tower above it
+consisting only of logarithms and arctangents. These inputs need either:
+
+* NestR over a hyperexponential base level, that is, the parametric problems `paramLim₀` and
+  `paramElem₀` over ℚ(x)(θ) with θ'/θ = p'. That means Risch's parametric problem at an
+  exponential level, with the arctangent's derivative `θ p'/(1 + θ²)` as a coefficient; or
+* `Tower3Spec.primExp` over ℚ(i), which a132 measured as too slow.
+
+Neither fits in this round. `atan(exp(x²))·x³` would also need the reading `u = x²`
+(`UnifiedEvenSub` does that only for even rational functions and asin).
+
+### Vectors
+
+15 vectors, all correct in all four modes; the checks are in newvectors-checks.tsv. E vectors:
+sympy derivatives of the given antiderivatives, checked against high-precision central
+differences at x = 1/10, 3/10, 7/10. N vectors: a degree argument on the Risch equation of the
+top exponential, or an affine change of x mapping the input onto an input the main binary
+decides N.

@@ -1,0 +1,47 @@
+# Headline theorems not in the third column of the README status table (one per line).
+# The list of juniper-here/verified-risch's audit/RtbAxiomsTargeted.lean:
+integrateRational_correct
+ratFunc_hasElementaryIntegral
+integratePrim_decides
+integrateExp_decides
+integrateHyperexp_decides
+integrateHyperexpW_decides
+integratePrim2_decides
+integrateNestedLog_decides
+integrateLi_decides
+integrateExpPrim_decides
+integrateExpExp_decides
+integrateExpExp_decidesZ
+mixN_decides
+nestN_decides
+nestM_decides
+nestX_decides
+hypDecideAll_decides
+super_decides
+decideTotal_decides
+integrateExpCurve_decides
+integrateLogCurve_decides
+elT_decides
+elM_decides_any
+elM_sound
+front_decided
+hasElementaryIntegral_of_deriv
+erf_not_elementary
+# the CLI's certified paths
+Uni.uRun_spec
+Uni.uDecideS_spec
+elMW_valid
+# Suggested by verified-risch's docs/RTB_SPEC_REVIEW.md ("Still to do"):
+integrateTF_some
+integrateTF_none
+integrateTF_some_sem
+antiCheck_spec
+super_decides_pow
+super_decides_pow_gen
+elT_decides_cert
+hypDecideAll_spec
+front_sound
+Problem.decideClass_spec
+integratePrimExp_decides
+integrateLiExp_decides
+integrateHexpPrim_decides

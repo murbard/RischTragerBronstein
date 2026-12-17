@@ -2207,9 +2207,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 4970 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini (load average 4 to 7): default mode 2022 s in total, `--total` 2191 s, `--ref` 1122 s,
-`--nocert` 1060 s, the slowest about 7 s — `⁶√(2x⁶+1)` (two modes at a time); at 4901 vectors under heavy load from four agents the default 2489 s, `--total` 2662 s, `--ref` 1155 s, `--nocert` 1095 s; at 4890 vectors on a quiet Mac the default 1937 s, `--total` 2100 s, `--ref` 1095 s, `--nocert` 1032 s; at 4845 vectors under load 4 to 8 the default 1928 s, `--total` 2095 s, `--ref` 1085 s, `--nocert` 1023 s; at 4791 vectors under load 4 to 9 the default 1903 s, `--total` 2078 s, `--ref` 1141 s, `--nocert` 1080 s; at 4733 vectors under load 4 to 11 the default 1853 s, `--total` 2023 s, `--ref` 1045 s, `--nocert` 983 s; at 4027 vectors on a quiet Mac the default 1619 s, `--total` 1791 s, `--ref` 917 s, `--nocert` 865 s; at 3960 vectors the default 1686 s beside one agent's benchmark; at 3857 vectors the default 1717 s under heavy load; at 3819 vectors the default 1514 s; at 3542 vectors the default 1419 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load; 10 more inputs answered only by checking a proposal of the tool's own search — 9 elementary arctangent integrals and `acos(x)·asin(x)` — are kept apart in `tests/proposal-only.txt`, correct in the default, `--total` and `--ref` modes; since a147 the arctangents are answered in `--nocert` too, `acos(x)·asin(x)` is outside its class; a139's 11 radicals read up to a sign moved to `tests/integrals.txt` with a147, which answers them in every mode); at 3432 vectors the default 1360 s; at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+**Counts** (`tests/integrals.txt`, 4985 vectors, all answered correctly in the four modes, none over 20 s;
+on the Mac mini (load average 3 to 5): default mode 2017 s in total, `--total` 2188 s, `--ref` 1129 s,
+`--nocert` 1065 s, the slowest about 7 s — `⁶√(2x⁶+1)` (two modes at a time); at 4970 vectors the default 2022 s, `--total` 2191 s, `--ref` 1122 s, `--nocert` 1060 s; at 4901 vectors under heavy load from four agents the default 2489 s, `--total` 2662 s, `--ref` 1155 s, `--nocert` 1095 s; at 4890 vectors on a quiet Mac the default 1937 s, `--total` 2100 s, `--ref` 1095 s, `--nocert` 1032 s; at 4845 vectors under load 4 to 8 the default 1928 s, `--total` 2095 s, `--ref` 1085 s, `--nocert` 1023 s; at 4791 vectors under load 4 to 9 the default 1903 s, `--total` 2078 s, `--ref` 1141 s, `--nocert` 1080 s; at 4733 vectors under load 4 to 11 the default 1853 s, `--total` 2023 s, `--ref` 1045 s, `--nocert` 983 s; at 4027 vectors on a quiet Mac the default 1619 s, `--total` 1791 s, `--ref` 917 s, `--nocert` 865 s; at 3960 vectors the default 1686 s beside one agent's benchmark; at 3857 vectors the default 1717 s under heavy load; at 3819 vectors the default 1514 s; at 3542 vectors the default 1419 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load; 10 more inputs answered only by checking a proposal of the tool's own search — 9 elementary arctangent integrals and `acos(x)·asin(x)` — are kept apart in `tests/proposal-only.txt`, correct in the default, `--total` and `--ref` modes; since a147 the arctangents are answered in `--nocert` too, `acos(x)·asin(x)` is outside its class; a139's 11 radicals read up to a sign moved to `tests/integrals.txt` with a147, which answers them in every mode); at 3432 vectors the default 1360 s; at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2290,7 +2290,7 @@ following deciders decide the functions:
 Not covered: the other trigonometric routes (`tDecide*` with `TOK`/`UOKT`, `trigDep*`,
 `RealizesF`), and roots or logarithms whose argument leaves the slit plane at every point.
 
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **3917 complete certified answers** (66 more after a change of variable made by the tool) —
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **3932 complete certified answers** (66 more after a change of variable made by the tool) —
 "not elementary" by a theorem, or "elementary" with a certified antiderivative — and 928
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
@@ -2298,7 +2298,7 @@ displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **4970 of 4970** correctly, none outside the class (2191 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **4985 of 4985** correctly, none outside the class (2188 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -4511,6 +4511,22 @@ nodes). Before, the three integrands above gave no answer in 30 s; now N in 0.03
 derivatives, decided before without an antiderivative in up to 1.7 s, now come with one in
 4–90 ms. `e^{−√x} asin x` (N by a Liouville argument, notes §28f) is still outside the class:
 it needs an exponential over the genus-1 composite of `√x` and `√(1 − x²)`.
+
+**Dependent exponentials, four exponential levels, arctangents over shifted radicals (a151).**
+Exponentials of transcendental arguments that are rational multiples of one another
+(`exp(exp(eˣ + e⁻ˣ) + exp(−eˣ − e⁻ˣ))`, `exp(x)·exp(exp(2eˣ) − exp(−eˣ))`) are now decided. Each
+node `exp(b)` with `b − q·a` normalizing to 0 over the nodes (`q ∈ {±1, ±2, ±3}`) is replaced by
+`exp(a)^q`, with the replacement checked, and the result goes to the mixed-tower decider, which
+works at any height. Laurent nests with four exponential levels are therefore decided, for
+example `exp(C)` with `C = exp(B) + exp(−B)`, `B = exp(A) + exp(−A)`, `A = eˣ + e⁻ˣ` (not
+elementary, about 0.6 s). The result is `Mixed/ExpDepNest.lean`, `edDecideU_spec`.
+Arctangents over radicals of linear polynomials (`atan(exp(√(x+1)))`,
+`atan(exp(√(2x+1)))`, `atan(exp(∛(x+2)))`) are read with `x = (w − β)/α` and then handled by
+a135's `npChain` (`Mixed/NestPrimShift.lean`, `npChainS_ok`). The untrusted candidate searches
+of `exDecide`, `rexDecide` and `rexDecideN` now refuse normal-form operations and linear systems
+above fixed size bounds (`EX.nfBound`, `EX.rowBound`); the checks themselves did not change.
+Eight inputs that ran into the 25 s limit in `--ref` now finish in 0.3–7 s, and one of them,
+`f1184`, is now decided (not elementary).
 
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now
@@ -6774,6 +6790,26 @@ Details of what is and is not treated in each area:
 The only ingredient that may ever be assumed rather than proved is the correctness of a
 zero-equivalence oracle for constants (`Computable/ZeroOracle.lean`); nothing currently uses it.
 
+## Audit and differential testing
+
+* `python3 scripts/audit/audit.py`, on a built tree: scans the sources for `sorry`,
+  `native_decide`, axiom declarations, `@[implemented_by]`, `@[extern]`, `unsafe`, `partial` and
+  `opaque` (places listed in `scripts/audit/known.txt` are reported as known), then computes in Lean,
+  in one pass, the axioms of every theorem and definition of the library and of the headline
+  theorems (the README status table and `scripts/audit/headline-extra.txt`). It fails on any axiom
+  beyond `propext`, `Classical.choice`, `Quot.sound`, except `RTB.Schanuel.schanuel` in
+  `Transcendence/*` and `Mixed/SchanuelReal.lean`. There is no GitHub Actions workflow for it: the
+  library does not build within the memory and time of a CI runner.
+* `scripts/rubi/`: runs `rtb` (and SymPy's `risch_integrate`, and FriCAS if installed) over Rubi's
+  integration test suite (RuleBasedIntegration/MathematicaSyntaxTestSuite, MIT licence, not
+  included), checks every answer against Rubi's reference antiderivative and clusters the
+  refusals (`rubi_extract.py`, `run_rtb.py`, `run_cas.py`, `summarize.py`, `check_rubi.py`; usage
+  in each file).
+
+Both are adapted from the `compare/`, `audit/` and `scripts/` directories of
+[verified-risch](https://github.com/juniper-here/verified-risch) (Apache License 2.0), a project
+that builds on this one; see `NOTICE`.
+
 ## Building
 
 ```
@@ -6799,3 +6835,6 @@ by the tool `rtb`.
 
 Apache License 2.0; see `LICENSE` and `NOTICE`. Copies and derived works must keep the copyright
 and license notices and credit this project.
+The scripts in `scripts/rubi/` and `scripts/audit/` are derived from verified-risch
+(https://github.com/juniper-here/verified-risch, copyright 2026 its authors, Apache License 2.0);
+`NOTICE` and the header of each file say so.

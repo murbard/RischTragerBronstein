@@ -91,6 +91,46 @@ def nf3 (A : List UE) (f : ℕ → Bool) (rl : Rel) (nzP : Pol → Bool) : UE �
   | .log a => atom3 A (.log a)
   | .atan a => atom3 A (.atan a)
 
+/-! ### (a151) Size gates for the proposals
+
+The searches `EXS.cands`, `RXS.cands`, `RXN.cands` are untrusted (their proposals are checked by
+`exCheck`, `rexCheck`, `rexCheckN`): their normal forms and linear systems use `nf3B`, which
+refuses (`none`) an operation multiplying more than `nfBound` pairs of terms, and the rows of the
+systems are bounded by `rowBound` products of terms. On some inputs these products grew to
+millions of terms (a147, `notes/speed-gates-notes.md`); a refusal removes proposals only. -/
+
+/-- (a151) The bound on the pairs of terms of one operation of `nf3B` (an addition or a
+product of two normal forms with more term pairs than this is refused). -/
+def nfBound : ℕ := 20000
+
+/-- (a151) The bound on the products of terms of the rows of the gated systems. -/
+def rowBound : ℕ := 60000
+
+/-- The number of pairs of terms that a sum or a product of two normal forms multiplies. -/
+def cost2 (r s : NF) : ℕ :=
+  r.1.length * s.1.length + r.1.length * s.2.2.length + s.1.length * r.2.2.length +
+    r.2.2.length * s.2.2.length
+
+/-- **`nf3` with the size gate** `B` (for the untrusted proposals only). -/
+def nf3B (B : ℕ) (A : List UE) (f : ℕ → Bool) (rl : Rel) (nzP : Pol → Bool) : UE → Option NF
+  | .x => atom3 A .x
+  | .cst q => some ([([], q)], [], pone)
+  | .add a b => do
+    let r ← nf3B B A f rl nzP a
+    let s ← nf3B B A f rl nzP b
+    if B < cost2 r s then none else pure (add3 rl r s)
+  | .mul a b => do
+    let r ← nf3B B A f rl nzP a
+    let s ← nf3B B A f rl nzP b
+    if B < cost2 r s then none else
+    pure (clean rl (pmul r.1 s.1), mmul r.2.1 s.2.1, mulQ rl r.2.2 s.2.2)
+  | .neg a => (nf3B B A f rl nzP a).map fun r ↦ (pneg r.1, r.2)
+  | .inv a => (nf3B B A f rl nzP a).bind (inv3 f rl nzP)
+  | .root n a => atom3 A (.root n a)
+  | .exp a => atom3 A (.exp a)
+  | .log a => atom3 A (.log a)
+  | .atan a => atom3 A (.atan a)
+
 /-- `r = q s` formally, for some `q ∈ ℚ` (cross multiplication). -/
 def prop3 (rl : Rel) (r s : NF) : Bool :=
   clean rl (pmul r.1 (pmul [(s.2.1, 1)] s.2.2) ++
@@ -384,6 +424,11 @@ abbrev exNF (e : UE) : UE → Option EX.NF :=
   EX.nf3 (.x :: e.nodes) (LD.nzA (.x :: e.nodes)) (LD.relA (.x :: e.nodes) (LD.nzA (.x :: e.nodes)))
     (exNZ e)
 
+/-- (a151) `exNF` with the size gate (the proposals of `EXS.cands` only). -/
+abbrev exNFB (e : UE) : UE → Option EX.NF :=
+  EX.nf3B EX.nfBound (.x :: e.nodes) (LD.nzA (.x :: e.nodes))
+    (LD.relA (.x :: e.nodes) (LD.nzA (.x :: e.nodes))) (exNZ e)
+
 lemma exNZ_ne {E : Type*} [Field E] [CharZero E] [Differential E] (x : E) (ρ : UE → E)
     (hR : Realizes x ρ e) (hx : x′ = 1) :
     ∀ P, exNZ e P = true → LD.pev (LD.gA x ρ (.x :: e.nodes)) P ≠ 0 := by
@@ -506,6 +551,19 @@ def sysRows (rl : LD.Rel) (cols : List EX.NF) (tgt : EX.NF) : List (List ℚ) :=
   let keys := (vs.flatMap fun v ↦ v.map (·.1)).dedup
   keys.map fun k ↦ (vs.tail.map (coef k)) ++ [coef k (vs.headD [])]
 
+/-- (a151) The product of the sizes, stopped once it exceeds `cap`. -/
+def prodCapB (cap : ℕ) : List ℕ → ℕ
+  | [] => 1
+  | n :: l => let p := n * prodCapB cap l; if cap < p then cap + 1 else p
+
+/-- (a151) **The size of the system** of `sysRows`: for each column (and the target), the number
+of terms of its numerator times those of the other non-monomial denominators. -/
+def sysCostB (cols : List EX.NF) (tgt : EX.NF) : ℕ :=
+  let all := tgt :: cols
+  let qs := (all.map (·.2.2)).dedup.filter (· ≠ EX.pone)
+  (all.map fun r ↦ r.1.length *
+    prodCapB EX.rowBound ((qs.filter fun Q ↦ Q ≠ r.2.2).map List.length)).sum
+
 def sumC (ts : List UE) (cs : List ℚ) : UE :=
   ((ts.zip cs).filter (fun p ↦ p.2 ≠ 0)).foldr
     (fun p acc ↦ .add (if p.2 = 1 then p.1 else .mul (.cst p.2) p.1) acc) (.cst 0)
@@ -522,12 +580,14 @@ def cands (e : UE) : List (UE × UE) :=
   let cs := ((unrec.flatMap fun t ↦ [core t, .mul .x (core t)]) ++
     ((laNodes e).flatMap fun u ↦ [u, .mul u u, .mul .x u])).dedup
   let cc : List (UE × EX.NF) := cs.filterMap fun F ↦
-    (dUE F).bind fun d ↦ (exNF e d).map fun r ↦ (F, r)
-  let rc : List (UE × EX.NF) := recs.filterMap fun t ↦ (exNF e t).map fun r ↦ (t, r)
+    (dUE F).bind fun d ↦ (exNFB e d).map fun r ↦ (F, r)
+  let rc : List (UE × EX.NF) := recs.filterMap fun t ↦ (exNFB e t).map fun r ↦ (t, r)
   if 24 < cc.length + rc.length then [] else
-  match exNF e e with
+  match exNFB e e with
   | none => []
   | some tgt =>
+    -- (a151) the size gate of the rows
+    if EX.rowBound < sysCostB ((cc ++ rc).map (·.2)) tgt then [] else
     match solveLin (cc.length + rc.length) (sysRows rl ((cc ++ rc).map (·.2)) tgt) with
     | none => []
     | some sol =>

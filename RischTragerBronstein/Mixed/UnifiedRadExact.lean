@@ -463,6 +463,24 @@ def sysRowsR (rl : LD.Rel) (iy n : ℕ) (pP : LD.Pol) (M : List ℕ) (cols : Lis
   let keys := (vs.flatMap fun v ↦ v.map (·.1)).dedup
   keys.map fun k ↦ (vs.tail.map (coef k)) ++ [coef k (vs.headD [])]
 
+/-- (a151) **`sysRowsR` with the size gate** `B`: each product of the fold and the last one
+bounded (`none`: no proposal). -/
+def sysRowsRB (B : ℕ) (rl : LD.Rel) (iy n : ℕ) (pP : LD.Pol) (M : List ℕ) (cols : List EX.NF)
+    (tgt : EX.NF) : Option (List (List ℚ)) := do
+  let all := tgt :: cols
+  let mAll := all.foldl (fun m r ↦ mmax m r.2.1) []
+  let qs := (all.map (·.2.2)).dedup.filter (· ≠ EX.pone)
+  let vec : EX.NF → Option LD.Pol := fun r ↦ do
+    let acc ← qs.foldlM (fun acc Q ↦
+      if Q = r.2.2 then some acc
+      else if B < acc.length * Q.length then none
+      else some (LD.clean rl (LD.pmul acc Q))) [(trim0 (mdiv mAll r.2.1), 1)]
+    if B < r.1.length * acc.length * (n + 1) then none else
+    some (RX.radC rl iy n pP M (LD.pmul r.1 acc))
+  let vs ← all.mapM vec
+  let keys := (vs.flatMap fun v ↦ v.map (·.1)).dedup
+  pure (keys.map fun k ↦ (vs.tail.map (coef k)) ++ [coef k (vs.headD [])])
+
 /-- **The proposals** `(F, R)` for the radical `root(a, n)`. -/
 def cands (e : UE) (n : ℕ) (a : UE) : List (UE × UE) :=
   let A := UE.x :: e.nodes
@@ -471,7 +489,8 @@ def cands (e : UE) (n : ℕ) (a : UE) : List (UE × UE) :=
   match LD.aIdx (.root n a) A, nf0 e a with
   | some iy, some (pP, M, _) =>
     let f' : ℕ → Bool := fun i ↦ f i || decide (i = iy)
-    let nfr : UE → Option EX.NF := fun u ↦ EX.nf3 A f' rl (fun P ↦ exNZ e P || nzLin e P) (sInv u)
+    let nfr : UE → Option EX.NF := fun u ↦
+      EX.nf3B EX.nfBound A f' rl (fun P ↦ exNZ e P || nzLin e P) (sInv u)
     let ts := (terms e).dedup
     let recs := ts.filter (LD.ldTerm A)
     let unrec := ts.filter fun t ↦ !LD.ldTerm A t
@@ -498,8 +517,10 @@ def cands (e : UE) (n : ℕ) (a : UE) : List (UE × UE) :=
     match nfr e with
     | none => []
     | some tgt =>
-      match solveLin (cc.length + rc.length)
-          (sysRowsR rl iy n pP M ((cc ++ rc).map (·.2)) tgt) with
+      match sysRowsRB EX.rowBound rl iy n pP M ((cc ++ rc).map (·.2)) tgt with
+      | none => []
+      | some rows =>
+      match solveLin (cc.length + rc.length) rows with
       | none => []
       | some sol =>
         [(sumC (cc.map (·.1)) (sol.take cc.length), sumC (rc.map (·.1)) (sol.drop cc.length))]

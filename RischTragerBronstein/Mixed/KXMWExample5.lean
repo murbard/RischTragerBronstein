@@ -11,9 +11,13 @@ over `ℚ` (`QHeight.certG`, level `3`, kernel-checked; parallelogram bound `QHe
 group condition (`grp_of_chkTK`), so **the integral is not elementary** (`not_elementary_mw5`).
 -/
 
-namespace Curves.MT.KXEx
+/- Namespace `KXEx5`, not `KXEx`: this file and `KXPellExample.lean` both define `A5`, `hcst5`,
+`hok5`, `hrep5`, `hchk5`, `hsqc5`, `hz5`, and the root module imports both (found by the audit
+of 2026-12-17). -/
+namespace Curves.MT.KXEx5
 
 open Curves Curves.LT Curves.MT CPoly Sup Polynomial Differential Tower.NestM
+open Curves.MT.KXEx
 
 /-- `A(t) = t³ − t + 4`. -/
 def A5 : GPoly (LC 0) := [[([4], [1])], cm1, c0, c1]
@@ -69,4 +73,4 @@ theorem not_elementary_mw5 (T : MTower Fc ks Cc L) (hn : T.n = 1) (θ : L)
         ⟨0, by rw [hcls5]; norm_num⟩ hchk5 rtsF hrl hrs b₀ hb₀ hns hns0 N hN μ
       convert h using 3)
 
-end Curves.MT.KXEx
+end Curves.MT.KXEx5

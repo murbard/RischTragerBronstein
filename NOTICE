@@ -3,3 +3,12 @@ Copyright 2026 Arthur Breitman
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 Built on Lean 4 and Mathlib, which are also licensed under the Apache License, Version 2.0.
+
+Portions derived from verified-risch, https://github.com/juniper-here/verified-risch,
+copyright 2026 its authors (juniper-here), Apache License 2.0: the scripts in scripts/rubi/
+(rubi_extract.py, run_rtb.py, run_cas.py, summarize.py) and scripts/audit/ (Axioms.lean,
+audit.py), adapted from that project's compare/, audit/ and scripts/ directories at commit
+5094a236c4c65b759959521ecb2a87473c540e43. Each such file states its origin and what was
+changed here. The Rubi integration test suite that scripts/rubi/ reads is not included; it is
+RuleBasedIntegration/MathematicaSyntaxTestSuite, MIT licence, copyright 2018 Rule-based
+Integration.

@@ -280,6 +280,21 @@ namespace RXN
 
 open EXS RXS
 
+/-- (a151) `RN.elimQ` with the size gate of `nf3B` (the proposals only). -/
+def elimQB (e : UE) (P : LD.Pol) : List LD.Pol :=
+  if EX.nfBound < P.length * P.length then [] else
+  match dUE (RN.polUE (UE.x :: e.nodes) P) with
+  | none => []
+  | some d => (RN.elimKL e P).filterMap fun KL ↦
+      (EX.nf3B EX.nfBound (.x :: e.nodes) (LD.nzA (.x :: e.nodes))
+        (LD.relA (.x :: e.nodes) (LD.nzA (.x :: e.nodes))) (exNZ e)
+        (.add (.mul KL.1 d) (.mul KL.2 (RN.polUE (UE.x :: e.nodes) P)))).map (·.1)
+
+/-- (a151) `nzRec` with the size gate (the proposals only; the check keeps `nzRec`). -/
+def nzRecB (e : UE) : ℕ → LD.Pol → Bool
+  | 0, P => exNZ e P || nzLin e P
+  | k + 1, P => exNZ e P || nzLin e P || (elimQB e P).any (nzRecB e k)
+
 /-- **The proposals** `(F, R)` for the radical `root(a, n)` (as `RXS.cands`, with `nzRec` and
 the other radicals of monomials, and their inverses, as factors). -/
 def cands (e : UE) (n : ℕ) (a : UE) : List (UE × UE) :=
@@ -289,7 +304,7 @@ def cands (e : UE) (n : ℕ) (a : UE) : List (UE × UE) :=
   match LD.aIdx (.root n a) A, nf0 e a with
   | some iy, some (pP, M, _) =>
     let f' : ℕ → Bool := fun i ↦ f i || decide (i = iy)
-    let nfr : UE → Option EX.NF := fun u ↦ EX.nf3 A f' rl (nzRec e nzDepth) (sInv u)
+    let nfr : UE → Option EX.NF := fun u ↦ EX.nf3B EX.nfBound A f' rl (nzRecB e nzDepth) (sInv u)
     let ts := (terms e).dedup
     let recs := ts.filter (LD.ldTerm A)
     let unrec := ts.filter fun t ↦ !LD.ldTerm A t
@@ -316,8 +331,10 @@ def cands (e : UE) (n : ℕ) (a : UE) : List (UE × UE) :=
     match nfr e with
     | none => []
     | some tgt =>
-      match solveLin (cc.length + rc.length)
-          (sysRowsR rl iy n pP M ((cc ++ rc).map (·.2)) tgt) with
+      match sysRowsRB EX.rowBound rl iy n pP M ((cc ++ rc).map (·.2)) tgt with
+      | none => []
+      | some rows =>
+      match solveLin (cc.length + rc.length) rows with
       | none => []
       | some sol =>
         [(sumC (cc.map (·.1)) (sol.take cc.length), sumC (rc.map (·.1)) (sol.drop cc.length))]

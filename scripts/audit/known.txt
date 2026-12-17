@@ -1,0 +1,8 @@
+# Known places for the source scan of scripts/audit/audit.py: `path token reason`.
+# A `partial def` is opaque to the kernel: no theorem can be about it, so it can only be
+# untrusted code whose output is checked by a proved checker, or command-line plumbing.
+RischTragerBronstein/Transcendence/Schanuel.lean axiom the one admitted axiom RTB.Schanuel.schanuel (Schanuel's conjecture is not used; see README)
+Main.lean partial the read-eval-print loop of the rtb executable
+RischTragerBronstein/CLI/Parse.lean partial the tokenizer, parser and front-end readings of the rtb tool (plumbing: the certified statements are about the term after parsing)
+RischTragerBronstein/Algebraic/NFRootsZ.lean partial unverified Zassenhaus factorisation; only proposes candidate roots, re-checked by certCheck
+RischTragerBronstein/Mixed/MTRedFast.lean partial untrusted RFP arithmetic; its reduction is used only when checked exactly (MTower.ev_redFast)
