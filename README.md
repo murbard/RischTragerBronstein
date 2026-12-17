@@ -4303,6 +4303,41 @@ radicand a constant times a square, 28 of 30 `1/(√p + √q)` with a rational r
 *not elementary* answers backed by a numerical check: no integer relation between a loop period
 and the residues). All theorems: `propext`, `Classical.choice`, `Quot.sound`.
 
+**Radicands with a square factor without certificates; real towers of three exponentials (a147).**
+A radical `ⁿ√(N/D)` whose radicand has a factor to move out (`N Dⁿ⁻¹ = r₀ snⁿ`) is read as
+`ⁿ√r₀ · sn/D` by the library (`Mixed/UnifiedRadSq.lean`: the new radical added, the old one
+replaced, `sqRun_ok`: any correct decider on the read expression decides the input), so that
+`--nocert` and `--ref` decide `√(x²(x² + 2))`, `√((x² + 4)/(x − 1)²)`, `√(1 + 4/x²)`,
+`√(x²(x² + 1)) e^{x²}` (before: outside the class in `--nocert`). Real inputs
+`exp(exp(eˣ) + exp(−eˣ))`, `eˣ exp(exp(eˣ) − exp(−eˣ))` and their derivatives are decided by
+a141's chain `tlChain` with the node `i = √−1` added (`Mixed/UnifiedPadK.lean`: `padKRun_ok`,
+the field extended by a root of `X² + 1`, an elementary extension; `tlChainR_ok`), in `--ref` and
+`--nocert` too (before: outside the class there). Both readings are tried only when the
+reference chain gives no decision. a138's 109 slow refusals were profiled (`notes/speed-gates-notes.md`):
+31 are now answered fast; for the other 78 the burning routes are located (curve deciders over
+number fields, `exDecide`/`rexDecide` reductions, `AX.dnf`), no gate merged.
+
+**(a144) Several transcendental constants in trigonometric towers.** *Constants the decision
+never sees* (`Mixed/TrigShiftFree.lean`): the deciders of several trigonometric arguments correct
+in the sense of `TOK` use an argument only through its derivative, so a constant summand of any
+kind can be replaced by a rational, `log(k h)` read as `log h`, and a nonzero constant factor split
+off, with no hypothesis on the constants (**`Uni.sfDecide_spec`**, via `Uni.tok_spec_args` and
+`Uni.hasElementaryIntegral_const_mul_iff`): `sin(x + 1) cos(x + √2)`, `sin(x + 1) sin(x + π/3)`,
+`√2 sin(x + √2) cos x`, `sin(log 2x) cos(log x)`, `cos(log 3x) sin(log x)/x`,
+`eˣ sin(eˣ + √3) cos eˣ` are elementary, their quotients by `x` (or `log x`) are not (refused or a
+parse error before; 20–230 ms). `π` is parsed (as `4 atan 1`). *An offset inside an exponential*
+(`Mixed/TrigExpMu.lean`): `sin(e^{x+1}) cos eˣ` is read with `e^{x+1} = μ eˣ`, the constant node `μ`
+standing for `e`, and decided with `v = eˣ` as the variable over `ℚ(i)(μ)`
+(**`Uni.uDecideE0M_spec`**, **`Uni.emDecide_ok : UOKS η (emDecide η)`**), under the hypothesis that
+`μ` is transcendental (Hermite–Lindemann, printed in the certificate line; a hypothesis of the
+theorem, not an axiom): `sin(e^{x+1}) cos eˣ` is not elementary, `eˣ sin(e^{x+1}) cos eˣ` is
+(0.7–1.4 s). *Two independent constants* (`Mixed/TrigMu2.lean`): a136's deciders over
+`ℚ(i)(μ₁)(μ₂)` under the named hypothesis `MuIndep μ₁ μ₂` (algebraic independence,
+Lindemann–Weierstrass): **`Uni.sh2D_ok`**, **`Uni.tm2Decide_ok : UOKS2 η₁ η₂ (tm2Decide η₁ η₂)`**;
+proved, but not in the chain (16–27 s a decision in the nested rational function field). Routes
+`a144SfText` (first in the direct chain), `a144ExpMuText` (last in the reference chain). 38 new
+vectors. All theorems: `propext`, `Classical.choice`, `Quot.sound`.
+
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now
 include logarithms `c D′/D` with `D = s g + √a`, arctangents of `g/√a` for `a = α g² + h`, and products of
@@ -6585,3 +6620,8 @@ files of the `Mixed/NKInf*` examples (`NKInf2ExpExRes`, `NKInf2KExpExRes`, `NKIn
 `…ExThm` files that import them. Four of them (`NKInf2KExpExRes`, `NKInfREExRes`,
 `NKInfRNEExRes`, `NKInfRNExRes`) were built on the workstation on 2026-11-26; none is imported
 by the tool `rtb`.
+
+## License
+
+Apache License 2.0; see `LICENSE` and `NOTICE`. Copies and derived works must keep the copyright
+and license notices and credit this project.
