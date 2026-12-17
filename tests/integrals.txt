@@ -5148,3 +5148,137 @@ N | exp(sin(sin(x))+cos(x))
 N | exp(sin(sin(x)))*sin(x)
 # check: sympy risch_integrate (i -> 1 analog): NonElementaryIntegral
 N | cos(sin(sin(3*x)))
+# a143 new vectors (appended to tests/integrals.txt for the benchmarks; not in the diff).
+# Independent checks: E — the integrand is F' for the F given (sympy diff; survey drv-* inputs by
+#   construction, s1225 and the e-vectors numerically at two points); N — see each block.
+
+# a143: derivatives on a compositum of radicals and nested radicals (apDecide, ansatz checked by rtDecidePR); survey a129 (E: F' by construction; s1225: F = 2 sqrt(1 + sqrt(2) i) sqrt(x), checked by sympy)
+E | (4*x**3 - 3*x**2/2 - 3*x + 3/2)/(2*sqrt(sqrt(2*x**4 - x**3 - 3*x**2 + 3*x + 1) + 2)*sqrt(2*x**4 - x**3 - 3*x**2 + 3*x + 1)) + 2**(1/3)/(3*x**(2/3))
+E | 3**(1/5)*(3*x**2 + 2*x + 1)/(10*sqrt(3**(1/5)*(x**3 + x**2 + x - 1)**(1/5) + 3)*(x**3 + x**2 + x - 1)**(4/5))
+E | (-12*x**3/5 - 2/5)*sqrt(3*x**4 - 3*x**3 + x**2 + x - 2)/(-3*x**4 - 2*x)**(4/5) + (-3*x**4 - 2*x)**(1/5)*(6*x**3 - 9*x**2/2 + x + 1/2)/sqrt(3*x**4 - 3*x**3 + x**2 + x - 2) - 3*(6*x**2 + 2*x - 2)/(4*(2*x + 3)) + 3*(2*x**3 + x**2 - 2*x - 3)/(2*(2*x + 3)**2)
+E | sqrt(2)*(-6*x*(-8*x**2 - 3*x + 4)*(-x**2 - x + 1) + sqrt(3*x**2 + 1)*((3 - 4*x)*(-x**2 - x + 1) + (2*x + 1)*(-2*x**2 + 3*x - 2))*(sqrt(3*x**2 + 1) + 2))/(4*sqrt((-8*x**2 - 3*x + 4)/(-x**2 - x + 1))*sqrt(3*x**2 + 1)*(sqrt(3*x**2 + 1) + 2)**2*(-x**2 - x + 1)**2)
+E | (5*x**(4/5)*(x + 2)*(2*2**(1/5)*x**(1/5)*(x + 2) + x)*(-x*(-3*x - 2)**(2/3) + (-3*x - 2)**(2/3)*(x + 1) - (x + 1)**2) + (-3*x - 2)**(2/3)*(x + 1)*(x + (-3*x - 2)**(1/3)*(x + 1))*(-5*x**(9/5) + 5*x**(4/5)*(x + 2) + 2*2**(1/5)*(x + 2)**2))/(10*x**(4/5)*(-3*x - 2)**(2/3)*(x + 1)**2*(x + 2)**2)
+E | (2*(x + sqrt(-3*x**3 - x + 2))*(log(x + sqrt(-3*x**3 - x + 2)) + 1)*sqrt(-3*x**3 - x + 2)*(-3*x**2 + 2*x + sqrt(-2*x**3 + 2*x**2 + 2*x + 1) + 1) - (x + sqrt(-2*x**3 + 2*x**2 + 2*x + 1))*(-9*x**2 + 2*sqrt(-3*x**3 - x + 2) - 1)*sqrt(-2*x**3 + 2*x**2 + 2*x + 1)*log(x + sqrt(-2*x**3 + 2*x**2 + 2*x + 1)))/(2*(x + sqrt(-3*x**3 - x + 2))*(x + sqrt(-2*x**3 + 2*x**2 + 2*x + 1))*(log(x + sqrt(-3*x**3 - x + 2)) + 1)**2*sqrt(-3*x**3 - x + 2)*sqrt(-2*x**3 + 2*x**2 + 2*x + 1))
+E | (6*x*((log(x) + 3)**(1/3) + 2)*(log(x) + 2)*(log(x) + 3)**(2/3) + 2*(x + 2)*((log(x) + 3)**(1/3) + 2)*(log(x) + 3)**(2/3)*log(x + 2) + (x + 2)*(log(x) + 2)*log(x + 2))/(6*x*(x + 2)*sqrt((log(x) + 3)**(1/3) + 2)*(log(x) + 2)**(2/3)*(log(x) + 3)**(2/3))
+E | (2*sqrt(3)*x*sqrt(log(x) + 3)*(x**2 - 2*x + 2*(1 - x)*(x - 1) + 1) + sqrt((-x**2 + 8*x - 7)/(x - 1))*(x - 1)**2*(sqrt(3)*sqrt((-x**2 + 8*x - 7)/(x - 1)) + 6))/(2*x*sqrt((-x**2 + 8*x - 7)/(x - 1))*(x - 1)**2*(sqrt(3)*sqrt((-x**2 + 8*x - 7)/(x - 1)) + 6)*sqrt(log(x) + 3))
+E | sqrt(x + sqrt(2)*sqrt(-x**2))/x
+# a143: survey s0823, N: sqrt(-x^3 + 3x) = x^(1/2) (3 - x^2)^(1/2) not elementary (Chebyshev: 3/4, 5/4, 1/2 not integers), the other term elementary (apDecide)
+N | sqrt(-x**3 + 3*x) + sqrt(sqrt(3)*sqrt(-x) + 1)
+# a143: survey 1/(sqrt p + sqrt q), the quartic part with a rational point decided by quartPtD (cubic model, one pole at a time); N: no Z-relation of the loop period with the residues (gen/periodN.py)
+N | 1/(sqrt(x**4 - 2*x) + sqrt(-3*x**4 + 2*x**3 - 3*x**2 + 2*x - 3))
+N | 1/(sqrt(-3*x**2 + 3*x) + sqrt(-3*x**4 - 2*x**3 - 3*x**2 + x))
+N | 1/(sqrt(-3*x - 3) + sqrt(x**4 + 2*x**3 - 3*x**2 - x))
+# a143: generated (gen/genG.py), E: F' for F with several radicals, F given in newvectors.txt
+E | (-3*x**2 - 3*x - 3/2)/(sqrt(sqrt(-2*x**3 - 3*x**2 - 3*x + 3) + 2)*sqrt(-2*x**3 - 3*x**2 - 3*x + 3))
+E | 2**(1/5)*(9*x**2/5 - 4*x/5 + 1/5)/(2*sqrt(2**(1/5)*(3*x**3 - 2*x**2 + x - 2)**(1/5) + 1)*(3*x**3 - 2*x**2 + x - 2)**(4/5))
+E | (1 - 2*x)/(-3*x - 1) + (9*x**2/5 - 2*x/5 + 3/5)*sqrt(-x**4 - 3*x**3 + 3*x - 1)/(3*x**3 - x**2 + 3*x + 2)**(4/5) + (-2*x**3 - 9*x**2/2 + 3/2)*(3*x**3 - x**2 + 3*x + 2)**(1/5)/sqrt(-x**4 - 3*x**3 + 3*x - 1) + 3*(-x**2 + x - 2)/(-3*x - 1)**2
+E | -sqrt(2)*sqrt((x**2 - 2*x + 2)/(3*x**2 + 2))*(3*x + 3/2)/((sqrt(3*x**2 + 3*x + 1) + 3)**2*sqrt(3*x**2 + 3*x + 1)) + sqrt(2)*sqrt((x**2 - 2*x + 2)/(3*x**2 + 2))*(3*x**2 + 2)*(-3*x*(x**2 - 2*x + 2)/(3*x**2 + 2)**2 + (2*x - 2)/(2*(3*x**2 + 2)))/((sqrt(3*x**2 + 3*x + 1) + 3)*(x**2 - 2*x + 2))
+E | -(-4*x**3 + 3*x - 1)/(sqrt(sqrt(-2*x**4 + 3*x**2 - 2*x - 3) + 3)*sqrt(-2*x**4 + 3*x**2 - 2*x - 3))
+E | 3**(1/3)*(-2*x**2 + 4*x/3 + 1)/(2*sqrt(3**(1/3)*(-2*x**3 + 2*x**2 + 3*x + 1)**(1/3) + 2)*(-2*x**3 + 2*x**2 + 3*x + 1)**(2/3))
+E | (-6*x**2/5 - 2*x/5 + 3/5)*sqrt(3*x**3 - 2*x**2 + 3*x - 3)/(-2*x**3 - x**2 + 3*x - 3)**(4/5) + (9*x**2/2 - 2*x + 3/2)*(-2*x**3 - x**2 + 3*x - 3)**(1/5)/sqrt(3*x**3 - 2*x**2 + 3*x - 3) + (6*x + 1)/(-2*x - 3) + 2*(3*x**2 + x - 2)/(-2*x - 3)**2
+E | -sqrt(2)*sqrt((x**2 - 3)/(2*x**2 - 2*x - 2))*(3*x + 1)/(2*(sqrt(3*x**2 + 2*x + 3) + 3)**2*sqrt(3*x**2 + 2*x + 3)) + sqrt(2)*sqrt((x**2 - 3)/(2*x**2 - 2*x - 2))*(x/(2*x**2 - 2*x - 2) + (2 - 4*x)*(x**2 - 3)/(2*(2*x**2 - 2*x - 2)**2))*(2*x**2 - 2*x - 2)/(2*(x**2 - 3)*(sqrt(3*x**2 + 2*x + 3) + 3))
+E | 3*(2*x**3 - 2*x - 1/2)/(2*sqrt(sqrt(x**4 - 2*x**2 - x - 2) + 4)*sqrt(x**4 - 2*x**2 - x - 2))
+E | 3**(1/5)*(-4*x/5 - 2/5)/(2*sqrt(3**(1/5)*(-2*x**2 - 2*x + 1)**(1/5) + 1)*(-2*x**2 - 2*x + 1)**(4/5))
+E | -3*sqrt(3)*sqrt((3*x**2 - 2)/(2*x**2 + 2*x - 1))*(2*x + 1/2)/(2*(sqrt(2*x**2 + x + 1) + 2)**2*sqrt(2*x**2 + x + 1)) + 3*sqrt(3)*sqrt((3*x**2 - 2)/(2*x**2 + 2*x - 1))*(3*x/(2*x**2 + 2*x - 1) + (-4*x - 2)*(3*x**2 - 2)/(2*(2*x**2 + 2*x - 1)**2))*(2*x**2 + 2*x - 1)/(2*(3*x**2 - 2)*(sqrt(2*x**2 + x + 1) + 2))
+E | -(-9*x**2/2 + 3*x)/(sqrt(sqrt(-3*x**3 + 3*x**2 + 1) + 2)*sqrt(-3*x**3 + 3*x**2 + 1))
+E | 3**(1/3)*(1/3 - 4*x/3)/(2*sqrt(3**(1/3)*(-2*x**2 + x + 1)**(1/3) + 1)*(-2*x**2 + x + 1)**(2/3))
+E | (1 - 4*x)/(2 - 2*x) + (1 - 3*x)*(-x**2 + 3*x + 2)**(1/3)/sqrt(-3*x**2 + 2*x - 3) + (1 - 2*x/3)*sqrt(-3*x**2 + 2*x - 3)/(-x**2 + 3*x + 2)**(2/3) + 2*(-2*x**2 + x + 1)/(2 - 2*x)**2
+E | (-x - 1)/(3*(sqrt(-x**2 - 2*x - 1) + 1)**(2/3)*sqrt(-x**2 - 2*x - 1))
+E | (-2*x**3 - 9*x**2/2 - x - 1/2)/(2*sqrt(sqrt(-x**4 - 3*x**3 - x**2 - x + 2) + 3)*sqrt(-x**4 - 3*x**3 - x**2 - x + 2))
+E | 2**(1/3)*(2*x - 1/3)/(2*sqrt(2**(1/3)*(3*x**2 - x - 2)**(1/3) + 3)*(3*x**2 - x - 2)**(2/3))
+E | (-3*x**2/2 - x - 1/2)*(3*x**3 - 3*x**2 + 2*x + 2)**(1/5)/sqrt(-x**3 - x**2 - x - 3) + (9*x**2/5 - 6*x/5 + 2/5)*sqrt(-x**3 - x**2 - x - 3)/(3*x**3 - 3*x**2 + 2*x + 2)**(4/5) + (2*x + 1)/(x - 1) - (x**2 + x - 1)/(x - 1)**2
+E | -sqrt(2)*sqrt((2*x**2 - x + 3)/(3*x**2 + 3*x - 3))*(2*x + 3/2)/((sqrt(2*x**2 + 3*x + 2) + 1)**2*sqrt(2*x**2 + 3*x + 2)) + sqrt(2)*sqrt((2*x**2 - x + 3)/(3*x**2 + 3*x - 3))*((-6*x - 3)*(2*x**2 - x + 3)/(2*(3*x**2 + 3*x - 3)**2) + (4*x - 1)/(2*(3*x**2 + 3*x - 3)))*(3*x**2 + 3*x - 3)/((sqrt(2*x**2 + 3*x + 2) + 1)*(2*x**2 - x + 3))
+# a143: generated (gen/genE.py), E: nested square root, the inner radicand a constant times a square; F by sympy, F' = integrand checked numerically
+E | sqrt(3*x + 2*sqrt(3)*sqrt(-x**2))
+E | sqrt(2*x - sqrt(5)*sqrt(-x**2))
+E | sqrt(2*x + sqrt(-x**2))
+E | x*sqrt(2*x + 2*sqrt(2)*sqrt(x**2))
+E | sqrt(2*x + sqrt(-(x + 1)**2))
+# a143: generated (gen/genA.py), N: 1/(sqrt p + sqrt q), q a quartic with a rational root, deg p <= 2; no Z-relation of the loop period with the residues (gen/periodN.py, gen/periodA.out)
+N | 1/(sqrt(-2*x - 3) + sqrt(3*x**4 - 6*x**3 - x**2 + 4))
+N | 1/(sqrt(-3*x**2 + x + 2) + sqrt(-x**4 - 2*x**3 + 3*x**2 + 3*x))
+N | 1/(sqrt(-2*x**2 + 3*x - 1) + sqrt(4*x**4 + 2*x**3 - 6*x - 3))
+N | 1/(sqrt(-3*x**2 + 3*x + 2) + sqrt(-x**4 + 2*x**3 - 2*x**2 + 7*x - 6))
+N | 1/(sqrt(3*x + 1) + sqrt(2*x**4 - 2*x**3 - 2*x))
+N | 1/(sqrt(-3*x**2 + 2*x + 1) + sqrt(2*x**4 + 5*x**3 + 2*x**2 - 2*x - 1))
+N | 1/(sqrt(2*x + 3) + sqrt(-3*x**4 - 3*x**3 + 3*x**2 + 2*x - 1))
+N | 1/(sqrt(x**2 + 3*x + 3) + sqrt(3*x**4 + 4*x + 1))
+N | 1/(sqrt(3*x - 2) + sqrt(-3*x**4 - x**3 - x + 1))
+N | 1/(sqrt(3*x**2 - x - 1) + sqrt(-2*x**4 + 7*x**3 - x**2 + 3*x - 2))
+N | 1/(sqrt(3 - x) + sqrt(-x**4 - x**3 - x**2 + 5*x - 2))
+N | 1/(sqrt(x + 2) + sqrt(x**4 - 4*x**2 + 3))
+N | 1/(sqrt(-3*x - 3) + sqrt(-4*x**4 + 8*x**3 - 7*x**2 - 4*x + 3))
+N | 1/(sqrt(-3*x**2 - 3) + sqrt(3*x**4 - 4*x**3 - 4*x**2 - x + 2))
+N | 1/(sqrt(2*x - 2) + sqrt(2*x**4 - 2*x**3 + x**2 + 3*x))
+N | 1/(sqrt(3 - x) + sqrt(-4*x**4 + 4*x**3 + 7*x**2 + 6*x + 2))
+N | 1/(sqrt(2*x**2 + x - 3) + sqrt(-3*x**4 - 2*x**3 - 2*x**2 - 2*x))
+N | 1/(sqrt(-3*x**2 - 2*x - 2) + sqrt(-6*x**4 - 3*x**3 + 3*x**2 - 6*x + 3))
+N | 1/(sqrt(3*x - 2) + sqrt(-x**4 + x**3 + 5*x**2 - 9*x + 6))
+N | 1/(sqrt(-3*x - 1) + sqrt(x**4 - 2*x**2 - 7*x + 6))
+N | 1/(sqrt(2*x**2 - 2*x + 3) + sqrt(-4*x**4 - 4*x**3 + 5*x**2 - x - 2))
+N | 1/(sqrt(2*x**2 + 3*x + 2) + sqrt(4*x**4 + 8*x**3 + 9*x**2 + 9*x + 3))
+N | 1/(sqrt(2*x**2 - 2*x + 1) + sqrt(x**4 - 4*x**3 + x**2 - x + 3))
+N | 1/(sqrt(3*x + 3) + sqrt(x**4 - 4*x**3 + 6*x**2 - 3*x - 2))
+N | 1/(sqrt(x**2 + 3) + sqrt(-6*x**4 + 3*x**3 + 3*x**2 + 4*x + 2))
+N | 1/(sqrt(-3*x - 1) + sqrt(-2*x**4 - x**3 - x**2 + 3*x))
+N | 1/(sqrt(x - 3) + sqrt(3*x**4 - 3*x**3 + 2*x**2 - 2*x))
+N | 1/(sqrt(2*x**2 - 2*x - 2) + sqrt(-6*x**4 - 5*x**3 - 5*x**2 + 2*x + 2))
+
+# antiderivatives of the generated E vectors (same order):
+#   g00: F = 2*sqrt(sqrt(-2*x**3 - 3*x**2 - 3*x + 3) + 2)
+#   g01: F = sqrt(2**(1/5)*(3*x**3 - 2*x**2 + x - 2)**(1/5) + 1)
+#   g02: F = (3*x**3 - x**2 + 3*x + 2)**(1/5)*sqrt(-x**4 - 3*x**3 + 3*x - 1) + (-x**2 + x - 2)/(-3*x - 1)
+#   g03: F = sqrt(2)*sqrt((x**2 - 2*x + 2)/(3*x**2 + 2))/(sqrt(3*x**2 + 3*x + 1) + 3)
+#   g07: F = -2*sqrt(sqrt(-2*x**4 + 3*x**2 - 2*x - 3) + 3)
+#   g08: F = sqrt(3**(1/3)*(-2*x**3 + 2*x**2 + 3*x + 1)**(1/3) + 2)
+#   g09: F = (-2*x**3 - x**2 + 3*x - 3)**(1/5)*sqrt(3*x**3 - 2*x**2 + 3*x - 3) + (3*x**2 + x - 2)/(-2*x - 3)
+#   g10: F = sqrt(2)*sqrt((x**2 - 3)/(2*x**2 - 2*x - 2))/(2*(sqrt(3*x**2 + 2*x + 3) + 3))
+#   g14: F = 3*sqrt(sqrt(x**4 - 2*x**2 - x - 2) + 4)
+#   g15: F = sqrt(3**(1/5)*(-2*x**2 - 2*x + 1)**(1/5) + 1)
+#   g17: F = 3*sqrt(3)*sqrt((3*x**2 - 2)/(2*x**2 + 2*x - 1))/(2*(sqrt(2*x**2 + x + 1) + 2))
+#   g21: F = -2*sqrt(sqrt(-3*x**3 + 3*x**2 + 1) + 2)
+#   g22: F = sqrt(3**(1/3)*(-2*x**2 + x + 1)**(1/3) + 1)
+#   g23: F = sqrt(-3*x**2 + 2*x - 3)*(-x**2 + 3*x + 2)**(1/3) + (-2*x**2 + x + 1)/(2 - 2*x)
+#   g27: F = (sqrt(-x**2 - 2*x - 1) + 1)**(1/3)
+#   g28: F = sqrt(sqrt(-x**4 - 3*x**3 - x**2 - x + 2) + 3)
+#   g29: F = sqrt(2**(1/3)*(3*x**2 - x - 2)**(1/3) + 3)
+#   g30: F = sqrt(-x**3 - x**2 - x - 3)*(3*x**3 - 3*x**2 + 2*x + 2)**(1/5) + (x**2 + x - 1)/(x - 1)
+#   g31: F = sqrt(2)*sqrt((2*x**2 - x + 3)/(3*x**2 + 3*x - 3))/(sqrt(2*x**2 + 3*x + 2) + 1)
+#   e00: F = 2*(3*x + 2*sqrt(3)*I*x)**(3/2)/(3*(3 + 2*sqrt(3)*I))
+#   e01: F = 2*(2*x - sqrt(5)*I*x)**(3/2)/(3*(2 - sqrt(5)*I))
+#   e04: F = 2*(2 - I)*(2*x + I*x)**(3/2)/15
+#   e05: F = 2*x**(5/2)*sqrt(2 + 2*sqrt(2))/5
+#   e07: F = 2*x*sqrt(2*x + I*x + I)/3 + 2*sqrt(2*x + I*x + I)/15 + 4*I*sqrt(2*x + I*x + I)/15
+#   s1225: F = 2 sqrt(1 + sqrt(2) i) sqrt(x)
+# N periods (L = loop integral/(2 pi i) around two roots of q, PSLQ against the residues: no relation, |coeff| <= 10^6, 60 digits):
+#   a00 L=(0.215596367998 + 4.91159001295e-62j) relation=None
+#   a01 L=(-1.80608230676e-62 - 0.169335178363j) relation=None
+#   a02 L=(0.235295741654 - 1.54185737259e-62j) relation=None
+#   a03 L=(1.19830266724e-63 - 0.0976323813726j) relation=None
+#   a04 L=(0.116366354163 - 1.36022108844e-63j) relation=None
+#   a05 L=(-0.0130030406299 - 8.11541862581e-64j) relation=None
+#   a06 L=(3.44352570424e-63 + 0.00801136655796j) relation=None
+#   a07 L=(0.0851582158314 - 1.16097115917e-62j) relation=None
+#   a08 L=(0.0676864140947 + 0.0603390375232j) relation=None
+#   a09 L=(-7.09781281454e-62 - 0.34305076287j) relation=None
+#   a10 L=(4.72839392354e-63 + 0.0458568634017j) relation=None
+#   a11 L=(0.198361814002 - 8.90160099213e-63j) relation=None
+#   a12 L=(6.92543407591e-64 - 0.144770847836j) relation=None
+#   a13 L=(-0.131169519723 - 5.81163499818e-62j) relation=None
+#   a14 L=(0.257506196351 - 6.72549540145e-63j) relation=None
+#   a15 L=(-0.0865332576317 + 1.25100939861e-64j) relation=None
+#   a16 L=(-0.0388821594268 + 0.0216970851054j) relation=None
+#   a17 L=(3.42024652862e-63 - 0.0459872280923j) relation=None
+#   a18 L=(0.121365993358 - 0.130094945002j) relation=None
+#   a19 L=(0.411422385398 + 0.221457278841j) relation=None
+#   a20 L=(0.331458601679 - 2.22686762977e-62j) relation=None
+#   a21 L=(-1.30595328574e-62 - 0.22130148909j) relation=None
+#   a22 L=(0.229019301474 + 2.00048063395e-62j) relation=None
+#   a23 L=(0.111272577372 + 1.95360544726e-63j) relation=None
+#   a24 L=(0.299381441773 - 6.4692619371e-62j) relation=None
+#   a25 L=(-0.127701744962 + 0.0532805624928j) relation=None
+#   a26 L=(0.0135095540581 + 0.0902408347928j) relation=None
+#   a27 L=(8.4743510866e-64 - 0.0758715283116j) relation=None
+#   a28 L=(-0.114210785314 - 3.38484072168e-62j) relation=None
+#   a29 L=(-4.35550297817e-62 - 0.174575037094j) relation=None
+#   s1153 (part sqrt(x^4 - 2x)/(q - p)): L=0.18219335916, relation=None; s1214: L=0.131240227338 i, None; s1228: L=0.219256008277, None

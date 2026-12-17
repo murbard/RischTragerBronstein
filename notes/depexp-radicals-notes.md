@@ -316,3 +316,98 @@ give no answer, the whole goes to the total deciders); sums whose radicals share
 Benchmarks: see §25e of `notes/tangent-level-design.md` (the four modes, 4517 vectors, all ok, no
 change against the baselines; `--nocert`: no baseline vector slower by more than 1 s with the
 parts tried first).
+
+## a143: the radical leftovers of a137 and a135 — an ansatz on the compositum, a quartic part with a rational point
+
+### What was missing
+
+* **Group G** (derivatives with several radicals, 12 survey inputs) and the elementary half of
+  **group E** (nested radicals): *outside the class*. No decider takes nested radicals with a
+  non-conic inner radicand or several algebraic constants; the tool's tower search (`towerProp`,
+  products of all generator factors, truncated at 250/600) loses the needed term, and its
+  proposal is not used in `--nocert`.
+* **Group A** (`1/(√p + √q)`, `q` quartic or quintic): the part `√q/(p − q)` (genus 1 or 2) has
+  poles at the roots of the quartic `p − q`, over a field of degree 4 (8 with ordinates); the
+  full decision (`uDecideQ4E`, torsion over that field) does not end in 20 s.
+
+### What is new
+
+* `Mixed/UnifiedAntiProp.lean` (namespace `Uni.AP`, untrusted search; `Uni.apDecide`). The ansatz
+  `F = ∑ cₖ m xʲ/(Dₙ Dₖ)`, `L = ∑ cⱼ log Dⱼ`:
+  - monomials `m` in the nodes: exponents in `{−1, 0, 1}` with at most two nonzero (`monosA`),
+    `0/1` subsets (`monosC`), the full radical basis `∏ rᵢ^{kᵢ}`, `0 ≤ kᵢ < nᵢ` (`monosB`);
+  - `Dₙ`: the polynomial denominators of `e` with multiplicities lowered by one (`dn1`) or as is
+    (`dn2`); `Dₖ`: a repeated non-polynomial denominator (`dfs`, e.g. `(√(x²+3x+3) + 3)`);
+  - stages of growing size (`stages`: `A × [1]`, `A × x^{0..3}`, `A × xʲ/Dₙ`, `C × xʲ/Dₙ × Dₖ`,
+    `B × xʲ/Dₙ`), at most `maxU = 320` unknowns, at most 8 nodes;
+  - values at random points modulo a prime (`nodeTab`: a root of the value of the radicand,
+    `rootP` — gcd with a random root of unity, else powers and Tonelli–Shanks `tsSqrt`; the
+    derivative of a root `w a′/(n a)` by dual numbers `D2`); the prime `primeFor`: `p = K t + 1`
+    with `K` the lcm of the indices of the constant radicals (so `∛2`, `⁵√3` have all their
+    conjugates mod p and the columns stay independent) and their radicands residues; when too few
+    points have values (`√(−x²)` needs `−1` a square), the second prime `P1 ≡ 1 mod 8`;
+  - 48·(n + 8) tries for n unknowns (0271: `⁵√x` has a value at one point in five);
+    `gauss`, rational reconstruction (`ratRec`, bound 30000).
+  - **`apDecide_ok : UOK apDecide`**: each proposal is checked by `RTX.rtDecidePR`
+    (`rtDecidePR_ok`); *elementary* only.
+* `Mixed/OneRadPt.lean`: `OneRad.ptsQ` (rational points `(s₀, β)` of `y² = q` with
+  `s₀ ∈ {n/d : |n| ≤ 6, d ≤ 4}`, roots first), **`quartPtD_ok : UOK quartPtD`** (a squarefree
+  quartic radicand: `quartAtRun uDecideSHP s₀` for at most three points; `quartAtRun_ok`,
+  `SHP_ok`), `bqPartP = orD uDecideKA (orD quartPtD uDecideORX)`, **`bqPartP_ok`** (a first
+  version with `quartPtD` before `uDecideKA` took a derivative with `√(x² − x) √(x² − 2x + 2)`
+  from 0.16 s to minutes in `--ref`: `quartPtD` is slow on that elementary part).
+* `CLI/Parse.lean`: `a143Text` (gate: a root among at most 8 nodes; `apDecide`), last in
+  `refTextE` (after `a135Text`); `biquadUText` and `nestQText` use `bqPartP` instead of `bqPartD`.
+* Axioms (after the last rebuild): `apDecide_ok`, `quartPtD_ok`, `bqPartP_ok`:
+  `[propext, Classical.choice, Quot.sound]`.
+
+### Survey cluster 8 (99 inputs), before (a137 final) → after, `--ref` and default
+
+22 → 35 decided. G: 0208, 0232, 0245, 0258, 0271, 0292, 0323, 0514 E (0.1–1.5 s `--ref`, up to
+4 s default); 0823 N (the sum: `√(−x³ + 3x)` not elementary, the nested term elementary by
+`apDecide`); E: 1225 E (`√(x + √2 √(−x²))/x`, 0.06 s); A: 1153, 1214, 1228 N (0.1–0.4 s, were
+20 s timeouts).
+
+### Generated inputs (`gen/genG.py`, `gen/genE.py`, `gen/genA.py`; final binary, `--ref`)
+
+* 35 derivatives with several radicals: 21 newly E (0.04–0.3 s), 12 already E, 2 time out in
+  earlier routes before and after (g16 `√q₂ ∛q₃ + r(x)`, g24 `√5 √(A/B)/(2(√s + 3))`).
+* 8 nested square roots, inner radicand a constant times a square: 5 E, 3 outside (an
+  antiderivative with an arctangent/logarithm of a non-denominator: e02, e03; e06 not found).
+* 30 `1/(√p + √q)`, `q` a quartic with a rational root, `deg p ≤ 2`: 28 N (0.14–0.95 s), 2 time
+  out (a13, a22; `uDecideSHP` gives no answer); all 30 timed out before. Independent evidence for
+  N: the loop integral `L` of `√q dx/(q − p)` around two roots of `q` (trapezoid rule, the branch
+  followed, two step counts agreeing to 30 digits) has no integer relation with the residues
+  (PSLQ, 60 digits, coefficients ≤ 10⁶; `gen/periodN.py`; positive control `gen/control.py`:
+  `dlog(y + x²)` gives integers).
+
+### Benchmarks (final binary, `tests/integrals.txt` + the 65 a143 vectors: 4509 vectors)
+
+Loaded Mac (three other agents), one mode at a time, load below 14 at each start:
+default 1830.2 s, `--total` 1942.1 s, `--ref` 1024.5 s, `--nocert` (60 s) 958.1 s; all
+`ok 4509, wrong 0, timeout 0, no answer/rejected 0`; no status change against `tests/baseline*.txt`;
+the slowest `⁶√(2x⁶ + 1)` (6.7–7.2 s); the a143 vectors at most 4.04 s (default, `--total`: the
+4 s antiderivative search of the default path), 0.84 s (`--ref`, `--nocert`).
+
+### Open (precise leftovers)
+
+* **Group A** still timing out: 1141 (`q` quintic, genus 2: no cubic model), 1146 (the twist
+  `kapNRun` + `quartAtRun` gives the cubic model, `uDecideSHP` no answer at cap 8 or 16), 1187
+  (`quartPtD` decides its genus-1 part *not elementary* in milliseconds, but the other radicand
+  `x⁴ − 3x² − 2x = x(x + 1)²(x − 2)` is not squarefree, so `biquadRunG` refuses the split: taking
+  the square factor out first, `(x + 1)√(x(x − 2))`, would decide it; a139's `PE.simpRad` does that reading), 1203, 1208 (not examined); 1179
+  (poles in `w`, the same problem over the quartic field). Why `uDecideSHP` gives no answer on
+  1146 and on a13/a22 was not analysed.
+* **Group E, not elementary side**: reading the outer root as one radical over the inner curve
+  (KB base curve when `q` has a rational parametrisation) is *not* implemented; `apDecide` covers
+  only the elementary inputs whose antiderivative lies in the field of the nodes (plus logarithms
+  of denominators).
+* **Group G** not decided: 0378 (`F = √((eˣ + 3)^{1/3} √(log x + 2) + 2)`) and 0387
+  (`∛((√(log x + 3) + 3 log(x + 3) + 6)/(log(x + 3) + 2))`): the right `F` is proposed but the
+  checker refuses: `dnf F` / `nf4 e` fail (a radicand in transcendental atoms has no nonzero
+  certificate: `nzE` is derivative-based; a norm certificate `P·Z ≡ Q` would do); 0402, 0442,
+  0464 (trigonometric / dependent exponentials: `e^{2x}`, `eˣ` take independent values in the
+  evaluation; `rtDecidePRD` with `normDep` first would be the route).
+* **Item 4** (`atan(exp(x))/√x`, `x^{1/4} atan(eˣ)`, `e^{−√x} atan(eˣ)`): not started.
+* Antiderivatives are not printed by `a143Text` (`rtDecidePR` gives the decision; a
+  `[certified antiderivative: …]` line would need a theorem `rtCheckE` ⇒ `F′ = e − L`).
