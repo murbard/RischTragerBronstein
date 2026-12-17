@@ -3821,8 +3821,9 @@ the constant field `ℚ(M)(L)` (`RFC.RatFuncC (RFC.RatFuncC ℚ)`). The exponent
 relation (`Tower.expIndZ_lam` with `K = ℚ(M)`, `ι = M`), so `Tower.decideExpExp` decides
 (`decideExpExp_spec`). The theorem speaks of a differential field that contains `ℚ(M)(L)`: it
 applies to the functions `c₁ˣ`, `c₂ˣ` when `log c₁`, `log c₂` are algebraically independent
-over `ℚ` — which is expected (it follows from Schanuel's conjecture for multiplicatively
-independent `c₁`, `c₂`) but is not known. The answer says so. -/
+over `ℚ` — which holds (it follows from Schanuel's theorem, a conjecture until 2026, for
+multiplicatively independent `c₁`, `c₂`); the Lean proof of Schanuel is not imported here, so
+the answer names the hypothesis. -/
 
 abbrev QLL := RFC.RatFuncC (RFC.RatFuncC ℚ)
 

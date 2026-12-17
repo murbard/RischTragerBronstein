@@ -2340,7 +2340,8 @@ Lindemann, a hypothesis on the field and not an axiom; no other class uses it. T
 embeds in the constants (`RFC.evalHom`), and `Tower.decideExp` over the computable field
 `ℚ(λ)` decides the expressions in `x`, `λ`, `exp(λ b(x))`: `2ˣ/x`, `x/(2ˣ+1)`, `2^(x²)` (not
 elementary), `x 2ˣ`, `(2ˣ log 2 + 1)/(2ˣ + x)` (elementary). Two bases (`2ˣ 3ˣ`) would need the
-algebraic independence of their logarithms and stay with the checked antiderivatives.
+algebraic independence of their logarithms (Schanuel's theorem, now proved, is taken as a named
+hypothesis) and stay with the checked antiderivatives.
 *`x^κ` and sines of `log x`* (`runLogExpK_spec`, the certificate `logExpK` of `uRun0`).
 Expressions in `x`, `log x` and `exp(a(log x))` with an algebraic constant `κ`: with `u = log x`
 as the variable and the derivation `x d/dx`, `x = exp u` and `exp(a(u))` are two exponentials
@@ -2784,7 +2785,9 @@ one if it is ready within 8 s and otherwise the decision if it comes within 16 s
 (`Tower.expIndZ_lam`), and `Tower.decideExpExp` decides on the tree (`decideExpExp_spec`),
 1–4 s. The theorem speaks of any differential field into which `ℚ(M)(L)` maps: for the
 functions `2ˣ`, `3ˣ` themselves that is the algebraic independence of `log 2` and `log 3`,
-which is expected (Schanuel) but **not known** — the answer line says so. This is a limit of the
+which follows from Schanuel's theorem (a conjecture until 2026; its proof has a Lean
+formalisation, published in December 2026, that this project does not import yet) — the answer
+line names the hypothesis. This is a limit of the
 method (the transfer from the generic constants), not of the answers: those that only rely on
 the non-vanishing of integer linear forms in the logarithms, such as *not elementary* for
 `1/(2ˣ + 3ˣ)` (a non-constant residue `1/((log 2 − log 3) 2ˣ)`), hold for the real functions
@@ -2968,7 +2971,7 @@ several bases are read with one base when they are powers of one (`2ˣ 3ˣ = 6ˣ
 `PE.mergeBases`, printed as `reading: log(2) + log(3) = log(6)` — an identity of the real
 logarithms and a hypothesis on the constants of the field). Still unsupported:
 `2ˣ + 3ˣ`, `2ˣ/(3ˣ + 1)` (two independent logarithms of constants: their algebraic
-independence is not known),
+independence is Schanuel's theorem, whose Lean proof is not imported here),
 `sin(log x)`, and the denominators that mix `sin`/`cos` with a power `≥ 2` of an exponential. The answers that
 had no theorem in it (`log(sin x)`, `exp(sin x)`, `acos(x)/x`, and `√x sin x`, `sin √x`,
 `exp(atan x)`, `2^(x²)` which were unsupported) are now covered as described above.
@@ -3095,7 +3098,8 @@ Logarithms of rationals that are powers of one base are rewritten as multiples o
 (`Mixed/UnifiedCxN.lean`, `cnDecide_spec`, under `LogQ`: `(1/2)^{x²} log x`, `(3/2)^{x²} log x`), and
 exponentials `c^{p(x)}` that differ by integer powers of the base are merged (`Mixed/UnifiedCxE.lean`,
 `ceDecide_spec`, under `ExpHom` and `LogQ`: `2^{x+2} = 4·2ˣ`). Not decided: two independent constants
-such as `5^{x/2} 3ˣ…` (that needs the algebraic independence of `log 5` and `log 3`, Schanuel), and
+such as `5^{x/2} 3ˣ…` (that needs the algebraic independence of `log 5` and `log 3`, a consequence
+of Schanuel's theorem), and
 `cˣ` inside an arctangent, an exponential or a radical with a further square root.
 
 **Arcsines and arccosines with exponentials, logarithms and radicals** (after that sweep;
