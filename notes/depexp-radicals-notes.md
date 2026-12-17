@@ -411,3 +411,148 @@ the slowest `⁶√(2x⁶ + 1)` (6.7–7.2 s); the a143 vectors at most 4.04 s (
 * **Item 4** (`atan(exp(x))/√x`, `x^{1/4} atan(eˣ)`, `e^{−√x} atan(eˣ)`): not started.
 * Antiderivatives are not printed by `a143Text` (`rtDecidePR` gives the decision; a
   `[certified antiderivative: …]` line would need a theorem `rtCheckE` ⇒ `F′ = e − L`).
+
+## a146: the printed antiderivative of a143's ansatz, dependent exponentials, genus-2 parts; what is left of cluster 8
+
+### 1. The antiderivative of a checked proposal (`Mixed/UnifiedAntiPrint.lean`)
+
+`apDecide` (a143) answered *elementary* only. Its checker `rtCheckE e F 0 0 Ls` verifies
+`e − L = q F′` in normal forms (`L = ∑ c D′/D`, `lgUE`), `q ∈ ℚ` the ratio of the cross
+multiplication of `propG`. New:
+
+* `RTX.propQ`, `RTX.propG_valQ`: that ratio, explicit;
+* `RTX.axQG nz fl e F : Option ℚ` (the check of `axCheckE` with `R = T = 0`, for any nonzero test
+  `nz` and atom list `fl` with soundness `NZSound nz`, `FLSound fl`), **`RTX.axQG_eq`**:
+  `e = (q F)′`; `RTX.lgUE_val`: `val L = ∑ c D′ D⁻¹`;
+* `RTX.rtQG nz fl e F Ls`, **`RTX.rtQG_eq`**: `e = (q F)′ + ∑ c D′ D⁻¹`; `RTX.rtQG_hei`;
+  with `nz = nzE`, `fl = fListD · 1` the computation is that of `rtCheckE` (`nzE_sound`,
+  `fListD1_sound`);
+* `apAntiOf`, `apRun` (the stages, proposals and order of `apDecide`; a proposal passes as in
+  `rtDecidePR`: `rtQG nzE`, else `rtDecidePN`): **`apRun_ok : UOK (apRun · |>.map (·.1))`**,
+  **`apRun_anti`**: `apRun e = some (b, some (q, F, Ls))` ⇒ `val e = (q val F)′ + ∑ c (val D)′ (val D)⁻¹`
+  for every `E` (field, characteristic 0, differential), `x′ = 1`, `Realizes x ρ e` (any choice of
+  the roots).
+* `CLI/Parse.lean`, `a143Text`: `apRun`; the antiderivative `q F + ∑ c log(D)` printed
+  (`elementary; antiderivative:`, `[certified antiderivative: apRun_anti …]`).
+
+On a143's 33 elementary vectors (default mode): 31 pass `rtQG nzE` (antiderivative available),
+2 (the radicals of a rational radicand, `√((−8x² − 3x + 4)/(−x² − x + 1))`) only after
+`rtDecidePN` (decision only: the proposal is checked on the normalized expression with the new
+node `√(P H)`; the relation to the input's node lies inside `RNG.rnRun_ok`). In the default mode
+the answer printed is the first complete one: 18 of the 33 now show apRun's antiderivative, 9 a
+`Lev.spec` antiderivative of the full integrator, 4 the term-by-term decision (`refTextP` parts,
+no antiderivative), 2 the `rtDecidePN` decision. Independent check of the printed antiderivatives
+(`gen/checkanti.py`: `F′` at random complex points, principal branches on both sides, 40 digits):
+18 + 5 (generated) checked, no mismatch.
+
+### 2. Group G leftovers
+
+* **0402** `(exp(x eˣ asinh eˣ))′` (and 0442, 0464): `asinh(eˣ) = log(eˣ + √(eˣ·eˣ + 1))` beside the
+  input's `√(exp(2x) + 1)`: two forms of one radical; `normDep`'s plan check (`DepPlan.ok`, the
+  last conjunct: kept nodes sent injectively) refuses them (`depOK = false`; the other planners:
+  `gdepPlan?` none, `depAffPlans` 5–54 s). New: `PE.sqExp` (`exp(a)·exp(a)` read as `exp(2a)`, the
+  same function), then `apDepRun = normDepRun apRun` (**`apDepRun_okF : UOKF apDepRun`**), when
+  `apRun` gives no answer and there is an exponential node: **0402 E** in 1.2 s (`--ref`), 2.1 s
+  (default). 0442 (`exp(3x − 2)` beside `eˣ`: an offset, not handled by `normDep`) and 0464 (nine
+  nodes, over the gate of eight) remain.
+* **0378, 0387** (a radicand in transcendental atoms): a **norm certificate** is proved
+  (`RTX.conjZ`: the product of the other conjugates in one radical — `A − B y`, the adjugate row
+  for a cube root, the odd powers negated for an even index; untrusted —, `RTX.normNZ`: `P Z`
+  reduced known nonzero ⇒ `P ≠ 0`, at most two rounds; `RTX.nzN = nzE || normNZ`, `nzN_sound`;
+  `RTX.fListN` radicals with a radicand known nonzero by `nzN`, `fListN_sound`;
+  `RTX.rtDecideG`, `RTX.rtDecidePNG` (`UOK`)), **not wired**: on 0378 it reduces
+  `(eˣ + 3)^{1/3} √(log x + 2) + 2 ≠ 0` to `64 − (log x + 2)³ (eˣ + 3)² ≠ 0` (checked by
+  evaluation), and neither `nzE` nor `nzD` at depth 3 proves that polynomial nonzero (it needs the
+  algebraic independence of `x`, `log x`, `eˣ`: two derivatives eliminate `log x`, then a
+  polynomial identity in `x` alone; `nzT`'s eliminants `kls` do not find it); `apRun` with the
+  certificate ran 98 s on 0378 (and > 115 s on 0387) without an answer. What would close them: a
+  nonzero test for polynomials in `x`, `log a`, `exp b` (the structure theorem, or an elimination
+  certificate `K P′ + L P` iterated to a polynomial in `x`).
+
+### 3. Group A: genus 2 and the elliptic part over a field of degree 10
+
+The part `√q/(q − p)` of `1/(√p + √q)` (`q` quintic, `deg p ≤ 2`) has its poles at the roots `α`
+of the quintic `q − p` with ordinates `√p(α)`: the point lies over `ℚ(α, √p(α))`, degree 10.
+a104's `uDecideSHP` (one pole at a time: the point's field `≤ 8`, a certificate prime below 5000
+where `q − p` splits and `p` is a non-square at exactly one root, the torsion oracle over the
+point's field) returns *none* at once (field too big), and the residues are not in `γ ℚ(α)`, so
+a109's Mumford-pair route (`uDecideSHMu`, residues on one line) does not apply either. New:
+`uDecideSHP10` (radicand of degree 3 or 5; field up to 10, certificate prime below 50000;
+**`SHP10_ok`**), `bqPartQ = bqPartP, then uDecideSHP10` (**`bqPartQ_ok`**) in `biquadUText`:
+
+| input | before | after (`--ref`, default) |
+|---|---|---|
+| 1141 `1/(√(−2x³+3x²+3x) + √(3x⁵−…+1))` | timeout | **N** 0.3 s / 0.5 s (the *elliptic* part `√p/(q − p)`, `p` cubic, decided first) |
+| 1203 `1/(√(3−2x²) + √(2x⁵+3x⁴+3x²+x−3))` | timeout | **N** 1.6 s / 1.9 s |
+| 1208 `1/(√(2−x²) + √(−x⁵+2x⁴+3x³−3x²−1))` | timeout | **N** 0.7 s / 0.9 s |
+| 24 generated (`gen/genQ5.py`) | 24 timeouts (main binary, 25 s) | **22 N** 0.4–2.4 s; 2 timeouts (q10, q23) |
+
+Independent evidence for N (`gen/periodN.py`, a143's loop period test: no integer relation
+between the period of `√q dx/(q − p)` around two roots of `q` and the residues, PSLQ, 60 digits,
+coefficients ≤ 10⁶): none for all 24 generated and for 1203, 1208 (`gen/periodQ5.out`).
+
+Not decided: **1146** (`p` linear, `q` quartic without a small rational point: a143's twist +
+cubic model, `uDecideSHP` no answer — not re-examined), **1144** (`√p √q`, cubic × quintic:
+the product part is one radical of degree 8, genus 3), **1187** (a radicand with a square factor:
+still a timeout in both modes), the Mumford-chain routes (a109/a111) were not needed for these:
+they require residues on one line `γ ℚ(α)`.
+
+### 4. Group E: the outer root over the inner curve
+
+What exists: inner radicand quadratic (a conic): a137's `nestQ` reads `ⁿ√(ℓ₀ + ℓ₁x + c√q)` as one
+radical over `ℚ(w)` (`Δ(w)` of degree `2n`); a143's `apRun` decides the *elementary* inputs whose
+antiderivative is in the field of the nodes (plus logarithms of denominators). Inner radicand
+cubic or quartic (0820, 0864, 1173, 1192, 1204, 1211, 1212, 1227, 1230): `y² = q` is of genus 1,
+not rational, so there is no reading of `√(a + y)` as one radical over `ℚ(t)`; the compositum is
+the plane curve `(w² − a)² = q(x)` of degree 4 in `w`, a double cover of `y² = q` branched at the
+zeros of `a + y` of odd order and at the poles of odd order — for `q` cubic and `a = x` or a
+constant: the three zeros of `a + y` and the point at infinity (pole of order 3), so genus
+`2·1 − 1 + 4/2 = 3`. The KB machinery (`kzDecide_bc`, a new base curve at level 0) changes the base
+curve for *transcendental* levels over it; with the outer root algebraic it makes the compositum
+itself the base curve, and the decision is then the general-curve decision (`decideTotal`, the
+`where` front end) on `w⁴ − 2a w² + a² − q = 0`: **no answer in 900 s** on 0820
+(`y where (y^2 - 1)^2 = -2*x^3 + 2*x`, `--ref`, killed) and none in 60 s on 1192. So the precise
+obstruction is the speed of the curve pipeline on genus-3 plane quartics (integral basis at the
+ramified places — the roots of `q` and of `a² − q` —, Hermite reduction, residues over the field of
+the poles, torsion of the residue divisor on a genus-3 Jacobian). 1179 (`√(x + √(2x² + 3x − 3))/x`,
+a conic: the reading exists, poles at `x = 0` over a quartic field in `w`) is unchanged
+(`bqPartP` no answer; `uDecideSHP10` is gated to radicands of degree 3 and 5).
+
+### Survey cluster 8 (64 undecided after a143), after a146
+
+Decided now: **0402 E, 1141 N, 1203 N, 1208 N** (35 → 39 of 99); the other 60 unchanged
+(`work/surv_ref.tsv`, `work/surv_def.tsv`: `--ref` and default, 20 s).
+
+### Generated inputs (54 vectors appended, `newvectors.txt`, checks `newvectors-checks.tsv`)
+
+* 26 derivatives with several radicals (`gen/genG.py` seed 146) minus one (g03, no answer in 16 s
+  in the default mode), and 9 dependent exponentials beside `asinh`/`asin` of `eˣ` (`gen/genD.py`)
+  minus two (d02: 20 s timeout in `--ref`; d03: 9.8 s in the default mode): 32 E (F′ by construction; the
+  antiderivatives printed by `apRun` checked numerically, `gen/checkanti.py`);
+* 22 N `1/(√p + √q)`, `q` a squarefree quintic (above).
+* Candidate runs (54 vectors): `--ref` ok 54 (max 2.4 s), `--nocert` ok 54 (max 2.1 s), `--total`
+  ok 54 (max 2.2 s), default ok 54 (max 2.2 s).
+
+### Benchmarks (final binary, `tests/integrals.txt` + 54 vectors)
+
+Base commit fbd921b (a143 merged), `tests/integrals.txt` + the 54 vectors (4787), Mac, one mode at
+a time (`b_default.out`, `b_total.out`, `b_ref.out`, `b_nocert.out`):
+
+| mode | ok | complete / without antiderivative / change of variable | total time | old vectors gaining a printed antiderivative |
+|---|---|---|---|---|
+| default (20 s) | 4787 | 3762 / 900 / 66 (base 3700 / 911 / 63) | 1957.6 s | 22 |
+| `--total` (20 s) | 4787 | 3779 / 1008 (base 3717 / 1016) | 2107.5 s | 22 |
+| `--ref` (20 s) | 4787 | 2674 / 2113 (base 2606 / 2127) | 1177.1 s | 31 |
+| `--nocert` (60 s) | 4787 | 2674 / 2113 (base 2606 / 2127) | 1046.5 s | 31 |
+
+No status change against the fbd921b baselines in any mode; no new vector over 2.3 s; largest
+slowdown of an old vector 0.9 s (noise level: `exp`-radical vectors with no a146 route on their
+path). The first `--total` run was spoiled by memory pressure on the Mac (19 nested-radical
+vectors at 20 s, each 0.1–0.7 s when rerun); the numbers above are from the clean rerun.
+
+### Files (a146 scratch)
+
+`UnifiedAntiPrint.lean`, `Parse.lean`, `RischTragerBronstein.lean`, `a146.diff`, `orig/`,
+`gen/` (`genG.py`, `genD.py`, `genQ5.py`, `periodN.py`, `checkanti.py`, outputs), `work/`
+(evaluation files, survey runs), `newvectors.txt`, `newvectors-checks.tsv`, `axioms.txt`,
+`b_*.out`.
