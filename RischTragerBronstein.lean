@@ -2458,3 +2458,11 @@ import RischTragerBronstein.Transcendence.Schanuel
 import RischTragerBronstein.Transcendence.SchanuelLog
 import RischTragerBronstein.Mixed.SchanuelReal
 import RischTragerBronstein.Mixed.AsinMore
+import RischTragerBronstein.Mixed.AsinDep
+import RischTragerBronstein.Mixed.AsinArgPrim
+import RischTragerBronstein.Mixed.AsinLogHexp
+import RischTragerBronstein.Mixed.AsinMore2
+import RischTragerBronstein.Transcendence.GermField
+import RischTragerBronstein.Transcendence.LindemannLinear
+import RischTragerBronstein.Mixed.RealModel
+import RischTragerBronstein.Mixed.LWCheck

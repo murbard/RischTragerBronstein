@@ -250,6 +250,9 @@ import RischTragerBronstein.Mixed.OneRadPt
 import RischTragerBronstein.Mixed.AsinMore
 import RischTragerBronstein.Mixed.TrigShiftFree
 import RischTragerBronstein.Mixed.TrigExpMu
+import RischTragerBronstein.Mixed.TrigMu2
+import RischTragerBronstein.Mixed.LWCheck
+import RischTragerBronstein.Mixed.AsinMore2
 
 /-!
 # Text input for the integrator
@@ -3833,6 +3836,27 @@ certificate lines: `thm` is the theorem of `Mixed/SchanuelReal.lean` or
 `Transcendence/SchanuelLog.lean` that proves the hypothesis for the real functions. -/
 def schanuelBy (thm : String) : String :=
   "by Schanuel's theorem: " ++ thm ++ ", axiom RTB.Schanuel.schanuel, proved in openai/math"
+
+/-- (a150) The constant `W` of a `runRealK` answer, proved nonzero: `Uni.LW.lwChk` passed. -/
+def lwText (ws : String) : String :=
+  "[certified decision: the constant W = " ++ ws ++ " is not zero (Uni.LW.lwChk: W read as " ++
+    "a sum of terms (a + b i) exp(h) u^v, u the exponential nodes chosen as pivots of the " ++
+    "classes of their polynomial exponents up to constants, one monomial u^v for all the " ++
+    "terms, and a nonzero coefficient after merging the terms with equal constants h: not " ++
+    "zero by the theorem of Lindemann-Weierstrass, Uni.LW.lw_ne, " ++
+    "RTB.Schanuel.lindemannWeierstrass_ne_zero; the decision for the functions, " ++
+    schanuelBy "Uni.LW.runRealK_real" ++ "): "
+
+/-- (a150) The constant `W` of a `runTrigNK` answer, proved nonzero: `Uni.LW.lwChkT` passed. -/
+def lwTextT (ws : String) : String :=
+  "[certified decision: the constant W = " ++ ws ++ " is not zero (Uni.LW.lwChkT: W read as " ++
+    "a sum of terms (a + b i) exp(h) u^v, u the nodes exp(p) and exp(i b) chosen as pivots " ++
+    "of the classes of their polynomial exponents up to constants, one monomial u^v for all " ++
+    "the terms, and a nonzero coefficient after merging the terms with equal constants h: " ++
+    "not zero by the theorem of Lindemann-Weierstrass, Uni.LW.lw_ne, " ++
+    "RTB.Schanuel.lindemannWeierstrass_ne_zero; the decision for the functions, sin b_j and " ++
+    "cos b_j read as (t - 1/t)/(2i), (t + 1/t)/2 with t = exp(i b_j) in the field of germs, " ++
+    schanuelBy "Uni.LW.tokn_real" ++ "): "
 
 /-- The remark on the constant `L = log c` of the `ℚ(L)` routes: transcendental for `c > 0`,
 `c ≠ 1` (`RTB.Schanuel.transcendental_real_log`). -/
@@ -9953,6 +9977,19 @@ def a129Text (p : PE) (search : Bool)
         "values realizing the nodes, no relation between the constants assumed)]"]
   | none =>
     let (c₀, b) ← Uni.daDecideH (uSearchU search) radC ue
+    if c₀ != 0 then
+      pure [hd ++ s!", the constants k_i powers of exp({qStr c₀})",
+        if b then "elementary" else "not elementary",
+        s!"[certified decision: ExpConstRel {qStr c₀} holds for the functions (the germs at a " ++
+          "point z0 where the arguments of the nodes are analytic, the logarithms and roots in " ++
+          "the slit plane: exp(a)^p = exp(c0)^m exp(b)^q whenever p a - q b = m c0, " ++
+          s!"Uni.RM.expConstRel_R; exp({qStr c₀}) transcendental by Hermite-Lindemann, " ++
+          schanuelBy "Uni.RM.daDecideH_real" ++ "): the value of " ++
+          "daDecideH on the parsed expression: exp(a_i) = kappa^(m_i) exp(b)^(k_i) " ++
+          "(ExpConstPlan.ok), kappa read as the transcendental constant log(q) of a fresh " ++
+          "rational q, then the towers over Q(kappa) (lamTowerDecide) or the deciders of " ++
+          "daBig (expConstRun_spec, daDecideH_spec)]"]
+    else
     pure [hd ++ s!", the constants k_i powers of exp({qStr c₀})", if b then "elementary" else "not elementary",
       s!"[certified decision under ExpConstRel {qStr c₀} (exp({qStr c₀}) a transcendental " ++
         "constant kappa with exp(a)^p = kappa^m exp(b)^q whenever p a - q b = m c0: true of " ++
@@ -10211,7 +10248,9 @@ def a136MuText (p : PE) : Option (List String) := do
     if b then "elementary" else "not elementary",
     "[certified decision under the hypothesis that mu = exp(i*h) is transcendental over Q " ++
       "(a hypothesis of the theorem, not an axiom; true for h rational nonzero, " ++
-      schanuelBy "Uni.mu_transc_of_algebraic" ++ "): the value of tmDecide on the read expression: Q(i)(mu) " ++
+      schanuelBy "Uni.mu_transc_of_algebraic" ++ "; the decision for the read expression " ++
+      "as a function of x, mu the constant exp(i*h): Uni.RM.uoks_real): the value of tmDecide " ++
+      "on the read expression: Q(i)(mu) " ++
       "embedded in the constants (sh_embed), D = (a v)^(-1) d/dx for v = exp(a x), the other " ++
       "exponentials exp(p x + R(v)), R over Q(i)(mu), hyperexponential over Q(i)(mu)(v) " ++
       "(tmEtaChk), theta = a x with D theta = 1/v: Tower.decide3 of the shape hexpPrim over " ++
@@ -10441,6 +10480,109 @@ def a145AsinText (p : PE) : Option (List String) := do
 /-- (a145) a140's arcsine route, then a145's. -/
 def a145AsinFirst (p : PE) : Option (List String) :=
   (a140AsinFirst p).orElse fun _ ↦ a145AsinText p
+
+/-- (a149) An arctangent node at the top of an expression (not inside another node). -/
+def a149ArcTop : Uni.UE → Bool
+  | .atan _ => true
+  | .add a b | .mul a b => a149ArcTop a || a149ArcTop b
+  | .neg a | .inv a => a149ArcTop a
+  | _ => false
+
+/-- (a149) An arctangent node under an inversion (`1/asin x`, `exp(x)/asin(x)²`; not
+`1/exp(i x asin x)`). -/
+def a149ArcInv : Uni.UE → Bool
+  | .add a b | .mul a b => a149ArcInv a || a149ArcInv b
+  | .neg a => a149ArcInv a
+  | .inv a => a149ArcTop a
+  | _ => false
+
+/-- (a149) The gate of the routes of a149: one arc node of a linear argument, not inverted. -/
+def a149Gate (ue : Uni.UE) : Bool :=
+  (Uni.AT.findArc ue).length == 1 && !a149ArcInv ue &&
+    ((ue.nodes.filter fun (n : Uni.UE) ↦
+      match n with | .atan _ => true | _ => false).eraseDups.length == 1)
+
+/-- (a149) **A checked antiderivative after the arcsine substitution** (`Mixed/AsinMore2.lean`):
+the derivatives of `G asin L` (`eˣ sin x asin x + eˣ cos x asin x + eˣ sin x/√(1 − x²)`). a140's
+reading in `u` (`x = (sin u − q)/p`, `T = exp(i u)`), the quotients by `cos u` cancelled, the
+integration by parts `u A = (G u)′ − G` proposed until nothing is left (a145's linear algebra;
+untrusted), `H = ∑ G uᵏ` read back in `x` (`u = asin L`, `T = √(1 − L²) + i L`) and checked in
+`x` by a146's `rtQG` (`Uni.AA.asAnti_eq`: the integrand is `(q F)′`). Gated: one arc node of a
+linear argument, not inverted (`a149Gate`), a sine, cosine or exponential. -/
+def a149AntiText (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty && p.expArgsAll.isEmpty then none
+  let ue ← p.trigNestUE
+  if !a149Gate ue then none
+  let (q, F) ← Uni.AA.asAnti ue
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+      "t = exp(i*a), i = root(-1, 2); an antiderivative proposed in u = asin(L) (or " ++
+      "u = -acos(L)) for a linear L and read back in x",
+    "elementary; antiderivative:",
+    "  " ++ (ueToPE (ueTidy (.mul (.cst q) F))).str,
+    "[certified antiderivative: asAnti_eq (rtQG_eq: the integrand equals (q F)' in normal " ++
+      "forms over its nodes, in every differential field realizing them; F proposed by the " ++
+      "integration by parts u A = (G u)' - G in u, untrusted, and read back in x with " ++
+      "u = asin(L), exp(i u) = root(1 - L^2, 2) + i L)]",
+    "[certified decision: asAntiD_ok (elementary only)]"]
+
+/-- (a149) `a145MixInv`, not counting the quotients by a monomial in exponentials
+(`1/exp(i x asin x)` in `cos(x asin x)`). -/
+def a149MixInv : Uni.UE → Bool
+  | .add a b | .mul a b => a149MixInv a || a149MixInv b
+  | .neg a => a149MixInv a
+  | .inv a =>
+    (!a140Mono a && a.nodes.any a145XRoot && !(Uni.expNodes a).isEmpty) || a149MixInv a
+  | _ => false
+
+/-- (a149) **The arcsine products left by a145** (`Mixed/AsinMore2.lean`): after a140's reading
+in `u` and `T = exp(i u)`, an exponential of `S θ` (`θ = i u`, `cos(x asin x)`: the shape
+`expArgPrim` over `ℚ(i)(T)`, `Uni.AVP.apvFor_spec`), a hyperexponential `exp(c log R(T))` with
+`θ` on top and the logarithm `log R(T)` outside the field of the decision (`sin(log x) asin(x/3)`:
+`primHexp`, an elementary extension, `Uni.ALH.lhFor_spec`), the integration by parts after the
+cancellation of `cos u` (`Uni.ADK.ibpC_ok`) (`Uni.AT.asNew_ok`); then two exponentials of `x`
+dependent up to a constant factor (`eˣ cosh(3x + 3) asin(x/3)`: `exp(3x + 3) = κ (eˣ)³`, a
+constant root, the exponential rescaled, `Uni.AT.asDep_ok`). Gated: `a149Gate`, at most three
+exponentials in the reading, a145's tests of the quotients. -/
+def a149AsinText (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty && p.expArgsAll.isEmpty then none
+  let ue ← p.trigNestUE
+  if !a149Gate ue then none
+  let ne := (Uni.expNodes ue).length
+  if ne > 3 then none
+  if a149MixInv ue || a145InvC ue ≥ 8 || (a145SqInv ue && a145RootInv ue) then none
+  let hd := "integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), " ++
+      "cos a = (t + 1/t)/2, t = exp(i*a), i = root(-1, 2), then in u = asin(L) (or " ++
+      "u = -acos(L)) for a linear L, x = (sin(u) - q)/p"
+  let cert := "the reading in u (aCoreA_spec, the derivation rescaled by dx/du), sin(u), " ++
+    "cos(u) read through T = exp(i u) (teExp_tdok); then exp(b) with b a polynomial in " ++
+    "theta = log T over Q(i)(T) (Tower.decide3 of the shape expArgPrim, apvFor_spec), or " ++
+    "exp(c log R(T)) hyperexponential over Q(i)(T) with theta on top (primHexp, " ++
+    "decide3_primHexpX_ext: the field of log R(T) an elementary extension, lhFor_spec), or " ++
+    "the integration by parts after the quotients by cos(u) are cancelled (checked by " ++
+    "REL.zeroNF, relCancelRun_ok, ibpX_ok); also after another square root of " ++
+    "c^2 (1 - L^2) is written +/- c root(1 - L^2, 2), both signs agreeing (rootSgnK_ok)"
+  match Uni.AT.asNew ue with
+  | some b =>
+    pure [hd, if b then "elementary" else "not elementary",
+      "[certified decision: the value of asNew on the read expression: " ++ cert ++
+        " (asNew_ok: correct in every differential field generated by x and values " ++
+        "realizing the nodes of the read expression)]"]
+  | none =>
+    if ne < 2 then none
+    let b ← Uni.AT.asDep ue
+    pure [hd ++ "; the exponentials of x dependent up to constant factors first",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of asDep on the parsed expression: exp(k b + c) = " ++
+        "kappa exp(b)^k with kappa a constant node (affSplitRun_ok), L-th roots of the " ++
+        "constants adjoined (cstRootLiftList_ok), exp(b) rescaled by a monomial in the roots " ++
+        "so that the constant factors agree and dropped (cfRun_ok; the scalings solved with " ++
+        "integer coefficients, untrusted), then a140's reading and the deciders of a145 and " ++
+        "a149 (asMore2_ok, affK_ok, asDep_ok: correct in every differential field generated " ++
+        "by x and values realizing the nodes of the parsed expression)]"]
+
+/-- (a149) The checked antiderivative, then a140's and a145's routes, then a149's deciders. -/
+def a149AsinFirst (p : PE) : Option (List String) :=
+  ((a149AntiText p).orElse fun _ ↦ a145AsinFirst p).orElse fun _ ↦ a149AsinText p
 
 /-- (a134) **A curve `yⁿ = p(x)` of genus at least 1 over a number field of constants**
 (`Mixed/CurveNFDecide.lean`, `Uni.uDecideCurveNF_ok : UOK`): one root `κ` of a rational
@@ -11204,6 +11346,124 @@ def a144ExpMuText (p : PE) : Option (List String) := do
       "mu is only asked to be a nonzero constant (Realizes) and transcendental (UOKS): " ++
       "Q(i)(mu) embedded in the constants (sh_embed)]"]
 
+/-- (a144) The constant atom of a summand: `q` is `q · 1` (atom `1`), `k √m` (`m > 1` a squarefree
+integer) is `k · √m` (atom `m`). -/
+def PE.mu2Atom (s : PE) : Option (ℕ × ℚ) :=
+  match s.const? with
+  | some q => some (1, q)
+  | none =>
+    let (k, c) := s.scal
+    match c with
+    | .root 2 (.num m) =>
+      if m.den = 1 ∧ 1 < m ∧ (Nat.primeFactorsList m.num.toNat).Nodup then
+        some (m.num.toNat, k)
+      else none
+    | _ => none
+
+/-- (a144) A linear argument `c x + ∑ qⱼ aⱼ` (atoms `aⱼ ∈ {1, √m}`): the slope and the
+coefficients of the atoms. -/
+def PE.mu2Lin (a : PE) : Option (ℚ × List (ℕ × ℚ)) := do
+  let ss := a.sfSummands
+  let xs := ss.filter fun (s : PE) ↦ !s.sfFree
+  let cs := ss.filter PE.sfFree
+  let c ← match xs with
+    | [] => some 0
+    | h :: t => match (t.foldl PE.add h).polyArgC? with
+      | some q =>
+        let q := CPoly.trim q
+        if q.length = 2 ∧ q.getD 0 0 = 0 then some (q.getD 1 0) else none
+      | none => none
+  let ats ← cs.mapM PE.mu2Atom
+  pure (c, ats)
+
+/-- (a144) The coefficient of the atom `m` in a list of atoms. -/
+def mu2Coef (ats : List (ℕ × ℚ)) (m : ℕ) : ℚ :=
+  (ats.filter fun (p : ℕ × ℚ) ↦ p.1 = m).foldl (fun (s : ℚ) (p : ℕ × ℚ) ↦ s + p.2) 0
+
+/-- (a144) **The reading with two independent offsets**: the linear arguments of the sines and
+cosines are `k β x + n₁ h₁ + n₂ h₂` (`hⱼ = ηⱼ aⱼ`, `aⱼ ∈ {1, √m}` two different atoms, `ηⱼ` the
+rational gcd of their coefficients), `exp(i(k β x + n₁ h₁ + n₂ h₂)) = μ₁^{n₁} μ₂^{n₂} τᵏ` with
+`τ = exp(i β x)` and the constant nodes `US.mu 1`, `US.mu 2` standing for `exp(i h₁)`,
+`exp(i h₂)`; the exponentials of multiples of one linear `β' x` read as powers of `exp(β' x)`.
+The two atoms and `η₁`, `η₂` are returned. -/
+def PE.trigMu2UE (p : PE) : Option (Uni.UE × (ℕ × ℚ) × (ℕ × ℚ)) := do
+  let κU : Uni.UE := .root 2 (.cst (-1))
+  let ls := p.trigArgsAll.filterMap PE.mu2Lin
+  let atoms := (ls.flatMap fun (r : ℚ × List (ℕ × ℚ)) ↦
+    (r.2.filter fun (q : ℕ × ℚ) ↦ q.2 ≠ 0).map (·.1)).eraseDups
+  let (m₁, m₂) ← match atoms with
+    | [a, b] => some (min a b, max a b)
+    | _ => none
+  let η₁ := Uni.daQGcd ((ls.map fun (r : ℚ × List (ℕ × ℚ)) ↦ mu2Coef r.2 m₁).filter (· ≠ 0))
+  let η₂ := Uni.daQGcd ((ls.map fun (r : ℚ × List (ℕ × ℚ)) ↦ mu2Coef r.2 m₂).filter (· ≠ 0))
+  if η₁ = 0 ∨ η₂ = 0 then none
+  let bT ← polyBase ((ls.filter fun (r : ℚ × List (ℕ × ℚ)) ↦ r.1 ≠ 0).map
+    fun (r : ℚ × List (ℕ × ℚ)) ↦ [0, r.1])
+  let uT ← (PE.ofPoly (CPoly.trim bT)).toUE
+  let τT : Uni.UE := .exp (.mul κU uT)
+  let lt := p.expArgsAll.filterMap fun (a : PE) ↦ do
+    let r ← a.linC?
+    if r.1 = 0 ∧ r.2 ≠ 0 then some r.2 else none
+  let bE := polyBase (lt.map fun (c : ℚ) ↦ [0, c])
+  let fT : PE → Option Uni.UE := fun (a : PE) ↦ do
+    let (c, ats) ← a.mu2Lin
+    if ats.any (fun (q : ℕ × ℚ) ↦ q.1 ≠ m₁ ∧ q.1 ≠ m₂) then none
+    let n₁ := mu2Coef ats m₁ / η₁
+    let n₂ := mu2Coef ats m₂ / η₂
+    let k ← if c = 0 then some (0 : ℚ) else polyRatio bT [0, c]
+    if n₁.den ≠ 1 ∨ n₂.den ≠ 1 ∨ k.den ≠ 1 then none
+    pure (ueMono [(Uni.US.mu 1, n₁.num), (Uni.US.mu 2, n₂.num), (τT, k.num)])
+  let fE : PE → Option Uni.UE := fun (a : PE) ↦ do
+    let (c₀, c₁) ← a.linC?
+    if c₀ ≠ 0 ∨ c₁ = 0 then none
+    let b ← bE
+    let k ← polyRatio b [0, c₁]
+    if k.den ≠ 1 then none
+    let uE ← (PE.ofPoly (CPoly.trim b)).toUE
+    pure (uePZ (.exp uE) k.num)
+  let ue ← p.toUEf κU fT fE
+  pure (ue, (m₁, η₁), (m₂, η₂))
+
+/-- (a144) An atom times a rational, as a string. -/
+def mu2Str (a : ℕ × ℚ) : String :=
+  if a.1 = 1 then qStr a.2 else s!"{qStr a.2}*sqrt({a.1})"
+
+/-- (a144) **Sines and cosines whose arguments carry two independent constant offsets**
+(`Mixed/TrigMu2.lean`): `tan(x + 1) tan(x + √2)`, `sin(x + 1) cos(x + √2)/(2 + cos x)`,
+`exp(sin(x + 1)) cos(x + √2)`. The reading `PE.trigMu2UE` (`μⱼ = exp(i hⱼ)`), then
+`Uni.sh2D` (one exponential beside `i`, `μ₁`, `μ₂`) or `Uni.tm2Decide` (the nested readings),
+over `ℚ(i)(μ₁)(μ₂)`, correct when `μ₁`, `μ₂` are algebraically independent over `ℚ`
+(`Uni.sh2D_ok`, `Uni.tm2Decide_ok : UOKS2`; `MuIndep`, Lindemann–Weierstrass for `h₁`, `h₂`
+algebraic and linearly independent over `ℚ`: a hypothesis of the theorem, not an axiom). Gated as
+`a136MuText`, and exactly two atoms among the offsets. -/
+def a144Mu2Text (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty then none
+  if !((p.trigArgsAll ++ p.expArgsAll).all PE.a133NoDiv) then none
+  let (ue, h₁, h₂) ← p.trigMu2UE
+  if (Uni.tm2Exps 1 2 ue).length > 3 then none
+  if a133InvExp ue > 1 then none
+  let r : Option (Bool × String) :=
+    if p.trigNested then (Uni.tm2Decide 1 2 ue).map fun (b : Bool) ↦ (b, "tm2Decide (tm2Decide_ok)")
+    else (Uni.sh2D 1 2 ue).map fun (b : Bool) ↦ (b, "sh2D (sh2D_ok, sh2E_spec)")
+  let (b, how) ← r
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+      "t = exp(i*a) at every depth, exp(i(k b + n1 h1 + n2 h2)) = mu1^n1 mu2^n2 exp(i b)^k " ++
+      s!"for the linear arguments, b = c x, h1 = {mu2Str h₁}, h2 = {mu2Str h₂}, " ++
+      "mu1 = exp(i*h1), mu2 = exp(i*h2) (the constant nodes exp(i*1), exp(i*2) of the " ++
+      "reading), i = root(-1, 2)",
+    if b then "elementary" else "not elementary",
+    "[certified decision under the hypothesis MuIndep(mu1, mu2): mu1 = exp(i*h1) is " ++
+      "transcendental over Q and mu2 = exp(i*h2) is transcendental over Q(mu1) (a hypothesis " ++
+      "of the theorem, not an axiom; true for h1, h2 algebraic and linearly independent over " ++
+      "Q, as here (nonzero rational multiples of two distinct numbers among 1 and the square " ++
+      "roots of squarefree integers), " ++ schanuelBy "Uni.muIndep_of_algebraic" ++
+      "; the decision for the read expression as a function of x, mu1, mu2 the constants " ++
+      "exp(i*h1), exp(i*h2): Uni.RM.uoks2_real): the value of " ++ how ++ " on the read expression, whose nodes mu1, mu2 " ++
+      "are only asked to be nonzero constants (Realizes): Q(i)(mu1)(mu2) embedded in the " ++
+      "constants (sh_embed2, transc_mu2), then Tower.decideExp, or with D = (a v)^(-1) d/dx " ++
+      "for v = exp(a x) Tower.decide3 of the shape hexpPrim or hexpHexp under the logarithm " ++
+      "theta = a x, over Q(i)(mu1)(mu2) (tm2For1_spec, tm2For2_spec)]"]
+
 /-- (a134) The four routes above, last in the chain of `refTextE`. -/
 def a134Text (p : PE) (search : Bool)
     (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
@@ -11500,7 +11760,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     | none =>
     -- the parsed expression itself
     let direct : Option (List String) := ((((((a144SfText p).orElse fun _ ↦
-      a145AsinFirst p).orElse fun _ ↦
+      a149AsinFirst p).orElse fun _ ↦
       a136MuFirst p).orElse fun _ ↦ a136QuotText p).orElse fun _ ↦ a133TrigFirst p).orElse fun _ ↦
       a141NestText p).orElse fun _ ↦
       match p.toUE with
@@ -13511,6 +13771,17 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       | none => none
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        let bkW := trigBasesOf p.trigArgs
+        let lwOk : Bool := match bkW.1.mapM PE.toUE, p.toUTN bkW.2 with
+          | some bsW, some eW => Uni.LW.lwChkT bsW eW w
+          | _, _ => false
+        if lwOk then
+          pure [pairHd, ans false,
+            lwTextT ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ pairText ++
+              "; for two terms, (a_s - c a_t) m_s is elementary and a_t m_t is not, so the " ++
+              "class is elementary exactly when W = 0 (not_hei_pair_const, pairFind_spec; " ++
+              "runTrigNK_spec, TOKN)]"]
+        else
         pure [pairHd, ans false,
           "[certified decision under the hypothesis that the constant W = " ++ ws ++
             " is not zero (W = m_t/m_s + c for two terms, W = 1 + sum c_u m_u/m_s for a " ++
@@ -13589,6 +13860,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "runRealK_spec: runTrigNK on e + 0*cos(0))]"]
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        if Uni.LW.lwChk ue w then
+          pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
+            lwText ws ++ "the value of " ++ nm ++ " on the parsed expression: two terms " ++
+              "a_s m_s, a_t m_t of one non-zero character whose other class-mates are " ++
+              "elementary, m_t = K m_s (W = m_t/m_s + c for two terms, W = 1 + sum c_u m_u/m_s " ++
+              "for a class reduced on the pivot s, not_hei_class); (a_s - c a_t) m_s is " ++
+              "elementary and a_t m_t is not, so the class is elementary exactly when W = 0 " ++
+              "(not_hei_pair_const, pairFind_spec; runRealK_spec: runTrigNK on e + 0*cos(0))]"]
+        else
         pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
           "[certified decision under the hypothesis that the constant W = " ++ ws ++
             " is not zero (W = m_t/m_s + c for two terms, W = 1 + sum c_u m_u/m_s for a " ++
@@ -13833,6 +14113,14 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       | none => none
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        let ue ← p.toUE
+        if Uni.LW.lwChk ue w then
+          pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
+            lwText ws ++ "W = c_0 + sum c_u m_u/m_s for the relation c_0 + sum c_u K_u = 0 " ++
+              "that the constants making the class elementary satisfy; the value of " ++ nm ++
+              " on the parsed expression: " ++ multiKText ++
+              " (runRealK_spec: runTrigNK on e + 0*cos(0))]"]
+        else
         pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
           multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
             " (runRealK_spec: runTrigNK on e + 0*cos(0); the hypothesis is asked for the " ++
@@ -14728,7 +15016,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- beside a sine, cosine or tangent of log x
         ((a142ShiftText p).orElse fun _ ↦ a142MuText p).orElse fun _ ↦ a142RootLogText p).orElse fun _ ↦
         -- (a144) exponentials with constant offsets inside sines and cosines
-        (a144ExpMuText p).orElse fun _ ↦
+        ((a144ExpMuText p).orElse fun _ ↦ a144Mu2Text p).orElse fun _ ↦
         -- (a143) an antiderivative proposed by an ansatz on the field of the nodes, checked
         a143Text p).getD
         (["outside the class of uDecide (uClass is false)" ++

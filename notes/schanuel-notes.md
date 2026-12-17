@@ -51,3 +51,89 @@ hypothesis of `tDecideSA`/`tDecideSN`), `muIndep_of_algebraic` (`MuIndep`).
 * No decider was changed: the theorems of the deciders still take the hypotheses as arguments; a
   composed "decides the real functions" theorem (instantiating, e.g., `cxDecide_spec` with
   `realizes_log_real`) needs the remaining `Realizes` clauses for real functions and was not done.
+
+## a150 (2026-12-17): Lindemann–Weierstrass, the real model, `W ≠ 0` and `ExpConstRel`
+
+### Lindemann–Weierstrass, linear form (`Transcendence/LindemannLinear.lean`)
+`RTB.Schanuel.lindemannWeierstrass_linear`: for distinct algebraic `β₁, …, βₙ` and algebraic
+`a₁, …, aₙ`, `∑ aⱼ e^{βⱼ} = 0` forces every `aⱼ = 0`. `lindemannWeierstrass_ne_zero` is the
+"not all zero, so the sum is nonzero" form. Proof:
+
+1. Take a `ℚ`-basis `b` of `span_ℚ {βⱼ}` and a common denominator `D`, and set `γ = b/D`. Then
+   `βⱼ = ∑ kⱼₗ γₗ` with `kⱼₗ ∈ ℤ` (`int_coord`).
+2. The `e^{γₗ}` are algebraically independent over `ℚ` (`lindemannWeierstrass` of
+   `SchanuelLog`), hence over `ℚ̄ = algebraicClosure ℚ ℂ` (`AlgebraicIndependent.algebraicClosure`).
+3. Multiply by `∏ e^{N γₗ}`. The sum becomes the value of an `MvPolynomial` over `ℚ̄` on the
+   pairwise distinct monomials `X^{kⱼ + N}`, so every coefficient is zero.
+
+### The germ field (`Transcendence/GermField.lean`, no axiom)
+* `RTB.Germ.Mer z₀`: the germs at `𝓝[≠] z₀` of functions meromorphic at `z₀`. It is a field
+  (the inverse is the pointwise inverse), with derivation `deriv` (`deriv_congr` on eventually
+  equal functions).
+* Its constants are `ℂ` (`const_of_deriv_eq_zero`: the punctured disc is preconnected, as the
+  image of `Ioo × univ` under the polar map).
+* `DS T` is the differential closure of a set `T` (the least intermediate field closed under `′`).
+  It equals `adjoin ℂ T` when the derivatives of `T` are in that adjoin (`DS_eq_adjoin`).
+* `DF T` is the differential field, with `DF_const` and `DF_gen`.
+
+### The real model (`Mixed/RealModel.lean`, namespace `Uni.RM`)
+* `fv ov e`: the complex function of `e`. `ov` gives constant values to placeholder exponential
+  nodes.
+* `Good z₀ ov e`: the conditions listed in the README paragraph.
+* `RF z₀ ov e = DF (T z₀ ov e)`, where `T` is the set of `z` and the germs of the nodes.
+* `realizes_R` and `gen_R` prove all five clauses of `Realizes` and `Gen`. The fifth clause uses
+  `transcendental_complex_log`. The derivative of an `arctan` uses the formula
+  `arctan w = −i/2 · log((1 + iw)/(1 − iw))`, whence the slit-plane condition.
+* Composed theorems, each "`ans = true ↔ HasElementaryIntegral (gR z₀ ov e)`":
+  * `uok_real` (any `UOK` decider) and `uDecideS_real`.
+  * `uoks_real` (the `μ` node set to a transcendental constant) and `uoks2_real` (`exp(α₀)`,
+    `exp(α₁)` with `α` algebraic and `ℚ`-linearly independent, via `muIndep_of_algebraic`).
+  * `daDecideH_real`, which takes `c₀ ≠ 0` and no placeholder. Its `ExpConstRel` comes from
+    `expConstRel_R`: `κ = exp(c₀)` is transcendental by `transcendental_exp`, and
+    `p a − q b = m c₀` gives `exp(a)^p = κ^m exp(b)^q` pointwise.
+* `rv` and `fv_ofReal`: on a real interval where the arguments are positive, `fv` is the real
+  function (`Real.log`, `Real.arctan`, `rpow`).
+
+### `W ≠ 0` (`Mixed/LWCheck.lean`, namespace `Uni.LW`)
+* `nf look w`: the normal form `∑ (a + b j) e^{h_r + j h_i} ∏ u_p^{v_p}` (`Tm`), with `j = ±i`.
+  Products are expanded. An inverse is taken of a single term only. `κ` is the term `j`, and the
+  other nodes go through the table `look`.
+* `nf_sound` (no axiom): the value under `ρ'` is `φ` of the normal form's value, for any ring
+  hom `φ`.
+* `lwOK`: the terms share one monomial, and the terms are merged by their constant exponent
+  (`merge`, keys `Nodup`); one merged coefficient is nonzero. `lw_ne` then gives a nonzero value,
+  by `lindemannWeierstrass_ne_zero` (the `βₖ = h_r + j h_i` are distinct because `j ∉ ℝ`).
+* `lookR` handles `runRealK`:
+  * `exp(i·0) = 1`;
+  * `exp(p)` for a node of `e` with `p = polyQ a` a polynomial (rational constants may be
+    inverted) is `e^{p − p_k} u_k`, where `u_k` is the pivot of its class (`pivots`, checked by
+    `pvOK`), or `e^p` when `p` is constant (`ρR_expC`, `ρR_expR` in the germ field).
+* `runRealK_real`: in the germ field, `i = φ(±I)`. An answer `some r` of `runRealK D`, `D`
+  `UOKN`, with `lwChk e w` for `r = some w`, means that `e(z)` has no elementary integral.
+* CLI: the `sumXK` and `sumXMK` routes run `lwChk` and print `lwText` (naming `runRealK_real`).
+  Otherwise they keep the hypothesis line. Of the 29 new vectors, 21 discharge `W ≠ 0`.
+
+### Sines and cosines (`tokn_real`)
+* The model is `eT bs e = shadow + ∑ τ(bⱼ)`, with `κ ↦ I` (`fv_kap`: `(−1)^{1/2} = I`),
+  `sinG = (τ − τ⁻¹)/(2I)` and `cosG = (τ + τ⁻¹)/2`.
+* `hS`, `hCd` and `hSC` are algebra: `τ′ = I b′ τ` and `(τ⁻¹)′ = −I b′ τ⁻¹`.
+* Generation: `κ` is the constant `I`, and `τⱼ = cosG + I sinG`.
+* `W`: `i = φ(±I)`. `C + jS` is `τ` or `τ⁻¹`, and `lookT` reads `exp(i b)`, for `b = bₘ` with
+  polynomial value `B`, as `e^{j(B − B_k)} (C_k + j S_k)`.
+* CLI: `trigPK` (`tDecideXPCKM`, `tDecideXLCKM`) runs `lwChkT` and prints `lwTextT`.
+
+### Not done (a150)
+* `W ≠ 0` for `trigDepK_spec` (dependent exponentials in the arguments, `cos(eˣ) + cos(eˣ + 1)`)
+  and for the `multiK` trigonometric rules. The model of `tokn_real` should extend: the
+  arguments are no longer polynomials, so the table needs the classes of `b` up to constants for
+  `b` in `ℚ(x)[exp nodes]`.
+* `RealizesF` and the composed theorems for the trigonometric deciders.
+* `TrigMu2` speed (task 3). The route is wired (`a144Mu2Text`, after `a144ExpMuText`).
+  `sin(x+1)cos(x+√2)/(2+cos x)` gives E in 30 s and `exp(sin(x+1))cos(x+√2)` gives N in 26 s;
+  `tan(x+1)tan(x+√2)` stays outside the class (the gate `a133InvExp > 1`).
+  * Profile: 92% of the samples are in `GenAnti.ME.comp` of `Tower.decide3`, which does
+    unreduced monomial arithmetic at levels 2 and 3 over `ℚ(i)(μ₁)(μ₂)`.
+  * The translation `x ↦ x − h` gives one offset, and the existing `a142MuText` and
+    `a142ShiftText` then answer the last two targets in 0.8–3.9 s (measured). This needs a
+    theorem that translation preserves elementary integrability (for example, translation of
+    germs as an isomorphism of differential fields). It is not wired without that theorem.
