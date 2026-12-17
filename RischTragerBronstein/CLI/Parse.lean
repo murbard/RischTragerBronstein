@@ -245,6 +245,7 @@ import RischTragerBronstein.Mixed.UnifiedRadSq
 import RischTragerBronstein.Mixed.UnifiedPadK
 import RischTragerBronstein.Mixed.UnifiedAntiProp
 import RischTragerBronstein.Mixed.UnifiedAntiPrint
+import RischTragerBronstein.Mixed.UnifiedIndepNZ
 import RischTragerBronstein.Mixed.OneRadPt
 import RischTragerBronstein.Mixed.AsinMore
 import RischTragerBronstein.Mixed.TrigShiftFree
@@ -10834,6 +10835,52 @@ def PE.sqExp : PE → PE
   | .atan a => .atan a.sqExp
   | e => e
 
+/-- (a152) The answer of `Uni.apRunC`: the proposal of the ansatz checked by `IND.rtQC`, whose
+nonzero tests know `x`, `log(c₀ + c₁x)` and `exp p(x)` algebraically independent, with the
+antiderivative `q F + ∑ c log D` (`Uni.apRunC_anti`). -/
+def a152AntiLines (p : PE) (q : ℚ) (F : Uni.UE) (Ls : List (ℚ × Uni.UE)) : List String :=
+  ["integrand = " ++ p.str ++ ", an antiderivative proposed on the field of its nodes",
+    "elementary; antiderivative:",
+    "  " ++ Ls.foldl (fun (acc : String) (cD : ℚ × Uni.UE) ↦ acc ++ " + " ++ qStr cD.1 ++
+      "*log(" ++ (ueToPE (ueTidy cD.2)).str ++ ")") (ueToPE (ueTidy (.mul (.cst q) F))).str,
+    "[certified antiderivative: apRunC_anti (IND.rtQC_eq: the integrand equals (q F)' + " ++
+      "sum c D'/D in every differential field realizing its nodes, any choice of the roots; " ++
+      "the nonzero tests of the normal forms by the algebraic independence of x, log(a + b x) " ++
+      "and exp(p(x)) (IND.algIndXLT), a derivative known nonzero, a norm certificate; " ++
+      "apRunCD_ok: elementary only)]"]
+
+/-- (a152) The answer of `Uni.apDepRunC` (the reading `exp(a)·exp(a) = exp(2a)`). -/
+def a152DepLines (p2 : PE) (b : Bool) : List String :=
+  ["integrand = " ++ p2.str ++ " (exp(a)*exp(a) read as exp(2a)), an antiderivative " ++
+      "proposed on the field of its nodes after the normalization of dependent exponentials",
+    if b then "elementary" else "not elementary",
+    "[certified decision in the function semantics: the value of apDepRunC on the expression " ++
+      "read with exp(a)*exp(a) = exp(2a): normDep (checked by DepPlan.ok), then apRunC on the " ++
+      "normal form (an ansatz on the field of the nodes, untrusted, checked by IND.rtQC with " ++
+      "the nonzero tests of the algebraic independence of x, log(a + b x), exp(p(x))) " ++
+      "(apDepRunC_okF, normDepRun_okF, apRunCD_ok: correct whenever exp(m a) = exp(a)^m for " ++
+      "the exponential nodes and the roots of one radicand are powers of one branch, " ++
+      "RealizesF; elementary only)]"]
+
+/-- (a152) **More than eight nodes, fewer after the reading `exp(a)·exp(a) = exp(2a)`**
+(`cosh(√x)/(atan(asinh(eˣ)) + 2)` differentiated: nine nodes, seven after `normDep`): the ansatz
+of `apRunC` on the normal form (`Uni.apDepRunC_okF`). Gated (a radical and an exponential among
+more than eight nodes, a product `exp(a)·exp(a)` in the input, at most eight nodes after
+`normDep`); early in `refTextE`: the routes of the chain spend over a minute on these. -/
+def a152EarlyText (p : PE) : Option (List String) := do
+  let ue ← p.toUE
+  let ns := ue.nodes.eraseDups
+  if ns.length ≤ 8 then none
+  if !ns.any (fun (n : Uni.UE) ↦ match n with | .root _ _ => true | _ => false) then none
+  if !ns.any (fun (n : Uni.UE) ↦ match n with | .exp _ => true | _ => false) then none
+  let p2 := p.sqExp
+  if p2 = p then none
+  let ue2 ← p2.toUE
+  if !Uni.depOK ue2 then none
+  if (Uni.normDep ue2).nodes.eraseDups.length > 8 then none
+  let b ← Uni.apDepRunC ue2
+  return a152DepLines p2 b
+
 /-- (a143) **An antiderivative on the field of the nodes, proposed by an ansatz and checked**
 (`Mixed/UnifiedAntiProp.lean`): `(√(√q + 2) + ∛(2x))′`, `(√(3^{1/5} q^{1/5} + 3))′`,
 `(q₅^{1/5} √q₄ − (3/4) g/(2x + 3))′`, `√(x + √2 √(−x²))/x`. `F = ∑ cₖ m xʲ/(Dₙ Dₖ)` (`m` a monomial
@@ -10847,6 +10894,12 @@ def a143Text (p : PE) : Option (List String) := do
   if !ns.any (fun (n : Uni.UE) ↦ match n with | .root _ _ => true | _ => false) then none
   if ns.length > 8 then none
   let r := Uni.apRun ue
+  -- (a152) none: the same proposals checked with the nonzero tests of `Uni.IND` (`x`, `log`,
+  -- `exp` algebraically independent, the derivative table, the norm certificate)
+  if r.isNone then
+    match Uni.apRunC ue with
+    | some (q, F, Ls) => return a152AntiLines p q F Ls
+    | none => pure ()
   -- (a146) none: dependent exponentials (`exp(2x)` beside `eˣ`, `asinh(eˣ)`), after the reading
   -- `exp(a)·exp(a) = exp(2a)`, by `apRun` after `normDep` (`Uni.apDepRun_okF`)
   if r.isNone then
@@ -10855,7 +10908,8 @@ def a143Text (p : PE) : Option (List String) := do
       none
     let ue2 ← p2.toUE
     if !Uni.depOK ue2 then none
-    let b ← Uni.apDepRun ue2
+    match Uni.apDepRun ue2 with
+    | some b =>
     return ["integrand = " ++ p2.str ++ " (exp(a)*exp(a) read as exp(2a)), an antiderivative " ++
         "proposed on the field of its nodes after the normalization of dependent exponentials",
       if b then "elementary" else "not elementary",
@@ -10865,6 +10919,10 @@ def a143Text (p : PE) : Option (List String) := do
         "after the normalization of a radical) (apDepRun_okF, normDepRun_okF, apRun_ok: " ++
         "correct whenever exp(m a) = exp(a)^m for the exponential nodes and the roots of one " ++
         "radicand are powers of one branch, RealizesF; elementary only)]"]
+    | none =>
+    -- (a152) the same with the nonzero tests of `Uni.IND` (`Uni.apDepRunC_okF`)
+    let b ← Uni.apDepRunC ue2
+    return a152DepLines p2 b
   let (b, anti) ← r
   -- (a146) the proposal that passed the check, with its ratio `q`: `q F + ∑ c log D` printed
   -- (`Uni.apRun_anti`); after the normalization of a radical (`rtDecidePN`) the decision only
@@ -11219,6 +11277,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     -- (a137) a root over a conic read in its value; two square roots split, the parts by
     -- `uDecideKA`, `uDecideORX` (gated, cheap): before the routes that spend 20 s on them
     match a137Text p search radC with
+    | some ls => ls
+    | none =>
+    -- (a152) more than eight nodes, at most eight after `exp(a)·exp(a) = exp(2a)` (gated, cheap)
+    match a152EarlyText p with
     | some ls => ls
     | none =>
     -- (a100) quotient antiderivatives over several primitives (`axQ1`, `axQ2`) and the arctangent

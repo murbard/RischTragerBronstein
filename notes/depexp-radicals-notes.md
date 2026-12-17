@@ -556,3 +556,126 @@ vectors at 20 s, each 0.1–0.7 s when rerun); the numbers above are from the cl
 `gen/` (`genG.py`, `genD.py`, `genQ5.py`, `periodN.py`, `checkanti.py`, outputs), `work/`
 (evaluation files, survey runs), `newvectors.txt`, `newvectors-checks.tsv`, `axioms.txt`,
 `b_*.out`.
+
+## a152: nonzero tests from the algebraic independence of x, log, exp; what is left of cluster 8
+
+### 1. The obstruction (survey 0378, 0442, 0464)
+
+a143's ansatz proposes the right `F` on all three; the check (`RTX.rtQG nzE`, a146) fails
+because a denominator of the normal forms is not known nonzero:
+
+* **0378** (`(√((eˣ + 3)^{1/3} √(log x + 2) + 2))′`, 5 nodes): after a146's norm certificate the
+  test must prove `64 − (log x + 2)³ (eˣ + 3)² ≠ 0`; it is a nonzero polynomial in `log x`, `eˣ`,
+  and these are algebraically independent over `ℚ(x)` — not something the derivative tests see.
+* **0442** (`(exp(3x − 2)/(asin(eˣ) + 3))′`, read `exp(a)·exp(a) = exp(2a)`, `normDep`): the
+  inverse of `atan(eˣ/√(1 − e²ˣ)) + 3` needs that atom to be transcendental; its derivative is
+  `eˣ/√(1 − e²ˣ)` (nonzero), but no test used that. The constant offset `exp(3x − 2)` beside `eˣ`
+  (a146's guess) is not the problem: `normDep` keeps both nodes, the ansatz finds `F`.
+* **0464** (`(cosh(√x)/(atan(asinh(eˣ)) + 2))′`, 9 nodes, 7 after `normDep`): the same with
+  `atan(log(eˣ + √(e²ˣ + 1))) + 2`; and the cost: `fListD e 1` tested each of the 56 entries of the
+  node list (8 distinct nodes) — 10 s —, the failing nonzero tests and an unreduced cross
+  multiplication another 11 s; and the routes of the chain before `a143Text` spend over a minute.
+
+### 2. `Mixed/UnifiedIndepNZ.lean` (new)
+
+* `IND.algInd1` (`a′ ≠ 0` ⇒ `a` transcendental over `ℚ`, the family `Option Empty`),
+  `IND.algIndXL`, `IND.algIndXT`, **`IND.algIndXLT`**: `x`, `log(x − a)` (`a′ = 0`), `exp p(x)`
+  (`p′ ≠ 0` in `PX x`) algebraically independent over `ℚ`, by
+  `AlgebraicIndependent.option_iff_transcendental` and the transcendence over the intermediate
+  fields `Fl x []`, `Fl x [L]` (`XB.transcendental_logBase`, `XB.transcendental_expBase`;
+  `transcendental_exponential` over `C(x)(L)` with `XB.hom_logBase`), moved down to the
+  `ℚ`-algebra of the earlier atoms (`IND.transc_adjoin`, `IND.transc_of_hom`).
+* The glue: `IND.toMv ix P : MvPolynomial σ ℚ`, `IND.aeval_toMv` (`aeval w (toMv ix P) = pev (w ∘ ix) P`),
+  `IND.pev_congr_only` (only the atoms `ok` occur), **`IND.nz_glue`**: `P` nonzero at a
+  rational point (computed) and algebraically independent atoms ⇒ `pev g P ≠ 0`.
+* The tests (computable): `IND.oneAt` (one atom, `x` or a derivative known nonzero), `IND.xltAt`
+  (`x`, `log(c₀ + c₁x)`, `exp p(x)`; three rational points), `IND.indepT` (after `splitC`),
+  `IND.nzT1` (`indepT`, `nzB`, `nzRootW`), `IND.normNZT` (a146's norm certificate for any test),
+  `IND.nzT2`; `IND.dTab` (the derivatives of the distinct atoms, in order, each by `nzT1` with the
+  table of the earlier ones: `dnzAt`, `dGo`); `IND.fRoundC`/`IND.fListC` (`nzA`, the table,
+  radicals whose radicand `nzT2` proves nonzero; each distinct node once).
+  Soundness: `IND.oneAt_ne`, `IND.xltAt_ne` (from `log_facts`: `L′(x − a₀) = 1`,
+  `a₀ = −c₀/c₁`; `exp_facts`: `T′ = lv T`, `lv = P x p′ ∈ PX x`, `lv ≠ 0` as `x` is
+  transcendental), `IND.nzT2_ne`, `IND.dTab_ok`, **`IND.fListC_sound`** (`FLSound`).
+* The check: `IND.axQC e F` (`axQG` with `fListC`, `dTab` computed once per check, and
+  `IND.propG2`: the two cross products reduced once, their difference cleaned by `rl0`;
+  `IND.propG2_valQ`), **`IND.axQC_eq`** (`e = (q F)′`), `IND.rtQC`, **`IND.rtQC_eq`**,
+  `IND.rtQC_hei`.
+* `apRunC` (the stages and proposals of `apRun`, each checked by `rtQC`, *elementary* only):
+  **`apRunCD_ok`** (`UOK`), **`apRunC_anti`** (the printed `q F + ∑ c log D` is an
+  antiderivative in every differential field realizing the nodes, any choice of the roots);
+  `apDepRunC = normDepRun apRunCD`, **`apDepRunC_okF`** (`UOKF`).
+
+All theorems: `propext`, `Classical.choice`, `Quot.sound` (`axioms.txt`).
+
+### 3. `CLI/Parse.lean`
+
+* `a143Text`: when `apRun` gives none, `apRunC` (antiderivative printed, `a152AntiLines`); when
+  `apDepRun` gives none on the reading `exp(a)·exp(a) = exp(2a)`, `apDepRunC` (`a152DepLines`).
+  The answers of `apRun`/`apDepRun` are unchanged (tried first).
+* `a152EarlyText`, early in `refTextE` (after `a137Text`): more than eight nodes with a root and
+  an exponential, a product `exp(a)·exp(a)` in the input, at most eight nodes after `normDep`:
+  `apDepRunC`. Cheap gates (the input's nodes, `PE.sqExp`).
+
+### 4. Measurements (Mac, the clone's binary; 60 s limit)
+
+| input | before `--ref` | after `--ref` | before default | after default |
+|---|---|---|---|---|
+| 0378 | outside 3.0 s | **E 3.7 s** (antiderivative) | unsupported 8.1 s | **E 5.6 s** |
+| 0387 | outside 3.8 s | outside 5.0 s | unsupported 8.1 s | unsupported 8.1 s |
+| 0402 | E 1.5 s | E 2.4 s | E 2.5 s | E 3.6 s |
+| 0442 | outside 5.6 s | **E 6.6 s** | unsupported 8.1 s | **E 9.2 s** |
+| 0464 | no answer (40 s) | **E 0.9 s** | 16.1 s, no decision | **E 4.1 s** |
+
+(0402: the same route as before; the extra second is machine load — the survey and the
+benchmarks ran beside these measurements.) 0442's time is spent before `a143Text` (the chain gives
+*outside* after 5.6 s on the main binary); the check itself takes 0.2 s. Its offset-free variant
+`(exp(3x)/(asin(eˣ) + 5))′` stays undecided (*outside*; cause not investigated).
+
+**0387** (`(… )^{2/3}` of a quotient over `log x`, `log(x + 3)`) is unchanged; two logarithms are
+beyond `xltAt` (one logarithm of a linear polynomial); not investigated further.
+
+### 5. Survey cluster 8 after a152
+
+a146's 60 remaining inputs (`work/c8.tsv`), `--ref`, 20 s (`work/c8_ref.out`): **0378 E (with its
+antiderivative), 0442 E, 0464 E** (a152), and 1222 N (already on main 133e4b9: the radical
+`√(−3x³ − 3x² + 3x + 3)` read as `(1 + x)√(3 − 3x)`, an earlier merge); 40 *outside*, 16 timeouts.
+Cluster 8: 39 (a146) → 40 (main 133e4b9) → **43 of 99** (a152).
+
+### 6. Generated inputs (11 vectors, `newvectors.txt`, checks `newvectors-checks.tsv`)
+
+`gen/genI.py` (seed 1527): `(√((e^{ax} + b)^{1/k} √(log(u) + d) + e))′` (8; i03 and i05 were
+already decided by `apRun`, the other 6 are new vectors), `(exp(kx + c)/(asin(eˣ) + m))′`
+(6; decided in 6–10 s, all spent before `a143Text`: not added), `(cosh/sinh(√x)/(atan(asinh(eˣ)) + m))′`
+(4, added) and `(√((log x + a)(e^{bx} + c) + d))′` (3; *no answer* from an earlier route that stops
+the chain: not added); plus survey 0464 itself. E by construction (sympy); the 8 printed
+antiderivatives of the first family differentiated numerically (`gen/checkanti152.py`, relative
+error below 1e-40 at four points). Candidate runs: `--ref` max 3.4 s, `--nocert` max 2.8 s,
+`--total` and default max 4.1 s (the default and `--total` modes take a certified *elementary*
+of the reference thread from 4 s, `RTB_MSE`).
+
+### 7. Benchmarks
+
+Main 133e4b9 + this diff, `tests/integrals.txt` + the 11 vectors (4901), Mac, two modes at a time
+(default with `--total`, then `--ref` with `--nocert`) beside the survey (one `rtb` at nice 15) and
+other agents' builds (`b_default.out`, `b_total.out`, `b_ref.out`, `b_nocert.out`):
+
+| mode | ok | wrong | timeout | complete / without antiderivative (baseline, 4890 vectors) | slowest new vector |
+|---|---|---|---|---|---|
+| default (20 s) | 4901 | 0 | 0 | 3849 / 929 / 63 change of variable (3842 / 923 / 66) | 4.37 s |
+| `--total` (20 s) | 4901 | 0 | 0 | 3863 / 1038 (3859 / 1031) | 4.06 s |
+| `--ref` (20 s) | 4901 | 0 | 0 | 2750 / 2151 (2744 / 2146) | 3.4 s |
+| `--nocert` (60 s) | 4901 | 0 | 0 | 2755 / 2146 (2749 / 2141) | 2.8 s |
+
+No status change against `tests/baseline*.txt` in any mode (`work/cmpbase.py`). In `--ref` and
+`--nocert` the counts rise by exactly the new vectors (6 with an antiderivative, 5 decision only).
+The total times (default 2696 s against 1931 s for the baseline) are inflated by the load: the
+vectors with the largest slowdowns (`(eˣ + e^{x+2})/((eˣ + e^{x+2})² + 1)` 0.2 → 6.4 s, `x(eˣ +
+3)^{1/3} log x` 2.4 → 8.3 s in `--total`, …) take the same time on the main binary and on this one
+when rerun side by side (`work/slow8.tsv`, `work/slowT.tsv`: within ±0.4 s).
+
+### Files (a152 scratch)
+
+`lean/UnifiedIndepNZ.lean`, `new/` (the three changed or new files), `orig/` (originals),
+`a152.diff`, `axioms.txt`, `newvectors.txt`, `newvectors-checks.tsv`, `gen/genI.py`,
+`gen/checkanti152.py`, `work/` (evaluation files, `targets.tsv`, measurement scripts), `b_*.out`.
