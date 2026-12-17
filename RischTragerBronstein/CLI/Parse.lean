@@ -241,8 +241,12 @@ import RischTragerBronstein.Mixed.AsinTrigSub
 import RischTragerBronstein.Mixed.TrigRootLog
 import RischTragerBronstein.Mixed.TrigShiftAlg
 import RischTragerBronstein.Mixed.TrigNest3
+import RischTragerBronstein.Mixed.UnifiedRadSq
+import RischTragerBronstein.Mixed.UnifiedPadK
 import RischTragerBronstein.Mixed.UnifiedAntiProp
 import RischTragerBronstein.Mixed.OneRadPt
+import RischTragerBronstein.Mixed.TrigShiftFree
+import RischTragerBronstein.Mixed.TrigExpMu
 
 /-!
 # Text input for the integrator
@@ -628,7 +632,8 @@ partial def pAtom : P PE := do
         expect ')'
         return applyFn s e
     else if s = "pi" || s = "Pi" || s = "PI" then
-      throw "the constant π is not supported (constants: rational numbers, roots of them, e)"
+      -- (a144) `π = 4 atan(1)`
+      return .mul (.num 4) (.atan (.num 1))
     else if s = "dx" then throw "unexpected 'dx' (write the integrand alone, or end it with 'dx')"
     else
       -- (a120) an identifier made of `x`, `e` and a final function name (`xexp`, `xsin`, `xx`)
@@ -10720,6 +10725,266 @@ def a143Text (p : PE) : Option (List String) := do
       "radicals, also after the normalization of a radical of a rational radicand " ++
       "(rtDecidePR_spec, apDecide_ok: elementary only)]"]
 
+/-- (a144) No `x` in the expression. -/
+def PE.sfFree : PE → Bool
+  | .x => false
+  | .num _ => true
+  | .add a b | .mul a b => a.sfFree && b.sfFree
+  | .neg a | .inv a | .exp a | .log a | .root _ a | .sin a | .cos a | .atan a => a.sfFree
+
+/-- (a144) A constant that is certainly nonzero: nonzero rationals, roots of positive rationals,
+exponentials of constants, `log q` (`q > 0`, `q ≠ 1`), `atan q` (`q ≠ 0`), and products and
+inverses of these. -/
+def PE.sfNZ : PE → Bool
+  | .num q => q ≠ 0
+  | .root _ (.num q) => 0 < q
+  | .exp a => a.sfFree
+  | .log (.num q) => 0 < q && q ≠ 1
+  | .atan (.num q) => q ≠ 0
+  | .mul a b => a.sfNZ && b.sfNZ
+  | .inv a | .neg a => a.sfNZ
+  | _ => false
+
+/-- (a144) The summands of a sum. -/
+def PE.sfSummands : PE → List PE
+  | .add a b => a.sfSummands ++ b.sfSummands
+  | e => [e]
+
+/-- (a144) The factors of a product (`−a` is `(−1) a`). -/
+def PE.sfFactors : PE → List PE
+  | .mul a b => a.sfFactors ++ b.sfFactors
+  | .neg a => .num (-1) :: a.sfFactors
+  | e => [e]
+
+/-- (a144) `log g` with the constant factor of `g` removed: `g = k h`, `k` rational `≠ 0, 1`, or
+`g` a polynomial whose leading coefficient is not `1` (`(log(k h))′ = h′/h`). -/
+def PE.sfLog (g : PE) : Option PE :=
+  let (k, h) := g.scal
+  if k ≠ 0 ∧ k ≠ 1 then some (.log h)
+  else match g.polyArgC? with
+    | some q =>
+      let q := CPoly.trim q
+      let l := CPoly.lead q
+      if l ≠ 0 ∧ l ≠ 1 then some (.log (PE.ofPoly (CPoly.smul (1 / l) q))) else none
+    | none => none
+
+/-- (a144) A summand of an argument read without its constant: `none` when it is dropped (a
+constant that is not rational), the summand itself or `q log h` for `q log(k h)`, and whether
+it changed. -/
+def PE.sfSummand (s : PE) : Option PE × Bool :=
+  if s.sfFree then
+    if s.const?.isSome then (some s, false) else (none, true)
+  else
+    let (k, c) := s.scal
+    match c with
+    | .log g =>
+      match g.sfLog with
+      | some l => (some (if k = 1 then l else .mul (.num k) l), true)
+      | none => (some s, false)
+    | _ => (some s, false)
+
+/-- (a144) **An argument with its constant read off**: the summands that are constants and not
+rational dropped, `log(k h)` read as `log h`; the result has the same derivative. `none` when
+nothing changes, or when no summand with `x` is left. -/
+def PE.sfCore (c : PE) : Option PE := do
+  let rs := c.sfSummands.map PE.sfSummand
+  if !rs.any (·.2) then none
+  let kept := rs.filterMap (·.1)
+  if !kept.any (fun (s : PE) ↦ !s.sfFree) then none
+  let h :: t := kept | none
+  pure (t.foldl PE.add h)
+
+/-- (a144) The sines and cosines with their arguments replaced: `sin(k c)` with `c ↦ c'` in `ren`
+is `sin(k c')`. -/
+def PE.sfRename (ren : List (PE × PE)) : PE → PE
+  | .add a b => .add (a.sfRename ren) (b.sfRename ren)
+  | .mul a b => .mul (a.sfRename ren) (b.sfRename ren)
+  | .neg a => .neg (a.sfRename ren)
+  | .inv a => .inv (a.sfRename ren)
+  | .exp a => .exp (a.sfRename ren)
+  | .log a => .log (a.sfRename ren)
+  | .root n a => .root n (a.sfRename ren)
+  | .atan a => .atan (a.sfRename ren)
+  | .sin a =>
+    let (k, c) := a.scal
+    match ren.lookup c with
+    | some c' => .sin (if k = 1 then c' else .mul (.num k) c')
+    | none => .sin a
+  | .cos a =>
+    let (k, c) := a.scal
+    match ren.lookup c with
+    | some c' => .cos (if k = 1 then c' else .mul (.num k) c')
+    | none => .cos a
+  | e => e
+
+/-- (a144) The reading of `a144SfText`: the constant factors split off (nonzero constants that
+are not rational), the arguments with their constants read off and replaced by distinct
+rationals `(j + 1)/7`; `none` when nothing changes or two different arguments would meet. -/
+def PE.sfRead (p : PE) : Option (List PE × List (PE × PE) × PE) := do
+  let args := p.trigArgsAll
+  if args.isEmpty then none
+  if args.any (fun (a : PE) ↦ !a.trigArgsAll.isEmpty) then none
+  let fs := p.sfFactors
+  let cs := fs.filter fun (f : PE) ↦ f.sfFree && f.const?.isNone && f.sfNZ
+  let rest := fs.filter fun (f : PE) ↦ !(f.sfFree && f.const?.isNone && f.sfNZ)
+  let p1 ← if cs.isEmpty then some p else match rest with
+    | [] => none
+    | h :: t => some (t.foldl PE.mul h)
+  let cores := (p1.trigArgsAll.map fun (a : PE) ↦ a.scal.2).eraseDups
+  let ren : List (PE × PE) := cores.zipIdx.filterMap fun (cj : PE × ℕ) ↦
+    cj.1.sfCore.map fun (c' : PE) ↦ (cj.1, PE.add c' (.num (((cj.2 : ℚ) + 1) / 7)))
+  if cs.isEmpty && ren.isEmpty then none
+  let newCores := cores.map fun (c : PE) ↦ (ren.lookup c).getD c
+  if newCores.eraseDups.length ≠ cores.length then none
+  pure (cs, ren, p1.sfRename ren)
+
+/-- (a144) **Sines and cosines whose arguments differ by constants of any kind**
+(`Mixed/TrigShiftFree.lean`): `sin(x + 1) cos(x + √2)`, `sin(log 2x) cos(log x)`,
+`sin(eˣ + √3) cos eˣ`, `√2 sin(x + √2) cos x`, `sin(x + 1) sin(x + π/3)`. The deciders of several
+arguments correct in the sense of `TOK` use the arguments only through their derivatives
+(`Uni.sfDecide_spec`): a constant summand that is not rational is replaced by a rational (a
+different one for each argument), `log(k h)` by `log h`, and a nonzero constant factor is split
+off — no hypothesis on the constants. Gated: no nested sine or cosine, something to replace. -/
+def a144SfText (p : PE) : Option (List String) := do
+  let (cs, ren, p2) ← p.sfRead
+  let bk := trigBasesOf p2.trigArgs
+  let bs ← bk.1.mapM PE.toUE
+  let e ← p2.toUTN bk.2
+  let b ← Uni.sfDecide bs e
+  let rd := ", ".intercalate (ren.map fun (r : PE × PE) ↦ s!"{r.1.str} read as {r.2.str}")
+  let cf := if cs.isEmpty then "" else
+    ", the constant factor " ++ " * ".intercalate (cs.map PE.str) ++ " split off"
+  pure [s!"integrand = {p.str}" ++ cf ++ (if ren.isEmpty then "" else ", the arguments " ++ rd ++
+      " (the same derivative)") ++ s!": {p2.str}, an expression in the sines and the cosines " ++
+      "of the multiples of " ++ ", ".intercalate (bk.1.map PE.str) ++ ", read with " ++
+      "sin b = (t - 1/t)/(2i), cos b = (t + 1/t)/2, t = exp(i*b) for each argument b, " ++
+      "i = root(-1, 2)",
+    if b then "elementary" else "not elementary",
+    "[certified decision, no hypothesis on the constants: the value of sfDecide (subTS, then " ++
+      "tDecideSubL, tDecideSubR or tDecideSubE) on the read expression; the deciders correct " ++
+      "in the sense of TOK use an argument b only through its derivative: in every " ++
+      "differential field, for all S_j, C_j with S_j' = A_j' C_j, C_j' = -A_j' S_j, " ++
+      "S_j^2 + C_j^2 = 1, A_j' = b_j' (A_j the argument of the integrand, b_j the read one: " ++
+      "a constant summand replaced, log(k h) = log h + log k), and every nonzero constant c, " ++
+      "the answer is the decision for c times the expression (sfDecide_spec, tok_spec_args, " ++
+      "hasElementaryIntegral_const_mul_iff, sfDecide_tok)]"]
+
+/-- (a144) The reading of `PE.toUEm` with the nodes given by functions: `exp(i a)` is `fT a` (or
+the node `exp(i a)`), `exp a` is `fE a` (or the node `exp a`), at every depth;
+`sin a = (t − 1/t)/(2i)`, `cos a = (t + 1/t)/2`. -/
+def PE.toUEf (κ : Uni.UE) (fT fE : PE → Option Uni.UE) : PE → Option Uni.UE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toUEf κ fT fE) (← b.toUEf κ fT fE))
+  | .mul a b => do pure (.mul (← a.toUEf κ fT fE) (← b.toUEf κ fT fE))
+  | .neg a => do pure (.neg (← a.toUEf κ fT fE))
+  | .inv a => do pure (.inv (← a.toUEf κ fT fE))
+  | .exp a =>
+    match fE a with
+    | some t => some t
+    | none => do pure (.exp (← a.toUEf κ fT fE))
+  | .log a => do pure (.log (← a.toUEf κ fT fE))
+  | .root n a => do pure (.root n (← a.toUEf κ fT fE))
+  | .atan a => do pure (.atan (← a.toUEf κ fT fE))
+  | .sin a => do
+    let t ← (match fT a with
+      | some t => some t
+      | none => do pure (Uni.UE.exp (.mul κ (← a.toUEf κ fT fE))))
+    pure (.mul (.add t (.neg (.inv t))) (.inv (.mul (.cst 2) κ)))
+  | .cos a => do
+    let t ← (match fT a with
+      | some t => some t
+      | none => do pure (Uni.UE.exp (.mul κ (← a.toUEf κ fT fE))))
+    pure (.mul (.add t (.inv t)) (.cst (1 / 2)))
+
+/-- (a144) A monomial `∏ tⱼ^kⱼ` (the factors with `kⱼ = 0` left out). -/
+def ueMono (fs : List (Uni.UE × ℤ)) : Uni.UE :=
+  match fs.filter (fun (f : Uni.UE × ℤ) ↦ f.2 ≠ 0) with
+  | [] => .cst 1
+  | f :: r => r.foldl (fun (acc : Uni.UE) (g : Uni.UE × ℤ) ↦ .mul acc (uePZ g.1 g.2)) (uePZ f.1 f.2)
+
+/-- (a144) A linear or constant polynomial argument `c₁ x + c₀` (`(c₀, c₁)`). -/
+def PE.linC? (a : PE) : Option (ℚ × ℚ) :=
+  match a.const? with
+  | some c => some (c, 0)
+  | none => match a.polyArgC? with
+    | some q => if (CPoly.trim q).length = 2 then some (q.getD 0 0, q.getD 1 0) else none
+    | none => none
+
+/-- (a144) **The reading with offsets in the exponentials**: the arguments `k β x + n η` of the
+exponentials (`η` the rational gcd of their constant terms, at least one nonzero; a constant
+argument has `k = 0`), `exp(k β x + n η) = μⁿ vᵏ` with `v = exp(β x)` and the constant node `μ`
+(`US.mu 1`) standing for `exp(η)`; the linear arguments `k β' x` of the sines and cosines read
+with `exp(i k β' x) = τᵏ`, `τ = exp(i β' x)`, without offsets. -/
+def PE.expMuUE (p : PE) : Option (Uni.UE × ℚ) := do
+  let κU : Uni.UE := .root 2 (.cst (-1))
+  let ls := p.expArgsAll.filterMap PE.linC?
+  let cs := (ls.map (·.1)).filter (· ≠ 0)
+  if cs.isEmpty then none
+  let η := Uni.daQGcd cs
+  if η = 0 then none
+  let bE ← polyBase ((ls.filter fun (r : ℚ × ℚ) ↦ r.2 ≠ 0).map fun (r : ℚ × ℚ) ↦ [0, r.2])
+  let lt := p.trigArgsAll.filterMap fun (a : PE) ↦ do
+    let r ← a.linC?
+    if r.1 = 0 ∧ r.2 ≠ 0 then some r.2 else none
+  let bT := polyBase (lt.map fun (c : ℚ) ↦ [0, c])
+  let uE ← (PE.ofPoly (CPoly.trim bE)).toUE
+  let τE : Uni.UE := .exp uE
+  let μ : Uni.UE := Uni.US.mu 1
+  let fE : PE → Option Uni.UE := fun (a : PE) ↦ do
+    let (c₀, c₁) ← a.linC?
+    let n := c₀ / η
+    if n.den ≠ 1 then none
+    let k ← if c₁ = 0 then some (0 : ℚ) else polyRatio bE [0, c₁]
+    if k.den ≠ 1 then none
+    pure (ueMono [(μ, n.num), (τE, k.num)])
+  let fT : PE → Option Uni.UE := fun (a : PE) ↦ do
+    let (c₀, c₁) ← a.linC?
+    if c₀ ≠ 0 ∨ c₁ = 0 then none
+    let b ← bT
+    let k ← polyRatio b [0, c₁]
+    if k.den ≠ 1 then none
+    let uT ← (PE.ofPoly (CPoly.trim b)).toUE
+    pure (uePZ (.exp (.mul κU uT)) k.num)
+  let ue ← p.toUEf κU fT fE
+  pure (ue, η)
+
+/-- (a144) **Sines and cosines of exponentials with constant offsets** (`sin(e^{x+1}) cos eˣ`,
+`cos(e·eˣ) sin eˣ`, `x sin(e^{x+1})`): `exp(k β x + n η) = μⁿ vᵏ`, `μ = exp(η)` (the reading
+`PE.expMuUE`), then `Uni.emDecide` (`v = exp x` as the variable, one or two exponentials of
+polynomials in `v` over `ℚ(i)(μ)`: `shE`, `shEE`) or a136's `Uni.tmDecide` (the deciders of
+`TrigNest` over `ℚ(i)(μ)`), correct when `μ` is transcendental over `ℚ` (`Uni.emDecide_ok`,
+`Uni.tmDecide_ok : UOKS`; `Realizes` asks of the node only `μ′ = 0`, `μ ≠ 0`): `exp(η)` is
+transcendental for rational `η ≠ 0` (Hermite–Lindemann), a hypothesis of the theorem. Gated as
+`a136MuText`; an exponential with a constant offset. -/
+def a144ExpMuText (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty then none
+  if !((p.trigArgsAll ++ p.expArgsAll).all PE.a133NoDiv) then none
+  let (ue, η) ← p.expMuUE
+  if (Uni.tmExps 1 ue).length > 3 then none
+  if a133InvExp ue > 1 then none
+  let hE : String := "emDecide (emDecide_ok: v = exp(x) as the variable, the derivation " ++
+    "rescaled, the decision in the subfield of the reading (uDecideE0M_spec, subGM_spec); " ++
+    "then Tower.decideExp or Tower.decideExpExp over Q(i)(mu)(v), the exponents independent " ++
+    "over Z (shE_spec, shEE_spec))"
+  let hT : String := "tmDecide (tmDecide_ok: D = (a v)^(-1) d/dx for v = exp(a x), the other " ++
+    "exponentials exp(p x + R(v)), R over Q(i)(mu), hyperexponential over Q(i)(mu)(v): " ++
+    "Tower.decide3 of the shape hexpPrim (tmFor1_spec) or hexpHexp under the logarithm " ++
+    "theta = a x (tmFor2_spec))"
+  let r : Option (Bool × String) := ((Uni.emDecide 1 ue).map fun (b : Bool) ↦ (b, hE)).orElse
+    fun _ ↦ (Uni.tmDecide 1 ue).map fun (b : Bool) ↦ (b, hT)
+  let (b, how) ← r
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+      "t = exp(i*a) at every depth, exp(k b + n h) = mu^n exp(b)^k for the linear arguments " ++
+      s!"k b + n h of the exponentials, b = c x, h = {qStr η}, mu = exp(h) (the constant node " ++
+      "exp(i*1) of the reading), i = root(-1, 2)",
+    if b then "elementary" else "not elementary",
+    "[certified decision under the hypothesis that mu = exp(h) is transcendental over Q " ++
+      "(true for h rational nonzero by the Hermite-Lindemann theorem; a hypothesis of the " ++
+      "theorem, not an axiom): the value of " ++ how ++ " on the read expression, whose node " ++
+      "mu is only asked to be a nonzero constant (Realizes) and transcendental (UOKS): " ++
+      "Q(i)(mu) embedded in the constants (sh_embed)]"]
+
 /-- (a134) The four routes above, last in the chain of `refTextE`. -/
 def a134Text (p : PE) (search : Bool)
     (radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE)) :
@@ -11011,7 +11276,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     | some ls => ls
     | none =>
     -- the parsed expression itself
-    let direct : Option (List String) := (((((a140AsinFirst p).orElse fun _ ↦
+    let direct : Option (List String) := ((((((a144SfText p).orElse fun _ ↦
+      a140AsinFirst p).orElse fun _ ↦
       a136MuFirst p).orElse fun _ ↦ a136QuotText p).orElse fun _ ↦ a133TrigFirst p).orElse fun _ ↦
       a141NestText p).orElse fun _ ↦
       match p.toUE with
@@ -14229,6 +14495,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- (a142) arguments that differ by algebraic constants (plain, then nested); a root of x
         -- beside a sine, cosine or tangent of log x
         ((a142ShiftText p).orElse fun _ ↦ a142MuText p).orElse fun _ ↦ a142RootLogText p).orElse fun _ ↦
+        -- (a144) exponentials with constant offsets inside sines and cosines
+        (a144ExpMuText p).orElse fun _ ↦
         -- (a143) an antiderivative proposed by an ansatz on the field of the nodes, checked
         a143Text p).getD
         (["outside the class of uDecide (uClass is false)" ++
@@ -14361,6 +14629,65 @@ def PE.trigLogArg : PE → Bool
       | _ => true) || a.trigLogArg
   | .atan a => a.trigLogArg
 
+/-- (a147) **A radical of a rational function with a square factor** (`Mixed/UnifiedRadSq.lean`):
+`√(x²(x² + 1))`, `√((x² + 1)/x²)`, `√(x²(x² + 1)) e^{x²}`: the first radical `root(a, n)` of the
+expression whose radicand `a = N/D ∈ ℚ(x)` has a factor to move out (`N Dⁿ⁻¹ = r₀ snⁿ`,
+`KS.rootSplit`; checked) read as `root(r₀, n) sn/D` (`Uni.RSQ.step`: the new node added, the old
+one replaced, `repl_core`), and the read expression decided by `dec` (the reference chain with
+the mode's flags): `Uni.RSQ.sqRun_ok`, the decision of any correct decider on the read
+expression is the decision for the input. No certificate data: for `--nocert`, which has no
+other reading of such radicands beside other nodes. `none` without a decision. -/
+def a147SqText (p : PE) (dec : PE → List String) : Option (List String) := do
+  let ue ← p.toUE
+  let (n, a, _, D, r₀, sn) ← Uni.RSQ.plan ue
+  let e₃ ← Uni.RSQ.step ue
+  let q := ueToPE e₃
+  let r := dec q
+  if !r.any (fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
+    none
+  pure ((s!"read with the radical {(ueToPE (.root n a)).str} = root({polyStr r₀}, {n})*" ++
+      s!"({polyStr sn})/({polyStr D}) (a = N/D, N D^(n-1) = r0 sn^n, checked; the new radical " ++
+      "added, the old one replaced: sq_add, repl_core; sqRun_ok: the decision below, of a " ++
+      "correct decider on the read expression, is the decision for the input)") :: r)
+
+/-- (a147) **Real towers of three exponentials, the top one of a Laurent polynomial**
+(`Mixed/TrigNest3.lean`): `exp(exp(eˣ) + exp(−eˣ))`, `exp(exp(eˣ + e⁻ˣ) + exp(−eˣ − e⁻ˣ)) eˣ`:
+the reading of `a141NestText` (`exp(k b) = exp(b)ᵏ`, `exp(−b) = 1/exp(b)`, `PE.trigNestUE`)
+without sines or cosines, then `Uni.tlChainR` (`tlChain` with the node `i` added, `tlChainR_ok`). Gated: no trigonometric function,
+an exponential inside the argument of an exponential, only exponential nodes in the reading,
+three of them, at most one quotient by a sum with an exponential. -/
+def a147ExpNestText (p : PE) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  if !p.expArgsAll.any (fun (a : PE) ↦ !a.expArgsAll.isEmpty) then none
+  let ue ← p.trigNestUE
+  if (Uni.expNodes ue).length != 3 then none
+  if !ue.nodes.all (fun (s : Uni.UE) ↦ match s with | .exp _ => true | _ => false) then none
+  if a133InvExp ue > 1 then none
+  let b ← Uni.tlChainR ue
+  pure ["integrand = " ++ p.str ++ ", read with exp(k*b) = exp(b)^k and exp(-b) = 1/exp(b), " ++
+      "with an exponential v of a linear argument as the variable",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of tlChain on the read expression: D = (a v)^(-1) d/dx for " ++
+      "v = exp(a x + c), t1 = exp(p x + R(v)) hyperexponential over Q(v) (tqEtaChk), " ++
+      "t2 = exp(b2) with D b2 = G/t1^k a Laurent polynomial in t1 (k >= 1, t1 not dividing G, " ++
+      "deg G > k; checked on codes, elArgChk, elCerts), the integrand with a denominator " ++
+      "c t2^s: Risch equations y' + (j - s)(G/t1^k) y = A_j/c over Q(i)(v)(t1) solved by " ++
+      "rdeEL (complete: rdeEL_complete; no solution: not_elementary_EL, Liouville), " ++
+      "decideEL_nat under the logarithm theta = a x of v (decideEL_log, tlFor_spec), the " ++
+      "decision moved back by hasElementaryIntegral_rescale_iff; also after u = log(x), " ++
+      "v = exp(x) (twBase_ok) (tlChain_ok: correct in every differential field generated by " ++
+      "x and values realizing the nodes of the read expression); i = root(-1, 2) added as " ++
+      "e + 0*i, the field extended by a root of X^2 + 1 when it has none, an elementary " ++
+      "extension (padKRun_ok, tlChainR_ok)]"]
+
+/-- (a147) **The readings tried when the chain gives no decision** (`a147ExpNestText`, then
+`a147SqText` with the chain itself as the decider of the read expression): no answer of the chain
+changes. -/
+def a147Late (p : PE) (search cert : Bool) (r : List String) : List String :=
+  if r.any (fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary") then r
+  else ((a147ExpNestText p).orElse fun _ ↦
+    a147SqText p fun (q : PE) ↦ refTextE (.ok q) search cert).getD r
+
 /-- (a127) **The reference decision with the parts of a sum** (`termwiseRef`), when every part
 has nodes nested at most twice, or three times without a logarithm, a root or an arctangent in
 the argument of a sine or a cosine (a part alone can take longer than the whole:
@@ -14368,7 +14695,8 @@ the argument of a sine or a cosine (a part alone can take longer than the whole:
 first, when the parts are of different kinds (their kinds of nodes differ), where the whole can
 take long; otherwise after the whole, when it gives no decision. -/
 def refTextP (p : PE) (search : Bool := true) (cert : Bool := true) : List String :=
-  let whole : Unit → List String := fun _ ↦ refTextE (.ok p) search cert
+  let whole : Unit → List String := fun _ ↦
+    a147Late p search cert (refTextE (.ok p) search cert)
   let parts : Unit → Option (List String) := fun _ ↦
     termwiseRef (fun (q : PE) ↦ refTextE (.ok q) search cert) p
   let gs := termGroups p.terms

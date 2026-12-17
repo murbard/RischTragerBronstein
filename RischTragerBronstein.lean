@@ -2447,3 +2447,8 @@ import RischTragerBronstein.Mixed.TrigRootLog
 import RischTragerBronstein.Mixed.TrigShiftAlg
 import RischTragerBronstein.Mixed.UnifiedAntiProp
 import RischTragerBronstein.Mixed.OneRadPt
+import RischTragerBronstein.Mixed.UnifiedRadSq
+import RischTragerBronstein.Mixed.UnifiedPadK
+import RischTragerBronstein.Mixed.TrigShiftFree
+import RischTragerBronstein.Mixed.TrigExpMu
+import RischTragerBronstein.Mixed.TrigMu2

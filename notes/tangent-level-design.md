@@ -2602,3 +2602,157 @@ Refused, not a vector: `exp(sin(sin x)) + sin(sin(sin x))` (four exponentials in
 * Integrands with a denominator that is not a monomial in `t₂`, and the `t₂⁰` coefficient when every
   equation is solvable (`integrateEL = none`).
 * Four exponentials in the reading (sums mixing `exp(b)` and `exp(i b)`).
+
+## 26. a144: several transcendental constants in trigonometric towers
+
+Task: the leftovers of §22, §24, §25 with constants of more than one kind. Measured first (main
+binary fbd921b, `--ref`): `sin(x + 1) cos(x + √2)` and its quotient by `x`, `√2 sin(x + √2) cos x`
+were refused after 1.3–1.5 s (a142's reading wants the offsets in `ℚ·h` for one `h`), anything
+with `π` was a parse error, `sin(log 2x) cos(log x)`, `cos(log 3x) sin(log x)/x` and
+`sin(e^{x+1}) cos eˣ` were refused in 10–20 ms (outside the class: `log 2x` and `e^{x+1}` are new
+nodes related to `log x`, `eˣ`).
+
+### 26a. Constants that the decision never sees (`Mixed/TrigShiftFree.lean`)
+
+The deciders of several arguments correct in the sense of `TOK` (`UnifiedTrigDep.lean`: `subTS`,
+`tDecideSubL`, `tDecideSubR`, `tDecideSubE`) are proved for *every* family `S_j`, `C_j` with
+`S_j′ = A_j′ C_j`, `C_j′ = −A_j′ S_j`, `S_j² + C_j² = 1`, where `A_j` only has to have the
+derivative of the j-th argument: no relation between the arguments is assumed, so when they
+answer, the answer does not depend on how the constants of the arguments are related.
+`tok_spec_args` states this with `A_j′ = b_j′` and adds a nonzero constant factor
+(`hasElementaryIntegral_const_mul_iff`); `sfDecide` is the four deciders in turn (`TOK.orElse'`,
+`TOK.guard`), **`sfDecide_spec`**. No hypothesis on the constants: `sin(x + 1) cos(x + √2)` is
+decided whatever `√2 − 1` is.
+
+The reading (`PE.sfRead`, untrusted, printed): the summands of an argument that are constants and
+not rational are dropped and the argument gets `(j + 1)/7` instead (a different rational for each
+core, so that two different arguments do not become one, checked: `newCores.eraseDups`), `log(k h)`
+(`k ≠ 0, 1` rational, or a monic polynomial factor) is read as `log h` (same derivative), and a
+nonzero constant factor that is not rational (`√2`, `π`, `log 2`) is split off. Gate: no sine or
+cosine inside an argument, and something to replace — inputs with rational offsets only keep
+their routes. `π` is now parsed, as `4 atan(1)` (a constant: `atan(1)′ = 0`); outside this route
+the readings treat it like any other constant expression they do not know (refused).
+
+CLI `a144SfText`, first in `direct` (it answers in 20–100 ms, fails in at most ~0.3 s; the 32
+vectors of `tests/integrals.txt` that pass its gate — a142's `sin(x + √2) cos x` family — get the
+same answers as before, now without the Lindemann–Weierstrass hypothesis).
+
+### 26b. A constant offset inside an exponential (`Mixed/TrigExpMu.lean`)
+
+`sin(e^{x+1}) cos eˣ`: `e^{x+1} = e·eˣ`, and `e` is a transcendental constant (Hermite). The
+reading `PE.expMuUE` writes `exp(k β x + n η) = μⁿ vᵏ` with the constant node `μ = US.mu 1`
+standing for `exp(η)` (`Realizes` asks of it only `μ′ = 0`, `μ ≠ 0`; `UOKS` its transcendence). a136's
+`tmDecide` fails here: its certificate for `hexpHexp` (`hexpHexpIndepAll`) asks the two exponents
+`i e v` and `i v` to be independent over the *constants*, and they are not. The right shape is
+`v = eˣ` as the variable: `uDecideE0M` (a copy of `uDecideE0G`/`subG_spec` keeping the node `μ` and
+its transcendence: `subGM_spec`, **`uDecideE0M_spec : UOKS η D → UOKS η (uDecideE0M η D)`**), then
+one or two exponentials of polynomials in `v` over `ℚ(i)(μ)` (`shE`, `shEE`, whose
+`expIndZCheck` only asks independence over `ℤ`): `emInner`, **`emDecide_ok : UOKS η (emDecide η)`**.
+CLI `a144ExpMuText` (last in the chain of `refTextE`, before a143; `emDecide 1`, then
+`tmDecide 1`; certificate "mu = exp(h) transcendental (Hermite–Lindemann)"). 0.7–1.4 s;
+refusals 20–70 ms.
+
+### 26c. Two independent constants (`Mixed/TrigMu2.lean`) — proved, not wired
+
+`ℚ(i)(μ₁)(μ₂)` as `RFC.RatFuncC (RFC.RatFuncC (NFC.NF (k² + 1)))` (`R2`), the named hypothesis
+**`MuIndep μ₁ μ₂ := Transcendental ℚ μ₁ ∧ Transcendental ℚ⟮μ₁⟯ μ₂`** (for `μⱼ = exp(i hⱼ)`, `hⱼ`
+algebraic and linearly independent over `ℚ`: Lindemann–Weierstrass), `UOKS2 η₁ η₂ D` (correct in
+every realization with `MuIndep (ρ (US.mu η₁)) (ρ (US.mu η₂))`). `transc_mu2` (μ₂ stays
+transcendental over the image of `ℚ(i)(μ₁)`: `ℚ⟮μ₁⟯⟮κ⟯` is algebraic over `ℚ⟮μ₁⟯`, the image lies
+in it, `IsAlgebraic.restrictScalars`), `sh_embed2`; **`sh2D_ok`** (one exponential,
+`Tower.decideExp` over `R2`), **`tm2Decide_ok`** (a136's two nested readings over `R2`:
+`tm2For1_spec`, `tm2For2_spec`). The reading `PE.trigMu2UE` (offsets in the span of two atoms
+`1`, `√m`, `√m′`) and the route `a144Mu2Text` are kept in the scratch directory
+(`route_mu2.lean`): in the compiled tool every decision over `R2` took 16–27 s
+(`sin(x + 1) cos(x + √2)/(2 + cos x)` E 27.5 s, `exp(sin(x + 1)) cos(x + √2)` N 21.6 s,
+`x tan(x + 1) cos(x + √2)` N 19.2 s, `--ref`; default mode gives up at 16 s), against 1–3 s for the
+same shapes over `ℚ(i)(μ)`, so the route is not in the chain. Every operation in `R2` normalizes
+fractions of polynomials whose coefficients are fractions over `ℚ(i)`; a flat representation
+(polynomials in `μ₁`, `μ₂` over `ℚ(i)` with one denominator) would be the next step.
+`tan(x + 1) tan(x + √2)` (elementary: `tan A tan B = cot(A − B)(tan A − tan B) − 1`) is also
+stopped by a136's gate `a133InvExp ≤ 1`.
+
+### 26d. Tables (`--ref` / default, ms; "ref." = outside the class, "unsupp." = default mode's
+refusal; before: main binary fbd921b; Mac, loaded)
+
+| ans | input | before `--ref` | after `--ref` | after default |
+|---|---|---|---|---|
+| N | `sin(x + sqrt(2))*cos(x - sqrt(2))/(x**2 + 1)` | N 1842 | N 33 | N 42 |
+| N | `pi*sin(x + log(2))*cos(x + 1)/(x**2 + 1)` | parse err. | N 35 | N 46 |
+| N | `sin(x + 1)*sin(x + sqrt(2))/x**2` | ref. 1624 | N 27 | N 41 |
+| N | `sin(x + sqrt(2))*cos(x)/x**2` | N 1858 | N 27 | N 42 |
+| N | `sin(2*x + log(2))*cos(x - sqrt(2))/(x - 1)` | ref. 9 | N 36 | N 43 |
+| N | `cos(x)*cos(x + pi/3)/(x**2 + 1)` | parse err. | N 29 | N 35 |
+| N | `sqrt(2)*sin(x - sqrt(2))*cos(x + 1)/(x + 2)` | ref. 1506 | N 34 | N 41 |
+| N | `pi*cos(x - sqrt(2))*cos(x + sqrt(2))/(x**2 + 1)` | parse err. | N 32 | N 41 |
+| E | `-x*sin(x + sqrt(3))*sin(x + log(2)) + x*cos(x + sqrt(3))*cos(x + log(2)) + sin(x + log(2))*cos(x + sqrt(3))` | ref. 8 | E 48 | E 62 |
+| E | `-sin(x + sqrt(2))*cos(x + pi/3) - sin(x + pi/3)*cos(x + sqrt(2))` | parse err. | E 31 | E 47 |
+| E | `x*sin(x)*cos(x + sqrt(3)) + x*sin(x + sqrt(3))*cos(x) + sin(x)*sin(x + sqrt(3))` | E 4 | E 4 | E 22 |
+| E | `sin(log(2*x))*cos(log(x))` | ref. 16 | E 23 | E 27 |
+| E | `sin(log(x))*cos(log(3*x))/x` | ref. 16 | E 23 | E 27 |
+| N | `sin(log(2*x))*cos(log(x))/log(x)` | ref. 14 | N 27 | N 37 |
+| E | `sin(log(x))*cos(log(x) + sqrt(2))/x` | ref. 18 | E 23 | E 34 |
+| N | `sin(log(x) + sqrt(2))*cos(log(x))/(x*log(x))` | ref. 18 | N 30 | N 43 |
+| E | `sqrt(2)*cos(log(x))*cos(log(5*x))` | ref. 55 | E 38 | E 53 |
+| E | `x*sin(log(x/2))*sin(log(x))` | ref. 61 | E 44 | E 46 |
+| E | `cos(log(2*x) + sqrt(3))*cos(log(x))/x**2` | ref. 175 | E 80 | E 102 |
+| N | `sin(exp(x) + sqrt(3))*cos(exp(x))` | ref. 11 | N 102 | N 105 |
+| E | `exp(x)*sin(exp(x) + sqrt(3))*cos(exp(x))` | ref. 8 | E 95 | E 106 |
+| N | `exp(x)*sin(2*exp(x) - sqrt(2))*sin(exp(x))/(exp(x) + 1)` | ref. 11 | N 228 | N 215 |
+| E | `exp(x)*sin(exp(x))*cos(exp(x) + pi/3)` | parse err. | E 96 | E 99 |
+| N | `sqrt(2)*sin(exp(x) + sqrt(2))*cos(exp(x))` | ref. 8 | N 96 | N 122 |
+| N | `sin(exp(x + 1))*cos(exp(x))` | ref. 12 | N 722 | N 738 |
+| E | `exp(x)*sin(exp(x + 1))*cos(exp(x))` | ref. 15 | E 959 | E 989 |
+| N | `sin(exp(x))*cos(exp(x + 1))` | ref. 13 | N 726 | N 715 |
+| E | `exp(x)*sin(exp(x))*cos(exp(x - 1))` | ref. 17 | E 978 | E 1014 |
+| E | `exp(2*x)*sin(exp(x))*sin(exp(x + 1))` | ref. 34 | E 1118 | E 1165 |
+| E | `exp(x)*sin(exp(x + 1))` | E 35 | E 30 | E 37 |
+| N | `exp(x)*cos(exp(x))*cos(exp(x + 2))/(exp(x) + 1)` | ref. 20 | N 1378 | N 1385 |
+| E | `sin(x + 1)*sin(x + pi/3)` | parse err. | E 23 | E 27 |
+| N | `sin(x + 1)*sin(x + pi/3)/x` | parse err. | N 25 | N 37 |
+| E | `sqrt(2)*sin(x + sqrt(2))*cos(x)` | ref. 1426 | E 24 | E 34 |
+| N | `sqrt(2)*sin(x + sqrt(2))*cos(x)/x` | ref. 1393 | N 27 | N 42 |
+| E | `sin(x + 1)*cos(x + sqrt(2))` | ref. 1461 | E 22 | E 33 |
+| N | `sin(x + 1)*cos(x + sqrt(2))/x` | ref. 1445 | N 26 | N 42 |
+| N | `x*sin(exp(x + 1))` | N 19 | N 19 | N 19 |
+| E | `-sqrt(3)*x*sin(2*x)*sin(x - sqrt(2)) + 2*sqrt(3)*x*cos(2*x)*cos(x - sqrt(2)) + sqrt(3)*sin(2*x)*cos(x - sqrt(2))` | ref. 63 | ref. 42 | unsupp. 46 |
+| E | `pi*sin(2*x)*cos(x - sqrt(2)) + 2*pi*sin(x - sqrt(2))*cos(2*x)` | parse err. | ref. 25 | unsupp. 39 |
+| E | `-pi*x*sin(x + pi/3)*sin(2*x + sqrt(2)) + 2*pi*x*cos(x + pi/3)*cos(2*x + sqrt(2)) + pi*sin(2*x + sqrt(2))*cos(x + pi/3)` | parse err. | ref. 69 | unsupp. 100 |
+| E | `-2*sqrt(3)*x*sin(x + sqrt(2))*sin(x + sqrt(3)) + 2*sqrt(3)*x*cos(x + sqrt(2))*cos(x + sqrt(3)) + sqrt(3)*sin(x + sqrt(2))*sin(x + sqrt(3)) + 2*sqrt(3)*sin(x + sqrt(2))*cos(x + sqrt(3)) - sqrt(3)*cos(x + sqrt(2))*cos(x + sqrt(3))` | ref. 129 | ref. 130 | unsupp. 152 |
+| E | `-pi*x*sin(x + 1)*cos(x + sqrt(3)) - pi*x*sin(x + sqrt(3))*cos(x + 1) + pi*cos(x + 1)*cos(x + sqrt(3))` | parse err. | ref. 40 | unsupp. 64 |
+| E | `exp(2*x)*cos(exp(x) + sqrt(2))*cos(exp(x))` | ref. 15 | ref. 17 | unsupp. 27 |
+| N | `exp(-x)*sin(exp(x - 1))*cos(exp(x))` | ref. 24 | ref. 68 | unsupp. 84 |
+
+The last seven rows are the generated inputs still refused (not vectors): sums whose terms carry a
+constant factor (`√3`, `π`) that is not split off (it is a common factor of the sum, not of a
+product), `sin 2x` beside `x − √2` (two bases), `e^{2x} cos(eˣ + √2) cos eˣ` and
+`e^{−x} sin(e^{x−1}) cos eˣ` (`tDecideSubE`/`emDecide` read `e^{kx}`, `k ≠ 1`, only as powers of the
+variable `v` when `v` divides out).
+
+Checks (`gen/rdeexp.py`, sympy): every input is written `∑_w exp(w t) f_w(t)` (`t = x`, `t = log x`
+or `t = eˣ`), and is elementary iff every `y′ + w y = f_w`, `w ≠ 0`, has a rational solution (Risch,
+the `exp(w t)` with different `w` being independent monomials); the solution is searched with
+the poles of `f_w` (order one less) and a degree bound, and a candidate is accepted only after a
+numerical check of the equation. E inputs generated as derivatives were also checked by
+differentiating the antiderivative. `x sin(e^{x+1})` (N): `t = eˣ`, `∫ log t sin(e t)/t dt`, and
+`y = a log t + b` would need `a′ + i e a = 1/t`.
+
+### 26e. What is left
+
+The two-constant route (26c) needs a faster field; π in other routes; common constant factors of
+sums; `e^{kx}` with `k ≠ 1` beside `sin(eˣ + c)`; offsets inside `log` that are not of the form
+`log(k h)` (`sin(log(x + 1)) cos(log x)` is a different problem).
+
+### 26f. Benchmarks (final binary, `tests/integrals.txt` + the 38 a144 vectors, 4771 in all)
+
+- default: `ok 4771, wrong 0, timeout(20s) 0, no answer/rejected 0`; correct answers 1952.5 s
+  (loaded Mac), slowest 7.46 s (`root(2x^6+1, 6)`); 0 answers changed vs `tests/baseline.txt`;
+  new vectors at most 1.62 s.
+- `--total`: `ok 4771, wrong 0, timeout(20s) 0, no answer/rejected 0, outside the class 0`;
+  2053.3 s, slowest 7.73 s; 0 changed vs `baseline-total.txt`; new vectors at most 1.50 s.
+- `--ref`: interrupted at 3456 of 4771 vectors when the Mac ran out of memory (another build
+  holding 20 lean processes, swap full, 0–1 % free memory): 0 wrong; 2 SLOW at the onset
+  (`sqrt(-2*x + log(x) + 1)*exp(x)`, `sqrt(-3*x + log(x) + -2)*exp(x)`: 0.39 s in the baseline,
+  41 s for a single run of the first while the Mac was swapping — the machine's state, not the
+  routes). To be rerun.
+- `--nocert`: not run, for the same reason. To be run.

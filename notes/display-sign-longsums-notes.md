@@ -115,3 +115,31 @@ radicand with a square factor without certificate data — a coverage gap of `--
 this round); `display-only-inputs.txt`: 9 inputs answered by the default mode only (sympy's forms
 of the derivatives of `eᵏˣ acsch(…)`, `eˣ asinh(1/(x−2))`, `√(4x²) cos x`, `acsch(2x+1)`,
 `√(x²(x²+1)) e^{x²}`; `--total`/`--ref` "outside the class"), used for the display checks only.
+
+## a147: radicands with a square factor in `--nocert` (and `--ref`)
+
+`√(x²(x² + 2))`, `√((x² + 1)/x²)`, `√((x² + 4)/(x − 1)²)`, `√(−x⁴ − 2x³ + 3x²)`,
+`√((x − 2)²(x² + 1))/(x² + 1)`, `√(1 + 4/x²)`, `√(x²(x² + 1)) e^{x²}`: `--nocert` answered
+"outside the class" (the cofactor reading `ⁿ√(N/D) = ⁿ√r₀ · sn/D` was available only through
+certificate data, `radCert`). New `Mixed/UnifiedRadSq.lean` (`Uni.RSQ`):
+
+* `plan e`: the first radical `root(a, n)` of the expression with `a = N/D ∈ ℚ(x)` and
+  `N Dⁿ⁻¹ = r₀ snⁿ` (`KS.rootSplit`), something to move out;
+* `step e`: the node `root(r₀, n)` added (`e + 0·y′`), then `root(a, n)` replaced by
+  `root(r₀, n) · sn/D` (`repl`, `replOK`), the identity `N·Dⁿ = D·r₀·snⁿ` checked by `isZero`;
+* `sq_add`: the extended realization maps `y′ ↦ ρ(root(a, n)) · D/sn`, which is an n-th root of
+  `r₀` (any branch: the new node is defined through the old one, so no sign question);
+* `sqRun_ok : UOK D → UOK (sqRun D)` — any correct decider on the read expression decides the
+  input.
+
+CLI (`a147SqText`, in `a147Late`): only when the chain `refTextE` gives no decision, the read
+expression is decided by the same chain (same flags). No answer of the chain changes. The 11
+a139 vectors of `tests/proposal-only.txt` (radicals read up to a sign) are now right in all four
+modes (≤ 0.6 s in `--nocert`) and are moved to `tests/integrals.txt` with two new ones
+(`√(x²(x² + 1)) e^{x²}` N — `u = x²`, then `w = √(u + 1)`: `2∫w² e^{w²−1} dw`, erfi —, and its
+companion E, checked by sympy). Still outside in `--ref`/`--nocert`: a139's display-only inputs
+with `acsch`/`asinh(1/x)` beside the radical (`eˣ acsch(x + 1) − …`): the read applies, but the
+read expression is outside the chain too.
+
+(The first 9 lines of `tests/proposal-only.txt`, `atan(eˣ)` with exponentials, are already
+answered in `--nocert` on main by `twrReadP (chainC)`; they were left in place.)

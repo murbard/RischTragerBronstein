@@ -236,3 +236,14 @@ unreduced `monomial` too: a reduced copy of `Integrate3` over `ℚ(i)` is the li
 theory with exponential levels and non-logarithmic primitives (`MixN` allows them only with data in
 `ℚ(x)`; `NestX`/`MT` need `ηₘ = vₘ′/vₘ` for the structure theorem) would decide them over `ℚ`.
 `e^{−√x} asin x` (a021): genus 1 after `w = √x` (`y² = 1 − w⁴`), unchanged.
+
+## a147: the exponential of a radical beside an arctangent (not done)
+
+`atan(exp(x))/sqrt(x)`, `x^(1/4)*atan(exp(x))`, `exp(-sqrt(x))*atan(exp(x))`: a primitive
+(`atan(eˣ)`) over a hyperexponential over `ℚ(w)`, `w = √x`. Looked for an existing shape:
+`Tower3Spec.primExp` handles the tower over `ℚ(i)(x)` but not with `w` algebraic over `ℚ(x)`
+(over `ℚ(i)(x)` alone it is too slow for the CLI); `liExp` refuses the constant residues of
+`1/(1 + e²ˣ)`; NestR has no hyperexponential level. No existing shape was found that accepts these inputs. What is
+needed: a Risch equation `y′ + f y = g` over `K(t)` with `K = ℚ(i)(w)(θ)`, `θ = exp(√x)` or `x^{1/4}`,
+i.e. NestR extended by one hyperexponential level (`Tower.NestM.rdeStep` over the field of
+NestR). Left for a later agent; no code.
