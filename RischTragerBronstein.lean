@@ -2093,6 +2093,8 @@ import RischTragerBronstein.Mixed.TowerAnti
 import RischTragerBronstein.Algebraic.Genus0Front
 import RischTragerBronstein.CLI.NumEval
 import RischTragerBronstein.CLI.Parse
+import RischTragerBronstein.CLI.RadSign
+import RischTragerBronstein.CLI.LongSum
 import RischTragerBronstein.Computable.DegCount
 import RischTragerBronstein.Computable.DegCert
 import RischTragerBronstein.Computable.BigPrime

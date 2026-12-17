@@ -1,4 +1,6 @@
 import RischTragerBronstein.CLI.Parse
+import RischTragerBronstein.CLI.RadSign
+import RischTragerBronstein.CLI.LongSum
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -181,8 +183,11 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
     -- (`--nocert`: no certificate search and no data proposed by unverified code: the time of
     -- the total deciders alone)
-    else if nocert then pure (refText s false false)
-    else if reference then pure (refText s (← IO.getEnv "RTB_NOSEARCH").isNone)
+    -- (a139) a long sum: its terms first, each by the reference function (`CLI/LongSum.lean`)
+    else if nocert then pure ((longSumRef s false false).getD (refText s false false))
+    else if reference then
+      let srch := (← IO.getEnv "RTB_NOSEARCH").isNone
+      pure ((longSumRef s srch).getD (refText s srch))
     -- (a95) a pseudo-elliptic integrand: a checked antiderivative (`pseudoText`), at once
     else if let (false, some r) := (anti, pseudoText s) then pure r
     -- the relation case (`relText`: the poles in a class of finite order on the curve of the
@@ -195,10 +200,12 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     -- (a89) a root over x, log x, exp(k x) in a denominator, not light (`xlRefuseText`)
     else if let (false, some r) := (anti, xlRefuseText s) then pure r
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
-    else if anti || (total && !limit) then pure (totalText s anti)
+    else if anti || (total && !limit) then
+      -- (a139) a long sum: its terms first (`CLI/LongSum.lean`)
+      pure (if anti then totalText s anti else (longSumTotal s).getD (totalText s))
     else if total then
       -- strict mode: the full answer and the decision by certificates, side by side
-      let (r, left) ← withTwo msG msE 8000 16000 (fun _ ↦ totalText s)
+      let (r, left) ← withTwo msG msE 8000 16000 (fun _ ↦ (longSumTotal s).getD (totalText s))
         (fun _ ↦ refOr s fun _ ↦ totalText s false true)
       late := left
       refTried := true
@@ -212,9 +219,11 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         pure (ls ++ [s!"(the search for a certified antiderivative was abandoned after " ++
           s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
       | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
-    else if !limit then pure (integrateText s)
+    else if !limit then pure ((longSumText s).getD (integrateText s))
     else
-      let (r, left) ← withThree msG msH msE 8000 16000 (fun _ ↦ integrateText s)
+      -- (a139) a long sum: its terms first (`CLI/LongSum.lean`), then the whole
+      let (r, left) ← withThree msG msH msE 8000 16000
+        (fun _ ↦ (longSumText s).getD (integrateText s))
         (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s)
       late := left
       refTried := true
@@ -241,6 +250,40 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       if r.any (fun (l : String) ↦ l.startsWith "outside the class" ||
           l.startsWith "parse error") then lines else r
     else lines
+  -- (a139) the radicals of the input in the printed antiderivative (`CLI/RadSign.lean`): `y`
+  -- defined from the radical of the input; a radical read up to a sign that disappears or is
+  -- shared: the answer for the other sign too, each with its domain
+  let lines := radSignLines s lines
+  let br := if hasAntiLines lines then radSignBranch s lines else none
+  let mut lines := lines
+  if let some (s', cp, cn, rd) := br then
+    let alt ← withLimit 8000 fun _ ↦ radSignLines s' <|
+      if nocert then refText s' false false else if reference then refText s'
+      else if total then totalText s' else integrateText s'
+    lines := lines ++ [s!"(display: {rd} where {cp}: the answer above holds there)"]
+    match alt with
+    | some ls =>
+      -- (the words of the branch's decision are not repeated: the answer lines are read by
+      -- the benchmark scripts, which look for them)
+      let lsB := (ls.filter fun (l : String) ↦ !l.startsWith "integrand" &&
+          !l.startsWith "not elementary").map fun (l : String) ↦
+        "  " ++ (l.replace "not elementary" "without elementary antiderivative").replace
+          "outside the class" "beyond the class"
+      if ls.any (fun (l : String) ↦ l.startsWith "not elementary") then
+        lines := lines ++ (s!"branch where {cn}: there the integrand has no elementary " ++
+          s!"antiderivative (the input with the opposite sign of the radical, {s'}):") :: lsB
+      else if hasAntiLines ls then
+        lines := lines ++ (s!"branch where {cn}, the input with the opposite sign of the " ++
+          s!"radical, {s'}:") :: lsB
+      else
+        lines := lines ++ [s!"branch where {cn}: no antiderivative for the input with the " ++
+          s!"opposite sign of the radical, {s'}"]
+    | none =>
+      late := true
+      lines := lines ++ [s!"branch where {cn}: no answer within the time limit for the " ++
+        s!"input with the opposite sign of the radical, {s'}"]
+  else if hasAntiLines lines then
+    if let some n := radSignNote s lines then lines := lines ++ [n]
   for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
