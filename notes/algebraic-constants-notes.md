@@ -394,3 +394,74 @@ statements read, `#print axioms` standard, hooked last in `refTextE` (`curveNFTe
 * Files: `/media/bigdisk/rtb-scratch/agents/a134/` (`a134.diff`, `newvectors.txt`,
   `newvectors_checks.tsv`, `work/targets.txt`, `work/before_ref.tsv`, `work/tg_after.tsv`,
   `work/gen*_out.txt`, `work/gen_before.tsv`, `work/gen_after.tsv`, `work/nfprobe.txt`, `b_*.out`).
+
+<!-- continues notes/algebraic-constants-notes.md (append at the end) -->
+
+## a154: constant logarithms as constants; readings of sinh(log x) beside sines and of imaginary arguments
+
+survey152 §6 items 1 and 2, and the Rubi clusters "the logarithm of a constant" (35 refusals) and
+"normalized:" (4), in /media/bigdisk/rtb-scratch/agents/a153/rubi-summary.md.
+
+* **`Mixed/LamTower.lean`**: one constant node `λ = log(cst c)` (`c ≠ 1`) and one or two tower
+  nodes over `ℚ(λ)(x)`. Rational functions over `ℚ(λ)` are read by `UE.frL` (`frL_val`), which is
+  `frC` with the node `log(cst c)` in place of the root lookup. Polynomials go through
+  `UE.polyL` (`UnifiedConst.lean`). The shapes are those of `PKKShape`: `one` (`decidePrim`), `hexp1` (`decideHexpNF`),
+  `two` (`prim2`), `hp` (`hexpPrim`), `ep` (`expPrim`) and `eh` (`expHexp`), all over
+  `RFC.RatFuncC ℚ` (the instances of `RatFuncCRoots.lean`), with `ι = RFC.evalHom` of the
+  transcendence that `Realizes`' fifth clause gives. The proof copies `pkkFor_spec` with
+  `rκ₁ = rκ₂ = log(cst c)` and reuses `genKK1`/`genKK2`/`ev_atomKK1`/`ev_atomKK2`.
+  `lamDecide_ok : UOK lamDecide`, with no hypothesis beyond `Realizes` and `Gen`.
+* **`Mixed/LogConstRw.lean`** (namespace `Uni`, theorems in `Uni.RM` over `RM.rv`):
+  * `lspl`: the logarithm of a product, split;
+  * `lcRw`: `lspl` applied inside out;
+  * `cbRw b`: each `log(cst q)` with `q = b^k`, checked as `b ^ k = q` (`k` untrusted, `|k| ≤ 64`),
+    becomes `k · log(cst b)`.
+  * `lspl_rv`, `lcRw_rv`: the values are kept under `LogNZ t e`, i.e. the arguments of the
+    logarithms are nonzero at `t`. Since `Real.log` is `log |·|`, no positivity is needed.
+  * `cbRw_rv` needs no hypothesis.
+  * `lcRead_rv` combines the two.
+  * `expLog_rv`: `exp(k log u) = uᵏ` for `u > 0`.
+  * `lamRead_real` is `uok_real lamDecide_ok` on the reading; its axioms include
+    `RTB.Schanuel.schanuel`.
+* **CLI** (`CLI/Parse.lean`): three readings in `a147Late`, which runs only when the chain gave no
+  decision, so no earlier answer can change.
+  * `a154LamText` (no trigonometric functions). It tries `lcRead b`, then `cbRw b` alone (for
+    `log((x + 1)(x + 2))`, which the split would turn into two nodes). The base `b` is the smallest
+    rational root of the first constant (`a154Base`, untrusted). Every constant logarithm must be
+    of a positive rational, the reading must pass `ueGuard`, and then `lamDecide` runs.
+  * `a154PowTrigText`: `PE.powRead` (a108's reading, which the chain made only without
+    trigonometric functions), checked by `agree` on `evR`, then `refTextE` on the reading.
+  * `a154ImText`: `PE.a154Im` rewrites `√(−b) → i√b`, `exp(i c) → cos c + i sin c`,
+    `exp(i c) ± exp(−i c) → 2 cos c`, `2 i sin c`, `sin(i c) → i sinh c` and
+    `cos(i c) → cosh c`; a factor `i` of the whole is dropped. The guard is a new
+    complex evaluator `PE.a154EvC`, at the sample points `x > 0`. The imaginary part of a real
+    value is set to `+0` before `log` and `root` (`PE.a154Pz`): `CF.neg` gives `−0`, and
+    `atan2(−0, −t)` picked the other branch, which at first made `sinh(√(−x))/√x` fail the guard.
+  * The parser reads `I` as `root(-1, 2)`.
+* **Measurements.** The 37 vectors in `newvectors.txt` were run on the main binary (0451edf) and
+  on a154's:
+
+  | binary | `--ref` | default | after a154, each of the four modes |
+  | --- | --- | --- | --- |
+  | 0451edf | 3 decided (the rest "outside" or parse errors on `I`) | 10 decided | |
+  | a154 | | | 37/37 decided, slowest 0.74 s (`2^(3 + 5/(11x + 7)³)/(11x + 7)¹³`, `--total`) |
+
+  Fresh inputs of survey152's cluster E (f412, f413, f422, f431, f433) and B (`s1156`
+  `cos(√x) sinh(log x)`) are among them.
+* **Not done:**
+  * **Two independent constants** (`log(2x) log(3x)`; Rubi's `(3 log(5x¹⁹) + 2)/(11 log(13x¹⁷) + 7)` and its
+    three siblings). These need `ℚ(λ₁)(λ₂)`, i.e. `RatFuncC (RatFuncC ℚ)` as in `lam2Decide`, and
+    the algebraic independence of `log c₁` and `log c₂`. `Realizes` does not give that
+    independence. It would be a `UOKS`-style hypothesis, discharged in the real model by
+    `lam2_embed_real`.
+  * **`exp(a x + c)` under radicals** (`√(eˣ + e^{x/2+1})`, `√(eˣ + e^{2−x})`). These need `e^c` as a
+    transcendental constant node beside a radical (a `UOKS` decider over `ℚ(μ)` for the Kummer
+    routes).
+  * **Exponents containing logarithms** (`2^(5 log(11x¹³ + 7) + 3)/x`, `2^(17 (5 log(7(13x + 11)²³) + 3)²)`).
+    The exponential has logarithm nodes in its argument, so it is not a hyperexponential over
+    `ℚ(λ)(x)`. Exponents like `log(11·13^(255x + 170) + 7)` are towers of height three over
+    `ℚ(λ)`.
+  * **Readings that are not proved.** `a154ImText`'s identities (`√(−b) = i√b`, `exp(i c) = cos c + i sin c`)
+    and `a154PowTrigText`'s `PE.powRead` are only checked numerically. `expLog_rv` is the identity
+    behind the second, stated over `UE`; `PE` has no semantics in Lean.
+  * **`cosh(√(−2x))/x`** is read as `cos(√(2x))/x`, which the chain itself does not decide.

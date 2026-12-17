@@ -5557,3 +5557,41 @@ N | atan(exp(sqrt(x+1)))*log(x)
 N | atan(exp(root(x+2,3)))
 N | atan(exp(sqrt(x-1)))/x
 N | atan(exp(sqrt(2*x+1)))
+# a154: constant offsets of logarithms (log(c x^k) beside log x), constant bases with rational exponents (c^r(x) over Q(log c)), exp(k log u) beside sines and cosines, imaginary arguments (sqrt(-x), I)
+N | log(3*x)/(log(x)+1)
+E | log(4*x^2)/(x*(log(x)+2))
+N | (log(2*x)-log(x))*exp(x^2)
+E | log(3*x)/(x*(log(x)+2))
+N | log(4*x^2)/(log(x)+1)
+N | log(x)/(log(x)+log(3))
+E | 5^(2+3/x)/x^7
+E | 2^(3+5/(11*x+7))/(11*x+7)^6
+N | 2^(3 + 5/(11*x + 7))/(17*x + 13)
+N | 5^(2 + 3/x)*x
+N | 7^(5/(3*x + 2)^2)*x^3
+E | 2^(3 + 5/(11*x + 7))/(11*x + 7)^7
+E | 2^(3 + 5/(11*x + 7)^3)/(11*x + 7)^13
+N | (log(x)+log(2))*log(x+1)
+E | log(8*x)*log(2*x)/x
+E | (log(x)+1-log(3*x))/(x*(log(x)+1)^2)
+E | x*log(2*x)/log(4*x^2)
+N | 3^(x+1/x)
+E | (1-1/x^2)*3^(x+1/x)
+N | 2^(1/x)*log(x)
+N | cos(sqrt(x))*sinh(log(x))
+N | cos(x)*sinh(log(x))
+N | sin(x)*cosh(log(x))
+E | cos(x)*sinh(log(x))+sin(x)*cosh(log(x))/x
+E | sinh(sqrt(-x))/sqrt(x)
+N | cosh(sqrt(-x))/x
+E | cosh(sqrt(-x))*sqrt(x)
+N | sinh(sqrt(-x))/x
+E | sin(I*x)*exp(x)
+N | sin(I*x)/x
+E | x*cos(I*x)
+N | cos(I*x)/x
+N | cosh(sqrt(-x))*log(x)
+E | log(2*x)/(x*log(4*x))
+N | log(2*x)/log(4*x)
+E | 4^(1/x)/x^2
+N | 4^(1/x)/x
