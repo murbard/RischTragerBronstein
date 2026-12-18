@@ -1,4 +1,5 @@
 import RischTragerBronstein.Computable.EuclidDegree
+import RischTragerBronstein.Computable.DivsFast
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Data.List.Sections
@@ -48,6 +49,17 @@ end Eval
 def divsZ (v : ℤ) : List ℤ :=
   ((List.range (v.natAbs + 1)).filter fun d : ℕ ↦ decide (0 < d) && decide (d ∣ v.natAbs)).flatMap
     fun d : ℕ ↦ [Int.ofNat d, -Int.ofNat d]
+
+/-- (a156) `divsZ` with the divisors listed by `divsS` (from the prime factors of `|v|`). -/
+def divsZF (v : ℤ) : List ℤ :=
+  ((divsS v.natAbs).filter fun d : ℕ ↦ decide (0 < d)).flatMap
+    fun d : ℕ ↦ [Int.ofNat d, -Int.ofNat d]
+
+/-- (a156) The compiled code of `divsZ` is `divsZF`. -/
+@[csimp] theorem divsZ_eq_divsZF : @divsZ = @divsZF := by
+  funext v
+  unfold divsZ divsZF
+  rw [divsS_eq, List.filter_filter]
 
 lemma mem_divsZ {v d : ℤ} (hv : v ≠ 0) (hd : d ∣ v) : d ∈ divsZ v := by
   have hd0 : d ≠ 0 := fun h0 ↦ hv (zero_dvd_iff.mp (h0 ▸ hd))

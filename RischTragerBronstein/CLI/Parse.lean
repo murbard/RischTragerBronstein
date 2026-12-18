@@ -7650,8 +7650,74 @@ def totalText (s : String) (anti : Bool := false) (quick : Bool := false) : List
       | none => r
     else r
 
+/-- (a156) A syntactic bound on the degree in `x` of a polynomial expression (integer powers are
+products, read without expanding them; the other nodes count `0`). -/
+def PE.a156DegS : PE → ℕ
+  | .x => 1
+  | .add a b => max a.a156DegS b.a156DegS
+  | .mul a b => a.a156DegS + b.a156DegS
+  | .neg a | .inv a => a.a156DegS
+  | _ => 0
+
+/-- (a156) The largest `a156DegS` of the argument of a logarithm (`log(c (13x + 11)³²³)`: `323`). -/
+def PE.a156LogDeg : PE → ℕ
+  | .x | .num _ => 0
+  | .add a b | .mul a b => max a.a156LogDeg b.a156LogDeg
+  | .neg a | .inv a | .exp a | .root _ a | .sin a | .cos a | .atan a => a.a156LogDeg
+  | .log a => max a.a156DegS a.a156LogDeg
+
+/-- (a156) The number of bits of the largest numerator or denominator of a constant. -/
+def PE.a156Bits : PE → ℕ
+  | .num q => max (Nat.log2 q.num.natAbs) (Nat.log2 q.den)
+  | .add a b | .mul a b => max a.a156Bits b.a156Bits
+  | .neg a | .inv a | .exp a | .log a | .root _ a | .sin a | .cos a | .atan a => a.a156Bits
+  | .x => 0
+
+/-- (a156) The number of nodes of the tree (an integer power counts its factors). -/
+def PE.a156Size : PE → ℕ
+  | .add a b | .mul a b => a.a156Size + b.a156Size + 1
+  | .neg a | .inv a | .exp a | .log a | .root _ a | .sin a | .cos a | .atan a => a.a156Size + 1
+  | _ => 1
+
+/-- (a156) The number of logarithms of polynomials of degree more than `250` once expanded, those
+under a root or an inverse counted twice (`(3 log(c (13x + 11)³²³) + 2)⁴`: `4`). -/
+def PE.a156BigCnt : PE → ℕ
+  | .add a b | .mul a b => a.a156BigCnt + b.a156BigCnt
+  | .neg a | .exp a | .sin a | .cos a | .atan a => a.a156BigCnt
+  | .inv a | .root _ a => 2 * a.a156BigCnt
+  | .log a => (if a.a156DegS > 250 then 1 else 0) + a.a156BigCnt
+  | _ => 0
+
+/-- (a156) **The size gate**: a logarithm of a polynomial of degree more than `250` once expanded
+(`log(c (13x + 11)⁶⁶⁷)`, the a153 Rubi inputs), or a constant of more than `120` bits. The
+routes (`uDecideS` through `runLine`, `rexDecideN`, `chainU`, `lineTotal`, …) expand these
+polynomials and spent the whole time limit on them; among the 4985 benchmark vectors and the
+4025 answered inputs of the a152 survey and the a153 Rubi run, the only one past the gate
+(`3 log(c (13x + 11)³²³) + 2`) is answered by `towerAnti` alone, which the gate keeps
+(`integrateCore`). A refusal, no decision: no theorem is involved. -/
+def a156BigGate (p : PE) : Option (List String) :=
+  let d := p.a156LogDeg
+  let b := p.a156Bits
+  if d > 250 || b > 120 then
+    some ["outside the class of uDecide (uClass is false)",
+      s!"(a156 size gate: " ++
+        (if d > 250 then s!"a logarithm of a polynomial of degree {d} once expanded"
+          else s!"a constant of {b} bits") ++
+        "; the decision routes are not run on such inputs)"]
+  else none
+
 /-- The answer for a parsed integrand (see `integrateText`). -/
 def integrateCore (p0 : PE) : List String :=
+    -- (a156) the size gate: only the checked antiderivative in the tower (`towerAnti`), which
+    -- answers `3 log(c (13x + 11)³²³) + 2` (1944 nodes) in 3 s while the decision routes spend
+    -- the whole time limit on such inputs; on larger trees (`(3 log(c (13x + 11)³²³) + 2)⁴`, 7779
+    -- nodes) it spends the time limit as well
+    match (a156BigGate p0).map fun (ls : List String) ↦ ls.getLastD "" with
+    | some why =>
+      match (if p0.a156Size ≤ 2500 then towerAnti p0 else none) with
+      | some a => ("integrand = " ++ p0.str) :: a
+      | none => ["integrand = " ++ p0.str, "unsupported: " ++ why]
+    | none =>
     -- checked antiderivatives in a tower over a conic first
     match (primRadAnti p0).orElse fun _ ↦
         if (trigAnti p0).isSome then none else expTrigAnti p0 with
@@ -9712,6 +9778,10 @@ open GenAnti in
 candidate in `u = T` for `q(u)/u`, checked by `gCheck` in `ℚ(x)(T)(y)`, as `radTAnti`). The
 candidate is `PS.pseudoCand`'s; its real form is displayed beside it. -/
 def pseudoAnti (p00 : PE) : Option (List String) := do
+  -- (a156) `pseudoText` runs before the time limit of `rtb` starts: no tree of more than 400
+  -- nodes (the benchmark vectors with one radical have at most 365; the rational roots of the
+  -- expanded denominator of `1/((3 − 2x)^(41/2) (2x² + x + 1)²⁰)`, 530 nodes, took minutes)
+  if p00.a156Size > 400 then none
   if !p00.trigArgs.isEmpty ∨ !p00.atanArgs.isEmpty ∨ !p00.logArgs.isEmpty then none
   let p0 := p00.expX
   match p0.radicands with
@@ -11672,6 +11742,13 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
   match pp with
   | .error m => ["parse error: " ++ m]
   | .ok p =>
+    -- (a156) the size gate, before every route, on the inputs that no route decided within
+    -- 25 s: one logarithm of degree `250 < d ≤ 400` alone is let through (`uDecideS` decides
+    -- `(3 log(5x¹⁹) + 2)² log(7 (13x¹⁷ + 11)²³)/x`, degree `391`, in 17 s)
+    match (if p.a156LogDeg > 400 || p.a156Bits > 120 || p.a156BigCnt ≥ 2 then a156BigGate p
+      else none) with
+    | some ls => ls
+    | none =>
     -- the relation case first (`relPE`)
     match relPE p with
     | some ls => ls
@@ -16019,6 +16096,10 @@ def integrateTextQuick (s : String) : List String :=
   match parse s with
   | .error m => ["parse error: " ++ m]
   | .ok p000 =>
+    -- (a156) the size gate (see `integrateCore`)
+    match (a156BigGate p000).map fun (ls : List String) ↦ ls.getLastD "" with
+    | some why => ["integrand = " ++ p000.str, "unsupported: " ++ why]
+    | none =>
     let mr := p000.mergedRoots
     let p00 := mr.1
     -- (no reading of the bases as one when a decision under `LogLin` alone applies)

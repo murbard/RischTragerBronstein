@@ -283,6 +283,7 @@ import RischTragerBronstein.Computable.Integrate3
 import RischTragerBronstein.RDE.RationalCoeffW
 import RischTragerBronstein.RDE.HyperexpConstantsW
 import RischTragerBronstein.Computable.RatRoots
+import RischTragerBronstein.Computable.DivsFast
 import RischTragerBronstein.Computable.DependencyFinder
 import RischTragerBronstein.Computable.ResidueAnnihilator
 import RischTragerBronstein.Computable.RDERationalW

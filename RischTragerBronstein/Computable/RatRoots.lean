@@ -1,4 +1,5 @@
 import RischTragerBronstein.Computable.Euclid
+import RischTragerBronstein.Computable.DivsFast
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import Mathlib.Data.List.GetD
 
@@ -114,6 +115,13 @@ lemma le_absBound {Z : List ℤ} {b : ℤ} (hb : b ∈ Z) : b.natAbs ≤ absBoun
 
 /-- The divisors of `n` (for `n ≠ 0`). -/
 def divsN (n : ℕ) : List ℕ := (List.range (n + 1)).filter (· ∣ n)
+
+/-- (a156) The compiled code of `divsN`: the divisors from the prime factors (`divsS_eq`); the
+list `List.range (n + 1)` took minutes for the constant coefficient `5¹³` of `(7x + 5)¹³`. -/
+@[csimp] theorem divsN_eq_divsS : @divsN = @divsS := by
+  funext n
+  rw [divsS_eq]
+  rfl
 
 lemma mem_divsN {d n : ℕ} (h : d ∣ n) (hn : n ≠ 0) : d ∈ divsN n :=
   List.mem_filter.mpr ⟨List.mem_range.mpr (Nat.lt_succ_of_le (Nat.le_of_dvd

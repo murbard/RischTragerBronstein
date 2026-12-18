@@ -149,3 +149,135 @@ sympy derivatives of the given antiderivatives, checked against high-precision c
 differences at x = 1/10, 3/10, 7/10. N vectors: a degree argument on the Risch equation of the
 top exponential, or an affine change of x mapping the input onto an input the main binary
 decides N.
+
+<!-- continues notes/speed-gates-notes.md (after the a151 section) -->
+
+## a156 (2026-12-17): the cost of the refusals; a size gate on high-degree logarithms; divisor lists from prime factors
+
+### Where the time goes
+
+216 inputs: the 93 survey inputs refused only at the 16–20 s limit (survey152 item 7, a151's
+leftovers), plus 123 Rubi integrands of the a153 run that were refused late or answered only after
+more than 10 s. Each input was run under `rtb --ref` and in the default mode (25 s limit,
+3–4 at a time), and the busiest threads were sampled with macOS `sample` for 30 s
+(`_a156/sampall.py`, `deep2.py`). Per input, the dominant route under `refTextE`
+(154 inputs slow in `--ref`):
+
+| dominant route | inputs | what burns |
+|---|---|---|
+| `uDecideS` (`uSearch → Sup` torsion search) | 44 | `branchCN`, `nullSearch`, `nfRoots`, `ZF.factorSqfree`, on small algebraic integrands |
+| `runLine` (`uRun .line`) | 31 | `frontOK → comp0` expanding `log(c (13x + 11)⁶⁶⁷)` and similar (Rubi `re0xx`) |
+| `totalRNS → decideCurveQ` | 15 | `NFC.extStep`, Kronecker factoring over number fields |
+| `rexDecideN` | 9 | `LD.nf` on the same high-degree logarithms |
+| `cfChain`, `chainU`, `conDecide` | 9 | the same |
+| `pseudoRef` / `pseudoAnti` | 5 | `ratRootsF → divsN`: `(List.range (n + 1)).filter (· ∣ n)` with `n = 5¹³`, `3²⁰`, … |
+| `biquadUText`, `acsText`, `a126/a134Text`, others | 50 | scattered |
+
+In the default mode the same work shows up under `integrateText` (`lineTotal`,
+`curveShow/decideCurveQW`, `kumTotal`, `towerAnti` with `gCheck`) and `integrateTextQuick`.
+
+The algebraic slow inputs (the `uDecideS` and `decideCurveQ` rows: `cc032`
+`(x + 1)(2x⁴ − 2x³ + 3x² − x − 1)^(1/3)/(1 − 2x)`, `cc044`, …) are small. On every
+feature tried (tree size, largest constant, number of distinct radicals and of merged radicands,
+degrees of radicands and of the rational part, tower height, node kinds;
+`_a156/lean/feat.lean`) they lie inside the range of the 4985 benchmark vectors and of the 4025
+answered a152/a153 inputs. A shape test cannot refuse them without losing answers, so they were
+left alone.
+
+### 1. Divisor lists from the prime factors (`Computable/DivsFast.lean`)
+
+`CPoly.divsN n = (List.range (n + 1)).filter (· ∣ n)` (rational-root candidates) and
+`CPoly.Kron.divsZ` (Kronecker's interpolation values) built a list of length `n`. For the
+constant coefficient `5¹³` of `(7x + 5)¹³` that is 1.2·10⁹ cells, and for `3⁴¹` it is
+astronomical. The replacement is `divsS n`. It takes `p = Nat.minFac n`, lists the divisors of
+`n / p` and their products with `p`, then `dedup` and `mergeSort`. Its cost is that of
+`Nat.minFac`. Proved: `mem_divsPF` (membership ↔ divisibility, via `Nat.dvd_mul` and the
+primality of `minFac`), `divsS_sorted`, `divsS_eq : divsS n = (List.range (n + 1)).filter (· ∣ n)`
+(`Pairwise.eq_of_mem_iff`). The compiled code is switched by `@[csimp] divsN_eq_divsS`
+(RatRoots.lean) and `@[csimp] divsZ_eq_divsZF` (Kronecker.lean). No decider, statement or proof
+changed. Axioms: propext, Classical.choice, Quot.sound.
+
+Effect (`--ref`, main binary → a156): `x^(5/2)(3x + 2)/(49x² + 70x + 25)^(5/2)` refused at
+20.9 s → E 1.5 s; `(3x + 2)(9x² + 12x + 4)^(5/2)/(7x + 5)¹³` timeout → E 3.1 s;
+`(5x² + 3x + 2)^(3/2)(13x² + 11x + 7)/(19x + 17)⁷` timeout → E 0.2 s;
+`1/((3 − 2x)^(21/2)(2x² + x + 1)¹⁰)` timeout → E 4.1 s;
+`1/((x² − 2x + 3)^(21/2)(2x² + x + 1)¹⁰)` timeout → E 4.9 s. These are the five new vectors.
+
+### 2. The size gate (`a156BigGate`, CLI/Parse.lean)
+
+The gate measures `PE.a156LogDeg`, the largest degree in `x` of the argument of a logarithm,
+read syntactically (integer powers as products, without expanding), and `PE.a156Bits`, the
+largest number of bits of a constant. It fires when the degree is over 250 or a constant has
+over 120 bits. On the 4985 benchmark vectors and the 4025 answered a152/a153 inputs, the largest
+values are degree 323 (one input, `3 log(56994475926865715 (13x + 11)³²³) + 2`, answered only by
+`towerAnti` in the default mode, 3 s) and 79 bits. The Rubi `re0xx` family has degrees 323–828
+and one constant of 1705 bits.
+
+* `refTextE`, before every route: the gate fires on degree > 400, on bits > 120, or on two or
+  more high-degree logarithms (`PE.a156BigCnt`, where a logarithm under a root or an inverse
+  counts twice). A single logarithm of degree 250–400 still goes through: `uDecideS` decides
+  `(3 log(5x¹⁹) + 2)² log(7 (13x¹⁷ + 11)²³)/x` (degree 391, N, 17 s) and
+  `(11x + 7)¹³ log(2 (5x¹⁷ + 3)¹⁹)` (degree 323, E, 19.5 s).
+* `integrateCore` (default mode, `--total`): over the gate, only `towerAnti`, and only on trees
+  of at most 2500 nodes (`PE.a156Size`). It answers the degree-323 input above. On the 7779-node
+  `(3 log(…(13x + 11)³²³) + 2)⁴` it took the whole time limit.
+* `integrateTextQuick`: refuses over the gate.
+
+The answer is "outside the class of uDecide (uClass is false)" with the reason, or
+"unsupported:" in the default mode. It is a refusal, not a decision, so no theorem is involved.
+
+### 3. `pseudoAnti` bound
+
+`Main.answer` runs `pseudoText` before any time limit starts. On
+`1/((3 − 2x)^(41/2)(2x² + x + 1)²⁰)` its rational-root search ran for minutes, even with
+`divsS` (`dedup` over the divisors of large smooth numbers). `pseudoAnti` now returns `none` on
+trees of more than 400 nodes. The benchmark vectors with one radical have at most 365 nodes, and
+the answered survey/Rubi inputs at most 280. That input is now refused at the 16 s limit in the
+default and `--total` modes.
+
+### Before / after (25 s limit, main binary at 0451edf vs a156, same machine, load 5–20)
+
+| set | mode | refused ≥ 16 s | refused < 2 s | answered | total time |
+|---|---|---|---|---|---|
+| Rubi slow (123) | `--ref` | 105 → 71 | 8 → 37 | 7 → 12 | 2792 s → 1948 s |
+| Rubi slow (123) | default | 119 → 83 | 0 → 31 | 1 → 6 | 1989 s → 1404 s |
+| survey refused late (93) | `--ref` | 42 → 42 | 21 → 22 | 23 → 23 | 1255 s → 1254 s |
+| survey refused late (93) | default | 51 → 47 | 2 → 3 | 28 → 32 | 1089 s → 1070 s |
+
+In `--ref`, the 29 inputs the gate stops are refused in 0.03–0.05 s (they took more than 25 s). In
+the default mode, 28 of the 33 inputs over the gate are refused in 0.05–0.5 s. `re055`
+(`1/√(3 log(…(13x + 11)³²³) + 2)`) takes 8 s in `towerAnti`. Four inputs still take 16 s:
+`re037` and `re070` (decided by `uDecideS` in `--ref` at 17–20 s, past the default limit), and
+`re079` and `re080` (one logarithm of degree 323 beside `log(13x²³)³`). The reference chain lets
+all four through, and the default mode waits for it (`orRefLate`). No input lost an answer. In the default mode, four survey inputs
+gained one near the 16 s limit (`f269`, `f521`, `f523`, `s0472`); that is load noise, not this
+change.
+
+### Benchmark (4990 vectors: the 4985 plus the five new ones)
+
+| mode | ok | wrong | timeout | changed vs baseline | total time (baseline) | slowest |
+|---|---|---|---|---|---|---|
+| default (20 s) | 4990 | 0 | 0 | 0 | 2068.1 s (2017.1 s) | 7.43 s |
+| `--total` (20 s) | 4990 | 0 | 0 | 0 | 2248.5 s (2187.8 s) | 7.36 s |
+| `--ref` (20 s) | 4990 | 0 | 0 | 0 | 1179.7 s (1128.9 s) | 7.24 s |
+| `--nocert` (60 s) | 4990 | 0 | 0 | 0 | 1112.3 s (1065.4 s) | 7.15 s |
+
+The five new vectors account for 13–20 s of each total. The remaining 2–4 % comes from the
+shared machine's load (5–8 during the runs). The main binary and the a156 binary were then run
+side by side on the 4985 old vectors in `--ref`: 1158.5 s against 1157.5 s, with the same
+answers.
+
+### Not done
+
+* **The algebraic burners** (`uDecideS` torsion search, `decideCurveQ`, `biquadUText`): see
+  above. No shape test separates them from answered inputs. What would help is a cheaper
+  torsion search or a time budget inside `uSearch` that is passed down as data.
+* **The trusted checks** (`AX.dnf` in `ckC`/`axCheckE` for f0333, f0346, 0504;
+  `REL.zeroNFw → AX.nzT` for f0310; `AXS.evD` for f0459) were not touched. `AX.dnf` already has
+  a151's `bigN 200000` bound, and lowering it loses answers (a151). A memoized or
+  proposal-plus-check `dnf` needs a normal form that can be checked more cheaply than it is
+  computed, and none was designed in this round.
+* **TrigMu2** (`sin(x+1)cos(x+√2)/(2 + cos x)`, 30 s). Both offsets `1` and `√2` survive any
+  single translation `x ↦ x − h`. The tower keeps two independent μ's, so the
+  translation-invariance theorem alone would not reduce it to a142's one-μ route. Normal forms
+  in ℚ(i)(μ₁)(μ₂) are the remaining route, and they were not attempted.
