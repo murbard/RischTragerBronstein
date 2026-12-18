@@ -3040,3 +3040,122 @@ Benchmark (four modes, the 4890 old + 40 new vectors): default, `--total`, `--re
 1.7 s (default), 2.2 s (`--total`), 0.34 s (`--ref`), 0.31 s (`--nocert`). In `--ref` the
 complete certified answers rose from 2744 to 2796 (40 new and 12 old E answers that now carry the
 antiderivative).
+
+<!-- continues notes/tangent-level-design.md (after §28g, a149) -->
+
+### 29. Sign-tracked products of radicals and readings of inverse functions (a155)
+
+This section covers survey152 §6 items 3 and 4.
+
+**29a. `√(u − 1) √(u + 1)` (sympy's `acosh′`), `Mixed/ProdBranch.lean`.** In `Realizes` the
+product `w = √(u − 1) √(u + 1)` is *a* square root of `u² − 1`. The node `√(u² − 1)` of the
+parser's `acosh u = log(u + √(u² − 1))` is another one, and the two may be opposite. The
+answer depends on that sign: `eˣ acosh(2x + 3) + 2eˣ/(√(2x + 2) √(2x + 4))` is E, and the same
+with `−2eˣ` is N. Before this change the reading was refused in all modes, either by `simpRad`'s
+numeric guard ("the reading of the radicals (simpRad) does not have the values of the input")
+or as "outside the class".
+
+The named hypothesis is `ProdBranch x ρ pl : ρ(√a) ρ(√b) = σ r √c`. The branch plan `pl.br` is
+a `BRPlan` of the node `root(2, a·b)` with `s = c`, so `RealBranch`'s checks are reused unchanged
+(`realOK`: `a b = r² c` as rational functions of one subterm `t`, and the sign certificate of
+`c > 0 → σ r ≥ 0`). `prodBranch_real` is `Real.mul_rpow` followed by `realBranch_real` on the
+plan: it holds for the real principal roots wherever `a, b, c ≥ 0` and the plan's rational
+functions are defined. `pbRun_spec` works as follows:
+
+1. `ê = e + 0·√b + 0·√a` has the nodes and the value of `e`.
+2. `repl P T ê` replaces every product `P = √a · √b` (in this order, also inside the arguments
+   of nodes) by the term `T`. It passes `replOK`, so `repl_core` gives `Realizes` and `Gen` for
+   `base + 0·√b + 0·√a` with the read-back values.
+3. `zsum_spec` (`UnifiedTrigSub`) removes the two zero terms: the decision of `D` on `base` in
+   its own field is the decision in the field extended by `√a` and then `√b`, both roots of
+   elements of the field before them.
+
+No `≠ 0` hypothesis and no new node are needed. `PBPlan.ok` also checks `domOK`: one point of
+the range of `t` where `a, b, c > 0` (the plan searches the cuts, their midpoints and small
+halves). The theorems do not need this check. It only excludes inputs with an empty real domain,
+where the reading would mean nothing.
+
+The candidates (`pbCands`) reuse `brCands` on `root(2, a b) + e`, keeping the plans of that node
+whose `s` is another square root of `e`.
+
+`nodeRun_spec` is the one-node version of the same argument, with `repl_core` alone. Its
+instance `expInvRun_spec` (hypothesis `ExpInv`: `exp(−b) = 1/exp(b)`, `expInv_real`) is used
+for `tanh(atan x)`.
+
+**29b. The CLI (`CLI/Parse.lean`).**
+
+* `a155Late` runs after `refTextP` in `refText` (all modes consult it) and only when the chain
+  gives no decision. It tries `a155ProdText` (the product reading), `a155ExpInvText`
+  (`exp(−b) → 1/exp(b)` for a non-polynomial `b` whose `exp b` is a node) and `a155RadText`
+  (`root(n, cⁿ a) = c root(n, a)` for rational radicands, `c > 0`, also beside sines). Each
+  decides the read expression by `refTextP` and appends a bracketed line that names the
+  hypothesis.
+* In `integratePE` (default mode), the `simpRad` guard refusal first tries `a155ProdPE`, the
+  same reading on the parsed expression, and then integrates the read expression.
+* `a155ProdSmall` is a size gate on both product routes. It requires that the radicands be
+  polynomials in `t` whose degrees add up to at most 3. Without it,
+  `(2x + √(x² + 1)√(x² + 3) acosh(x² + 2)) eˣ/(√(x² + 1)√(x² + 3))` went from "outside" in 0.3 s
+  to more than 25 s (a genus-1 curve under an exponential). With the gate it is refused in
+  1.7 s.
+* `PE.a155Assoc` makes `(u·√a)·√b` adjacent: sympy writes `2*sqrt(x/2 - 1)*sqrt(x/2 + 1)`,
+  which parses left-associated.
+* The parser reads `asech z` and `acsch z` with `1/z = exp(−a)` when `z = exp a` (`invArg`).
+  `acsch(eˣ)` then has the one node `exp(−x)` and is decided like `asinh(e⁻ˣ)`.
+
+**29c. Why not `x = tan t`, `x = sinh t`.** The task proposed a change of variable for
+`tanh(atan x)` and `cos(asinh u)`. It was not needed for these inputs:
+
+* `tanh(atan x)` is `(E − 1)/(E + 1)` with `E = exp(2 atan x)`, a hyperexponential over `ℚ(x)`.
+  The tower routes refused it only because the parser's `tanh` has the two nodes `exp(atan x)`
+  and `exp(−atan x)` (`depRun` relates only positive multiples). After `ExpInv`, `hexpDecide`
+  decides it (N, Rothstein–Trager: the residue `1 + x²` is not constant).
+* `cos(asinh(x/3))`, `tanh(asinh x)`, `sin(asinh(2x + 1))`, `x cos(asinh x)` were already
+  decided on main (`trxU`, the conic substitution).
+* The inputs that remained, `(tan(asinh(x/3))² + 1)/(3√(x²/9 + 1))` (A0487) and
+  `cos(x) asinh(x/2) + sin(x)/√(x² + 4)`, failed only because the two forms of one radical
+  were different nodes (29b, `a155RadText`).
+
+A real `x = sinh t` reading (`AsinTrigSub`'s model with `D S = C`, `D C = S`, `C² − S² = 1`) is
+left for inputs such as `tan(asinh x)`, `exp(asinh x) cos(asinh x)` and `cos(atan x)` (refused
+on main and here).
+
+**29d. Measured (Mac mini, load 11–16, `rtb --ref`).**
+
+| input | main 0451edf | a155 |
+|---|---|---|
+| `exp(x) + acosh(2x)/(x²+1) + 2atan(x)/(√(2x−1)√(2x+1))` (f017) | outside 1.2 s | E 1.4–2.0 s |
+| `eˣ acosh(2x+3) + 2eˣ/(√(2x+2)√(2x+4))` (f255) | outside 0.3 s | E 1.5–2.3 s |
+| `x eˣ/(√(eˣ+2)√eˣ) + acosh(eˣ+1)` (f248) | outside 0.4 s | E 0.3–0.5 s |
+| `tanh(atan x)`, `x tanh(atan x)` (f372, f352) | outside 0.2 s | N 0.2 s |
+| `x acsch(eˣ)`, `acsch(eˣ)/x`, `x asech(e⁻ˣ)` (f515, f520, f531) | outside 0.1 s | N 0.8–2.3 s |
+| `(tan(asinh(x/3))²+1)/(3√(x²/9+1))` (A0487) | outside 3.6 s | E 6.0–6.5 s (load) |
+
+The scan: 68 inputs of a152's fresh and progress lists that contain `acosh`, `acsch`, `asech`,
+`tanh(atan …)`, `asinh(x/c)` or a product of square roots (`work/scan.txt`, `rtb --ref`,
+25 s). On main 3 are decided, 55 are outside and 10 time out. Here 22 are decided (12 E, 10 N),
+35 are outside and 11 time out. The 19 newly decided are `f017`, `f032`, `f248`, `f254`,
+`f255`, `f352`, `f372`, `f515`, `f520`, `f531`, `A0454`, `A0487`, `A0507`, `A1198`, `Aa034`,
+`Ap12`, `Ff0432`, `Ff0474`, `Ff1150`. No answer changed. One input went from outside to a
+timeout, `A0517`: main refuses it in 2.2 s, and now it takes more than 25 s. Its radicals
+`√(x²/4 + 1)` and `√(x² + 4)` are unified, and the chain then runs past the limit on the
+unified form.
+
+**29e. Not done.**
+
+* The trigonometric inputs of the acosh cluster (`f022`, `f034`: `sin x acosh(x + 2)` beside the
+  product) stay unsupported. Even with the radicals merged by hand, "trigonometric functions
+  with these logarithms" is the refusal: the log of an algebraic function beside sines is
+  survey item 5.
+* `f025` and `f252` read correctly but time out. `f252` has the radical `√(x⁴ + 4x² + 3)`, a
+  genus-1 curve, under an exponential (more than 60 s with the radicals merged by hand). The
+  size gate now refuses it at once. `f025` has two radicals `√(x² + 1)` and `√(x² + 4x + 3)` with
+  a logarithm.
+* One input became slower without changing its answer. In
+  `(3√(1 − x²)√(4 − x²)(asin(x/2) + asin x) cos(3x + 2) + …)` the radicals are now unified, but
+  the chain still finds it outside the class, after 10.5 s where main took 0.05 s. Every late
+  reading reruns the chain, and that is where the time goes.
+* `f257` and `f265` (`asech(e⁻ˣ)` beside `√(1 − e⁻²ˣ)`) need `RealBranch` with Laurent powers
+  `exp(−kb) = t⁻ᵏ`, and even the hand-merged form takes 39 s and is outside the class.
+* `f254`, `f256`: `acsch`/`asech` of `x² + 1`, `x²/4`; the radicand is quartic (genus 1).
+* Item 3 (`e^{−√x} asin x`, §28f) is not started: it needs a hyperexponential decider over the
+  composite of `√x` and `√(1 − x²)`.

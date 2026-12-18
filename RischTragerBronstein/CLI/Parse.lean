@@ -258,6 +258,7 @@ import RischTragerBronstein.Mixed.LWCheckG
 import RischTragerBronstein.Mixed.AsinMore2
 import RischTragerBronstein.Mixed.LamTower
 import RischTragerBronstein.Mixed.LogConstRw
+import RischTragerBronstein.Mixed.ProdBranch
 
 /-!
 # Text input for the integrator
@@ -439,6 +440,13 @@ def canonName (s : String) : String :=
         let l := s.toLower
         if fnNames.contains l then l else (fnAlias l).getD s
 
+/-- (a155) `1/z`, an exponential `exp a` read as `exp(−a)` (and `exp(−a)` as `exp a`): an
+identity of the real functions. -/
+def invArg : PE → PE
+  | .exp (.neg a) => .exp a
+  | .exp a => .exp (.neg a)
+  | e => .inv e
+
 /-- Apply a named function (the hyperbolic functions are rewritten with `exp`). -/
 def applyFn (s : String) (e : PE) : PE :=
   let ep : PE := .exp e
@@ -482,10 +490,12 @@ def applyFn (s : String) (e : PE) : PE :=
     .mul half (.log (.mul (.add (.num 1) e) (.inv (.add (.num 1) (.neg e)))))
   | "acoth" | "arcoth" =>
     .mul half (.log (.mul (.add e (.num 1)) (.inv (.add e (.num (-1))))))
+  -- (a155) `1/z` of an exponential `z = exp a` read as `exp(−a)` (`exp(−(−a)) = exp a`), so that
+  -- `acsch(eˣ) = asinh(e⁻ˣ)` has one exponential node
   | "asech" | "arsech" =>
-    .log (.add (.inv e) (.root 2 (.add (.mul (.inv e) (.inv e)) (.num (-1)))))
+    .log (.add (invArg e) (.root 2 (.add (.mul (invArg e) (invArg e)) (.num (-1)))))
   | "acsch" | "arcsch" =>
-    .log (.add (.inv e) (.root 2 (.add (.mul (.inv e) (.inv e)) (.num 1))))
+    .log (.add (invArg e) (.root 2 (.add (.mul (invArg e) (invArg e)) (.num 1))))
   -- (a120) logarithms to a constant base: `log(a)/log(b)`
   | "log10" => .mul (.log e) (.inv (.log (.num 10)))
   | "log2" => .mul (.log e) (.inv (.log (.num 2)))
@@ -5862,6 +5872,68 @@ def towerAnti (p0 : PE) : Option (List String) := do
       ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"])
   else none
 
+/-- (a155) `Uni.UE` as `PE` (`ueToPE`, for the routes before its definition). -/
+def a155ToPE : Uni.UE → PE
+  | .x => .x
+  | .cst q => .num q
+  | .add a b => .add (a155ToPE a) (a155ToPE b)
+  | .mul a b => .mul (a155ToPE a) (a155ToPE b)
+  | .neg a => .neg (a155ToPE a)
+  | .inv a => .inv (a155ToPE a)
+  | .root n a => .root n (a155ToPE a)
+  | .exp a => .exp (a155ToPE a)
+  | .log a => .log (a155ToPE a)
+  | .atan a => .atan (a155ToPE a)
+
+/-- (a155) Two square roots of a product made adjacent: `(u · √r) · √s = u · (√r · √s)`,
+`(−√r) · √s = −(√r · √s)` (`2 √(x/2 − 1) √(x/2 + 1)`), an identity in every field. -/
+def PE.a155Assoc : PE → PE
+  | .mul (.mul u (.root 2 r)) (.root 2 s) =>
+    .mul u.a155Assoc (.mul (.root 2 r.a155Assoc) (.root 2 s.a155Assoc))
+  | .mul (.neg (.root 2 r)) (.root 2 s) => .neg (.mul (.root 2 r.a155Assoc) (.root 2 s.a155Assoc))
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add a.a155Assoc b.a155Assoc
+  | .mul a b => .mul a.a155Assoc b.a155Assoc
+  | .neg a => .neg a.a155Assoc
+  | .inv a => .inv a.a155Assoc
+  | .exp a => .exp a.a155Assoc
+  | .log a => .log a.a155Assoc
+  | .root n a => .root n a.a155Assoc
+  | .sin a => .sin a.a155Assoc
+  | .cos a => .cos a.a155Assoc
+  | .atan a => .atan a.a155Assoc
+
+/-- (a155) The size gate of the product reading: the radicands `a`, `b` are polynomials in the
+subterm `t` of the plan whose degrees add up to at most 3 (`√(x² + 1) √(x² + 3)`, a genus-1
+curve under an exponential, ran past 25 s after the reading; the cut costs no decided input). -/
+def a155ProdSmall (pl : Uni.PBPlan) : Bool :=
+  let deg : CPoly ℚ → ℕ := fun q ↦ (q.reverse.dropWhile (· == 0)).length - 1
+  match Uni.ratIn pl.br.t pl.a, Uni.ratIn pl.br.t pl.b with
+  | some (n1, d1), some (n2, d2) => deg d1 == 0 && deg d2 == 0 && deg n1 + deg n2 ≤ 3
+  | _, _ => false
+
+/-- (a155) **The products of two square roots read on their real branch** (`Uni.pbFind`,
+`Mixed/ProdBranch.lean`): the expression with `root(2, a) · root(2, b)` replaced by
+`σ r root(2, c)`, and the lines that state the reading under the hypothesis `ProdBranch`
+(`Uni.pbRun_spec`; true of the real principal roots: `Uni.prodBranch_real`). -/
+def a155ProdPE (p : PE) : Option (PE × List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.a155Assoc.toUE
+  let pl ← Uni.pbFind ue
+  if !a155ProdSmall pl then none
+  let pr := (a155ToPE pl.P).str
+  let tm := (a155ToPE pl.T).str
+  pure (a155ToPE (pl.base ue), [s!"read with the product {pr} = {tm} on the real branch",
+    "[the reading under the hypothesis ProdBranch: " ++ pr ++ " = " ++ tm ++ " wherever " ++
+      (a155ToPE pl.a).str ++ " >= 0, " ++ (a155ToPE pl.b).str ++ " >= 0, " ++
+      (a155ToPE pl.br.s).str ++ " >= 0 (the real principal roots: prodBranch_real; the product " ++
+      "of the radicands = r^2 * (" ++ (a155ToPE pl.br.s).str ++ ") with r = " ++
+      (a155ToPE pl.br.rT).str ++ " as rational functions of " ++ (a155ToPE pl.br.t).str ++
+      ", the sign of r by the sign certificate sgnCert with the cuts " ++ toString pl.br.cuts ++
+      "; pbRun_spec: a correct decision of the read expression is the decision for the input " ++
+      "in every realization satisfying ProdBranch)]"])
+
 open Curves CPoly in
 /-- **Integrate a parsed expression** (`d`: the number of substitutions made so far). -/
 partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool := false) :
@@ -6113,6 +6185,10 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
   -- under certificates that speak of `p` or of its canonical form (wrong answers `N` for
   -- integrands zero on their real domain, such as `√((x−5)²(1−x³)) + (x−5)√(1−x³)`)
   if p != p0 && !signGuard p0 p then
+    -- (a155) products of square roots read on their real branch (`a155ProdPE`)
+    match a155ProdPE p0 with
+    | some (q, ls) => ls ++ integratePE d q skip chain
+    | none =>
     ["unsupported: the reading of the radicals (simpRad) does not have the values of the input"]
   else
   -- fallback for radicals over `exp(q x)`: `u = exp(q₀ x)`
@@ -15548,6 +15624,142 @@ def refTextP (p : PE) (search : Bool := true) (cert : Bool := true) : List Strin
       then r
       else (parts ()).getD r
 
+/-- (a155) Does a list of answer lines contain a decision? -/
+def a155Decided (r : List String) : Bool :=
+  r.any fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary"
+
+/-- (a155) **A product of two square roots on its real branch** (`Mixed/ProdBranch.lean`):
+`√(u − 1) √(u + 1)` (sympy's derivative of `acosh u`) beside the node `√(u² − 1)` of `acosh u`:
+the products `root(2, a) · root(2, b)` replaced by `σ r root(2, c)` (`a b = r² c` as rational
+functions of one subterm, `σ` the sign of `r` where `c > 0` by a sign certificate; `Uni.pbFind`,
+checked by `PBPlan.ok`), and the read expression decided by `dec` (the reference chain with the
+mode's flags): `Uni.pbRun_spec`, the decision of a correct decider on the read expression is the
+decision for the input in every realization satisfying `ProdBranch`, true of the real principal
+roots (`Uni.prodBranch_real`). `none` without a decision. -/
+def a155ProdText (p : PE) (dec : PE → List String) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.a155Assoc.toUE
+  let pl ← Uni.pbFind ue
+  if !a155ProdSmall pl then none
+  let r := dec (ueToPE (pl.base ue))
+  if !a155Decided r then none
+  let pr := (ueToPE pl.P).str
+  let tm := (ueToPE pl.T).str
+  pure (s!"read with the product {pr} = {tm} on the real branch" :: r ++
+    ["[read under the hypothesis ProdBranch: " ++ pr ++ " = " ++ tm ++ " wherever " ++
+      (ueToPE pl.a).str ++ " >= 0, " ++ (ueToPE pl.b).str ++ " >= 0, " ++
+      (ueToPE pl.br.s).str ++ " >= 0 (the real principal roots; checked by prodBranch_real: " ++
+      "the product of the radicands = r^2 * (" ++ (ueToPE pl.br.s).str ++ ") with r = " ++
+      (ueToPE pl.br.rT).str ++ " as rational functions of " ++ (ueToPE pl.br.t).str ++
+      ", the sign of r by the sign certificate sgnCert with the cuts " ++ toString pl.br.cuts ++
+      "); the products replaced by the term, the two roots put back as 0 * root (repl_core, " ++
+      "zsum_spec): the decision above, of a correct decider on the read expression, is the " ++
+      "decision for the input in every realization satisfying ProdBranch (pbRun_spec)]"])
+
+/-- (a155) The exponentials `exp(−b)` of the expression whose `exp b` is a node too, `b` not a
+polynomial in `x` (`tanh(atan x)`: `exp(atan x)`, `exp(−atan x)`). -/
+def a155ExpNegs (ue : Uni.UE) : List Uni.UE :=
+  (ue.nodes.filterMap fun (n : Uni.UE) ↦ match n with
+    | .exp (.neg b) => if (Uni.UE.polyOf b).isNone && decide (Uni.UE.exp b ∈ ue.nodes) then some b
+      else none
+    | _ => none).eraseDups
+
+/-- (a155) **`exp(−b)` read as `1/exp(b)`** (`Mixed/ProdBranch.lean`, `Uni.expInvRun`): the node
+`exp(−b)` replaced by `1/exp(b)` when `exp b` is a node too and `b` is not a polynomial
+(`tanh(atan x) = (e^{atan x} − e^{−atan x})/(e^{atan x} + e^{−atan x})`, a hyperexponential over
+`ℚ(x)` with one node), the read expression decided by `dec`: `Uni.expInvRun_spec`, under the
+hypothesis `ExpInv` (`exp(−b) = 1/exp(b)`, true of the real exponential: `Uni.expInv_real`).
+`none` without a decision. -/
+def a155ExpInvText (p : PE) (dec : PE → List String) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let b ← (a155ExpNegs ue).head?
+  let r0 := Uni.UE.exp (.neg b)
+  let t0 := Uni.UE.inv (.exp b)
+  let e' := Uni.UE.repl r0 t0 ue
+  if !(Uni.replOK r0 t0 e' ue) then none
+  let r := dec (ueToPE e')
+  if !a155Decided r then none
+  pure (s!"read with exp(-({(ueToPE b).str})) = 1/exp({(ueToPE b).str})" :: r ++
+    ["[read under the hypothesis ExpInv: exp(-b) = 1/exp(b) for b = " ++ (ueToPE b).str ++
+      " (true of the real exponential: expInv_real); the node replaced by the term (repl_core): " ++
+      "the decision above, of a correct decider on the read expression, is the decision for the " ++
+      "input in every realization satisfying ExpInv (expInvRun_spec, nodeRun_spec)]"])
+
+/-- (a155) `root(n, a)` replaced by `t` everywhere. -/
+def PE.a155ReplRoot (n : ℕ) (a t : PE) : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add u v => .add (PE.a155ReplRoot n a t u) (PE.a155ReplRoot n a t v)
+  | .mul u v => .mul (PE.a155ReplRoot n a t u) (PE.a155ReplRoot n a t v)
+  | .neg u => .neg (PE.a155ReplRoot n a t u)
+  | .inv u => .inv (PE.a155ReplRoot n a t u)
+  | .exp u => .exp (PE.a155ReplRoot n a t u)
+  | .log u => .log (PE.a155ReplRoot n a t u)
+  | .root m u => if m = n ∧ u = a then t else .root m (PE.a155ReplRoot n a t u)
+  | .sin u => .sin (PE.a155ReplRoot n a t u)
+  | .cos u => .cos (PE.a155ReplRoot n a t u)
+  | .atan u => .atan (PE.a155ReplRoot n a t u)
+
+/-- (a155) `c > 0` with `a₁ = cⁿ a₂` as rational functions of `x`, if there is one. -/
+def a155RootRatio (n : ℕ) (a₁ a₂ : PE) : Option ℚ := do
+  let (p₁, q₁) ← a₁.rat?
+  let (p₂, q₂) ← a₂.rat?
+  let l := CPoly.trim (CPoly.mul p₁ q₂)
+  let r := CPoly.trim (CPoly.mul p₂ q₁)
+  if l = [] ∨ r = [] then none
+  let k := l.getLastD 0 / r.getLastD 0
+  if CPoly.trim (CPoly.smul k r) != l then none
+  let c ← qroot? n k
+  if c ≤ 0 then none else pure c
+
+/-- (a155) **Radicals of radicands equal up to a constant factor read as one**
+(`√(x²/9 + 1)` beside the `√((x/3)² + 1)` of `asinh(x/3)`; `√(x² + 4) = 2 √((x/2)² + 1)`):
+`root(n, cⁿ a) = c root(n, a)` for `c > 0` rational and `a` rational in `x`, an identity of the
+real principal roots (`RealBranch` with the constant `r = c`, `realBranch_real`), applied in the
+parsed expression (also beside sines and cosines). The first radical of each class is kept.
+`none` when no two radicals are related. -/
+def PE.a155RadUnify (p : PE) : Option (PE × List String) :=
+  let rs := p.radicands.filter fun (na : ℕ × PE) ↦ (na.2.rat?).isSome
+  let step : (PE × List String) → (ℕ × PE) → (PE × List String) := fun acc na ↦
+    let rep := rs.find? fun (mb : ℕ × PE) ↦ mb.1 = na.1 ∧ mb.2 != na.2 ∧
+      (a155RootRatio na.1 na.2 mb.2).isSome
+    match rep with
+    | some (m, b) =>
+      -- only to an earlier radical of the class
+      if (rs.idxOf (m, b)) < (rs.idxOf na) then
+        match a155RootRatio na.1 na.2 b with
+        | some c =>
+          let t : PE := if c = 1 then .root m b else .mul (.num c) (.root m b)
+          (PE.a155ReplRoot na.1 na.2 t acc.1,
+            acc.2 ++ [s!"root({na.2.str}, {na.1}) = {t.str}"])
+        | none => acc
+      else acc
+    | none => acc
+  let r := rs.foldl step (p, [])
+  if r.2.isEmpty then none else some r
+
+/-- (a155) The reading `a155RadUnify`, the read expression decided by `dec`. -/
+def a155RadText (p : PE) (dec : PE → List String) : Option (List String) := do
+  let (q, ls) ← p.a155RadUnify
+  let r := dec q
+  if !a155Decided r then none
+  pure (("read with radicals of radicands equal up to a constant factor as one: " ++
+      ", ".intercalate ls) :: r ++
+    ["[read with root(n, c^n a) = c root(n, a) (c > 0 rational, a rational in x: the same " ++
+      "real principal root; RealBranch with r = c, realBranch_real): the decision above is " ++
+      "the decision for the expression read that way]"])
+
+/-- (a155) **The readings tried when the reference chain gives no decision**: the product of two
+square roots on its real branch (`a155ProdText`), `exp(−b)` as `1/exp(b)` (`a155ExpInvText`),
+radicals of radicands equal up to a constant factor as one (`a155RadText`), each with the chain
+itself as the decider of the read expression: no answer of the chain changes. -/
+def a155Late (p : PE) (search cert : Bool) (r : List String) : List String :=
+  if a155Decided r then r
+  else (((a155ProdText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
+    a155ExpInvText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
+    a155RadText p fun (q : PE) ↦ refTextP q search cert).getD r
+
 /-- **A certified antiderivative alone** (`trigAnti`, `atanAnti`, `towerAnti`: a candidate
 checked by `trig_spec`, `mono1_spec`, `Lev.spec`), for `rtb`, which runs it beside the full
 answer: the full answer reaches `towerAnti` only after the decision routes, which can take long
@@ -15569,7 +15781,7 @@ def towerText (s : String) : Option (List String) :=
 have no common node also part by part, `refTextP`). -/
 def refText (s : String) (search : Bool := true) (cert : Bool := true) : List String :=
   match parse s with
-  | .ok p => refTextP p search cert
+  | .ok p => a155Late p search cert (refTextP p search cert)
   | .error m => refTextE (.error m) search cert
 
 /-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the
