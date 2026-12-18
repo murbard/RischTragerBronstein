@@ -734,3 +734,126 @@ changed against the baselines, slowest 9.4 s (default), 9.3 s (`--total`), 6.8 s
   `a > 0`.
 * The perfect-power reading takes at most two even radicals (four readings) and radicands of
   total degree ≤ 64.
+
+## a168: the remaining sample-point readings turned into theorems; denominators out of radicals
+
+Four of the readings that the tool stated on the answer line as identities checked at sample
+points now cite theorems, and a new proved reading decides asech/acsch beside radicals. New
+modules (no `sorry`, no new axiom): `Mixed/ShiftRead.lean`, `Mixed/SplitRead.lean`,
+`Mixed/RootRead.lean`; `ShiftRead` is added to `schanuelModules` of `scripts/audit/Axioms.lean`
+(its `uok_a158_real` goes through `uok_real`, like a162's `uok_shiftX_real`).
+
+### 1. a158's `exp(a x + c)` reading (`Mixed/ShiftRead.lean`)
+
+a162 proved the translation (`hei_shiftX`) and the congruence step (`hei_gR_congr`); the reading
+itself was computed on `PE` and checked at sample points. Now:
+
+* `linU` (affine expressions `c + k x`), `expRead`, `readS σ` (the mirror of `PE.a158ShiftRead`)
+  and `degS σ` (the constant `D`; the equations of `a158Deg`: the summands of a sum carry one
+  constant, the arguments of `log` and `atan` none, roots divide it by `n ≠ 0`).
+* `fv_shiftRead`: `fv (shiftX σ e) z = e^D · fv (readS σ e) z` at every complex `z` (canonical
+  model `ov0`). The root step is `cpow_exp_mul`: `(e^d w)^s = e^{d s} w^s` for real `d`, any `w`,
+  `s ≠ 0` (`Complex.log_ofReal_mul`: a positive real factor does not move the argument), so the
+  principal branch needs no condition.
+* `ρM_scale`, `ρM_shiftRead`, `ρM_readShift`: the germ of each node of the translated input is
+  `e^{D'}` times the germ of the corresponding node of the reading (both `0` when not
+  meromorphic: no `Good` needed); `val_shiftRead`: the same for the values in `Mer z₀`.
+* `nodes_shiftX`, `degS_node`, `readS_node` (the reading of a node is a node of the reading or
+  the constant `1`, from `exp(c)`), `node_readS`: the generators correspond.
+* **`hei_shiftRead`**: `DS_eq_of_mem` + `hei_congr_DS` + `hei_const_mul_iff`; **`hei_a158`**:
+  `∫ f(x) dx` elementary at `z₀` iff `∫ g(y) dy` at `z₀ − σ` (with `hei_shiftX`);
+  `uok_a158_real` with a `UOK` decider.
+* CLI (`a158ExpShiftText`): `ue ← p.toUE`, `D ← degS σ ue`, and `g.toUE = some (readS σ ue)`
+  replace the comparison at sample points; the answer line cites `fv_shiftRead` and `hei_a158`.
+
+Before/after on `√(eˣ + e^{2−x})` (`--ref`, N, 0.26 s → 0.23 s): "…root(n, exp(d) a) =
+exp(d/n) root(n, a) where a >= 0 (…shiftX_rv, expAdd_rv, rootExp_rv); the reading agrees with the
+input at sample points: …" becomes "…(the principal branch, any a): g is the reading readS s of
+the input (checked on the expressions), and the input at y + s is exp(1/2) g(y) at every point
+(Uni.RM.fv_shiftRead; D = degS s); … (Uni.RM.hei_a158 …)". All a158 vectors keep their answers.
+
+### 2. a164's split reading (`Mixed/SplitRead.lean`)
+
+`facU`, `cancelU`, `prU`, `mkU`, `termsU`, `sumU`, `splitU` mirror `PE.a164Fac`, `a164Cancel`,
+`a164Mk`, `PE.terms`, `sumPE`, `PE.a164Split`. In any field (`CharZero`):
+
+* `facU_val`: `val e = c ∏ n / ∏ d`, unconditionally (`(ab)⁻¹ = a⁻¹b⁻¹` in a field);
+* `cancelU_val`: `∏ n / ∏ d = ∏ n' / ∏ d'` when the factors of `d` are nonzero;
+* `InvNZ x ρ p`: no denominator of `p` vanishes (every `inv a` met through `+`, `·`, `−`, `⁻¹` has
+  `val a ≠ 0`): the input is defined at the point. `facU_nz`, `facU_inv`, `termsU_inv`: the
+  cancelled factors are such denominators;
+* **`split_val`**: `splitU p = some ts`, `InvNZ x ρ p` ⇒ `val p = val (sumU ts)`.
+
+So the nonvanishing hypothesis is discharged by the domain of the input: at every point where
+the input is defined (real functions: `ℝ` with the node values at `t`), the reading has the same
+value. CLI (`a164SplitText`): without sines and cosines the parts are checked to be
+`splitU (p.toUE)` and `q.toUE = sumU …`; the line says "an identity at every point where the
+input is defined, its denominators nonzero there (Uni.RM.split_val, …; the parts checked to be
+those of Uni.RM.splitU)". With sines or cosines (`toUE` fails) the old sample check and line stay.
+A0517 (E, 2.7 s) and n3 (N, 1.0 s) now print the proved line.
+
+### 3. Odd roots of negative perfect powers (`Mixed/RootRead.lean`)
+
+`rv` reads `root(n, ·)` as `rpow`, which for a negative base is `|b|^{1/n} cos(π/n)`, not a real
+root. `oddRt n b` (`b^{1/n}` for `b ≥ 0`, `−(−b)^{1/n}` otherwise) is the real odd root
+(`oddRt_pow_self`: `oddRt n b ^ n = b`), `rvO` the real functions with it for odd `n`:
+
+* `oddRt_pow`, `rootPowOdd_rvO`: `root(n, aⁿ) = a` at every real point (odd `n`);
+* `rvO_replR`: replacing the node `root(n, b)` by `a` (`replR`, the mirror of `a155ReplRoot`) keeps
+  the real function of any expression when `b = aⁿ`;
+* `rvO_eq_rv`: `rvO = rv` where the radicands are positive (`PosAt`).
+
+CLI (`a162PowText`): the sample check of the odd readings is dropped (`b = aⁿ` is checked
+exactly by `a162PowBase`); the line cites `rootPowOdd_rvO`, `rvO_replR`, and for odd readings only
+"the decision for the input on every interval where it is defined". Rubi 229
+`1/(3·5^{3/7}(x⁷)^{3/7} + 2)`: E, 19 ms, before and after; `eˣ((−x²−1)³)^{1/3}` (a < 0 everywhere):
+E 6 ms before and after (main's sample check accepted it as well); the change is in what the
+line cites, no vector changes its answer.
+
+### 4. asech, acsch beside radicals (`rootDen_rv`, `a168DenText`)
+
+The parser reads `asech u = log(1/u + √(1/u² − 1))`, `acsch u = log(1/u + √(1/u² + 1))`, so
+`asech(x²/4) − 2/√(1 − x⁴/16)` has two radicals `√(16/x⁴ − 1)`, `√(1 − x⁴/16)` and `acsch(log x)`
+the radical `√(1/L² + 1)` beside the input's `√(1 + L⁻²)`. `rootDen_rv`: `root(n, P/K^{n m}) =
+root(n, P)/|K|^m` for even `n` where `P ≥ 0`; `rootDenPos_rv`/`rootDenNeg_rv` for the sign of `K`.
+The reading `a168DenText` (late: `a168Late` after `a164Late` in `refText`): for each radical
+`root(n, b)`, `n` even ≤ 12, whose radicand has one atom `K` (`x` or a node) and is `P(K)/K^{n m}`
+as a rational function of `K` (`a168DenSplit`: `rat?` after `K ↦ x`, reduced by the gcd,
+denominator a monomial, `P·q₀ = p₀·x^{nm}` checked exactly), `root(n, b)` is replaced by
+`root(n, P(K))·(Kᵐ)⁻¹`, for odd `m` also by its negative, one sign per atom `K` (an interval where
+`K` has a sign); every reading decided by a162's chain (so a155 unifies `√(16 − x⁴)` with
+`√(1 − x⁴/16)`), all with the same decision. At most four radicals, two atoms with odd `m`.
+
+(times from the final benchmark runs, load 9–13; main run by hand)
+
+| input | main (`--ref` / default) | a168 `--ref` / default / `--total` / `--nocert` |
+| --- | --- | --- |
+| f025 `asech(x²/4) − 2/√(1 − x⁴/16)` | outside 0.8 s / unsupported 8.0 s | E 1.6 / 4.1 / 2.2 / 1.7 s |
+| f044 `−asech(x²/4)/x² − 2/(x²√(1 − x⁴/16))` | outside 0.9 s / unsupported 8.0 s | E 1.8 / 4.1 / 2.3 / 1.9 s |
+| f063 `−acsch(log x)/x² − 1/(x²√(1 + log(x)⁻²) log(x)²)` | outside 0.3 s / unsupported 1.4 s | E 0.6 / 1.6 / 1.3 / 0.5 s |
+| f082 `acsch(log x) − 1/(√(1 + log(x)⁻²) log(x)²)` | outside 0.1 s / unsupported 1.1 s | E 0.2 / 1.1 / 0.8 / 0.15 s |
+| `acsch(log x)/x` | outside 0.05 s / unsupported 8.0 s | E 0.12 / 4.1 / 4.1 / 0.10 s |
+| `asech(x²/4) − 1/√(1 − x⁴/16)` | outside 0.8 s / unsupported 8.0 s | N 1.7 / 2.1 / 2.6 / 2.0 s |
+| `acsch(log x)` | outside 0.02 s / unsupported 0.2 s | N 2.0 / 2.6 / 2.4 / 2.8 s |
+
+### Not done
+
+* **Item 3, the `cos h` hypothesis of `tDecideSN` / `tDecideSA`, and `D.rt ≠ []` in `lwG_ne_dep`**:
+  not attempted. The theorems are stated in abstract fields with `S = sin β`, `C = cos β` and
+  constants `P = cos h`, `Q = sin h`; a real-function version needs a germ model in which `β` is
+  the common base of the arguments (`RealModelTrig`'s `eT bs e` has `exp(i bⱼ)`, not `exp(i β)`),
+  the identities `US.rot S C P Q k n = (cos, sin)(kβ + nh)` for the germs (multiple-angle
+  polynomials `UT.csK`), the generation hypothesis of `tDecideSN_spec` in that field, and the
+  transfer of elementary integrability between `ℂ(x, exp(iβ), …)` and `ℂ(x, exp(i bⱼ), …)`
+  (algebraic over each other). `transcendental_cos` itself is already proved
+  (`mu_transc_of_algebraic`). `D.rt ≠ []` needs the principal-branch proof of the root words of
+  `DepPlan` (a165 left it for the same reason).
+* a162's `a162ExpConstText` (`exp(k x + c) = e^c exp(x/m)^{km}`, `expAff_real`) and
+  `a162ExpAsinhText` still state a sample check; they were not in this task's list.
+
+### Benchmarks (5469 vectors, final binary)
+
+default ok 5469 (4300 / 1036 / 72 certified, 2466 s, slowest 8.2 s); `--total` ok 5469 (4313 /
+1156, 2793 s, 8.3 s); `--ref` ok 5469 (2946 / 2523, 1425 s, 6.9 s); `--nocert` 60 s ok 5469
+(2951 / 2518, 1539 s, 7.0 s); wrong 0, timeout 0 everywhere; no answer changed against
+`tests/baseline*.txt`.

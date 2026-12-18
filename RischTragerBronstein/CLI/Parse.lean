@@ -277,6 +277,9 @@ import RischTragerBronstein.Mixed.UnifiedLinRoot
 import RischTragerBronstein.Mixed.AffineVar
 import RischTragerBronstein.Mixed.BranchRead
 import RischTragerBronstein.Mixed.ReadField
+import RischTragerBronstein.Mixed.ShiftRead
+import RischTragerBronstein.Mixed.SplitRead
+import RischTragerBronstein.Mixed.RootRead
 
 /-!
 # Text input for the integrator
@@ -16478,16 +16481,17 @@ def PE.a158Shift (σ : ℚ) : PE → PE
 /-- (a158) **`exp(a x + c)` with constant offsets, under radicals and beside other exponentials**
 (`√(eˣ + e^{x/2+1})`, `√(eˣ + e^{2−x})`): the translation `x = y + σ` with `σ` solving the
 equations of `a158Deg`, so that the input is `e^D g(y)`, `g` without constant exponentials
-(`exp(k x + c) = e^{c + kσ} exp(k y)`, `root(n, e^d a) = e^{d/n} root(n, a)`: `Uni.RM.shiftX_rv`,
-`expAdd_rv`, `rootExp_rv`), checked at sample points; `g` decided by `dec` (the reference chain):
-a translation (`Uni.RM.hei_shiftX`, a162) and a nonzero constant factor keep the elementary
-integrability. Gated: an
+(`exp(k x + c) = e^{c + kσ} exp(k y)`, `root(n, e^d a) = e^{d/n} root(n, a)`); (a168) `g` is
+checked to be the reading `Uni.RM.readS σ` of the input on `Uni.UE` and `D` is its constant
+`Uni.RM.degS σ`, so the decision for `g` (by `dec`, the reference chain) is the decision for
+the input (`Uni.RM.hei_a158`: the translation `hei_shiftX`, a162, and the same field of the
+functions up to the constant `e^D`, `hei_shiftRead`); no sample points. Gated: an
 exponential with a nonzero constant offset or a translation, no trigonometric function. -/
 def a158ExpShiftText (p : PE) (dec : PE → List String) : Option (List String) := do
   if !p.trigArgsAll.isEmpty then none
   let args := p.expArgsAll
   if args.isEmpty then none
-  let (d, eqs) ← p.a158Deg
+  let (_, eqs) ← p.a158Deg
   let eqs := eqs.filter fun (e : (ℚ × ℚ) × (ℚ × ℚ)) ↦ e.1 != e.2
   let σ : ℚ := match eqs.find? (fun (e : (ℚ × ℚ) × (ℚ × ℚ)) ↦ e.1.2 != e.2.2) with
     | some e => (e.2.1 - e.1.1) / (e.1.2 - e.2.2)
@@ -16497,24 +16501,25 @@ def a158ExpShiftText (p : PE) (dec : PE → List String) : Option (List String) 
   if !args.any (fun (a : PE) ↦ match a.polyC? with
       | some q => q.getD 0 0 + q.getD 1 0 * σ != 0 || σ != 0
       | none => false) then none
-  let D := d.1 + d.2 * σ
   let g := p.a158ShiftRead σ
-  let lhs := p.a158Shift σ
-  let rhs : PE := if D = 0 then g else .mul (.exp (.num D)) g
-  if !agree (fun (t : Float) ↦ lhs.evR t) (fun (t : Float) ↦ rhs.evR t) then none
+  -- (a168) the reading on `UE`: `g` is `readS σ` of the input, `D` its constant (`degS σ`)
+  let ue ← p.toUE
+  let D ← Uni.RM.degS σ ue
+  if g.toUE != some (Uni.RM.readS σ ue) then none
   let r := dec g
   if !a155Decided r then none
   pure ((s!"read with x = y + {qStr σ}: the integrand is " ++
       (if D = 0 then "" else s!"exp({qStr D})*") ++ "g(y), g = " ++ g.str ++ " (y written x)") ::
     r ++
     ["[read with exp(k x + c) = exp(c + k s) exp(k y) at x = y + s, s = " ++ qStr σ ++
-      ", and root(n, exp(d) a) = exp(d/n) root(n, a) where a >= 0 (identities of the real " ++
-      "functions: Uni.RM.shiftX_rv, expAdd_rv, rootExp_rv); the reading agrees with the input " ++
-      "at sample points: the translation keeps the elementary integrability (Uni.RM." ++
-      "hei_shiftX: int f(x) dx is elementary at z0 iff int f(y + s) dy is at z0 - s, in the " ++
-      "differential fields of the functions; a162), and so does the nonzero constant factor " ++
-      "exp(" ++ qStr D ++ ") (HasElementaryIntegral.const_mul), so the decision above for g " ++
-      "is the decision for the input]"])
+      ", and root(n, exp(d) a) = exp(d/n) root(n, a) (the principal branch, any a): g is " ++
+      "the reading readS s of the input (checked on the expressions), and the input at y + s " ++
+      "is exp(" ++ qStr D ++ ") g(y) at every point (Uni.RM.fv_shiftRead; D = degS s); each " ++
+      "node of the translated input is a constant times a node of g or a constant, so the two " ++
+      "differential fields of the functions are the same, and the translation keeps the " ++
+      "elementary integrability (Uni.RM.hei_a158: int f(x) dx is elementary at z0 iff " ++
+      "int g(y) dy is at z0 - s; hei_shiftX, a162; hei_shiftRead, a168), so the decision " ++
+      "above for g is the decision for the input]"])
 
 /-- (a160) **The gate of the reading `a155RadUnify`** (the tool's order, no part of a theorem):
 beside sines and cosines, one radical left after the reading; no radical of an expression with a
@@ -17017,16 +17022,14 @@ def a162Variants (ps : List (ℕ × PE × PE)) (p : PE) : List (PE × List Strin
 `root(n, aⁿ) = a` where `a ≥ 0` (`Uni.RM.rootPow_rv`), `root(n, aⁿ) = |a|` for even `n`
 (`Uni.RM.rootPowAbs_rv`), `b = aⁿ` checked as rational functions of `x` (`a162PowBase`). For an
 even `n` both signs of `a` are read (`|a| = a` or `−a` on an interval where `a` has a sign) and
-must give the same decision; for an odd `n` the reading `a` must agree with the input at sample
-points. Each reading is decided by `dec`. At most two even radicals. -/
+must give the same decision; (a168) for an odd `n` the reading `a` holds at every real point
+with the real odd root (`Uni.RM.rootPowOdd_rvO`, `rvO_replR`), no sample points. Each reading is decided by `dec`. At most two even radicals. -/
 def a162PowText (p : PE) (dec : PE → List String) : Option (List String) := do
   let ps := p.a162Pows
   if ps.isEmpty then none
   let ev := ps.filter fun (t : ℕ × PE × PE) ↦ t.1 % 2 == 0
   if ev.length > 2 then none
   let odd := ps.filter fun (t : ℕ × PE × PE) ↦ t.1 % 2 == 1
-  let pOdd := odd.foldl (fun (acc : PE) (t : ℕ × PE × PE) ↦ PE.a155ReplRoot t.1 t.2.1 t.2.2 acc) p
-  if !odd.isEmpty && !agree (fun t ↦ p.evR t) (fun t ↦ pOdd.evR t) then none
   let vs := a162Variants ps p
   let (v0, ls0) ← vs.head?
   let r0 := dec v0
@@ -17043,13 +17046,16 @@ def a162PowText (p : PE) (dec : PE → List String) : Option (List String) := do
     "root(n, a^n) = |a| for even n (Uni.RM.rootPowAbs_rv), |a| = a or -a on an interval where " ++
       "a has a sign: both signs read and decided, with the same decision; "
   let oddTxt : String := if odd.isEmpty then "" else
-    "root(n, a^n) = a where a >= 0 for odd n (the real principal root: Uni.RM.rootPow_rv; the " ++
-      "reading agrees with the input at sample points); "
+    "root(n, a^n) = a for odd n at every real point, the odd roots read as the real odd " ++
+      "roots (Uni.RM.rootPowOdd_rvO, rvO_replR: the real function of the input is that of " ++
+      "the reading; the principal root where a > 0, rvO_eq_rv, rootPow_rv); "
   pure (("read with the radicands that are perfect powers on their real branch: " ++
       ", ".intercalate ls0) :: r0 ++ more ++
     ["[read with " ++ evTxt ++ oddTxt ++ "b = a^n checked as rational functions of x " ++
       "(a162PowBase): the decision above, the same for every reading, is the decision for the " ++
-      "input on every interval where the radicands are positive and a has a sign]"])
+      "input on every interval where " ++
+      (if ev.isEmpty then "it is defined" else "the radicands are positive and a has a sign") ++
+      "]"])
 
 /-- (a162) **`exp(asinh L)` beside `asinh L`** (a160's `exp(asinh x) tan(asinh x)`): the reading
 `PE.powRead` (`exp(log u) = u` for `u > 0`, `Uni.RM.expLog_rv`; for the parser's `asinh L`,
@@ -17202,22 +17208,33 @@ def PE.a164Split (p : PE) : Option (List PE) := do
 
 /-- (a164) **A quotient split into parts without common nodes** (A0517:
 `(asinh(x/2)/(3x + 1) − 2 log(√(x log(−x − 2) + 1) + 3))′` over one common denominator): the
-terms of the numerator over the denominator, common factors cancelled (`PE.a164Split`; an
-identity where the cancelled factors are nonzero, checked at sample points in complex
-arithmetic), then the parts decided in their own fields (`termwiseRef`, `hei_iff_steps`,
-`termwise_el`, `termwise_not`); `none` with fewer than two groups of terms or without a
-decision. -/
+terms of the numerator over the denominator, common factors cancelled (`PE.a164Split`), then
+the parts decided in their own fields (`termwiseRef`, `hei_iff_steps`, `termwise_el`,
+`termwise_not`); `none` with fewer than two groups of terms or without a decision. (a168) Without
+sines and cosines the parts are checked to be those of `Uni.RM.splitU` on `Uni.UE`, and the
+reading is an identity wherever the input is defined (`Uni.RM.split_val`: in every field, when no
+denominator of the input vanishes; the cancelled factors are denominators of the input); with
+them, the reading is checked at sample points in complex arithmetic. -/
 def a164SplitText (p : PE) (dec : PE → List String) : Option (List String) := do
   let ts ← p.a164Split
   if (termGroups ts).length < 2 then none
   let q := sumPE ts
-  let fin (v : CF) : Option CF := if v.isFin then some v else none
-  if (RTB.NumEval.candPts.filter fun (t : Float) ↦ (fin (p.a154EvC t)).isSome).length < 4 then none
-  if !agree (fun t ↦ fin (p.a154EvC t)) (fun t ↦ fin (q.a154EvC t)) 6 then none
+  let proved : Bool := match p.toUE, ts.mapM PE.toUE with
+    | some ue, some tus => Uni.RM.splitU ue == some tus && q.toUE == some (Uni.RM.sumU tus)
+    | _, _ => false
+  if !proved then
+    let fin (v : CF) : Option CF := if v.isFin then some v else none
+    if (RTB.NumEval.candPts.filter fun (t : Float) ↦ (fin (p.a154EvC t)).isSome).length < 4 then
+      none
+    if !agree (fun t ↦ fin (p.a154EvC t)) (fun t ↦ fin (q.a154EvC t)) 6 then none
   let r ← termwiseRef dec q
   pure (("read as " ++ q.str ++ " (the terms of the numerator over the common denominator, " ++
-    "the factors common to a term and the denominator cancelled: an identity where these " ++
-    "factors are nonzero; the reading agrees with the input at sample points), then:") :: r)
+    "the factors common to a term and the denominator cancelled: " ++
+    (if proved then "an identity at every point where the input is defined, its denominators " ++
+      "nonzero there (Uni.RM.split_val, in every field where no denominator of the input " ++
+      "vanishes; the parts checked to be those of Uni.RM.splitU)"
+    else "an identity where these factors are nonzero; the reading agrees with the input at " ++
+      "sample points") ++ "), then:") :: r)
 
 /-- (a164) **The split reading, after a160's**, when no decision was reached. -/
 def a164Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List String) :
@@ -17226,12 +17243,115 @@ def a164Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List Stri
   else (a164SplitText p fun (q : PE) ↦ refTextP q search cert bud).getD r
 
 
+/-! ### (a168) Denominators out of radicals (asech, acsch beside radicals) -/
+
+/-- (a168) The atoms of a rational expression: `x` and the nodes outside sums, products,
+negations and inverses. -/
+def PE.a168Atoms : PE → List PE
+  | .add a b => a.a168Atoms ++ b.a168Atoms
+  | .mul a b => a.a168Atoms ++ b.a168Atoms
+  | .neg a => a.a168Atoms
+  | .inv a => a.a168Atoms
+  | .num _ => []
+  | e => [e]
+
+/-- (a168) The atom `K` replaced by `r` (outside the nodes). -/
+def PE.a168ReplA (K r : PE) : PE → PE
+  | .add a b => .add (PE.a168ReplA K r a) (PE.a168ReplA K r b)
+  | .mul a b => .mul (PE.a168ReplA K r a) (PE.a168ReplA K r b)
+  | .neg a => .neg (PE.a168ReplA K r a)
+  | .inv a => .inv (PE.a168ReplA K r a)
+  | e => if e = K then r else e
+
+/-- (a168) `Kᵐ`. -/
+def a168Pow (K : PE) : ℕ → PE
+  | 0 => .num 1
+  | 1 => K
+  | m + 1 => .mul (a168Pow K m) K
+
+/-- (a168) `root(n, b)` with `b = P(K)/K^{n m}` as rational functions of the only atom `K` of `b`
+(`n` even, `m ≥ 1`, `P` a polynomial; checked exactly): `(P(K), K, m)`. -/
+def a168DenSplit (n : ℕ) (b : PE) : Option (PE × PE × ℕ) := do
+  if n % 2 != 0 || n > 12 then none
+  let K ← match b.a168Atoms.eraseDups with
+    | [K] => some K
+    | _ => none
+  let (p0, q0) ← (PE.a168ReplA K .x b).rat?
+  let p0 := CPoly.trim p0
+  let q0 := CPoly.trim q0
+  if p0.isEmpty || q0.isEmpty then none
+  if p0.length + q0.length > 64 then none
+  let g := qgcd p0 q0
+  let p := qdiv p0 g
+  let q := qdiv q0 g
+  let j := q.length - 1
+  let c := q.getD j 0
+  if c == 0 then none
+  if !(q.take j).all (· == 0) then none
+  if j == 0 || j % n != 0 then none
+  let P := CPoly.trim (CPoly.smul c⁻¹ p)
+  if P.isEmpty then none
+  let xj : CPoly ℚ := List.replicate j 0 ++ [1]
+  if CPoly.trim (CPoly.mul P q0) != CPoly.trim (CPoly.mul p0 xj) then none
+  pure (PE.a168ReplA .x K (PE.ofPoly P), K, j / n)
+
+/-- (a168) **Denominators out of radicals** (`asech(x²/4) − 2/√(1 − x⁴/16)`: the parser's
+`asech u = log(1/u + √(1/u² − 1))` brings `√(16/x⁴ − 1)` beside `√(1 − x⁴/16)`;
+`acsch(log x)` brings `√(1/log(x)² + 1)` beside `√(1 + log(x)⁻²)`): each `root(n, b)` with
+`b = P/K^{n m}` (`a168DenSplit`, `n` even) read as `root(n, P)/|K|^m` (`Uni.RM.rootDen_rv`), with
+`|K|^m = Kᵐ` for even `m` and both signs `±Kᵐ` for odd `m` (`rootDenPos_rv`, `rootDenNeg_rv`, on an
+interval where `K` has a sign, one sign for each such `K`), every reading decided by `dec` with
+the same decision. At most four such radicals, two atoms `K` with odd `m`. -/
+def a168DenText (p : PE) (dec : PE → List String) : Option (List String) := do
+  let ds := p.radicands.eraseDups.filterMap fun (nb : ℕ × PE) ↦
+    (a168DenSplit nb.1 nb.2).map fun (r : PE × PE × ℕ) ↦ (nb.1, nb.2, r)
+  if ds.isEmpty || ds.length > 4 then none
+  -- the atoms `K` with an odd `m`: one sign each (an interval where `K` has a sign)
+  let ks : List PE := ((ds.filter fun (d : ℕ × PE × PE × PE × ℕ) ↦ d.2.2.2.2 % 2 == 1).map
+    fun (d : ℕ × PE × PE × PE × ℕ) ↦ d.2.2.2.1).eraseDups
+  if ks.length > 2 then none
+  let negss : List (List PE) := ks.foldl (fun (acc : List (List PE)) (K : PE) ↦
+    acc.flatMap fun (l : List PE) ↦ [l, l ++ [K]]) [[]]
+  let vs := negss.map fun (negs : List PE) ↦
+    ds.foldl (fun (v : PE × List String) (d : ℕ × PE × PE × PE × ℕ) ↦
+      let base : PE := .mul (.root d.1 d.2.2.1) (.inv (a168Pow d.2.2.2.1 d.2.2.2.2))
+      let s : PE := if d.2.2.2.2 % 2 == 1 && negs.contains d.2.2.2.1 then .neg base else base
+      (PE.a155ReplRoot d.1 d.2.1 s v.1, v.2 ++ [s!"root({d.2.1.str}, {d.1}) = {s.str}"]))
+      (p, [])
+  let (v0, ls0) ← vs.head?
+  let r0 := dec v0
+  if !a155Decided r0 then none
+  let e0 := r0.any fun (l : String) ↦ l.startsWith "elementary"
+  let others : List (List String × List String) :=
+    (vs.drop 1).map fun (v : PE × List String) ↦ (v.2, dec v.1)
+  if !others.all (fun (o : List String × List String) ↦ a155Decided o.2 &&
+      (o.2.any fun (l : String) ↦ l.startsWith "elementary") == e0) then none
+  let more : List String := others.map fun (o : List String × List String) ↦
+    "with " ++ ", ".intercalate o.1 ++ ": " ++ (if e0 then "elementary" else "not elementary") ++
+      " as well"
+  pure (("read with the denominators taken out of the radicals: " ++ ", ".intercalate ls0) ::
+    r0 ++ more ++
+    ["[read with root(n, P/K^(n m)) = root(n, P)/|K|^m for even n where P >= 0 (an identity " ++
+      "of the real functions: Uni.RM.rootDen_rv), b = P/K^(n m) checked as rational functions " ++
+      "of K (a168DenSplit), |K|^m = K^m for even m and K^m or (-K)^m on an interval where K " ++
+      "has a sign for odd m (rootDenPos_rv, rootDenNeg_rv): the decision above, the same for " ++
+      "every reading, is the decision for the input on every interval where the radicands " ++
+      "are positive and K has a sign]"])
+
+/-- (a168) **The denominators out of the radicals, after a164's**, when no decision was
+reached; each reading decided by the chain of a162 (with a155's unified radicals). -/
+def a168Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List String) :
+    List String :=
+  if a155Decided r then r
+  else (a168DenText p fun (q : PE) ↦ a162Chain q search cert bud).getD r
+
 /-- **The reference decision** on a string (`refTextE` on its parse; (a127) a sum whose parts
 have no common node also part by part, `refTextP`). -/
 def refText (s : String) (search : Bool := true) (cert : Bool := true)
     (bud : Option A161Bud := none) : List String :=
   match parse s with
-  | .ok p => a164Late p search cert bud (a162Late p search (a162Early p search cert bud))
+  | .ok p => a168Late p search cert bud
+      (a164Late p search cert bud (a162Late p search (a162Early p search cert bud)))
   | .error m => refTextE (.error m) search cert bud
 
 /-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the

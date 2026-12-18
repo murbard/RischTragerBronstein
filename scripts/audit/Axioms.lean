@@ -54,7 +54,9 @@ def schanuelModules : List Name :=
     -- (a165) Hermite–Lindemann for the single constant of the `UOKS` readings
     `RischTragerBronstein.Mixed.MuTransc,
     -- (a162) uok_shiftX_real / uok_affR_real through uok_real
-    `RischTragerBronstein.Mixed.AffineVar]
+    `RischTragerBronstein.Mixed.AffineVar,
+    -- (a168) uok_a158_real through uok_real
+    `RischTragerBronstein.Mixed.ShiftRead]
 
 def nameEndsWith (n : Name) (s : String) : Bool :=
   let t := n.toString
