@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.UnifiedConic
+import RischTragerBronstein.Mixed.UnifiedBudget
 import RischTragerBronstein.Mixed.UnifiedConicPt
 import RischTragerBronstein.Mixed.UnifiedHypLog
 import RischTragerBronstein.Mixed.UnifiedAsinSc
@@ -255,12 +256,16 @@ import RischTragerBronstein.Mixed.TrigExpMu
 import RischTragerBronstein.Mixed.TrigMu2
 import RischTragerBronstein.Mixed.LWCheck
 import RischTragerBronstein.Mixed.LWCheckG
+import RischTragerBronstein.Mixed.LWCheckDep
+import RischTragerBronstein.Mixed.GoodPoint
 import RischTragerBronstein.Mixed.AsinMore2
 import RischTragerBronstein.Mixed.LamTower
 import RischTragerBronstein.Mixed.LogConstRw
 import RischTragerBronstein.Mixed.LamTower2
 import RischTragerBronstein.Mixed.ConstReadRw
 import RischTragerBronstein.Mixed.ProdBranch
+import RischTragerBronstein.Mixed.SinhSub
+import RischTragerBronstein.Mixed.IbpAtan
 
 /-!
 # Text input for the integrator
@@ -3892,6 +3897,17 @@ def lwTextG (ws : String) (thm : String) : String :=
     "decision for the functions, sin b_j and cos b_j read as (t - 1/t)/(2i), (t + 1/t)/2 with " ++
     "t = exp(i b_j) in the field of germs, " ++ schanuelBy thm ++ "): "
 
+/-- (a159) A checked good point `z₀` for the real-model theorems (`Uni.RM.goodPt`), printed on
+the certificate line: `Good z₀ ov e` by `Uni.RM.goodPt_spec` for the expression `e` of the
+theorem, `ovs` the overridden nodes. -/
+def goodLine (ovs : List Uni.UE) (e : Uni.UE) : String :=
+  match Uni.RM.goodPt ovs e with
+  | some t => s!" [good point z0 = {qStr t}: Uni.RM.goodChk at z0 passed on the expression of " ++
+      "the theorem (the arguments of the nodes analytic at z0, the logarithms and roots of " ++
+      "positive values by outward-rounded rational enclosures), Good z0 by Uni.RM.goodPt_spec]"
+  | none => " [no good point among the candidates of Uni.RM.goodPts: the theorem holds at " ++
+      "every z0 with Good z0]"
+
 /-- (a157) The functions themselves: the theorem of `Mixed/RealModelTrig.lean` for a route. -/
 def funText (thm : String) : String :=
   "; for the functions (sin b_j, cos b_j, exp, the principal roots, in the field of the germs " ++
@@ -7198,6 +7214,166 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
       fun _ ↦ fst (multiQuadDecideG toB uR raw p)).orElse
       fun _ ↦ fst (ratSplitDecideG toB uR raw p))
 
+/-! ### (a161) The search budget of the reference function (`rtb --ref`)
+
+The certificate search of `uSearch` proposes front ends (`FrontSel`) whose runs are the costly
+part of a refusal: the exact torsion search over a number field (`torsSearch`, cost growing fast
+with the degree of the field) and the order search of the torsion oracle modulo two primes
+(`orderSearchR`, one principality test per step, the step `m` costing a linear system of size
+growing with `m`, up to the bound `B` of the front end: 80 or 140). Under a budget, a front end
+over a field of degree over `dcap` is not run, and every front end gets at most `bcap` steps of
+its order search (its bound `B` becomes `min B bcap`; `mcap` for the certificates of several
+radicals, `biquad` and `multi`). Both are counted in the certificate data,
+not on a clock: the answer is the same on every run. When the budgeted search finds no
+certificate, the first certificate it cut is found by a second pass of the search without runs,
+and the reference function refuses at once ("search budget exhausted"), instead of the fallback
+`uDecide` (whose own search runs the same front ends without the budget). The default mode has
+no budget. An answer under the budget is that of `Uni.uSearchAns` (`uSearchAns_spec`: correct
+for every search). -/
+
+/-- (a161) **The search budget**: the largest degree of the number field of a front end that is
+run (`dcap`), and the largest number of steps of the order search of a front end (`bcap`, and
+`mcap` in a certificate for several radicals). -/
+structure A161Bud where
+  /-- the steps of order search of a certificate on one radical curve -/
+  bcap : ℕ
+  /-- the largest degree of the field of a front end that is run -/
+  dcap : ℕ
+  /-- the steps of order search of a certificate for several radicals (`biquad`, `multi`) -/
+  mcap : ℕ
+
+/-- (a161) The budget of `rtb --ref` (`RTB_BCAP`, `RTB_DCAP`, `RTB_MCAP` change it;
+`RTB_NOBUDGET=1` removes it). Measured on the 5274 benchmark vectors (`--ref`): the largest field
+degree of a front end that answers is 8; the answers that need the search at all need at most 44
+steps of order search on one radical curve (`1/((x-1) cbrt(x^2+1))`) and 62 for several radicals
+(`1/(sqrt(x)+sqrt(x+1)+sqrt(x+2))`). -/
+def A161Bud.dflt : A161Bud := ⟨60, 10, 80⟩
+
+/-- (a161) The degree of the number field of a front end. -/
+def a161FsDeg : FrontSel → ℕ
+  | .supPts M _ => M.length - 1
+  | .supMob M _ _ => M.length - 1
+  | .hypPts M _ => M.length - 1
+  | .hypMob M _ _ => M.length - 1
+  | .supPtsO M _ => M.length - 1
+  | .supMobO M _ _ => M.length - 1
+
+/-- (a161) The bound of the order search of a front end. -/
+def a161FsB : FrontSel → ℕ
+  | .supPts _ B => B
+  | .supMob _ _ B => B
+  | .hypPts _ B => B
+  | .hypMob _ _ B => B
+  | .supPtsO _ B => B
+  | .supMobO _ _ B => B
+
+/-- (a161) The name of a front end. -/
+def a161FsName : FrontSel → String
+  | .supPts .. => "supPts"
+  | .supMob .. => "supMob"
+  | .hypPts .. => "hypPts"
+  | .hypMob .. => "hypMob"
+  | .supPtsO .. => "supPtsO"
+  | .supMobO .. => "supMobO"
+
+/-- (a161) A front end with at most `k` steps of order search. -/
+def a161FsCap (k : ℕ) : FrontSel → FrontSel
+  | .supPts M B => .supPts M (min B k)
+  | .supMob M e B => .supMob M e (min B k)
+  | .hypPts M B => .hypPts M (min B k)
+  | .hypMob M e B => .hypMob M e (min B k)
+  | .supPtsO M B => .supPtsO M (min B k)
+  | .supMobO M e B => .supMobO M e (min B k)
+
+/-- (a161) The front ends of a certificate on a radical curve. -/
+def a161KcFronts : KumCert → List FrontSel
+  | .front f => [f]
+  | .sub _ _ _ _ _ _ _ _ _ f => [f]
+  | .quot _ _ _ _ _ _ _ _ _ _ _ _ f => [f]
+  | .quotT _ _ _ _ _ _ _ _ _ _ c => a161KcFronts c
+  | _ => []
+
+/-- (a161) A certificate on a radical curve with at most `k` steps of order search. -/
+def a161KcCap (k : ℕ) : KumCert → KumCert
+  | .front f => .front (a161FsCap k f)
+  | .sub U V C RX RY n' p' A D f => .sub U V C RX RY n' p' A D (a161FsCap k f)
+  | .quot U V C RV RX RY kx ky n' p' A D f =>
+    .quot U V C RV RX RY kx ky n' p' A D (a161FsCap k f)
+  | .quotT U V C RX RY kx ky n' p' e' c => .quotT U V C RX RY kx ky n' p' e' (a161KcCap k c)
+  | c => c
+
+/-- (a161) The certificates on radical curves inside a certificate of `uRun`. -/
+def a161UcKs : Uni.UCert → List KumCert
+  | .single _ (.cert c) => [c]
+  | .single _ (.total cs) => cs
+  | .biquad _ _ _ _ c₁ c₂ c₃ => [c₁, c₂, c₃].filterMap id
+  | .biquadT _ _ _ _ cs₁ cs₂ cs₃ => cs₁ ++ cs₂ ++ cs₃
+  | .multi _ _ cs => cs.map fun (Sc : List ℕ × KumCert) ↦ Sc.2
+  | .multiT _ _ css => css.flatMap fun (Sc : List ℕ × List KumCert) ↦ Sc.2
+  | _ => []
+
+/-- (a161) A certificate of `uRun` with at most `k` steps of order search in its front ends. -/
+def a161UcCap (k : ℕ) : Uni.UCert → Uni.UCert
+  | .single pk (.cert c) => .single pk (.cert (a161KcCap k c))
+  | .single pk (.total cs) => .single pk (.total (cs.map (a161KcCap k)))
+  | .biquad a₁ a₂ cc g c₁ c₂ c₃ =>
+    .biquad a₁ a₂ cc g (c₁.map (a161KcCap k)) (c₂.map (a161KcCap k)) (c₃.map (a161KcCap k))
+  | .biquadT a₁ a₂ cc g cs₁ cs₂ cs₃ =>
+    .biquadT a₁ a₂ cc g (cs₁.map (a161KcCap k)) (cs₂.map (a161KcCap k)) (cs₃.map (a161KcCap k))
+  | .multi rs tbl cs =>
+    .multi rs tbl (cs.map fun (Sc : List ℕ × KumCert) ↦ (Sc.1, a161KcCap k Sc.2))
+  | .multiT rs tbl css =>
+    .multiT rs tbl (css.map fun (Sc : List ℕ × List KumCert) ↦ (Sc.1, Sc.2.map (a161KcCap k)))
+  | c => c
+
+/-- (a161) The steps of order search allowed to a certificate of `uRun`. -/
+def a161Cap (bud : A161Bud) : Uni.UCert → ℕ
+  | .biquad .. => bud.mcap
+  | .biquadT .. => bud.mcap
+  | .multi .. => bud.mcap
+  | .multiT .. => bud.mcap
+  | _ => bud.bcap
+
+/-- (a161) The first front end of a certificate that is over the budget, with its cap. -/
+def a161Over (bud : A161Bud) (c : Uni.UCert) : Option (FrontSel × ℕ) :=
+  (((a161UcKs c).flatMap a161KcFronts).find? fun (f : FrontSel) ↦
+    bud.dcap < a161FsDeg f || a161Cap bud c < a161FsB f).map fun f ↦ (f, a161Cap bud c)
+
+/-- (a161) **The run under the budget**: a certificate with a front end over a field of degree
+over `dcap` is not run; the others run with at most `a161Cap` steps of order search. -/
+def a161Run {τ : Type} (bud : A161Bud) (run : Uni.UCert → Option τ) (c : Uni.UCert) :
+    Option τ :=
+  if ((a161UcKs c).flatMap a161KcFronts).any fun (f : FrontSel) ↦ bud.dcap < a161FsDeg f then
+    none
+  else run (a161UcCap (a161Cap bud c) c)
+
+/-- (a161) **The certificate search of the tool under a budget** (the search of `uSearch`, each
+certificate run by `a161Run`). A search like any other for `Uni.uDecideS`, `Uni.uSearchAns`. -/
+def uSearchB (bud : A161Bud) (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
+  uSearch p τ (a161Run bud run)
+
+/-- (a161) The refusal for a front end over the budget. -/
+def a161Msg (bud : A161Bud) (fk : FrontSel × ℕ) : String :=
+  let f := fk.1
+  let d := a161FsDeg f
+  let B := a161FsB f
+  let n : ℕ := if bud.dcap < d then 0 else fk.2
+  s!"no answer: search budget exhausted at step {n} (rtb --ref): the front end {a161FsName f} " ++
+    s!"over a number field of degree {d}, with an order search of bound {B} " ++
+    (if bud.dcap < d then s!"(not run: degree over {bud.dcap})"
+      else s!"(stopped after {fk.2} steps)") ++
+    ", gave no certificate; the default mode runs the full search"
+
+/-- (a161) **The reference decision of one shape under the budget**: `.inl b`, the first answer
+of a certificate of the budgeted search (`Uni.uSearchAns`, correct by `uSearchAns_spec`);
+`.inr (some m)`, no answer and a certificate over the budget (the first one, found by a second
+pass of the search that runs nothing), with the refusal `m`; `.inr none`, no answer and no
+certificate over the budget: the search was the full one, and the caller runs the fallback. -/
+def a161Decide (bud : A161Bud) (p : PE) (ue : Uni.UE) : Bool ⊕ Option String :=
+  match Uni.uSearchAns (uSearchB bud p) ue with
+  | some b => .inl b
+  | none => .inr (uSearch p String fun (c : Uni.UCert) ↦ (a161Over bud c).map (a161Msg bud))
+
 /-- Several radicals: `linRad_spec`, `biquad_spec`, `multi_spec`. -/
 def twoRadDecide (p0 : PE) : Option (List String) :=
   ((linRadDecide p0).orElse fun _ ↦ biquadDecide p0).orElse fun _ ↦ multiQuadDecide p0
@@ -8557,6 +8733,13 @@ def PE.toUTN (kT : PE → Option (ℕ × ℚ)) : PE → Option Uni.UTN
     if k.den ≠ 1 ∨ k = 0 then none
     else pure (.cosK j k.num.natAbs)
   | q => if q.trigArgs.isEmpty then q.toUE.map Uni.UTN.u else none
+
+/-- (a159) `goodLine` for the reading `eT bs e` of the trigonometric routes. -/
+def goodTrig (p : PE) : String :=
+  let bk := trigBasesOf p.trigArgs
+  match bk.1.mapM PE.toUE, p.toUTN bk.2 with
+  | some bs, some e => goodLine [] (Uni.LW.eT bs e)
+  | _, _ => ""
 
 /-- The expression in `x`, the sines and the cosines of the multiples `k b` (`kB` gives `k`) and
 the sine and the cosine of `B`, as an expression of `Uni.TT`. -/
@@ -10164,7 +10347,7 @@ def a129Text (p : PE) (search : Bool)
           "daDecideH on the parsed expression: exp(a_i) = kappa^(m_i) exp(b)^(k_i) " ++
           "(ExpConstPlan.ok), kappa read as the transcendental constant log(q) of a fresh " ++
           "rational q, then the towers over Q(kappa) (lamTowerDecide) or the deciders of " ++
-          "daBig (expConstRun_spec, daDecideH_spec)]"]
+          "daBig (expConstRun_spec, daDecideH_spec)]" ++ goodLine [] ue]
     else
     pure [hd ++ s!", the constants k_i powers of exp({qStr c₀})", if b then "elementary" else "not elementary",
       s!"[certified decision under ExpConstRel {qStr c₀} (exp({qStr c₀}) a transcendental " ++
@@ -11732,8 +11915,8 @@ expression outside these is read first, and the reading is printed: exponentials
 multiples of one polynomial as powers of one exponential; sines and cosines of the integer
 multiples of one polynomial through `exp(i a)`, `i = root(−1, 2)`. `refTextE` takes the
 parsed expression (`refText` below parses the string). -/
-def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := true) :
-    List String :=
+def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := true)
+    (bud : Option A161Bud := none) : List String :=
   -- `cert = false` (`rtb --nocert`): no data proposed by unverified code either (covers of
   -- `covDecide`, `radCert`, the fixed tower certificates): the total deciders alone (the covers
   -- of a radical with factors of different multiplicities: `Uni.uDecideSC`, its candidates
@@ -12419,6 +12602,27 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- (and none on a radicand too heavy for the front ends, `Uni.sqrtHeavy`)
         let srchS := search && !(Uni.sqrtPConstCurveD 3 ue && !Uni.sqrtPConstCurveD 5 ue) &&
           !Uni.sqrtHeavy ue
+        -- (a161) under the search budget of `--ref`: the budgeted search; a refusal when it
+        -- found nothing and cut a certificate, on the class of `uDecide` (outside it the
+        -- fallback answers nothing and the chain goes on, as without a budget)
+        let a161 : Option (Bool ⊕ Option String) :=
+          match bud with
+          | some bd => if sC && srchS then some (a161Decide bd p ue) else none
+          | none => none
+        let a161r : Option (Bool ⊕ String) :=
+          match a161 with
+          | some (.inl b) => some (.inl b)
+          | some (.inr (some m)) => if Uni.uClass ue then some (.inr m) else none
+          | _ => none
+        match a161r with
+        | some (.inl b) => some ["integrand = " ++ p.str, ans b,
+            "[certified decision: the value of uSearchAns on the parsed expression: the first " ++
+              "answer of a certificate of the tool's search under the search budget of --ref " ++
+              "(uSearchAns_spec: correct for every search)]"]
+        | some (.inr m) => some ["integrand = " ++ p.str, m]
+        | none =>
+        -- (without an answer of the budgeted search, its fallback alone: the search was run)
+        let srchS := srchS && a161.isNone
         match (if sC then Uni.uDecideS (if srchS then uSearch p else fun _ _ ↦ none) ue
             else Uni.uDecideSC (if srchS then uSearch p else fun _ _ ↦ none) ue) with
         | some b => some ["integrand = " ++ p.str, ans b,
@@ -14005,14 +14209,14 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             lwTextG ws "Uni.LW.tokn_realG" ++ "the value of " ++ nm ++ " on the parsed " ++
               "expression: " ++ pairText ++ "; for two terms, (a_s - c a_t) m_s is elementary " ++
               "and a_t m_t is not, so the class is elementary exactly when W = 0 " ++
-              "(not_hei_pair_const, pairFind_spec; runTrigNK_spec, TOKN)]"]
+              "(not_hei_pair_const, pairFind_spec; runTrigNK_spec, TOKN)]" ++ goodTrig p]
         else
         if lwOk then
           pure [pairHd, ans false,
             lwTextT ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ pairText ++
               "; for two terms, (a_s - c a_t) m_s is elementary and a_t m_t is not, so the " ++
               "class is elementary exactly when W = 0 (not_hei_pair_const, pairFind_spec; " ++
-              "runTrigNK_spec, TOKN)]"]
+              "runTrigNK_spec, TOKN)]" ++ goodTrig p]
         else
         pure [pairHd, ans false,
           "[certified decision under the hypothesis that the constant W = " ++ ws ++
@@ -14099,7 +14303,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "elementary, m_t = K m_s (W = m_t/m_s + c for two terms, W = 1 + sum c_u m_u/m_s " ++
               "for a class reduced on the pivot s, not_hei_class); (a_s - c a_t) m_s is " ++
               "elementary and a_t m_t is not, so the class is elementary exactly when W = 0 " ++
-              "(not_hei_pair_const, pairFind_spec; runRealK_spec: runTrigNK on e + 0*cos(0))]"]
+              "(not_hei_pair_const, pairFind_spec; runRealK_spec: runTrigNK on e + 0*cos(0))]" ++ goodLine [] ue]
         else
         pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
           "[certified decision under the hypothesis that the constant W = " ++ ws ++
@@ -14158,7 +14362,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the " ++
           "exponential nodes and the roots of one radicand are powers of one branch, " ++
           "RealizesF; nothing is assumed between the sines, the cosines and the " ++
-          "exponentials" ++ funText "Uni.LW.trigDep_real" ++ ")]"])
+          "exponentials" ++ funText "Uni.LW.trigDep_real" ++ ")]" ++ goodTrig p])
     let trigDt : Thunk (Option (Bool × List String)) := Thunk.mk trigD0
     -- the classes of several terms of one character after `normDep` (`trigDepK_spec`): the
     -- answers of `tDecideXPCK`, `tDecideXLCK`, `tDecideXBCK` on the normal form, without
@@ -14194,7 +14398,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
             "S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the exponential " ++
             "nodes and the roots of one radicand are powers of one branch, RealizesF" ++
-            funText "Uni.LW.trigDepK_none_real" ++ ")]"]
+            funText "Uni.LW.trigDepK_none_real" ++ ")]" ++ goodTrig p]
       | some _ => none
     let trigDPK : Unit → Option (List String) := fun _ ↦ do
       let (r, nm) ← depPairT.get
@@ -14202,6 +14406,21 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       | none => none
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        -- (a159) `W ≠ 0` by the checked table on the normal form (`trigDepK_realG`)
+        let bkD := trigBasesOf p.trigArgs
+        let lwOkD : Bool := match bkD.1.mapM PE.toUE, p.toUTN bkD.2 with
+          | some bsD, some eD =>
+            let D := Uni.depPlan (eD.shadow bsD)
+            D.rt.isEmpty && Uni.LW.lwChkPN (bsD.map D.sub) (eD.mapU D.sub) w
+          | _, _ => false
+        if lwOkD then
+          pure [depPairHd, ans false,
+            lwTextG ws "Uni.LW.trigDepK_realG" ++ "W read over the nodes of the normal form " ++
+              "of normDep (no root family), their values the plan's products of powers, the " ++
+              "germs of their functions (Uni.LW.rho_germ, fv_sub); the value of trigDepK on " ++
+              "the parsed expression: the plan of normDep, checked by DepPlan.ok, then " ++ nm ++
+              " on the normal form: " ++ pairText ++ " (trigDepK_spec)]" ++ goodTrig p]
+        else
         pure [depPairHd, ans false,
           "[certified decision in the function semantics under the hypothesis that the " ++
             "constant W = " ++ ws ++ " is not zero (W = m_t/m_s + c for two terms, " ++
@@ -14298,7 +14517,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             lwTextG ws "Uni.LW.tokn_realG" ++ "W = c_0 + sum c_u m_u/m_s for the relation " ++
               "c_0 + sum c_u K_u = 0 that the constants making the class elementary satisfy: " ++
               "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
-              " (runTrigNK_spec, TOKN)]"]
+              " (runTrigNK_spec, TOKN)]" ++ goodTrig p]
         else
         pure [pairHd, ans false,
           multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
@@ -14364,7 +14583,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             lwText ws ++ "W = c_0 + sum c_u m_u/m_s for the relation c_0 + sum c_u K_u = 0 " ++
               "that the constants making the class elementary satisfy; the value of " ++ nm ++
               " on the parsed expression: " ++ multiKText ++
-              " (runRealK_spec: runTrigNK on e + 0*cos(0))]"]
+              " (runRealK_spec: runTrigNK on e + 0*cos(0))]" ++ goodLine [] ue]
         else
         pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
           multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
@@ -15012,7 +15231,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "exponential nodes and the roots of one radicand are powers of one branch, " ++
           "RealizesF, and prod (C_j + i S_j)^(m_j) = 1 in E[i] whenever sum m_j b_j = 0, " ++
           "TrigRel, true of sin and cos of functions; the new arguments get the values " ++
-          "prod (C_j + i S_j)^(g_j) of their vectors g" ++ funText "Uni.LW.trigLin_real" ++ ")]"]
+          "prod (C_j + i S_j)^(g_j) of their vectors g" ++ funText "Uni.LW.trigLin_real" ++ ")]" ++ goodTrig p]
     -- integer relations between the arguments, then a class rule under `W ≠ 0` (a91;
     -- `2 sin(x + eˣ) sin(eˣ) + 2 cos(x + 2eˣ) + cos(x + 2eˣ + 1)`): `TL.trigLinK` with the
     -- deciders of `TOKN` (`TL.trigLinK_spec`); after `trigL`, gated by the plan (one `trigLin`
@@ -15059,7 +15278,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         pure [hd, ans false,
           "[certified decision in the function semantics: " ++ lk ++ "; no constant makes " ++
             "the class elementary (TL.trigLinK_spec with no hypothesis: " ++ sem ++
-            funText "Uni.LW.trigLinK_none_real" ++ ")]"]
+            funText "Uni.LW.trigLinK_none_real" ++ ")]" ++ goodTrig p]
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
         -- (a157) `W ≠ 0` by the checked table, `LinHyp` for the functions (no `normDep`)
@@ -15068,7 +15287,19 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             lwTextG ws "Uni.LW.trigLinK_realG" ++ lk ++ " (TL.trigLinK_spec, " ++
               "TL.linRunK_toknr; the values exp(i u) = prod (C_j + i S_j)^(g_j) for " ++
               "u = sum g_j b_j are the germs exp(i u), RealizesF and TrigRel proved for the " ++
-              "functions)]"]
+              "functions)]" ++ goodTrig p]
+        else
+        -- (a159) the same after `normDep`: the table checked on the normal form
+        let Dd := Uni.depPlan (e.shadow bs)
+        if Uni.depOK (e.shadow bs) && Dd.rt.isEmpty &&
+            Uni.LW.lwChkP (bs.map Dd.sub) (e.mapU Dd.sub) w then
+          pure [hd, ans false,
+            lwTextG ws "Uni.LW.trigLinK_realG'" ++ "W read over the nodes of the normal form " ++
+              "of normDep (no root family), their values the plan's products of powers, the " ++
+              "germs of their functions (Uni.LW.rho_germ, fv_sub); " ++ lk ++
+              " (TL.trigLinK_spec, TL.linRunK_toknr; the values exp(i u) = prod " ++
+              "(C_j + i S_j)^(g_j) for u = sum g_j b_j are the germs exp(i u), RealizesF and " ++
+              "TrigRel proved for the functions)]" ++ goodTrig p]
         else
         pure [hd, ans false,
           "[certified decision in the function semantics under the hypothesis that the " ++
@@ -15807,16 +16038,17 @@ def a158Lam2Text (p : PE) : Option (List String) := do
 /-- (a147) **The readings tried when the chain gives no decision** (`a147ExpNestText`, then
 `a147SqText` with the chain itself as the decider of the read expression): no answer of the chain
 changes. -/
-def a147Late (p : PE) (search cert : Bool) (r : List String) : List String :=
+def a147Late (p : PE) (search cert : Bool) (r : List String) (bud : Option A161Bud := none) :
+    List String :=
   if r.any (fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary") then r
   else ((((a147ExpNestText p).orElse fun _ ↦ a151DepNestText p search).orElse fun _ ↦
-    a147SqText p fun (q : PE) ↦ refTextE (.ok q) search cert).orElse fun _ ↦
+    a147SqText p fun (q : PE) ↦ refTextE (.ok q) search cert bud).orElse fun _ ↦
     -- (a154) constant offsets of logarithms, constant bases; exp(k log u) beside sines
     (a154LamText p).orElse fun _ ↦
     -- (a158) two constant logarithms
     (a158Lam2Text p).orElse fun _ ↦
-    (a154PowTrigText p fun (q : PE) ↦ refTextE (.ok q) search cert).orElse fun _ ↦
-    a154ImText p fun (q : PE) ↦ refTextE (.ok q) search cert).getD r
+    (a154PowTrigText p fun (q : PE) ↦ refTextE (.ok q) search cert bud).orElse fun _ ↦
+    a154ImText p fun (q : PE) ↦ refTextE (.ok q) search cert bud).getD r
 
 /-- (a127) **The reference decision with the parts of a sum** (`termwiseRef`), when every part
 has nodes nested at most twice, or three times without a logarithm, a root or an arctangent in
@@ -15824,11 +16056,12 @@ the argument of a sine or a cosine (a part alone can take longer than the whole:
 `sin(asinh(3x))`):
 first, when the parts are of different kinds (their kinds of nodes differ), where the whole can
 take long; otherwise after the whole, when it gives no decision. -/
-def refTextP (p : PE) (search : Bool := true) (cert : Bool := true) : List String :=
+def refTextP (p : PE) (search : Bool := true) (cert : Bool := true)
+    (bud : Option A161Bud := none) : List String :=
   let whole : Unit → List String := fun _ ↦
-    a147Late p search cert (refTextE (.ok p) search cert)
+    a147Late p search cert (refTextE (.ok p) search cert bud) bud
   let parts : Unit → Option (List String) := fun _ ↦
-    termwiseRef (fun (q : PE) ↦ refTextE (.ok q) search cert) p
+    termwiseRef (fun (q : PE) ↦ refTextE (.ok q) search cert bud) p
   let gs := termGroups p.terms
   if gs.length < 2 || gs.any (fun (g : List PE × List PE) ↦ g.1.any fun (t : PE) ↦
       t.depthT > 3 || (t.depthT = 3 && t.trigLogArg)) then
@@ -16142,9 +16375,20 @@ def a158ExpShiftText (p : PE) (dec : PE → List String) : Option (List String) 
       ") keep the elementary integrability (HasElementaryIntegral.const_mul), so the decision " ++
       "above for g is the decision for the input]"])
 
+/-- (a160) **The gate of the reading `a155RadUnify`** (the tool's order, no part of a theorem):
+beside sines and cosines, one radical left after the reading; no radical of an expression with a
+logarithm. The unified radicals let the read expression into routes that the input itself
+leaves at once: the candidate search of `trxS` with two radicals beside `cos(3x + 2)` (10 s), and
+Euler's substitution for the one `√(x² + 4)` left beside `√(x log(−x − 2) + 1)` (A0517, more
+than 60 s). The decisions of a155's reading pass the gate. -/
+def a160RadGate (q : PE) : Bool :=
+  let rs := q.radicands
+  (q.trigArgs.isEmpty || rs.length ≤ 1) && rs.all fun (na : ℕ × PE) ↦ na.2.logArgs.isEmpty
+
 /-- (a155) The reading `a155RadUnify`, the read expression decided by `dec`. -/
 def a155RadText (p : PE) (dec : PE → List String) : Option (List String) := do
   let (q, ls) ← p.a155RadUnify
+  if !a160RadGate q then none
   let r := dec q
   if !a155Decided r then none
   pure (("read with radicals of radicands equal up to a constant factor as one: " ++
@@ -16157,14 +16401,131 @@ def a155RadText (p : PE) (dec : PE → List String) : Option (List String) := do
 square roots on its real branch (`a155ProdText`), `exp(−b)` as `1/exp(b)` (`a155ExpInvText`),
 radicals of radicands equal up to a constant factor as one (`a155RadText`), each with the chain
 itself as the decider of the read expression: no answer of the chain changes. -/
-def a155Late (p : PE) (search cert : Bool) (r : List String) : List String :=
+def a155Late (p : PE) (search cert : Bool) (r : List String) (bud : Option A161Bud := none) :
+    List String :=
   if a155Decided r then r
-  else (((((a155ProdText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
-    a155ExpInvText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
-    a155RadText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
+  else (((((a155ProdText p fun (q : PE) ↦ refTextP q search cert bud).orElse fun _ ↦
+    a155ExpInvText p fun (q : PE) ↦ refTextP q search cert bud).orElse fun _ ↦
+    a155RadText p fun (q : PE) ↦ refTextP q search cert bud).orElse fun _ ↦
     -- (a158) roots of constants; exp(a x + c) read over one base after a translation
-    a158RadText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
-    a158ExpShiftText p fun (q : PE) ↦ refTextP q search cert).getD r
+    a158RadText p fun (q : PE) ↦ refTextP q search cert bud).orElse fun _ ↦
+    a158ExpShiftText p fun (q : PE) ↦ refTextP q search cert bud).getD r
+
+/-- (a160) The parser's `asinh L` in a parsed expression: a logarithm `log(L + root(2, R))` with
+`L` linear, as `(L, R)`. -/
+def PE.a160Asinh (p : PE) : Option (PE × PE) :=
+  p.logArgs.findSome? fun (a : PE) ↦
+    match a with
+    | .add L (.root 2 R) =>
+      match L.toUE.bind Uni.AT.linOf with
+      | some (_, c) => if c ≠ 0 then some (L, R) else none
+      | none => none
+    | _ => none
+
+/-- (a160) `L = sinh t` on a parsed expression: `log(L + root(2, R)) ↦ t`, `root(2, R) ↦ cosh t`,
+`x ↦ (sinh t − q)/p`, the sines and cosines kept (for the antiderivative in `t`). -/
+def PE.a160ShRd (L R xt ct : PE) : PE → PE
+  | .x => xt
+  | .num c => .num c
+  | .add a b => if PE.add a b = .add L (.root 2 R) then .add xt ct
+    else .add (PE.a160ShRd L R xt ct a) (PE.a160ShRd L R xt ct b)
+  | .mul a b => .mul (PE.a160ShRd L R xt ct a) (PE.a160ShRd L R xt ct b)
+  | .neg a => .neg (PE.a160ShRd L R xt ct a)
+  | .inv a => .inv (PE.a160ShRd L R xt ct a)
+  | .exp a => .exp (PE.a160ShRd L R xt ct a)
+  | .log a => if a = .add L (.root 2 R) then .x else .log (PE.a160ShRd L R xt ct a)
+  | .root n a => if n = 2 ∧ a = R then ct else .root n (PE.a160ShRd L R xt ct a)
+  | .sin a => .sin (PE.a160ShRd L R xt ct a)
+  | .cos a => .cos (PE.a160ShRd L R xt ct a)
+  | .atan a => .atan (PE.a160ShRd L R xt ct a)
+
+/-- (a160) **`L = sinh t`** (`Mixed/SinhSub.lean`): `tan(asinh x)`, `exp(asinh(x/2)) cos(asinh(x/2))`.
+The node `asinh L = log(L + root(2, 1 + L²))` of a linear `L = q + p x` becomes the variable `t`,
+`exp t = L + root(2, 1 + L²)`, `x = (sinh t − q)/p`, `dx/dt = cosh t/p`; the sines and cosines
+read through `exp(i a)` before (a133's reading). Then `Uni.SH.shDecide`: `tqChainQ`, `tqChain`,
+`uDecideS` on the expression in `t` (`Uni.SH.shDecide_spec`). An elementary answer comes with the
+antiderivative in `t` when `trigAnti`, `expTrigAnti` or `towerAnti` finds one, transported back by
+`t = asinh L`. -/
+def a160SinhText (p : PE) (search : Bool) : Option (List String) := do
+  let (L, R) ← p.a160Asinh
+  if !((p.trigArgsAll ++ p.expArgsAll).all PE.a133NoDiv) then none
+  let ue ← if p.trigArgsAll.isEmpty then p.toUE else p.trigNestUE
+  if (Uni.expNodes ue).length > 3 then none
+  let d ← (Uni.SH.cands ue).find? fun (d : Uni.SH.Dat) ↦ Uni.SH.ok d ue
+  let b ← Uni.SH.shDecide (uSearchU search) ue
+  let Ls := L.str
+  let tL := s!"asinh({Ls})"
+  let anti : List String :=
+    if !b then [] else
+      let et : PE := .exp .x
+      let emt : PE := .exp (.neg .x)
+      let xt : PE := .mul (.add (.mul (.num (1 / 2)) (.add et (.neg emt))) (.num (-d.q)))
+        (.num (1 / d.p))
+      let ct : PE := .mul (.num (1 / 2)) (.add et emt)
+      let qt : PE := .mul (.mul ct (.num (1 / d.p))) (PE.a160ShRd L R xt ct p)
+      match ((trigAnti qt).orElse fun _ ↦ expTrigAnti qt).orElse fun _ ↦ towerAnti qt with
+      | some ls => s!"antiderivative in t = {tL} (x = (sinh(t) - ({qStr d.q}))/({qStr d.p})):" ::
+          ls.filterMap fun (l : String) ↦
+            if l.startsWith "[certified decision" || l.startsWith "elementary" then none
+            else if l.startsWith "[certified" then
+              some ("[certified antiderivative of the integrand in t (x = (sinh(t) - q)/p, " ++
+                "dx = cosh(t)/p dt), transported back by t = " ++ tL ++ " = log(" ++ Ls ++
+                " + sqrt(1 + (" ++ Ls ++ ")^2)), exp(t) = " ++ Ls ++ " + sqrt(1 + (" ++ Ls ++
+                ")^2) (chain rule): " ++ l.drop 1)
+            else some (renameVar "t" l)
+      | none => []
+  pure (["integrand = " ++ p.str ++ ", read with " ++ tL ++ " = t, exp(t) = " ++ Ls ++
+      " + sqrt(1 + (" ++ Ls ++ ")^2), x = (sinh(t) - (" ++ qStr d.q ++ "))/(" ++ qStr d.p ++
+      "), dx = cosh(t)/(" ++ qStr d.p ++ ") dt" ++
+      (if p.trigArgsAll.isEmpty then "" else
+        " (sin a = (u - 1/u)/(2i), cos a = (u + 1/u)/2, u = exp(i*a), i = root(-1, 2), before)"),
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of shDecide on the parsed expression: with L = q + p x, " ++
+      "C = root(2, 1 + L^2) and D = (C/p) d/dx, D L = C, D C = L, D A = 1 for A = log(L + C) " ++
+      "and D E = E for E = L + C; the expression read in t = A (x -> ((E - 1/E)/2 - q)/p, " ++
+      "C -> (E + 1/E)/2, A -> t, E = exp(t), the other nodes keeping their values, checked " ++
+      "by the reading back), times dx/dt = C/p, in the same field (sh_core, " ++
+      "hasElementaryIntegral_rescale_iff, shD_ok), then tqChainQ, tqChain or uDecideS " ++
+      "(shDecide_spec: correct in every differential field generated by x and values " ++
+      "realizing the nodes)]"] ++ anti)
+
+/-- (a160) **Integration by parts against an arctangent** (`Mixed/IbpAtan.lean`):
+`e^{−√x} asin x`, `2x e^{−x} asin(x²)`. `e = r θ + s` for `θ = atan a` (the parser's arcsine),
+`R′ = r` (a polynomial times one exponential of a linear argument, checked by `eqCheck` modulo a
+radical of `e`), then `e₂ = s − R a′/(1 + a²)` decided in its own field by `ibpD`; in `x`, else in
+`w = root(x, k)` (`Uni.ibpADecide_spec`). -/
+def a160IbpAText (p : PE) (search cert : Bool) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  let ue ← p.toUE
+  if !(ue.nodes.any fun (n : Uni.UE) ↦ match n with | .atan _ => true | _ => false) then none
+  if !(ue.nodes.any fun (n : Uni.UE) ↦ match n with | .root _ _ => true | _ => false) then none
+  if !(ue.nodes.any fun (n : Uni.UE) ↦ match n with | .exp _ => true | _ => false) then none
+  let radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
+    if cert then radCert else Uni.radCertL
+  let b ← Uni.ibpADecide (uSearchU search) radC ue
+  pure ["integrand = " ++ p.str ++ ", integrated by parts against an arctangent " ++
+      "(also after w = root(x, k), x = w^k)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of ibpADecide on the parsed expression: e = r atan(a) + s, " ++
+      "R' = r checked modulo the radical relation (eqCheck), e = (R atan(a))' + e2 with " ++
+      "e2 = s - R a'/(1 + a^2) decided in its own field by chainK, uDecideRtX or uDecideMob, of " ++
+      "which the field of e is the arctangent extension (ibpATry_spec, subG_spec); also after " ++
+      "w = root(x, k), the derivation rescaled by k w^(k-1) (uDecideRtG_spec) (ibpADecide_spec)]"]
+
+/-- (a160) **The readings tried after a155's**, when no decision was reached: `L = sinh t`
+(`a160SinhText`), on the input and on the input with radicals of radicands equal up to a
+constant factor read as one (`a155RadUnify`, `RealBranch` with `r = c`); integration by parts
+against an arctangent (`a160IbpAText`). -/
+def a160Late (p : PE) (search cert : Bool) (r : List String) : List String :=
+  if a155Decided r then r
+  else (((a160SinhText p search).orElse fun _ ↦ a160IbpAText p search cert).orElse fun _ ↦ do
+    let (q, ls) ← p.a155RadUnify
+    let r' ← a160SinhText q search
+    pure (("read with radicals of radicands equal up to a constant factor as one: " ++
+        ", ".intercalate ls) :: r' ++
+      ["[read with root(n, c^n a) = c root(n, a) (c > 0 rational, a rational in x: the same " ++
+        "real principal root; RealBranch with r = c, realBranch_real): the decision above is " ++
+        "the decision for the expression read that way]"])).getD r
 
 /-- **A certified antiderivative alone** (`trigAnti`, `atanAnti`, `towerAnti`: a candidate
 checked by `trig_spec`, `mono1_spec`, `Lev.spec`), for `rtb`, which runs it beside the full
@@ -16185,10 +16546,11 @@ def towerText (s : String) : Option (List String) :=
 
 /-- **The reference decision** on a string (`refTextE` on its parse; (a127) a sum whose parts
 have no common node also part by part, `refTextP`). -/
-def refText (s : String) (search : Bool := true) (cert : Bool := true) : List String :=
+def refText (s : String) (search : Bool := true) (cert : Bool := true)
+    (bud : Option A161Bud := none) : List String :=
   match parse s with
-  | .ok p => a155Late p search cert (refTextP p search cert)
-  | .error m => refTextE (.error m) search cert
+  | .ok p => a160Late p search cert (a155Late p search cert (refTextP p search cert bud) bud)
+  | .error m => refTextE (.error m) search cert bud
 
 /-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the
 integrand as a rational expression in `x`, `y`; `none` unless all are well formed. -/

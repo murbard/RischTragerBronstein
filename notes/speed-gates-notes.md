@@ -281,3 +281,121 @@ answers.
   single translation `x ↦ x − h`. The tower keeps two independent μ's, so the
   translation-invariance theorem alone would not reduce it to a142's one-μ route. Normal forms
   in ℚ(i)(μ₁)(μ₂) are the remaining route, and they were not attempted.
+
+<!-- a161: append to notes/speed-gates-notes.md (continues the a156 section "The algebraic burners").
+The survey of a161 is a separate new file, notes/survey161.md (continues notes/survey152.md),
+delivered as /media/bigdisk/rtb-scratch/agents/a161/survey161.md. -->
+
+## a161 (2026-12-18): a search budget for `rtb --ref`, counted in the certificates
+
+a156 left the algebraic burners of `--ref` (`uDecideS → uSearch → Sup…` torsion searches,
+`totalRNS → decideCurveQ`, `biquadUText`) alone: no shape test separates them from answered
+inputs. a161 passes a budget down to the certificates instead, as data.
+
+### Where the time of a refused `uSearch` goes
+
+`uSearch` proposes `UCert`s whose `KumCert`s end in a front end `FrontSel` (`supPts`, `supMob`,
+`hypPts`, `hypMob`, `supPtsO`, `supMobO`) over a number field `M`, with an **order-search bound**
+`B` (30, 80 or 140). Running a front end costs (a) the exact torsion search `torsSearch` over the
+field (`supPrincipalC`/`colsNF`/`branchCN`; grows fast with the degree of `M`, no fuel argument)
+and (b) the torsion oracle modulo two primes `orderSearchR`: one principality test `prinTestR` per
+step `m = 1 … B`, the step `m` a linear system growing with `m` (and with the size of the
+numbers: `cc044`, over a quadratic field, takes 2.5 s at 40 steps, 5 s at 50, 10.6 s at 60 and
+29 s at 80). Sampled on cc032 (`(x+1)(2x⁴−2x³+3x²−x−1)^{1/3}/(1−2x)`): `supPts` over a sextic
+field, B = 80, fails after 11.8 s, then the same with B = 140; with B capped at 40 each
+certificate takes ≈ 0.4 s.
+
+### Measured step counts (all 5274 vectors)
+
+* A diagnostic executable (not delivered; `a161/diag/A161Diag.lean`) traced every certificate of
+  `uSearch` on every vector (20 s limit, uncapped): 350+ vectors are answered by the search;
+  the field degree of an answering front end is at most 8 (`v00512` `supPts` deg 8,
+  `v00620` `hypMob` deg 8); 79 vectors are answered after certificates with B ≥ 80.
+* The 79 rerun with every bound capped at 40: 73 keep their answer; the others need more
+  (`v00406` 41–50, `v00511` 81–100, `v00512` 71–80 in the diagnostic).
+* **Which answers of `--ref` depend on the search at all:** all 3488 radical vectors under
+  `RTB_BCAP=0 RTB_DCAP=0` (every front end cut): 20 change (`root(x⁶+1, 6)`, `root(x⁸+3, 8)`,
+  `(√(x²+1)+√(x²+2))²`, `1/(x·∛(x³+4x²+3x+1))`, …); the other 3468 are answered by other routes
+  first (v00511 and v00512 among them).
+* Those 20 under the budget: 18 answered at 40 steps; **`1/((x−1)∛(x²+1))` needs exactly 44
+  steps** (`quotT` → `supPts` over a sextic field) and **`1/(√x+√(x+1)+√(x+2))` exactly 62**
+  (a `multi` certificate, `supPts` over an octic field). Distribution of the steps needed by the
+  20: ≤ 40 for 18, 44, 62.
+
+### The budget (`CLI/Parse.lean`, `Mixed/UnifiedBudget.lean`)
+
+* `A161Bud ⟨bcap, dcap, mcap⟩`, default `⟨60, 10, 80⟩`: a certificate with a front end over a
+  field of degree > `dcap` is not run; the others run with every order-search bound `B` replaced
+  by `min B cap`, `cap = mcap` for `biquad`/`biquadT`/`multi`/`multiT` certificates, `bcap`
+  otherwise (`a161Cap`, `a161UcCap`, `a161Run`). The margins: 60 > 44 (×1.36), 80 > 62 (×1.29),
+  10 > 8. The default mode has no budget; `RTB_BCAP`, `RTB_MCAP`, `RTB_DCAP` change the caps,
+  `RTB_NOBUDGET=1` removes the budget.
+* `uSearchB bud p τ run := uSearch p τ (a161Run bud run)` is a search like any other, and
+  `Uni.uSearchAns search e` (new, `Mixed/UnifiedBudget.lean`) is the first answer of `uRun` on the
+  certificates of a search, **without** the fallback `uDecide`. `uSearchAns_spec`: an answer of
+  `uSearchAns` is correct for every search (`#print axioms`: `propext`, `Classical.choice`,
+  `Quot.sound`).
+* `a161Decide` (in `refTextE`, at the `uDecideS` call): an answer of the budgeted search →
+  printed as `[certified decision: the value of uSearchAns … under the search budget of --ref
+  (uSearchAns_spec …)]`; no answer and a cut certificate (found by a second pass of `uSearch`
+  that runs nothing, `a161Over`) and `uClass` → `no answer: search budget exhausted at step N
+  (rtb --ref): the front end … over a number field of degree d, with an order search of bound B
+  (stopped after N steps | not run: degree over 10), gave no certificate; the default mode runs
+  the full search` (N = the cap, 0 for the degree gate); no answer and nothing cut → the existing
+  `uDecideS` path, unchanged (the full search ran, so nothing is lost). The refusal replaces the
+  fallback `uDecide` only when a certificate was cut.
+* Step counts, not time: the same input gives the same answer or refusal on every run.
+
+### Before / after (63 slow inputs of a156's list and the a152/a153 runs, `--ref`, 30 s limit, load 12–17)
+
+| | main 371a78d | a161 |
+|---|---:|---:|
+| answered | 1 (ra017 E) | 1 (ra017 E) |
+| refused by the budget | — | 18 |
+| … under 2 s | — | 10 (cc032 is 3.8 s, cc044 9.9 s) |
+| timeout 30 s | 62 | 44 |
+
+Refused by the budget (time after, all 30 s timeouts before): f459 0.7 s, ra003 0.8, ra004 0.5,
+ra011 1.4, ra012 2.4, ra015 3.4, ri088 1.8, ri108 1.3, ri111 1.3, ri113 0.8, ri114 1.5, s0992
+3.8, s1042 0.5, cc032 3.8, cc044 9.9, ra022 20.4, ra023 21.9, s0978 19.9 (the last three: the
+degree gate skips their degree-14/16 front ends; the remaining time is spent before them, in
+certificates under the caps or in other routes — not profiled).
+
+### Benchmark (5274 vectors, clone at 371a78d + a161, load 12–17)
+
+All four modes: ok 5274, wrong 0, timeout 0, no answer changed against `tests/baseline*.txt`,
+nothing over 10 s. Default 2617 s (slowest 9.1 s, `root(2x^6+1, 6)`), `--total` 2624 s (9.0 s),
+`--ref` 1717 s (9.4 s), `--nocert` 1266 s; the baselines (quiet Mac) 2130 / 2308 / 1198 / 1130 s —
+the difference is the load (12–17, other agents' runs). The 78 new vectors (`# a161`, from the
+survey) answer correctly in all four modes, at most 3 s.
+
+### Audit
+
+`scripts/audit/audit.py` (a153) on the clone, `schanuelModules` extended to the seven allowed
+module groups: AUDIT PASSED. It found `Mixed/KXPellEExample.lean` and `Mixed/KXMWExample4.lean`
+both declaring `Curves.MT.KXEx.A4`, `hchk4`, … (the root module imports both, as with
+`KXMWExample5` in 0451edf): `KXPellEExample` now lives in `Curves.MT.KXExPE`. 68 declarations
+use `RTB.Schanuel.schanuel`, all in the allowed modules (`Transcendence.SchanuelLog` 14,
+`LindemannLinear` 2, `Mixed.SchanuelReal` 9, `RealModel` 12, `RealModelTrig` 19, `LWCheck` 7,
+`LWCheckG` 4, `LogConstRw` 1).
+
+### Not done
+
+* **44 of the 63 still time out in `--ref`.** Their time is in front ends the budget does not
+  count: the exact torsion search `torsSearch` over fields of degree 6–8 (`quotT` → `supMob` over
+  a sextic: ri087, ri089, ri101–ri104, ri109, ri110, ri112, ri122, ri123, 23–30 s per
+  certificate; `supMob`/`hypMob` over octic fields: ri099, ri100, ra016, s0717), which has no
+  fuel argument and lives in `Mixed/KumSearch.lean` (below `Unified.lean`: a fuel there means
+  rebuilding most of the library); and routes before or outside `uDecideS`: trigonometric
+  inputs without a `UE` (ri082, ri092–ri095), the `where` curves (f470, f478, f480, f483: the
+  `algTextR`/`decideCurveQ` route), several square roots and Chebyshev binomials of two
+  linear radicals (ra001, ra002, ra024, ri083–ri085, s0974, s1011, s1023: `biquad`/`multi`
+  generation or other `refTextE` routes).
+* **`decideCurveQ` and `biquadUText` have no budget.** `decideCurveQ` is reached through the
+  fallback `uDecide` (`totalRNS → kumDecideTotalS → integrateKum → decideTotal`) and through
+  `algTextR`; a fuel would have to be added to `decideTotal`, which `decideTotal_decides`
+  proves complete — a budget there needs a new statement ("answer or out of fuel").
+* The budget is not applied to the long-sum path `longSumRef` of `--ref`.
+* A deterministic count of the *work* of a step (the size of the linear system of `prinTestR`)
+  would refuse cc044 faster than a count of steps; it needs `orderSearchR` to return its
+  work, a library change.

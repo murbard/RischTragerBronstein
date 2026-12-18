@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.TrigNestMu
+import RischTragerBronstein.Mixed.RatFuncCFast
 
 /-!
 # Two independent transcendental constants `μ₁ = exp(i h₁)`, `μ₂ = exp(i h₂)` (a144)

@@ -2070,6 +2070,7 @@ import RischTragerBronstein.Mixed.NatCurve
 import RischTragerBronstein.Mixed.KumGen
 import RischTragerBronstein.Mixed.KumRatSplit
 import RischTragerBronstein.Mixed.Unified
+import RischTragerBronstein.Mixed.UnifiedBudget
 import RischTragerBronstein.Mixed.UnifiedConst
 import RischTragerBronstein.Computable.ExpIndLam
 import RischTragerBronstein.Computable.TowerProblem
@@ -2476,3 +2477,8 @@ import RischTragerBronstein.Mixed.LogConstRw
 import RischTragerBronstein.Mixed.LamTower2
 import RischTragerBronstein.Mixed.ConstReadRw
 import RischTragerBronstein.Mixed.ProdBranch
+import RischTragerBronstein.Mixed.SinhSub
+import RischTragerBronstein.Mixed.IbpAtan
+import RischTragerBronstein.Mixed.RatFuncCFast
+import RischTragerBronstein.Mixed.LWCheckDep
+import RischTragerBronstein.Mixed.GoodPoint

@@ -187,7 +187,14 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else if nocert then pure ((longSumRef s false false).getD (refText s false false))
     else if reference then
       let srch := (← IO.getEnv "RTB_NOSEARCH").isNone
-      pure ((longSumRef s srch).getD (refText s srch))
+      -- (a161) the search budget of the reference function (`RTB_BCAP`, `RTB_DCAP`;
+      -- `RTB_NOBUDGET=1`: the full search, as in the default mode)
+      let noB := (← IO.getEnv "RTB_NOBUDGET").isSome
+      let bc := ((← IO.getEnv "RTB_BCAP").bind String.toNat?).getD A161Bud.dflt.bcap
+      let dc := ((← IO.getEnv "RTB_DCAP").bind String.toNat?).getD A161Bud.dflt.dcap
+      let mc := ((← IO.getEnv "RTB_MCAP").bind String.toNat?).getD A161Bud.dflt.mcap
+      let bud : Option A161Bud := if noB then none else some ⟨bc, dc, mc⟩
+      pure ((longSumRef s srch).getD (refText s srch true bud))
     -- (a95) a pseudo-elliptic integrand: a checked antiderivative (`pseudoText`), at once
     else if let (false, some r) := (anti, pseudoText s) then pure r
     -- the relation case (`relText`: the poles in a class of finite order on the curve of the

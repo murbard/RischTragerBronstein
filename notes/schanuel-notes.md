@@ -165,3 +165,81 @@ Result: 16 of the 18 hypothesis lines are discharged, at unchanged run time (0.2
 **Not covered.**
 - The two `trigDepK` lines with a dependent normalization (`x cos(e²ˣ+eˣ) cos x + x cos(e²ˣ+eˣ+1) cos x` and `x e²ˣ cos(eˣ) + cos(eˣ+1)`) still carry the hypothesis `W ≠ 0`. Here `W` lives in the field of the `normDep` normal form, which uses new nodes from `DepPlan`. Discharging it needs the germ values of the plan's `rho` and a transport of the realization between `RF (eT bs e)` and the normalized reading; `trigLinK_realG` likewise needs `depOK = false`.
 - The theorems are stated in the germ field at `z₀` and need `Good z₀ ov₀ (eT bs e)`, a point where the node functions are analytic and nonzero. The tool does not print such a point.
+
+<!-- continues notes/schanuel-notes.md (after the a157 section) -->
+
+## a159: `W ≠ 0` after `normDep`, a checked good point, TrigMu2 speed
+
+### `W ≠ 0` for the `normDep` normal form (`Mixed/LWCheckDep.lean`, namespace `Uni.LW`)
+
+a157 left two `trigDepK` lines under the hypothesis `W ≠ 0`
+(`x cos(e²ˣ+eˣ) cos x + x cos(e²ˣ+eˣ+1) cos x`, `x e²ˣ cos(eˣ) + cos(eˣ+1)`): their `W` is
+written over the nodes of the normal form `D.sub sh` of the plan `D = depPlan sh`, realized by
+`D.rho sh ρ` (a kept node keeps its value, a new node `exp(pb)` gets the Bézout word
+`∏ ρ(tᵢ)^{cᵢ}` of the members `exp(kᵢ pb)` of its family, `∑ cᵢ kᵢ = 1`). The transport, when the
+plan has no root family (`D.rt = []`, checked by the tool):
+
+* `fv_sub`: the function of `D.sub u` is the function of `u` (an exponential rewritten as
+  `depPowZU (exp(polyT pb)) k` has the function `exp(pb)^k = exp(k pb)`, `fv_of_expOf` from
+  `ex`'s `p − k·pb = 0`); `good_sub`: `Good` passes to the normal form;
+* `rho_germ`: for every node `t'` of `D.sub sh`, `D.rho sh ρM t' = ρM t'` in the germ field
+  (kept nodes by `rho_kept` and `fv_sub`; new nodes by `wprod_pow`: every member is
+  `exp(pb)^{kᵢ}` as a germ, so the word is `exp(pb)^{∑ cᵢ kᵢ} = exp(pb)`); `rho_coe`: the same
+  for the values in `RF z₀ ov₀ (eT bs e)` (`rho_map`, `rho_congr`);
+* `lwG_ne_dep`: a157's `lwG_ne` with the table checked on `(bs.map D.sub, e.mapU D.sub)` and the
+  realization `D.rho sh ρR` of the normal form (pivots nonzero by `DepPlan.realizes_sub`,
+  relations by `rel_germ_dep` on the normal form, arguments by `fv_arg_dep`);
+* `trigDepK_realG` (hypothesis of `trigDepK_spec` discharged, `lwChkPN` on the normalized data)
+  and `trigLinK_realG'` (`TL.trigLinK` with `depOK = true`, `LinHypT` through the plan: the
+  values `∏ (Cⱼ + i Sⱼ)^{βⱼ}` are the germs `exp(± I u)` since the normalized arguments have the
+  values of the arguments, `DepPlan.val_sub`).
+
+Wiring (`CLI/Parse.lean`): `trigDPK` prints the `lwTextG` line citing `trigDepK_realG` when
+`depPlan.rt = []` and `lwChkPN` passes on the normal form; `trigLK` cites `trigLinK_realG'` when
+`depOK`, `rt = []` and `lwChkP` pass on the normal form. Both lines now print "certified
+decision" (3.9 s, 0.7 s; the checks cost < 0.1 s).
+
+### A checked good point (`Mixed/GoodPoint.lean`, namespace `Uni.RM`)
+
+`gk ovs t e : Option (Option (ℚ × ℚ))` at a rational point `t`: `some r` means `Good t ov e`,
+the function analytic at `t`, and (for `r = some (lo, hi)`) a real value in `[lo, hi]`.
+Enclosures are outward-rounded to `2⁻⁶⁰` (`rdD`, `rdU`); `exp` by the degree-13 Taylor polynomial
+and the remainder of `Real.exp_bound` after `k` halvings, squared back with rounding
+(`expB_spec`); roots by an untrusted bisection whose endpoints are checked (`aⁿ ≤ lo`,
+`hi ≤ bⁿ`, `rootIv_spec`); `log v ∈ [1 − 1/v, v − 1]`; `arctan v ∈ [−2, 2]` (and the slit-plane
+condition of `arctan` holds at every real value, `atan_slit`); `1/v` needs `0 ∉ [lo, hi]` or an
+`x`-free argument (constant function); an overridden exponential needs an `x`-free argument.
+`gk_good` proves soundness for every `ov` whose overrides lie in `ovs` with nonzero values;
+`goodPt ovs e` tries `1, 2, 1/2, 3, 1/3, …` (`goodPts`); `goodPt_spec`, `goodPt_spec₀`.
+
+Printed (`goodLine`, `goodTrig`) after the certificate of every trigonometric real-model line
+(`tokn_real`, `tokn_realG`, `trigDep_real`, `trigDepK_none_real`, `trigDepK_realG`,
+`trigLin_real`, `trigLinK_none_real`, `trigLinK_realG`, `trigLinK_realG'`; checked on
+`eT bs e`), of the `runRealK_real` lines and of `daDecideH_real` (checked on the parsed `ue`):
+" [good point z0 = 2: Uni.RM.goodChk at z0 passed …, Good z0 by Uni.RM.goodPt_spec]". For
+`cos(x²)/(x−1) + cos(x²+1)/(x−1)` the point is `2` (at `1` the inverse fails the check).
+
+### TrigMu2 speed (`Mixed/RatFuncCFast.lean`, namespace `RFC`)
+
+Profile (macOS `sample`) of `exp(sin(x+1)) cos(x+√2)`: 81 % of the time in `RFC.normPair` on
+`R2 = ℚ(i)(μ₁)(μ₂)`, almost all of it the egcd of the inner `RatFuncC` normalizing pairs whose
+denominator is a monomial `c μᵏ`. `normPairF` handles that case directly (strip the common
+power of `μ`, divide by `c`) and falls back to `normPair` otherwise (`normPairF_spec`:
+same value). `fastField : Field (RatFuncC K)` uses it in `+ · − ⁻¹ ^`, every field proved equal to
+`instField`'s, and `@[csimp] instField_eq_fastField` makes the compiled code of every module
+importing `RatFuncCFast` (TrigMu2 and its dependants, including the CLI) use it. Nothing in
+`muLinIndep` or the deciders changed. `--ref`: 19.1 s → 1.6 s, 18.4 s → 0.33 s, 25.2 s → 0.42 s
+(load 10–14; outputs byte-identical); in the default mode the three inputs were cut by the 16 s
+budget ("unsupported") and are now decided in 0.6–0.8 s.
+
+### Not done (a159)
+
+* Plans with a root family (`D.rt ≠ []`) are not transported (`rho_germ` needs the branch of
+  `wprod ρ r.2.2` to be the principal root of the radicand; not proved). No current vector needs
+  it.
+* The good-point line is printed for the trigonometric, `runRealK` and `daDecideH` lines; the
+  `uoks_real`/`uoks2_real` (TrigMu) and `lamRead_real` lines do not print it yet: their
+  expressions (`ov` with the `μ` placeholders, `lcRead b e`) are not at hand where the line is
+  built. `gk_good` covers them (`ovs` = the `μ` nodes).
+* `log` enclosures are loose (`[1 − 1/v, v − 1]`); a nested `log(log …)` near `1` can fail the
+  check at every candidate, which is then printed as "no good point among the candidates".

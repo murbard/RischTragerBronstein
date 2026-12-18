@@ -6105,3 +6105,102 @@ E | (5*x + 7*sqrt(25*x^2/49 + 30*x/49 + 2) + 3)^13/sqrt(275*x^2/49 + 330*x/49 + 
 E | x*sqrt(3*x+3)/sqrt(x+1)^3
 E | sqrt(x^2+1)/sqrt(5*x^2+5)^3
 N | (x^2+1)^(1/3)/(2*x^2+2)^(2/3)
+# a160
+N | tan(asinh(x))
+N | x*tan(asinh(x))
+N | 1/cos(asinh(x))
+N | tan(asinh(2*x+1))
+N | exp(-sqrt(x))*asin(x)
+N | exp(sqrt(x))*asin(x)
+N | exp(-x)*asin(x**2)*2*x
+N | exp(-x)*asin(x**2)
+N | x*exp(x)*asin(x**2)
+# a161: fifth survey (notes/survey161.md), integrands answered alike in the four modes within 8 s, each with an independent check (tests/a161-checks.tsv): E by the antiderivative of rtb differentiated numerically at complex and real points; N by sympy risch_integrate (NonElementaryIntegral) or by the Chebyshev criterion
+E | (x*(exp(x) + 1)*log(x) + 2*x + 2*exp(x))/(2*x*sqrt(x + exp(x)))
+E | (2*x + sqrt(1 - x**2)*asin(x))/(2*sqrt(x)*sqrt(1 - x**2))
+E | (exp(x) + 1)/(2*sqrt(x + exp(x)))
+E | exp(x)*atan(sqrt(x)) + exp(x)/(2*sqrt(x)*(x + 1))
+E | (3*x*exp(3*x/2 + 2) + 2*(exp(3*x/2 + 2) + 2)*log(exp(3*x/2 + 2) + 2))/(2*(exp(3*x/2 + 2) + 2))
+E | log(sqrt(x**2 + x + 3) + 1)
+E | (exp(x) + 2)**(1/3)*exp(x)
+E | 1/(2*(x + 1)) + atan(sqrt(x))/(2*sqrt(x))
+E | sqrt(x - 2)*(x**2 - 2*x/3 - 1)/(x**3 - x**2 - 3*x + 2)**(2/3) + (x**3 - x**2 - 3*x + 2)**(1/3)/(2*sqrt(x - 2))
+E | exp(x)*exp(1 - x)
+E | -exp(-x)/(1 - exp(-2*x))
+E | -sin(x)*asinh(x) + 1 + cos(x)/sqrt(x**2 + 1)
+E | (2/3 + 1/(3*sqrt(2*x - 2)))/(2*x + sqrt(2*x - 2) + 3)**(2/3) + 1/sqrt(2*x - 2)
+E | x*(x + sqrt(x**2 - 1))**(1/3)
+E | 2*exp(2*x + 3)/(exp(x) + 2) - exp(x)*exp(2*x + 3)/(exp(x) + 2)**2
+E | exp(2*x)*exp(exp(x))*exp(exp(exp(x))) + 2*exp(2*x) + exp(x)*exp(exp(exp(x)))
+E | (6*x**(2/3)*(x**(1/3) - 3*x) + x*(1 - 9*x**(2/3)) + 2*sqrt(x**(1/3) - 3*x))/(6*x**(2/3)*sqrt(x**(1/3) - 3*x))
+E | x*sqrt(-x + sqrt(x**2 - 1))
+E | (sqrt(3*x + 1) + 3)**(1/3)
+E | 3*exp(x)*exp(x/2 + 1)*log(4*x**2)/2 + 2*exp(x)*exp(x/2 + 1)/x
+E | exp(2*x)*exp(exp(x))*exp(exp(exp(x))) + exp(x)*exp(exp(exp(x))) + 1/(x + 1)
+E | acsch(2*x + 3)
+E | exp(x)*atanh(x/2)**2 + exp(x)*atanh(x/2)/(1 - x**2/4)
+E | (x + sqrt(x**2 - 1))**(1/3)
+E | (exp(x) + exp(x + 1))/(exp(x) + exp(x + 1) + 1)
+E | (2*exp(x) + exp(exp(x)))*exp(x)
+E | x*acoth(sqrt(x))
+E | 1/(x + 2) + log(x)/(3*(1 - (x/3 - 1/3)**2)) + atanh(x/3 - 1/3)/x
+E | sqrt(-x + sqrt(x**2 + 3))
+E | (2*x + 1)*sqrt(sqrt(3*x + 1) - 1)
+E | (exp(x) + exp(x + 1))/(exp(x) + exp(x + 1) + 3)
+E | ((exp(exp(x)) + 1)*log(exp(exp(x)) + 1) + exp(x)*exp(exp(x)))*exp(x)/(exp(exp(x)) + 1)
+E | cosh(x/sqrt(x**2 + 1))/(x**2 + 1)**(3/2)
+E | (4 - 4*x)/(-2*x**2 + 4*x - 3)
+E | sqrt(4 - 2*x)
+E | sqrt(3*x + 5)
+E | 1/(4*sqrt(x + 2)*sqrt(sqrt(x + 2) + 3))
+E | sqrt(1 - 2*x)*(3*x + 1)/sqrt(3*x**2 + 2*x + 1) - sqrt(3*x**2 + 2*x + 1)/sqrt(1 - 2*x)
+E | (3*x + 2)*(9*x^2 + 12*x + 4)^(5/2)/(7*x + 5)^(15/2)
+E | (1 - 2*x)^(5/2)*(3*x + 2)^2/(5*x + 3)^(3/2)
+E | sqrt(7*x - 5)*sqrt(7*x + 5)*(3*x^2 + 2)
+E | x^(3/2)*atanh(sqrt(x))
+E | x**3*exp(x**2)
+E | sqrt(x**2 + 2*x + 5)
+E | x/sqrt(1 - x**4)
+E | 1/(x*sqrt(x**2 - 4))
+E | (x**2 + 1)/(x**4 + x**2 + 1)
+E | x**2*log(x)**2
+E | log(x)/(x*(log(x) + 1)**2)
+E | 1/cos(x)**3
+E | 1/(sin(x) + cos(x))
+E | sqrt(x**(1/3) + 1)/x**(2/3)
+E | (x**(1/4) + 1)**(1/3)/sqrt(x)
+E | 1/((x**2 + 1)*sqrt(x**2 - 1))
+E | 1/(x**2*sqrt(x**2 + 1))
+E | (x**4 + 1)/(x**6 + 1)
+E | 1/(x**3 + 1)**(1/3)
+E | sqrt(x**3 + 1)/x
+E | x*exp(x)/(x + 1)**2
+E | (1 - 2*x**2)*exp(-x**2)
+E | exp(x)*(x*log(x) + 1)/x
+E | x*tan(x)**2
+E | x/cos(x)**2
+E | log(x)**2/x**2
+E | x/((x**2 + 1)*sqrt(x**4 + 1))
+E | (2*x + 1)/(x**2 + x + 1)**(3/2)
+N | log(x/2)/(log(x) + 1)
+N | (exp(2*x) + exp(x + exp(x)))/x
+N | (exp(2*x) + exp(log(x)**2))/log(x)
+N | 10**x*log(x)
+N | (exp(2*x) + exp(x)*exp(x*log(x)))/log(x)
+N | 1/(2**(3*x)*(x + (1/2)**(3*x)))
+N | exp(-x)*exp(2 - x)/x
+N | (x*log(x + exp(x)) + log(x + 1))/(exp(x) + 1)
+N | x*exp(x)/(x + 1) + exp(2*x + 1)*exp(3*x**2 + x + 3)
+N | 1/((3*x + 2)^(4/3)*(7*x + 5)^(1/3))
+N | 1/((3*x + 2)^(5/4)*(7*x + 5)^(5/4))
+N | x/(x**3 - 1)**(1/3)
+# a159
+E | sin(x+1)*cos(x+sqrt(2))/(2+cos(x))
+E | sin(x+1)*sin(x+sqrt(2))/(2+sin(x))
+N | exp(sin(x+1))*cos(x+sqrt(2))
+N | exp(sin(x+sqrt(2)))*cos(x+1)
+N | exp(cos(x+1))*sin(x+sqrt(3))
+N | x*exp(2*x)*cos(exp(x))+cos(exp(x)+2)
+N | cos(x^2)/(x-1)+cos(x^2+1)/(x-1)
+N | cos(x^2)*log(x-1)+cos(x^2+1)*log(x-1)
+N | exp(x^2)/(x-1)+exp(x^2+1)/(x-1)

@@ -20,9 +20,13 @@ The certificates are the output of the search `pellDFind`; every check is `decid
 
 set_option linter.style.longLine false
 
-namespace Curves.MT.KXEx
+/- Namespace `KXExPE`, not `KXEx`: this file and `KXMWExample4.lean` both define `A4`, `hsqc4`,
+`hok4`, `hcst4`, `hrep4`, `hchk4`, and the root module imports both (found by the audit of
+2026-12-18, a161; as `KXMWExample5` in 0451edf). -/
+namespace Curves.MT.KXExPE
 
 open Curves Curves.LT Curves.MT CPoly Sup Polynomial Differential Tower.NestM PellManin
+open Curves.MT.KXEx
 
 /-- `A(t) = t⁴ − t + x²`. -/
 def A4 : GPoly (LC 0) := [x2, cm1, c0, c0, c1]
@@ -180,4 +184,4 @@ theorem not_elementary_pellE6 (T : MTower Fc ks Cc L) (hn : T.n = 1) (θ : L)
       Nat.one_pos)
     (fun E _ _ _ TE _ hTm ↦ certD_of_chk A6 3 [c1] ⟨0, Nat.one_pos⟩ _ _ hchk6 TE hTm)
 
-end Curves.MT.KXEx
+end Curves.MT.KXExPE

@@ -44,7 +44,13 @@ def standard : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 /-- The admitted axiom and the modules allowed to depend on it. -/
 def schanuelAx : Name := `RTB.Schanuel.schanuel
 def schanuelModules : List Name :=
-  [`RischTragerBronstein.Transcendence, `RischTragerBronstein.Mixed.SchanuelReal]
+  [`RischTragerBronstein.Transcendence, `RischTragerBronstein.Mixed.SchanuelReal,
+    -- (a161) the real-model and Lindemann–Weierstrass modules (transcendence/real-model
+    -- theorems, not deciders)
+    `RischTragerBronstein.Mixed.RealModel, `RischTragerBronstein.Mixed.LWCheck,
+    `RischTragerBronstein.Mixed.LWCheckG, `RischTragerBronstein.Mixed.RealModelTrig,
+    `RischTragerBronstein.Mixed.LogConstRw, `RischTragerBronstein.Mixed.LamTower2,
+    `RischTragerBronstein.Mixed.LWCheckDep]
 
 def nameEndsWith (n : Name) (s : String) : Bool :=
   let t := n.toString
