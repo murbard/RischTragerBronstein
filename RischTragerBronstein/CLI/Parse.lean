@@ -258,6 +258,8 @@ import RischTragerBronstein.Mixed.LWCheckG
 import RischTragerBronstein.Mixed.AsinMore2
 import RischTragerBronstein.Mixed.LamTower
 import RischTragerBronstein.Mixed.LogConstRw
+import RischTragerBronstein.Mixed.LamTower2
+import RischTragerBronstein.Mixed.ConstReadRw
 import RischTragerBronstein.Mixed.ProdBranch
 
 /-!
@@ -15660,6 +15662,148 @@ def a154ImText (p : PE) (dec : PE → List String) : Option (List String) := do
     "sin(i b) = i sinh b, cos(i b) = cosh b, i = root(-1, 2), principal branches; the reading " ++
     "agrees with the input at sample points x > 0), then:") :: r)
 
+/-- (a158) The constant logarithms of `e` written over two bases (`Uni.cbRw`; the bases
+untrusted: `a154Base` of the first constant, then of the first constant that is not a power of
+the first base); `none` when one base is enough (`a154LamText`). -/
+def a158TwoBases (e : Uni.UE) : Option Uni.UE := do
+  let b₁ ← a154Base (a154CLogs e)
+  let e2 := Uni.cbRw b₁ e
+  let rest := (a154CLogs e2).filter fun (q : ℚ) ↦ q != b₁
+  if rest.isEmpty then none
+  let b₂ ← a154Base rest
+  pure (Uni.cbRw b₂ e2)
+
+/-- (a158) The monic squarefree part of `q` (untrusted: `a158PowOf?` checks the powers). -/
+def a158SqfPart (q : CPoly ℚ) : CPoly ℚ :=
+  let b := CPoly.trim (CPoly.div q (CPoly.gcd q (CPoly.deriv q)))
+  CPoly.trim (CPoly.smul (1 / b.getLastD 1) b)
+
+/-- (a158) `(c, k)` with `q = c Bᵏ` (`B` monic of degree at least one; degree of `q` at most
+`60`), checked by multiplying out. -/
+def a158PowOf? (B q : CPoly ℚ) : Option (ℚ × ℕ) :=
+  let q := CPoly.trim q
+  let db := B.length - 1
+  let dq := q.length - 1
+  if q = [] ∨ db = 0 ∨ dq > 60 ∨ dq % db != 0 then none
+  else
+    let k := dq / db
+    let c := q.getLastD 0
+    let bk := (List.range k).foldl (fun (acc : CPoly ℚ) _ ↦ CPoly.mul acc B) [1]
+    if CPoly.trim (CPoly.smul c bk) == q then some (c, k) else none
+
+/-- (a158) `(c, k)` with `a = c Bᵏ` as a rational function of `x`, `c > 0`, `k ≠ 0`. -/
+def a158Mono? (B : CPoly ℚ) (a : Uni.UE) : Option (ℚ × ℤ) := do
+  let (pn, pd) ← (ueToPE a).rat?
+  let pw : CPoly ℚ → Option (ℚ × ℕ) := fun (q : CPoly ℚ) ↦
+    match CPoly.trim q with
+    | [c] => some (c, 0)
+    | _ => a158PowOf? B q
+  let (cn, kn) ← pw pn
+  let (cd, kd) ← pw pd
+  let c := cn / cd
+  let k : ℤ := (kn : ℤ) - kd
+  if c ≤ 0 ∨ k = 0 then none else pure (c, k)
+
+/-- (a158) **The logarithms of powers of one polynomial over one of them**: `B` the monic
+squarefree part of the first logarithm's argument (`x` for `log(5x¹⁹)`), with `log(c₁ B^k₁)` the
+first, `log(c Bᵏ) = (k/k₁) log(c₁ B^k₁) + (1/k₁) log(c^k₁/c₁ᵏ)` (`Uni.RM.logMono_rv`) for the
+others; `none` with fewer than two such logarithms. -/
+def a158MonoRead (ue : Uni.UE) : Option Uni.UE := do
+  let lgs : List Uni.UE := ue.nodes.eraseDups.filterMap fun (s : Uni.UE) ↦
+    match s with
+    | .log a => if (ueToPE a).str.length ≤ 600 then some a else none
+    | _ => none
+  let B ← lgs.findSome? fun (a : Uni.UE) ↦ do
+    let (pn, pd) ← (ueToPE a).rat?
+    let q := if (CPoly.trim pn).length > 1 then pn else pd
+    if (CPoly.trim q).length < 2 ∨ (CPoly.trim q).length > 61 then none
+    pure (a158SqfPart q)
+  let ms : List (Uni.UE × ℚ × ℤ) := lgs.filterMap fun (a : Uni.UE) ↦
+    (a158Mono? B a).map fun (ck : ℚ × ℤ) ↦ (a, ck)
+  match ms with
+  | (a₁, c₁, k₁) :: rest =>
+    if rest.isEmpty then none
+    let step : Uni.UE → (Uni.UE × ℚ × ℤ) → Option Uni.UE := fun (e : Uni.UE) m ↦ do
+      let κ : ℚ := m.2.1 ^ k₁ / c₁ ^ m.2.2
+      if κ.num.natAbs > 10 ^ 60 ∨ κ.den > 10 ^ 60 then none
+      let lt : Uni.UE := .mul (.cst ((m.2.2 : ℚ) / k₁)) (.log a₁)
+      let t : Uni.UE :=
+        if κ = 1 then lt else .add lt (.mul (.cst (1 / (k₁ : ℚ))) (.log (.cst κ)))
+      pure (Uni.UE.repl (.log m.1) t e)
+    rest.foldlM step ue
+  | [] => none
+
+/-- (a158) **Two constant logarithms** (`Mixed/LamTower2.lean`, `Mixed/ConstReadRw.lean`):
+`log(2x) log(3x)`, `log(2x)/log(3x)`, `(3 log(5x¹⁹) + 2)/(11 log(13x¹⁷) + 7)`, `log(2x) 3ˣ`.
+First the logarithms of powers of one polynomial written over one of them (`a158MonoRead`,
+`Uni.RM.logMono_rv`): when one constant logarithm is left (after `Uni.cbRw` over one base),
+`Uni.lamDecide` decides with no hypothesis beyond `Realizes` (`lamDecide_ok`). Otherwise the
+logarithms of products split (`Uni.lcRw`, `lcRead_rv`) or not, the constant logarithms written
+over two bases `c₁`, `c₂` (`Uni.cbRw`, `cbRw_rv`), multiplicatively independent (`Uni.baseOK`:
+each with a prime of its own); then `Uni.lam2Decide` (towers of height one or two over
+`ℚ(log c₁, log c₂)(x)`, correct under the named hypothesis `Lam2Hyp`: `log c₁`, `log c₂`
+algebraically independent, `lam2Decide_ok`; true of the real logarithms by Schanuel's theorem,
+`Uni.RM.lam2Hyp_real`). Each reading is checked at sample points. Gated: no sine or cosine. -/
+def a158Lam2Text (p : PE) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  let ue ← p.toUE
+  let mono : Option (Uni.UE × Bool) := do
+    let e1 ← a158MonoRead ue
+    let qs := a154CLogs e1
+    if !qs.all (fun (q : ℚ) ↦ decide (0 < q)) then none
+    let b ← a154Base qs
+    let e2 := Uni.cbRw b e1
+    if (a154CLogs e2).length != 1 then none
+    if !ueGuard p e2 then none
+    let r ← Uni.lamDecide e2
+    pure (e2, r)
+  match mono with
+  | some (e2, r) =>
+    pure ["integrand = " ++ p.str ++ ", read as " ++ (ueToPE e2).str ++ " (log(c B^k) = " ++
+        "(k/k1) log(c1 B^k1) + (1/k1) log(c^k1/c1^k) for the real logarithm, B <> 0: " ++
+        "Uni.RM.logMono_rv; log(b^k) = k log b: cbRw_rv; the reading agrees with the input at " ++
+        "sample points)",
+      if r then "elementary" else "not elementary",
+      "[certified decision on the reading: the value of lamDecide on the read expression " ++
+        "(lamDecide_ok: UOK, in every differential field with x' = 1 realizing the nodes and " ++
+        "generated by them, log c transcendental over Q as Realizes asks: towers over " ++
+        "Q(log c)(x), Tower.decidePrim, Tower.decideHexpNF, Tower.decide3 over " ++
+        "RFC.RatFuncC Q (lamFor_spec)); for the functions of the reading lamRead_real " ++
+        "(uok_real), log c transcendental " ++ schanuelBy "Uni.RM.realizes_R" ++ "]"]
+  | none =>
+  let e1 := Uni.lcRw ue
+  let rd0 := "log(b^k) = k log b for the real logarithm: cbRw_rv"
+  let cands : List (Uni.UE × String) :=
+    (((a158MonoRead ue).bind a158TwoBases).toList.map fun (u : Uni.UE) ↦ (u,
+      "log(c B^k) = (k/k1) log(c1 B^k1) + (1/k1) log(c^k1/c1^k) for the real logarithm, " ++
+        "B <> 0: Uni.RM.logMono_rv; " ++ rd0)) ++
+    ((a158TwoBases e1).toList.map fun (u : Uni.UE) ↦ (u,
+      "log(u v) = log u + log v, log(1/u) = -log u, log(b^k) = k log b for the real " ++
+        "logarithm, the values kept where the arguments of the logarithms are nonzero: " ++
+        "lcRead_rv")) ++
+    ((a158TwoBases ue).toList.map fun (u : Uni.UE) ↦ (u, rd0))
+  let (e2, r, rd) ← cands.findSome? fun (c : Uni.UE × String) ↦
+    let cs := a154CLogs c.1
+    if cs.length != 2 || !Uni.baseOK cs then none
+    else if !ueGuard p c.1 then none
+    else (Uni.lam2Decide c.1).map fun (r : Bool) ↦ (c.1, r, c.2)
+  let cs := a154CLogs e2
+  let c₁ := cs.headD 0
+  let c₂ := cs.getD 1 0
+  pure ["integrand = " ++ p.str ++ ", read as " ++ (ueToPE e2).str ++ " (" ++ rd ++
+      "; the reading agrees with the input at sample points)",
+    if r then "elementary" else "not elementary",
+    "[certified decision on the reading under the named hypothesis Lam2Hyp: L1 = log(" ++
+      qStr c₁ ++ ") and L2 = log(" ++ qStr c₂ ++ ") algebraically independent over Q (" ++
+      qStr c₁ ++ ", " ++ qStr c₂ ++ " multiplicatively independent: baseOK, each with a " ++
+      "prime of its own): the value of lam2Decide on the read expression (lam2Decide_ok: " ++
+      "UOKL2, in every differential field with x' = 1 realizing the nodes, generated by " ++
+      "them and satisfying Lam2Hyp: towers over Q(L2)(L1)(x), Tower.decidePrim, " ++
+      "Tower.decideHexpNF, Tower.decide3 of the shapes prim2, hexpPrim, expPrim, expHexp over " ++
+      "RFC.RatFuncC (RFC.RatFuncC Q), lam2For_spec); for the functions of the reading " ++
+      "Uni.RM.lam2Read_real (uokl2_real), Lam2Hyp " ++
+      schanuelBy "Uni.RM.lam2Hyp_real, Uni.lam2_transc_real" ++ "]"]
+
 /-- (a147) **The readings tried when the chain gives no decision** (`a147ExpNestText`, then
 `a147SqText` with the chain itself as the decider of the read expression): no answer of the chain
 changes. -/
@@ -15669,6 +15813,8 @@ def a147Late (p : PE) (search cert : Bool) (r : List String) : List String :=
     a147SqText p fun (q : PE) ↦ refTextE (.ok q) search cert).orElse fun _ ↦
     -- (a154) constant offsets of logarithms, constant bases; exp(k log u) beside sines
     (a154LamText p).orElse fun _ ↦
+    -- (a158) two constant logarithms
+    (a158Lam2Text p).orElse fun _ ↦
     (a154PowTrigText p fun (q : PE) ↦ refTextE (.ok q) search cert).orElse fun _ ↦
     a154ImText p fun (q : PE) ↦ refTextE (.ok q) search cert).getD r
 
@@ -15816,6 +15962,186 @@ def PE.a155RadUnify (p : PE) : Option (PE × List String) :=
   let r := rs.foldl step (p, [])
   if r.2.isEmpty then none else some r
 
+/-- (a158) `(c, r)` with `m = cⁿ r`, the `n`-th powers of `2, …, 999` divided out (untrusted:
+the readings that use it are checked at sample points). -/
+def a158PowPart (n m : ℕ) : ℕ × ℕ := Id.run do
+  let mut c := 1
+  let mut r := m
+  for p in List.range 1000 do
+    if p < 2 then continue
+    let pn := p ^ n
+    if pn > r then break
+    for _ in List.range 64 do
+      if r % pn != 0 then break
+      r := r / pn
+      c := c * p
+  return (c, r)
+
+/-- (a158) `root(n, k)` for a rational `k > 0`: `c · root(n, m)` with `c` rational and `m` a
+natural number without the `n`-th powers of `2, …, 999`; `c` alone when `m = 1`. -/
+def a158RootConst (n : ℕ) (k : ℚ) : Option PE := do
+  if k ≤ 0 ∨ n < 2 ∨ n > 12 then none
+  if k.num.natAbs > 10 ^ 12 ∨ k.den > 10 ^ 6 then none
+  let (c, r) := a158PowPart n (k.num.natAbs * k.den ^ (n - 1))
+  let cq : ℚ := (c : ℚ) / k.den
+  if r = 1 then pure (.num cq)
+  else if cq = 1 then pure (.root n (.num r))
+  else pure (.mul (.num cq) (.root n (.num r)))
+
+/-- (a158) `k > 0` with `a₁ = k a₂` as rational functions of `x`, if there is one. -/
+def a158RootRatio (a₁ a₂ : PE) : Option ℚ := do
+  let (p₁, q₁) ← a₁.rat?
+  let (p₂, q₂) ← a₂.rat?
+  let l := CPoly.trim (CPoly.mul p₁ q₂)
+  let r := CPoly.trim (CPoly.mul p₂ q₁)
+  if l = [] ∨ r = [] then none
+  let k := l.getLastD 0 / r.getLastD 0
+  if CPoly.trim (CPoly.smul k r) != l then none
+  if k ≤ 0 then none else pure k
+
+/-- (a158) **Radicals of radicands equal up to any positive rational factor read as one**
+(`(35x² + 21x + 14)^(3/2)` beside `√(5x² + 3x + 2)`): `root(n, k a) = root(n, k) root(n, a)`
+(`Uni.RM.rootMul_rv`, the real principal roots where `a ≥ 0`), `root(n, k)` written
+`c root(n, m)` (`a158RootConst`), an algebraic constant of the chain (`uDecide0`, the number
+fields of `UnifiedConst.lean`). The first radical of each class is kept. `none` unless some
+`m > 1` (the rational factors are `a155RadUnify`'s). -/
+def PE.a158RadUnify (p : PE) : Option (PE × List String) :=
+  let rs := p.radicands.filter fun (na : ℕ × PE) ↦ (na.2.rat?).isSome
+  let step : (PE × List String × Bool) → (ℕ × PE) → (PE × List String × Bool) := fun acc na ↦
+    let rep := rs.find? fun (mb : ℕ × PE) ↦ mb.1 = na.1 ∧ mb.2 != na.2 ∧
+      (a158RootRatio na.2 mb.2).isSome
+    match rep with
+    | some (m, b) =>
+      if (rs.idxOf (m, b)) < (rs.idxOf na) then
+        match (a158RootRatio na.2 b).bind (a158RootConst m) with
+        | some c =>
+          let t : PE := if c = .num 1 then .root m b else .mul c (.root m b)
+          let irr := match c with
+            | .num _ => false
+            | _ => true
+          (PE.a155ReplRoot na.1 na.2 t acc.1,
+            acc.2.1 ++ [s!"root({na.2.str}, {na.1}) = {t.str}"], acc.2.2 || irr)
+        | none => acc
+      else acc
+    | none => acc
+  let r := rs.foldl step (p, [], false)
+  if r.2.1.isEmpty || !r.2.2 then none else some (r.1, r.2.1)
+
+/-- (a158) The reading `a158RadUnify`, checked at sample points, the read expression decided by
+`dec`. -/
+def a158RadText (p : PE) (dec : PE → List String) : Option (List String) := do
+  let (q, ls) ← p.a158RadUnify
+  if !agree (fun (t : Float) ↦ p.evR t) (fun (t : Float) ↦ q.evR t) then none
+  let r := dec q
+  if !a155Decided r then none
+  pure (("read with radicals of radicands equal up to a constant factor as one: " ++
+      ", ".intercalate ls) :: r ++
+    ["[read with root(n, k a) = root(n, k) root(n, a) (k > 0 rational, a rational in x: the " ++
+      "same real principal root where a >= 0, Uni.RM.rootMul_rv; root(n, k) an algebraic " ++
+      "constant; the reading agrees with the input at sample points): the decision above is " ++
+      "the decision for the expression read that way]"])
+
+/-- (a158) The constant `α + β σ` of an expression after `x = y + σ`, each `exp(k x + c)` read
+as `e^(c + k σ) exp(k y)` (`k`, `c` rational), and the equations `α₁ + β₁ σ = α₂ + β₂ σ` that
+make the terms of its sums (and the arguments of `log`, `atan`, `sin`, `cos`, which must be
+`0`) carry one constant factor; `none` with an exponential of a non-affine argument. -/
+def PE.a158Deg : PE → Option ((ℚ × ℚ) × List ((ℚ × ℚ) × (ℚ × ℚ)))
+  | .x => some ((0, 0), [])
+  | .num _ => some ((0, 0), [])
+  | .add a b => do
+    let (da, ea) ← a.a158Deg
+    let (db, eb) ← b.a158Deg
+    pure (da, (da, db) :: (ea ++ eb))
+  | .mul a b => do
+    let (da, ea) ← a.a158Deg
+    let (db, eb) ← b.a158Deg
+    pure ((da.1 + db.1, da.2 + db.2), ea ++ eb)
+  | .neg a => a.a158Deg
+  | .inv a => do
+    let (d, e) ← a.a158Deg
+    pure ((-d.1, -d.2), e)
+  | .root n a => do
+    let (d, e) ← a.a158Deg
+    if n = 0 then none else pure ((d.1 / n, d.2 / n), e)
+  | .exp a => do
+    let q ← a.polyC?
+    if q.length > 2 then none
+    pure ((q.getD 0 0, q.getD 1 0), [])
+  | .log a | .atan a | .sin a | .cos a => do
+    let (d, e) ← a.a158Deg
+    pure ((0, 0), (d, (0, 0)) :: e)
+
+/-- (a158) The expression after `x = y + σ` with each `exp(k x + c)` read as `exp(k y)` (the
+constant factors `e^(c + k σ)` taken out). -/
+def PE.a158ShiftRead (σ : ℚ) : PE → PE
+  | .x => if σ = 0 then .x else .add .x (.num σ)
+  | .num q => .num q
+  | .add a b => .add (PE.a158ShiftRead σ a) (PE.a158ShiftRead σ b)
+  | .mul a b => .mul (PE.a158ShiftRead σ a) (PE.a158ShiftRead σ b)
+  | .neg a => .neg (PE.a158ShiftRead σ a)
+  | .inv a => .inv (PE.a158ShiftRead σ a)
+  | .root n a => .root n (PE.a158ShiftRead σ a)
+  | .exp a =>
+    let k := (a.polyC?.getD []).getD 1 0
+    if k = 0 then .num 1 else if k = 1 then .exp .x else .exp (.mul (.num k) .x)
+  | .log a => .log (PE.a158ShiftRead σ a)
+  | .atan a => .atan (PE.a158ShiftRead σ a)
+  | .sin a => .sin (PE.a158ShiftRead σ a)
+  | .cos a => .cos (PE.a158ShiftRead σ a)
+
+/-- (a158) The translation `x ↦ x + σ` of the input (the guard's left side). -/
+def PE.a158Shift (σ : ℚ) : PE → PE
+  | .x => .add .x (.num σ)
+  | .num q => .num q
+  | .add a b => .add (PE.a158Shift σ a) (PE.a158Shift σ b)
+  | .mul a b => .mul (PE.a158Shift σ a) (PE.a158Shift σ b)
+  | .neg a => .neg (PE.a158Shift σ a)
+  | .inv a => .inv (PE.a158Shift σ a)
+  | .root n a => .root n (PE.a158Shift σ a)
+  | .exp a => .exp (PE.a158Shift σ a)
+  | .log a => .log (PE.a158Shift σ a)
+  | .atan a => .atan (PE.a158Shift σ a)
+  | .sin a => .sin (PE.a158Shift σ a)
+  | .cos a => .cos (PE.a158Shift σ a)
+
+/-- (a158) **`exp(a x + c)` with constant offsets, under radicals and beside other exponentials**
+(`√(eˣ + e^{x/2+1})`, `√(eˣ + e^{2−x})`): the translation `x = y + σ` with `σ` solving the
+equations of `a158Deg`, so that the input is `e^D g(y)`, `g` without constant exponentials
+(`exp(k x + c) = e^{c + kσ} exp(k y)`, `root(n, e^d a) = e^{d/n} root(n, a)`: `Uni.RM.shiftX_rv`,
+`expAdd_rv`, `rootExp_rv`), checked at sample points; `g` decided by `dec` (the reference chain):
+a translation and a nonzero constant factor keep the elementary integrability. Gated: an
+exponential with a nonzero constant offset or a translation, no trigonometric function. -/
+def a158ExpShiftText (p : PE) (dec : PE → List String) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  let args := p.expArgsAll
+  if args.isEmpty then none
+  let (d, eqs) ← p.a158Deg
+  let eqs := eqs.filter fun (e : (ℚ × ℚ) × (ℚ × ℚ)) ↦ e.1 != e.2
+  let σ : ℚ := match eqs.find? (fun (e : (ℚ × ℚ) × (ℚ × ℚ)) ↦ e.1.2 != e.2.2) with
+    | some e => (e.2.1 - e.1.1) / (e.1.2 - e.2.2)
+    | none => 0
+  if !eqs.all (fun (e : (ℚ × ℚ) × (ℚ × ℚ)) ↦ e.1.1 + e.1.2 * σ == e.2.1 + e.2.2 * σ) then none
+  -- something to read: a constant offset of an exponential after the translation
+  if !args.any (fun (a : PE) ↦ match a.polyC? with
+      | some q => q.getD 0 0 + q.getD 1 0 * σ != 0 || σ != 0
+      | none => false) then none
+  let D := d.1 + d.2 * σ
+  let g := p.a158ShiftRead σ
+  let lhs := p.a158Shift σ
+  let rhs : PE := if D = 0 then g else .mul (.exp (.num D)) g
+  if !agree (fun (t : Float) ↦ lhs.evR t) (fun (t : Float) ↦ rhs.evR t) then none
+  let r := dec g
+  if !a155Decided r then none
+  pure ((s!"read with x = y + {qStr σ}: the integrand is " ++
+      (if D = 0 then "" else s!"exp({qStr D})*") ++ "g(y), g = " ++ g.str ++ " (y written x)") ::
+    r ++
+    ["[read with exp(k x + c) = exp(c + k s) exp(k y) at x = y + s, s = " ++ qStr σ ++
+      ", and root(n, exp(d) a) = exp(d/n) root(n, a) where a >= 0 (identities of the real " ++
+      "functions: Uni.RM.shiftX_rv, expAdd_rv, rootExp_rv); the reading agrees with the input " ++
+      "at sample points: a translation and the nonzero constant factor exp(" ++ qStr D ++
+      ") keep the elementary integrability (HasElementaryIntegral.const_mul), so the decision " ++
+      "above for g is the decision for the input]"])
+
 /-- (a155) The reading `a155RadUnify`, the read expression decided by `dec`. -/
 def a155RadText (p : PE) (dec : PE → List String) : Option (List String) := do
   let (q, ls) ← p.a155RadUnify
@@ -15833,9 +16159,12 @@ radicals of radicands equal up to a constant factor as one (`a155RadText`), each
 itself as the decider of the read expression: no answer of the chain changes. -/
 def a155Late (p : PE) (search cert : Bool) (r : List String) : List String :=
   if a155Decided r then r
-  else (((a155ProdText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
+  else (((((a155ProdText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
     a155ExpInvText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
-    a155RadText p fun (q : PE) ↦ refTextP q search cert).getD r
+    a155RadText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
+    -- (a158) roots of constants; exp(a x + c) read over one base after a translation
+    a158RadText p fun (q : PE) ↦ refTextP q search cert).orElse fun _ ↦
+    a158ExpShiftText p fun (q : PE) ↦ refTextP q search cert).getD r
 
 /-- **A certified antiderivative alone** (`trigAnti`, `atanAnti`, `towerAnti`: a candidate
 checked by `trig_spec`, `mono1_spec`, `Lev.spec`), for `rtb`, which runs it beside the full

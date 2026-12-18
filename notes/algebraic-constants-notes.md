@@ -465,3 +465,135 @@ survey152 §6 items 1 and 2, and the Rubi clusters "the logarithm of a constant"
     and `a154PowTrigText`'s `PE.powRead` are only checked numerically. `expLog_rv` is the identity
     behind the second, stated over `UE`; `PE` has no semantics in Lean.
   * **`cosh(√(−2x))/x`** is read as `cos(√(2x))/x`, which the chain itself does not decide.
+
+<!-- continues notes/algebraic-constants-notes.md (append at the end, after the a154 section) -->
+
+## a158: two constant logarithms; exp(a x + c) under radicals; roots of constants beside radicals
+
+The three "not done" items of a154 and the rtb "root of a constant" cluster of a153's Rubi run
+(`/media/bigdisk/rtb-scratch/agents/a153/rubi-summary.md`).
+
+### 1. Two constant logarithms
+
+* **The cheap route first: one constant is enough for most inputs.** `log(2x)` and `log(3x)`
+  have the same derivative `1/x`, so `log(3x) = log(2x) + log(3/2)`: written over one of them,
+  the input has one constant logarithm and a154's `lamDecide` decides it with no hypothesis
+  beyond `Realizes` (`lamDecide_ok`, `log c` transcendental by `realizes_R`). In general
+  (`a158MonoRead`, `CLI/Parse.lean`): `B` is the monic squarefree part of the argument of a first
+  logarithm (`x` for `log(5x¹⁹)`, `x + 1` for `log(2x + 2)`), every logarithm of `c Bᵏ`
+  (`c > 0`, `k ≠ 0`, checked by multiplying out `c Bᵏ`, degree ≤ 60) is rewritten over the first
+  one, `log(c Bᵏ) = (k/k₁) log(c₁ B^k₁) + (1/k₁) log(c^k₁/c₁ᵏ)`. **`Uni.RM.logMono_rv`**
+  (`Mixed/ConstReadRw.lean`) proves the identity for the real logarithm (`log |·|`, `B ≠ 0`);
+  `ueGuard` checks the reading at sample points, then `cbRw` over one base and `lamDecide`.
+  Rubi's `(3 log(5x¹⁹) + 2)/(11 log(13x¹⁷) + 7)` becomes a quotient over `ℚ(log(13¹⁹/5¹⁷))(x)`
+  with the one primitive `log(5x¹⁹)`: N in 0.3 s. The degree-20 product
+  `(3 log(5x¹⁷) + 2)¹⁹ (11 log(13x²³) + 7)` is E in 1.3 s.
+* **Two constants proper** (`Mixed/LamTower2.lean`): when the constant logarithms do not
+  disappear that way (`log(2x)/(log x + log 3)`, `(log 2 + log x)(log 3 + log x)`,
+  `log(2x) log(3x) log(5x)`, which leaves `log(3/2)` and `log(5/2)`), the reading has two
+  constant nodes `L₁ = log c₁`, `L₂ = log c₂` with `c₁`, `c₂` multiplicatively independent
+  (`Uni.baseOK`: positive, each with a prime of its own). `frL2`/`polyL2` read rational
+  functions and polynomials over `ℚ(L₂)(L₁) = RFC.RatFuncC (RFC.RatFuncC ℚ)`; `lam2For` is
+  `lamFor` with `csKK L₁ L₂` and the atoms `atomKK1/2 (log c₁) (log c₂)` of
+  `UnifiedConstPrimKK`, the shapes of `lamShapesOf`. The embedding is `RFC.evalHom hL` over
+  `RFC.evalHom hM`; its constants have derivative 0 by `evalHomG_deriv` over `evalHom_deriv`.
+  * The hypothesis is named: **`Lam2Hyp ρ e`** — for constant logarithm nodes `log c₁`,
+    `log c₂` of `e` with `baseOK [c₁, c₂]`, `log c₂` is transcendental over `ℚ` and `log c₁`
+    over `ℚ(log c₂)` (the exact output shape of `Uni.lam2_transc_real`).
+    **`UOKL2 D`** is `UOK` with `Lam2Hyp` added. **`lam2Decide_ok : UOKL2 lam2Decide`** has no
+    axiom.
+  * The real model: **`Uni.RM.lam2Hyp_real`** (`ρR` of `log(cst c)` is
+    `algebraMap ℂ RF (Real.log c)` by `ρR_const`, `Complex.ofReal_log`; `RF` given the
+    `ℝ`-algebra structure through `ℂ`; `baseOK_indep` turns `baseOK` into the hypothesis of
+    `lam2_transc_real` via `prod_one_zero`), **`uokl2_real`**, **`lam2Read_real`**:
+    `propext`, `Classical.choice`, `Quot.sound`, `RTB.Schanuel.schanuel`.
+  * The CLI tries, in order: the monomial reading followed by two bases, the split `lcRw`
+    followed by two bases (`a158TwoBases`: `a154Base` of the first constant, then of the first
+    constant not a power of it), and `cbRw` alone; it requires exactly two constants, `baseOK`,
+    and `ueGuard`. The answer line names `Lam2Hyp` and its discharge.
+  * Cost: `ℚ(L₂)(L₁)` arithmetic is slow. `1/(x log(2x) log(3x))` took 4 s through
+    `lam2Decide` and takes 0.1 s through the one-constant reading, which is why that reading
+    comes first. The `lam2Decide` vectors take 0.6–2.7 s.
+
+### 2. `exp(a x + c)` under radicals and beside other exponentials
+
+`√(eˣ + e^{x/2+1})` at `x = y + 2` is `e √(e^y + e^{y/2})`. `a158ExpShiftText` (`CLI/Parse.lean`)
+computes, for every subterm, its constant factor `α + β σ` after `x = y + σ` with each
+`exp(k x + c)` (affine argument, rational `k`, `c`) read as `e^{c + kσ} exp(k y)`
+(`PE.a158Deg`: products add, `inv` negates, `root n` divides by `n`; the two sides of a sum must
+have the same factor, the arguments of `log`, `atan`, `sin`, `cos` the factor 0). Those
+equations determine `σ`; the input is then `e^D g(y)`, with `g = PE.a158ShiftRead σ p` free of
+constant exponentials, and `g` goes back through the reference chain (`refTextP`), which already
+decides `√(e^y + e^{y/2})` (rtDecide), `√(e^y + e^{−y})` (uDecideBr, N), and so on. The
+identities (`exp(a + c) = e^c exp a`, `root(n, e^d a) = e^{d/n} root(n, a)` for `a ≥ 0`, the
+translation `rv (shiftX σ e) t = rv e (t + σ)`) are proved (`Uni.RM.expAdd_rv`, `rootExp_rv`,
+`shiftX_rv`), and the reading `p(y + σ) = e^D g(y)` is checked at sample points. A translation
+and a nonzero constant factor leave elementary integrability unchanged.
+
+This needs no hypothesis and no new constant: the constant `e^c` of the task is never a node.
+It covers every input whose sums are homogeneous in the constant factors, including all three
+targets (`eˣ/(e^{x+1} + 1)` was already decided by `daDecide`).
+Not covered: `√(eˣ + e^{x/2+1} + 1)`, where no translation makes the factors equal. It needs the
+Kummer routes over `ℚ(e^c)(x)`; see "not done".
+
+### 3. Roots of constants beside radicals
+
+`(35x² + 21x + 14)^{3/2}` beside `√(5x² + 3x + 2)`: `a155RadUnify` reads
+`root(n, cⁿ a) = c root(n, a)` only for rational `c`. `PE.a158RadUnify` reads
+`root(n, k a) = root(n, k) root(n, a)` for any rational `k > 0`, with `root(n, k)` written as
+`c root(n, m)` (`a158RootConst`: `m = num · denⁿ⁻¹` with the `n`-th powers of `2, …, 999`
+divided out). The result is an algebraic constant of the chain (`uDecide0`, `cfDecideG`), so no
+size gate is involved. The identity is **`Uni.RM.rootMul_rv`** (`Real.mul_rpow`, `a ≥ 0`); the
+reading is also checked at sample points. It runs after `a155RadText` in `a155Late`, and only
+when some `m > 1`. Rubi alg 396 is E in 0.03 s and alg 489, a 13th power, in 1.4 s.
+
+### Measurements
+
+The 32 vectors of `newvectors.txt` on main (371a78d) and on a158 (Mac mini under load 10–14,
+`rtb --ref` and default mode):
+
+| | `--ref` | default |
+| --- | --- | --- |
+| main | 0 decided (32 "outside the class") | 5 decided (5 E; 19 "no answer", 8 "unsupported") |
+| a158 | 32/32, slowest 2.6 s | 32/32, slowest 2.7 s |
+
+All four modes: 32/32 correct, slowest 1.85 s at load ~4; in the full benchmarks (load ~13) the slowest new vector took 2.55 s (default), 2.20 s (`--total`), 1.91 s (`--ref`), 1.77 s (`--nocert`).
+
+The a153 Rubi refusals that touch these items (117 problems of `alg`/`explog` with a refusal
+and a logarithm, an exponential, a fractional power or a constant root; `work/rubi-cluster.txt`)
+were rerun on a158 and, for the 41 it decides, on main:
+
+| Rubi problem | main `--ref` / default | a158 `--ref` / default |
+| --- | --- | --- |
+| alg 396 `(13x + 11)√(5x² + 3x + 2)/(35x² + 21x + 14)^{3/2}` | outside / unsupported | E 0.09 s / E 0.3 s |
+| alg 489 `(5x + 7√(25x²/49 + …) + 3)¹³/√(275x²/49 + …)` | outside / unsupported | E 1.9 s / E 2.4 s |
+| exp 301 `(3 log(5x¹⁹) + 2)/(11 log(13x¹⁷) + 7)` | outside / no answer | N 0.7 s / N 1.0 s |
+| exp 303 `x² (3 log(5x¹⁷) + 2)¹⁹ (11 log(13x²³) + 7)` | outside / no answer | E 1.8 s / E 2.0 s |
+| exp 304 `(3 log(5x¹⁷) + 2)¹⁹ (11 log(13x²³) + 7)` | outside / no answer | E 2.2 s / E 2.0 s |
+| exp 302 `2390…153 x¹⁹ (11 log(13x²) + 7)(3 log(5x²³) + 2)²⁹` | outside / no answer | E 15 s / no answer (16 s) |
+
+The other 35 were decided on main already, with the same answers. Rubi's own label for 302–304
+is "N" because its antiderivatives contain `Γ(n, ·)`, but with integer `n` these are
+polynomials in `log x` times powers of `x`, so the integrals are elementary: sympy's
+antiderivatives of 303 and 304 differentiate back (`newvectors-checks.tsv`).
+
+### Not done
+
+* **Kummer and dependent-exponential routes over `ℚ(e^c)(x)`** (`√(eˣ + e^{x/2+1} + 1)`): the
+  translation reading needs homogeneous sums. A constant node `e^c` beside a radical needs the
+  routes of `ExpDepNest`/`UnifiedRadExact`/`uDecideBr` made generic in the constant field
+  (`CPoly ℚ` throughout). Hermite–Lindemann (`mu_transc_of_algebraic`) would discharge the
+  hypothesis.
+* `x √(eˣ + e^{x/2+1})`: the reading is correct, but the chain does not decide
+  `(y + 2) √(e^y + e^{y/2})` either.
+* Rubi exp 302 (`x¹⁹ (11 log(13x²) + 7)(3 log(5x²³) + 2)²⁹`) is E in 12 s, too slow to add as a
+  vector. The cost is `Tower.decidePrim` at degree 30 over `ℚ(λ)`.
+* Three or more independent constant logarithms that stay after the monomial reading (e.g.
+  `log 2`, `log 3`, `log 5` as separate summands): `lam2Decide` takes exactly two.
+* Rubi alg 229, `1/(3·5^{3/7}(x⁷)^{3/7} + 2)`: needs `(x⁷)^{3/7} = x³` on `x > 0` (a branch
+  reading of the root of a perfect power), not done.
+* Rubi exp 641–643 (`√19 (17x + 13)(3 log(5(11x² + 7)²³) + 2)/(361 x^{3/2})`): a constant
+  logarithm beside a radical `√x`; the λ towers take no radical.
+* The translation itself (`∫ f(x) dx` elementary iff `∫ f(y + σ) dy` is) is not a Lean theorem.
+  The identities of the readings are (`ConstReadRw.lean`), and so is the decision on the read
+  expression, as in a155.
