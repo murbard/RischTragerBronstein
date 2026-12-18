@@ -2479,6 +2479,9 @@ import RischTragerBronstein.Mixed.ConstReadRw
 import RischTragerBronstein.Mixed.ProdBranch
 import RischTragerBronstein.Mixed.SinhSub
 import RischTragerBronstein.Mixed.IbpAtan
+import RischTragerBronstein.Mixed.TanSub
+import RischTragerBronstein.Mixed.InvCompRead
+import RischTragerBronstein.Mixed.IbpAtan2
 import RischTragerBronstein.Mixed.RatFuncCFast
 import RischTragerBronstein.Mixed.LWCheckDep
 import RischTragerBronstein.Mixed.GoodPoint

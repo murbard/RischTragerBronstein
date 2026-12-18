@@ -3231,3 +3231,93 @@ constant `c`, so `x` is in the field of `t`, `T` only with `c` known: it needs a
 depend on `c`. `exp(asinh x) tan(asinh x)` (the node `exp(asinh x)`, read by main as `x + √(x² + 1)`
 only in another route) and `e^{−√x} asin(x)/√x` (`r = 2e^{−w}` times `w/w`: `antiEP` does not
 cancel) stay outside. `antiEP` covers one exponential of a linear argument only.
+
+### 31. `L = tan u`, compositions with inverse functions, a cancelled by-parts candidate (a163)
+
+**31a. Why no hypothesis on `exp(2i atan x)` was needed.** The task proposed reading the sines and
+cosines of `atan x` through `T = exp(i atan x)` and adding a named hypothesis
+`T² = (1 + ix)/(1 − ix)`, because `Realizes` only gives `T² = c(1 + ix)/(1 − ix)` for some
+constant `c`. The decision does depend on `c` (for `c ≠ 1` the element `T` is transcendental
+over `ℚ(i)(x)`, for `c = 1` it is algebraic), so that route needs the hypothesis. Two routes
+without any hypothesis were taken instead:
+
+* the **real identities** `cos(k atan L) = C_k(L)/√(1 + L²)^k`, `sin(k atan L) = S_k(L)/√(1 + L²)^k`
+  (`C₀ = 1`, `S₀ = 0`, `C_{k+1} = C_k − L S_k`, `S_{k+1} = S_k + L C_k`: the real and imaginary
+  parts of `(1 + iL)^k`) and `tan(atan(L)/2) = (√(1 + L²) − 1)/L` (`Mixed/InvCompRead.lean`,
+  `RM.cosAt_rv`, `RM.sinAt_rv`, `RM.tanHalf_rv`; at `L = 0` both sides of the last are `0`).
+  After them the input has no trigonometric function, and the existing routes decide it;
+* the **substitution `L = tan u`** in the other direction (31b): from the radicals to the
+  trigonometric functions, in the same field.
+
+**31b. `L = tan u` (`Mixed/TanSub.lean`, namespace `Uni.TN`).** `atan L` (`L = q + p x`, `p ≠ 0`,
+`AT.linOf`) a node of `e` and `C = root(2, R)` a node, `R ≡ 1 + L²` as polynomials. With
+`D = (C²/p) d/dx`: `D atan L = 1`, and `S = L/C`, `K = 1/C` satisfy `D S = K`, `D K = −S`,
+`S² + K² = 1` (from `C² = 1 + L²`: `D L = C²`, `D C = L C`). `sgT` reads `e` as a `UT` term
+(the trigonometric terms of `UnifiedTrig.lean`) over the variable `u = atan L`: `x ↦ (S/K − q)/p`,
+`C ↦ 1/K`, the other nodes read by `sgL` with `atan L ↦ u` (structural, refused when a node would
+contain `x` or `C` in a way the reading back `tauL` does not return). The input times
+`dx/du = 1/(p K²)` (`fac`) is decided by `tnDec`: `tDecideRt k .x` for the roots `root(k, u)` of
+the read term (the variable `w = u^{1/k}`), else `tDecide .x`.
+
+* `TN.sgT_val`: the value of the `UT` term, with `S`, `K` as sine and cosine and the nodes
+  `ρ' n = val (tauL n)`, is the value of `e`.
+* `TN.tnCore_spec`: the nodes realize the read term for `D` (`Realizes`, five clauses), and
+  `S`, `K`, `x`, the nodes generate the field (`x = (S/K − q)/p`, `C = 1/K`, `atan L = u`).
+* **`TN.tnD_ok : UTOK D → UOK (tnD D)`**, `TN.tnDecide_spec` (axioms: propext, choice,
+  Quot.sound). The rescaling is `hasElementaryIntegral_rescale_iff` as in a160's `SinhSub`.
+
+CLI: `a163TanText` in `a163Late`, after `a160Late`, only without a decision (`a155Decided`). The
+radicand is split first: `root(2, c(1 + L²)) = root(2, c)·root(2, 1 + L²)` for `c > 0` (`rootMul_rv`
+of `Mixed/ConstReadRw.lean`), with `c` read by comparing polynomials (`PE.a163Split`). The factors
+of the product without `x` are dropped (`HasElementaryIntegral.const_mul`). For `asinh L` the
+radicand is spelled as in the node, `L² + 1`, and when `tnDecide` gives no answer after the split,
+a160's `L = sinh t` runs on the split tree (r701).
+
+**31c. Compositions with inverse functions (`Mixed/InvCompRead.lean`).** Real identities of
+`RM.rv`, at every real point: `atanh(tanh u) = u` (`atanhTanh_rv`; the parser's
+`atanh w = ½ log((1 + w)/(1 − w))`, `tanh u = (eᵘ − e⁻ᵘ)/(eᵘ + e⁻ᵘ)`), `asinh(sinh u) = u`
+(`asinhSinh_rv`) and `acoth(coth u) = u` (`acothCoth_rv`, every real `u`, with `rv`'s convention `1/0 = 0`). `PE.a163Rd` rewrites the parsed tree with them and with 31a's
+identities. `a163Pre` (in `Main.answer`, before every mode) prints the read text, parses it back
+and checks both against the input at sample points (`peGuard`). The answer is the answer for the
+read expression, and the line `read as … with …` names the identities used. No vector of the suite
+contains these compositions.
+
+**31d. `e^{−√x} asin(x)/√x` (`Mixed/IbpAtan2.lean`).** After `x = w²` the coefficient of the
+arctangent is `2w · e^{−w} · (1/w)`. a160's candidate `antiEP` needs a polynomial times one
+exponential, and `polyOf` does not cancel `w · (1/w)`. `antiEP2` removes the pairs `f`, `1/f` of each
+product (`cancelInv`) and then calls `antiEP`. The candidate is untrusted (`eqCheck` checks
+`R′ = r`), so `ibpAG2_ok`, `ibpADecide2_ok` and `ibpADecide2_spec` are a160's proofs with the new
+candidate. CLI: `a163IbpAText`, in `a163Late` after `a163TanText`.
+
+**Timings** (`rtb --ref`, Mac mini, main 34c767e → this change):
+
+| input | before | after |
+|---|---|---|
+| `cos(atan(x))` | outside | E 8 ms |
+| `sin(2*atan(x))/(1+x^2)^(3/2)` | E 307 ms | E 11 ms |
+| `exp(atan(x))*cos(atan(x))` | outside | N 33 ms |
+| `tan(atan(x)/2)` | outside | E 10 ms |
+| `x/sqrt(1+x^2)*atan(x)` | E 53 ms | E 50 ms (unchanged route) |
+| r500 `(12*x^2 + 3)^(5/2)*sqrt(atan(2*x))` | outside 513 ms | N 906 ms |
+| r502 | outside 762 ms | N 1001 ms |
+| r506 | outside 691 ms | N 609 ms |
+| r508 | outside 570 ms | N 1303 ms |
+| r509 | outside 559 ms | N 1647 ms |
+| r701 `1/((12*x^2 + 3)^(5/2)*asinh(2*x)^(5/2))` | outside 305 ms | N 389 ms |
+| r702 `sqrt(atanh(tanh(3*x + 2)))/x^(11/2)` | timeout > 30 s | E 30 ms |
+| r704 | timeout > 30 s | E 10 ms |
+| r705 | timeout > 30 s | E 18 ms |
+| r707 | timeout > 30 s | E 55 ms |
+| r709 | timeout > 30 s | E 28 ms |
+| `exp(-sqrt(x))*asin(x)/sqrt(x)` | outside 426 ms | N 3371 ms |
+| `asinh(sinh(x))*exp(x)` | outside 229 ms | E 4 ms |
+| `acoth(coth(2*x+1))/x^2*x` | outside 3304 ms | E 1 ms |
+| `exp(atan(x))*sin(2*atan(x))` | outside | N 78 ms |
+
+**Not done.** r700 and r706 (`acosh(2x)` beside `√(3 − 12x²)`): the real function is defined only
+at `x = 1/2`, where `acosh(2x)` is real only for `x ≥ 1/2` and the radical only for `|x| ≤ 1/2`.
+No real branch exists on an interval, so the label N has no real reading. r501, r504 and r507
+(`asin`, `acos` beside a radical of another polynomial, a cube root of `1 + L²`) are outside
+`L = tan u`, which needs `√(1 + L²)` of the same `L`. f025, f044, f063 and f082 (asech, acsch)
+were not attempted. The substitution needs the node `C = √(1 + L²)` in `e`. Without it (`atan(x)`
+times a rational function) the existing routes already decide.

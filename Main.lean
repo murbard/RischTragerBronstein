@@ -163,6 +163,11 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
     (nocert : Bool := false) : IO Bool := do
   IO.println ("∫ " ++ s ++ " dx")
+  -- (a163) compositions with inverse functions read first (`a163Pre`: `atanh(tanh u) = u`,
+  -- `cos(k atan L) = C_k(L)/√(1 + L²)ᵏ`, … identities of the real functions), in every mode
+  let (s, pre) := match a163Pre s with
+    | some r => (r.1, [r.2])
+    | none => (s, [])
   let t0 ← IO.monoMsNow
   let mut late := false
   -- (the reference decision was consulted within the time limit: it is not run again below)
@@ -291,7 +296,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         s!"input with the opposite sign of the radical, {s'}"]
   else if hasAntiLines lines then
     if let some n := radSignNote s lines then lines := lines ++ [n]
-  for l in lines do
+  for l in pre ++ lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush

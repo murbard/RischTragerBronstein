@@ -266,6 +266,9 @@ import RischTragerBronstein.Mixed.ConstReadRw
 import RischTragerBronstein.Mixed.ProdBranch
 import RischTragerBronstein.Mixed.SinhSub
 import RischTragerBronstein.Mixed.IbpAtan
+import RischTragerBronstein.Mixed.TanSub
+import RischTragerBronstein.Mixed.InvCompRead
+import RischTragerBronstein.Mixed.IbpAtan2
 
 /-!
 # Text input for the integrator
@@ -16527,6 +16530,307 @@ def a160Late (p : PE) (search cert : Bool) (r : List String) : List String :=
         "real principal root; RealBranch with r = c, realBranch_real): the decision above is " ++
         "the decision for the expression read that way]"])).getD r
 
+/-! ### (a163) Compositions with inverse functions; the change of variable `L = tan u` -/
+
+/-- (a163) The argument `u` of `tanh u` as the parser writes it (`Uni.RM.thU`). -/
+def PE.a163Th : PE → Option PE
+  | .mul (.add (.exp u) (.neg (.exp (.neg u₁)))) (.inv (.add (.exp u₂) (.exp (.neg u₃)))) =>
+    if u₁ = u ∧ u₂ = u ∧ u₃ = u then some u else none
+  | _ => none
+
+/-- (a163) The argument of `coth u` (`Uni.RM.cthU`). -/
+def PE.a163Cth : PE → Option PE
+  | .mul (.add (.exp u) (.exp (.neg u₁))) (.inv (.add (.exp u₂) (.neg (.exp (.neg u₃))))) =>
+    if u₁ = u ∧ u₂ = u ∧ u₃ = u then some u else none
+  | _ => none
+
+/-- (a163) The argument of `sinh u` (`Uni.RM.shU`). -/
+def PE.a163Sh : PE → Option PE
+  | .mul (.num h) (.add (.exp u) (.neg (.exp (.neg u₁)))) =>
+    if h = 1 / 2 ∧ u₁ = u then some u else none
+  | _ => none
+
+/-- (a163) `atanh(tanh u)` (`Uni.RM.atanhU (thU u)`): `u`. -/
+def PE.a163AtanhTh : PE → Option PE
+  | .mul (.num h) (.log (.mul (.add (.num o) w) (.inv (.add (.num o') (.neg w'))))) =>
+    if h = 1 / 2 ∧ o = 1 ∧ o' = 1 ∧ w' = w then w.a163Th else none
+  | _ => none
+
+/-- (a163) `acoth(coth u)` (`Uni.RM.acothU (cthU u)`): `u`. -/
+def PE.a163AcothCth : PE → Option PE
+  | .mul (.num h) (.log (.mul (.add w (.num o)) (.inv (.add w' (.num o'))))) =>
+    if h = 1 / 2 ∧ o = 1 ∧ o' = -1 ∧ w' = w then w.a163Cth else none
+  | _ => none
+
+/-- (a163) `asinh(sinh u)` (`Uni.RM.asinhU (shU u)`): `u`. -/
+def PE.a163AsinhSh : PE → Option PE
+  | .log (.add w (.root 2 (.add (.mul w₁ w₂) (.num o)))) =>
+    if w₁ = w ∧ w₂ = w ∧ o = 1 then w.a163Sh else none
+  | _ => none
+
+/-- (a163) `k atan L`, `k` a positive integer. -/
+def PE.a163AtK : PE → Option (ℕ × PE)
+  | .atan L => some (1, L)
+  | .mul (.num k) (.atan L) => if k.den = 1 ∧ 0 < k.num then some (k.num.toNat, L) else none
+  | .mul (.atan L) (.num k) => if k.den = 1 ∧ 0 < k.num then some (k.num.toNat, L) else none
+  | _ => none
+
+/-- (a163) `atan(L)/2`. -/
+def PE.a163AtHalf : PE → Option PE
+  | .mul (.atan L) (.inv (.num 2)) => some L
+  | .mul (.num h) (.atan L) => if h = 1 / 2 then some L else none
+  | .mul (.atan L) (.num h) => if h = 1 / 2 then some L else none
+  | _ => none
+
+/-- (a163) `tan(atan(L)/2)`, i.e. `sin(a) · 1/cos(a)` with `a = atan(L)/2`: `L`. -/
+def PE.a163TanHalf : PE → Option PE
+  | .mul (.sin a) (.inv (.cos a')) => if a' = a then a.a163AtHalf else none
+  | _ => none
+
+/-- (a163) `1 + L²` (`Uni.RM.oplU`). -/
+def PE.a163Opl (L : PE) : PE := .add (.num 1) (.mul L L)
+
+/-- (a163) The numerators `(Cₖ, Sₖ)` of `cos(k atan L)`, `sin(k atan L)` (`Uni.RM.csN`). -/
+def PE.a163CsN (L : PE) : ℕ → PE × PE
+  | 0 => (.num 1, .num 0)
+  | k + 1 => (.add (PE.a163CsN L k).1 (.neg (.mul L (PE.a163CsN L k).2)),
+      .add (PE.a163CsN L k).2 (.mul L (PE.a163CsN L k).1))
+
+/-- (a163) `√(1 + L²)ᵏ` (`Uni.RM.rpowU`). -/
+def PE.a163Rp (L : PE) : ℕ → PE
+  | 0 => .num 1
+  | k + 1 => .mul (PE.a163Rp L k) (.root 2 (PE.a163Opl L))
+
+/-- (a163) **The readings of compositions with inverse functions** (`Mixed/InvCompRead.lean`,
+identities of the real functions at every real point): `atanh(tanh u) = u`, `asinh(sinh u) = u`,
+`acoth(coth u) = u`, `cos(k atan L) = Cₖ/√(1 + L²)ᵏ`, `sin(k atan L) = Sₖ/√(1 + L²)ᵏ`,
+`tan(atan(L)/2) = (√(1 + L²) − 1)/L`; with the names of the identities used. -/
+partial def PE.a163Rd (p : PE) : PE × List String :=
+  match p.a163AtanhTh with
+  | some u => let r := u.a163Rd; (r.1, "atanh(tanh(u)) = u (atanhTanh_rv)" :: r.2)
+  | none =>
+  match p.a163AcothCth with
+  | some u => let r := u.a163Rd; (r.1, "acoth(coth(u)) = u (acothCoth_rv)" :: r.2)
+  | none =>
+  match p.a163AsinhSh with
+  | some u => let r := u.a163Rd; (r.1, "asinh(sinh(u)) = u (asinhSinh_rv)" :: r.2)
+  | none =>
+  match p.a163TanHalf with
+  | some L =>
+    let r := L.a163Rd
+    (.mul (.add (.root 2 (PE.a163Opl r.1)) (.num (-1))) (.inv r.1),
+      "tan(atan(L)/2) = (sqrt(1 + L^2) - 1)/L (tanHalf_rv)" :: r.2)
+  | none =>
+  match p with
+  | .x => (.x, [])
+  | .num q => (.num q, [])
+  | .add a b => let ra := a.a163Rd; let rb := b.a163Rd; (.add ra.1 rb.1, ra.2 ++ rb.2)
+  | .mul a b => let ra := a.a163Rd; let rb := b.a163Rd; (.mul ra.1 rb.1, ra.2 ++ rb.2)
+  | .neg a => let ra := a.a163Rd; (.neg ra.1, ra.2)
+  | .inv a => let ra := a.a163Rd; (.inv ra.1, ra.2)
+  | .exp a => let ra := a.a163Rd; (.exp ra.1, ra.2)
+  | .log a => let ra := a.a163Rd; (.log ra.1, ra.2)
+  | .root n a => let ra := a.a163Rd; (.root n ra.1, ra.2)
+  | .atan a => let ra := a.a163Rd; (.atan ra.1, ra.2)
+  | .sin a =>
+    match a.a163AtK with
+    | some (k, L) =>
+      let r := L.a163Rd
+      (.mul (PE.a163CsN r.1 k).2 (.inv (PE.a163Rp r.1 k)),
+        "sin(k atan(L)) = S_k(L)/sqrt(1 + L^2)^k (sinAt_rv)" :: r.2)
+    | none => let ra := a.a163Rd; (.sin ra.1, ra.2)
+  | .cos a =>
+    match a.a163AtK with
+    | some (k, L) =>
+      let r := L.a163Rd
+      (.mul (PE.a163CsN r.1 k).1 (.inv (PE.a163Rp r.1 k)),
+        "cos(k atan(L)) = C_k(L)/sqrt(1 + L^2)^k (cosAt_rv)" :: r.2)
+    | none => let ra := a.a163Rd; (.cos ra.1, ra.2)
+
+/-- (a163) **The reading before every mode** (`Main.answer`): the input read by `PE.a163Rd` when
+one of its identities applies, printed; the printed text parsed back, and both checked against the
+input at sample points (`peGuard`); with the line saying which identities were used. -/
+def a163Pre (s : String) : Option (String × String) :=
+  match parse s with
+  | .ok p =>
+    let r := p.a163Rd
+    if r.2.isEmpty || r.1 = p then none
+    else
+      let s' := r.1.str
+      match parse s' with
+      | .ok q =>
+        if peGuard p r.1 && peGuard r.1 q then
+          some (s', "read as " ++ s' ++ " with " ++ ", ".intercalate r.2.eraseDups ++
+            " (Mixed/InvCompRead.lean: identities of the real functions at every real point; " ++
+            "the decision below is the decision for the read expression)")
+        else none
+      | .error _ => none
+  | .error _ => none
+
+/-- (a163) The subterms of a tree. -/
+def PE.a163Subs : PE → List PE
+  | .x => [.x]
+  | .num q => [.num q]
+  | .add a b => .add a b :: (a.a163Subs ++ b.a163Subs)
+  | .mul a b => .mul a b :: (a.a163Subs ++ b.a163Subs)
+  | .neg a => .neg a :: a.a163Subs
+  | .inv a => .inv a :: a.a163Subs
+  | .exp a => .exp a :: a.a163Subs
+  | .log a => .log a :: a.a163Subs
+  | .root n a => .root n a :: a.a163Subs
+  | .sin a => .sin a :: a.a163Subs
+  | .cos a => .cos a :: a.a163Subs
+  | .atan a => .atan a :: a.a163Subs
+
+/-- (a163) Does the tree contain `x`? -/
+def PE.a163HasX : PE → Bool
+  | .x => true
+  | .num _ => false
+  | .add a b | .mul a b => a.a163HasX || b.a163HasX
+  | .neg a | .inv a | .exp a | .log a | .root _ a | .sin a | .cos a | .atan a => a.a163HasX
+
+/-- (a163) Replace a subtree. -/
+def PE.a163Repl (o n : PE) : PE → PE
+  | .x => if PE.x = o then n else .x
+  | .num q => if PE.num q = o then n else .num q
+  | .add a b => if PE.add a b = o then n else .add (PE.a163Repl o n a) (PE.a163Repl o n b)
+  | .mul a b => if PE.mul a b = o then n else .mul (PE.a163Repl o n a) (PE.a163Repl o n b)
+  | .neg a => if PE.neg a = o then n else .neg (PE.a163Repl o n a)
+  | .inv a => if PE.inv a = o then n else .inv (PE.a163Repl o n a)
+  | .exp a => if PE.exp a = o then n else .exp (PE.a163Repl o n a)
+  | .log a => if PE.log a = o then n else .log (PE.a163Repl o n a)
+  | .root k a => if PE.root k a = o then n else .root k (PE.a163Repl o n a)
+  | .sin a => if PE.sin a = o then n else .sin (PE.a163Repl o n a)
+  | .cos a => if PE.cos a = o then n else .cos (PE.a163Repl o n a)
+  | .atan a => if PE.atan a = o then n else .atan (PE.a163Repl o n a)
+
+/-- (a163) The factors of a product of factors and inverses (`true`: in the denominator). -/
+def PE.a163Facs : PE → List (PE × Bool)
+  | .mul a b => a.a163Facs ++ b.a163Facs
+  | .inv a => a.a163Facs.map fun (f : PE × Bool) ↦ (f.1, !f.2)
+  | t => [(t, false)]
+
+/-- (a163) The linear arguments `L` of the arctangents and of the inverse hyperbolic sines of a
+tree, with the radicand to use for `1 + L²` (that of the `asinh` node, `L² + 1`, or `1 + L²`). -/
+def PE.a163Lins (p : PE) : List (PE × PE) :=
+  (p.a163Subs.filterMap fun (t : PE) ↦
+    match t with
+    | .atan L =>
+      match L.polyArgC? with
+      | some l => if (CPoly.trim l).length = 2 then some (L, PE.a163Opl L) else none
+      | none => none
+    | .log (.add L (.root 2 R)) =>
+      match L.polyArgC?, R.polyArgC? with
+      | some l, some r =>
+        if (CPoly.trim l).length = 2 ∧
+            CPoly.trim r = CPoly.trim (CPoly.add (CPoly.mul l l) [1]) then some (L, R)
+        else none
+      | _, _ => none
+    | _ => none).eraseDups
+
+/-- (a163) **A radicand `c (1 + L²)` split** (`root(2, c(1 + L²)) = root(2, c) root(2, 1 + L²)`,
+`Uni.RM.rootMul_rv` of `Mixed/ConstReadRw.lean`, `c > 0`), then the constant factors of the
+product dropped (the integral of `k f` is elementary iff that of `f` is, `k ≠ 0` constant:
+`HasElementaryIntegral.const_mul`): the read tree and the radicands split. -/
+def PE.a163Split (p : PE) : PE × List String :=
+  let lins := p.a163Lins
+  let rads : List (PE × PE × ℚ) := (p.a163Subs.filterMap fun (t : PE) ↦
+    match t with
+    | .root 2 R =>
+      match R.polyArgC? with
+      | some r =>
+        lins.findSome? fun (LR : PE × PE) ↦
+          match LR.1.polyArgC? with
+          | some l =>
+            let o := CPoly.trim (CPoly.add (CPoly.mul l l) [1])
+            let rt := CPoly.trim r
+            match rt.getLast?, o.getLast? with
+            | some lr, some lo =>
+              let c := lr / lo
+              if 0 < c ∧ c ≠ 1 ∧ CPoly.trim (CPoly.sub rt (CPoly.smul c o)) = [] then
+                some (R, LR.2, c)
+              else none
+            | _, _ => none
+          | none => none
+      | none => none
+    | _ => none).eraseDups
+  if rads.isEmpty then (p, []) else
+  let q := rads.foldl (fun (t : PE) (r : PE × PE × ℚ) ↦
+    PE.a163Repl (.root 2 r.1) (.mul (.root 2 (.num r.2.2)) (.root 2 r.2.1)) t) p
+  let fs := q.a163Facs
+  let keep := fs.filter fun (f : PE × Bool) ↦ f.1.a163HasX || f.1 = .num 0
+  let fac : PE × Bool → PE := fun (f : PE × Bool) ↦ if f.2 then .inv f.1 else f.1
+  let q' := match keep with
+    | [] => PE.num 1
+    | f :: rest => rest.foldl (fun (t : PE) (g : PE × Bool) ↦ PE.mul t (fac g)) (fac f)
+  (q', rads.map fun (r : PE × PE × ℚ) ↦
+    s!"root({r.1.str}, 2) = root({qStr r.2.2}, 2)*root({r.2.1.str}, 2)")
+
+/-- (a163) **`L = tan u`** (`Mixed/TanSub.lean`): `√(atan(2x)) (12x² + 3)^{5/2}`,
+`1/(x³ (12x² + 3)^{5/2} atan(2x)^{5/2})`. A radicand `c (1 + L²)` beside `atan L` is split and the
+constant factors dropped (`PE.a163Split`); then `Uni.TN.tnDecide`: `x = (tan u − q)/p`,
+`√(1 + L²) = 1/cos u`, `dx/du = 1/(p cos² u)`, the expression in `u`, `sin u`, `cos u` decided by
+`tDecideRt` (the variable `w = root(u, k)`) or `tDecide` (`Uni.TN.tnDecide_spec`); else, after the
+split, `L = sinh t` (`a160SinhText`) for an `asinh L` beside `(c(L² + 1))^{k/2}`. -/
+def a163TanText (p : PE) (search : Bool) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  let (q, sp) := p.a163Split
+  let hd := "integrand = " ++ p.str ++ (if sp.isEmpty then "" else
+    ", read as " ++ q.str ++ " (" ++ ", ".intercalate sp ++ " for the real functions, " ++
+    "rootMul_rv; the constant factors dropped: the integral of k f is elementary iff that of " ++
+    "f is, k a nonzero constant, HasElementaryIntegral.const_mul)")
+  let ue ← q.toUE
+  match Uni.TN.tnDecide ue with
+  | some b =>
+    pure [hd ++ ", read with atan(L) = u, L = sin(u)/cos(u), root(1 + L^2, 2) = 1/cos(u), " ++
+        "x = (tan(u) - q)/p, dx = du/(p cos(u)^2)",
+      if b then "elementary" else "not elementary",
+      "[certified decision: the value of tnDecide on the read expression: with L = q + p x, " ++
+        "C = root(2, 1 + L^2) and D = (C^2/p) d/dx, D atan(L) = 1, and S = L/C, K = 1/C satisfy " ++
+        "D S = K, D K = -S, S^2 + K^2 = 1; the expression read in u = atan(L) as an expression " ++
+        "in u, sin u, cos u (x -> (S/K - q)/p, C -> 1/K, the other nodes read back by " ++
+        "u -> atan(L)), times dx/du (tnCore_spec, hasElementaryIntegral_rescale_iff), then " ++
+        "tDecideRt (the variable w = root(u, k)) or tDecide (tnDecide_spec: correct in every " ++
+        "differential field generated by x and values realizing the nodes)]"]
+  | none =>
+    if sp.isEmpty then none
+    else
+      let r ← a160SinhText q search
+      pure (("integrand = " ++ p.str ++ ", read as " ++ q.str ++ " (" ++ ", ".intercalate sp ++
+        " for the real functions, rootMul_rv; the constant factors dropped: the integral of " ++
+        "k f is elementary iff that of f is, k a nonzero constant, " ++
+        "HasElementaryIntegral.const_mul)") :: r)
+
+/-- (a163) **Integration by parts against an arctangent, the factors `f`, `1/f` of the
+coefficient cancelled** (`Mixed/IbpAtan2.lean`): `e^{−√x} asin(x)/√x`, where a160's candidate
+does not see the polynomial `2w · (1/w)` after `x = w²` (`Uni.ibpADecide2_spec`). -/
+def a163IbpAText (p : PE) (search cert : Bool) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  let ue ← p.toUE
+  if !(ue.nodes.any fun (n : Uni.UE) ↦ match n with | .atan _ => true | _ => false) then none
+  if !(ue.nodes.any fun (n : Uni.UE) ↦ match n with | .root _ _ => true | _ => false) then none
+  if !(ue.nodes.any fun (n : Uni.UE) ↦ match n with | .exp _ => true | _ => false) then none
+  let radC : Uni.UE → Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
+    if cert then radCert else Uni.radCertL
+  let b ← Uni.ibpADecide2 (uSearchU search) radC ue
+  pure ["integrand = " ++ p.str ++ ", integrated by parts against an arctangent " ++
+      "(also after w = root(x, k), x = w^k; the factors f, 1/f of the coefficient cancelled " ++
+      "in the candidate)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of ibpADecide2 on the parsed expression: e = r atan(a) + s, " ++
+      "R' = r checked modulo the radical relation (eqCheck), e = (R atan(a))' + e2 with " ++
+      "e2 = s - R a'/(1 + a^2) decided in its own field by chainK, uDecideRtX or uDecideMob, of " ++
+      "which the field of e is the arctangent extension (ibpATry_spec, subG_spec); also after " ++
+      "w = root(x, k), the derivation rescaled by k w^(k-1) (uDecideRtG_spec) " ++
+      "(ibpADecide2_spec)]"]
+
+/-- (a163) **The readings tried after a160's**, when no decision was reached: `L = tan u`
+(`a163TanText`), integration by parts against an arctangent with the candidate's factors
+cancelled (`a163IbpAText`). -/
+def a163Late (p : PE) (search cert : Bool) (r : List String) : List String :=
+  if a155Decided r then r
+  else ((a163TanText p search).orElse fun _ ↦ a163IbpAText p search cert).getD r
+
 /-- **A certified antiderivative alone** (`trigAnti`, `atanAnti`, `towerAnti`: a candidate
 checked by `trig_spec`, `mono1_spec`, `Lev.spec`), for `rtb`, which runs it beside the full
 answer: the full answer reaches `towerAnti` only after the decision routes, which can take long
@@ -16549,7 +16853,9 @@ have no common node also part by part, `refTextP`). -/
 def refText (s : String) (search : Bool := true) (cert : Bool := true)
     (bud : Option A161Bud := none) : List String :=
   match parse s with
-  | .ok p => a160Late p search cert (a155Late p search cert (refTextP p search cert bud) bud)
+  | .ok p =>
+    a163Late p search cert
+      (a160Late p search cert (a155Late p search cert (refTextP p search cert bud) bud))
   | .error m => refTextE (.error m) search cert bud
 
 /-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the
