@@ -4847,7 +4847,7 @@ asin x)′ sin(3x + 2) + …` (trig1/trig2). Sums of radical monomials of polyno
 orders get an untrusted antiderivative proposal — the terms gathered by the class of their
 radical monomial `y` (`yᴺ = A`), `z′ + (A′/(N A)) z = r` solved for a rational `z` by linear
 algebra — checked by `rtDecidePR`, when nothing else answered: g044 (a fifth and a square root)
-is elementary with its antiderivative printed.
+is elementary with its antiderivative printed. One input of a167's (`g044`, a 2/5-power radicand beside a square root) is elementary only through the checked radical-sum proposal (`a167KumText`, verified by `rtDecidePR`), so `--nocert` answers "outside the class"; it is kept in `tests/proposal-only.txt` (11 inputs, baseline `tests/baseline-proposal-only.txt`), not in `tests/integrals.txt`.
 
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now
