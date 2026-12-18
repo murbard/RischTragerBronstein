@@ -10,7 +10,9 @@ analytic at `z₀`, in the slit plane for a logarithm or a root, an overridden e
 constant argument. This file gives a **checker** `gk ovs t e` at a rational point `t`, with
 rational interval enclosures of the real values (rounded outward to `2⁻⁶⁰`; `exp` by its Taylor
 polynomial with the remainder of `Real.exp_bound` after `k` halvings; roots by checked
-bisection; `log v ∈ [1 − 1/v, v − 1]`; `arctan v ∈ [−2, 2]`), and its theorem:
+bisection; `log v ∈ [1 − 1/v, v − 1]`, tightened by a165 to `64 (1 − 1/a) ≤ log v ≤ 64 (b − 1)`
+with checked `a ≤ v^{1/64} ≤ b`; `arctan v ∈ [−2, 2]`; (a165) the inverse of an expression that
+cannot vanish, `nzE`: exponentials, nonzero constants, their products and roots), and its theorem:
 
 * `gk_good`: `gk ovs t e = some r` ⇒ `Good t ov e` (and the function is analytic at `t`), for
   every `ov` whose overridden nodes are in `ovs` with nonzero values;
@@ -244,6 +246,108 @@ lemma an_xFree (ov : UE → Option ℂ) {u : UE} (h : xFree u = true) (z₀ : �
   have : fv ov u = fun _ ↦ fv ov u z₀ := funext fun z ↦ fv_xFree ov u h z z₀
   rw [this]; exact analyticAt_const
 
+/-! ### (a165) Nonvanishing expressions and tighter logarithms -/
+
+/-- (a165) **Nonvanishing by its shape**: a nonzero constant, an exponential (an overridden one
+has a nonzero value), and products, negatives, inverses and roots of such: its function has no
+zero at all (`nzE_ne`). -/
+def nzE : UE → Bool
+  | .cst q => q != 0
+  | .exp _ => true
+  | .mul a b => nzE a && nzE b
+  | .neg a => nzE a
+  | .inv a => nzE a
+  | .root _ a => nzE a
+  | _ => false
+
+lemma nzE_ne {ov : UE → Option ℂ} {ovs : List UE} (hov : ∀ s c, ov s = some c → s ∈ ovs ∧ c ≠ 0) :
+    ∀ (u : UE) (z : ℂ), nzE u = true → fv ov u z ≠ 0
+  | .cst q, z, h => by
+    simp only [nzE, bne_iff_ne, ne_eq] at h
+    simp only [fv]; exact_mod_cast h
+  | .exp a, z, _ => by
+    simp only [fv]
+    rcases hc : ov (.exp a) with _ | c
+    · simp [Complex.exp_ne_zero]
+    · simpa using (hov _ c hc).2
+  | .mul a b, z, h => by
+    simp only [nzE, Bool.and_eq_true] at h
+    simp only [fv, Pi.mul_apply]
+    exact mul_ne_zero (nzE_ne hov a z h.1) (nzE_ne hov b z h.2)
+  | .neg a, z, h => by
+    simp only [nzE] at h
+    simp only [fv, Pi.neg_apply, neg_ne_zero]
+    exact nzE_ne hov a z h
+  | .inv a, z, h => by
+    simp only [nzE] at h
+    simp only [fv, Pi.inv_apply]
+    exact inv_ne_zero (nzE_ne hov a z h)
+  | .root n a, z, h => by
+    simp only [nzE] at h
+    simp only [fv]
+    intro h0
+    exact nzE_ne hov a z h ((Complex.cpow_eq_zero_iff _ _).mp h0).1
+  | .x, _, h => by simp [nzE] at h
+  | .add _ _, _, h => by simp [nzE] at h
+  | .log _, _, h => by simp [nzE] at h
+  | .atan _, _, h => by simp [nzE] at h
+
+/-- (a165) A lower bound of `log lo` (`0 < lo`): `1 − 1/lo`, or `64 (1 − 1/a)` with a checked
+`a ≤ lo^{1/64}` (the bound `log r ≥ 1 − 1/r` at `r = lo^{1/64}`, much closer to `log lo`). -/
+def logLo (lo : ℚ) : ℚ :=
+  let a := (bis 64 lo 64 0 (max 1 lo)).1
+  if 0 < a ∧ a ^ 64 ≤ lo then max (1 - lo⁻¹) (64 * (1 - a⁻¹)) else 1 - lo⁻¹
+
+/-- (a165) An upper bound of `log hi` (`0 < hi`): `hi − 1`, or `64 (b − 1)` with a checked
+`hi^{1/64} ≤ b`. -/
+def logHi (hi : ℚ) : ℚ :=
+  let b := (bis 64 hi 64 0 (max 1 hi)).2
+  if 0 ≤ b ∧ hi ≤ b ^ 64 then min (hi - 1) (64 * (b - 1)) else hi - 1
+
+lemma logLo_le {lo : ℚ} (hlo : 0 < lo) : (logLo lo : ℝ) ≤ Real.log lo := by
+  have hlo' : (0 : ℝ) < lo := by exact_mod_cast hlo
+  have base : (1 : ℝ) - (lo : ℝ)⁻¹ ≤ Real.log lo := Real.one_sub_inv_le_log_of_pos hlo'
+  unfold logLo
+  simp only
+  split_ifs with hc
+  · obtain ⟨ha0, han⟩ := hc
+    set a := (bis 64 lo 64 0 (max 1 lo)).1
+    have ha0' : (0 : ℝ) < a := by exact_mod_cast ha0
+    set r : ℝ := (lo : ℝ) ^ ((64 : ℕ) : ℝ)⁻¹
+    have hr : (a : ℝ) ≤ r :=
+      le_rpow_inv (by norm_num) ha0'.le (by exact_mod_cast han) hlo'.le
+    have hr0 : 0 < r := ha0'.trans_le hr
+    have hrl : r ^ (64 : ℕ) = lo := Real.rpow_inv_natCast_pow hlo'.le (by norm_num)
+    have hlog : Real.log lo = 64 * Real.log r := by
+      rw [← hrl, Real.log_pow]; push_cast; ring
+    have h1 : 1 - r⁻¹ ≤ Real.log r := Real.one_sub_inv_le_log_of_pos hr0
+    have h2 : (a : ℝ)⁻¹ ≥ r⁻¹ := inv_anti₀ ha0' hr
+    push_cast
+    refine max_le base ?_
+    rw [hlog]; nlinarith
+  · push_cast; exact base
+
+lemma le_logHi {hi : ℚ} (hhi : 0 < hi) : Real.log hi ≤ (logHi hi : ℝ) := by
+  have hhi' : (0 : ℝ) < hi := by exact_mod_cast hhi
+  have base : Real.log hi ≤ (hi : ℝ) - 1 := Real.log_le_sub_one_of_pos hhi'
+  unfold logHi
+  simp only
+  split_ifs with hc
+  · obtain ⟨hb0, hbn⟩ := hc
+    set b := (bis 64 hi 64 0 (max 1 hi)).2
+    set r : ℝ := (hi : ℝ) ^ ((64 : ℕ) : ℝ)⁻¹
+    have hr : r ≤ b :=
+      rpow_inv_le (by norm_num) (by exact_mod_cast hb0) (by exact_mod_cast hbn) hhi'.le
+    have hr0 : 0 < r := Real.rpow_pos_of_pos hhi' _
+    have hrl : r ^ (64 : ℕ) = hi := Real.rpow_inv_natCast_pow hhi'.le (by norm_num)
+    have hlog : Real.log hi = 64 * Real.log r := by
+      rw [← hrl, Real.log_pow]; push_cast; ring
+    have h1 : Real.log r ≤ r - 1 := Real.log_le_sub_one_of_pos hr0
+    push_cast
+    refine le_min base ?_
+    rw [hlog]; linarith
+  · push_cast; exact base
+
 /-- Interval arithmetic on optional enclosures. -/
 def ivAdd : Option (ℚ × ℚ) → Option (ℚ × ℚ) → Option (ℚ × ℚ)
   | some (a, b), some (c, d) => some (a + c, b + d)
@@ -279,8 +383,8 @@ def gk (ovs : List UE) (t : ℚ) : UE → Option (Option (ℚ × ℚ))
     match ra with
     | some (lo, hi) =>
       if 0 < lo ∨ hi < 0 then some (some (rdD hi⁻¹, rdU lo⁻¹))
-      else if xFree a then some none else none
-    | none => if xFree a then some none else none
+      else if xFree a || nzE a then some none else none
+    | none => if xFree a || nzE a then some none else none
   | .root n a =>
     if n = 0 then none else
     match a with
@@ -298,10 +402,10 @@ def gk (ovs : List UE) (t : ℚ) : UE → Option (Option (ℚ × ℚ))
     match a with
     | .cst c =>
       if c = 0 then none else
-      some (if 0 < c then some (rdD (1 - c⁻¹), rdU (c - 1)) else none)
+      some (if 0 < c then some (rdD (logLo c), rdU (logHi c)) else none)
     | a' => (gk ovs t a').bind fun ra ↦
       match ra with
-      | some (lo, hi) => if 0 < lo then some (some (rdD (1 - lo⁻¹), rdU (hi - 1))) else none
+      | some (lo, hi) => if 0 < lo then some (some (rdD (logLo lo), rdU (logHi hi))) else none
       | none => none
   | .atan a => do
     let ra ← gk ovs t a
@@ -383,7 +487,7 @@ lemma gk_root_ne {ovs : List UE} {t : ℚ} {n : ℕ} {a : UE} (ha : ∀ c, a ≠
 lemma gk_log_ne {ovs : List UE} {t : ℚ} {a : UE} (ha : ∀ c, a ≠ .cst c) :
     gk ovs t (.log a) = (gk ovs t a).bind fun ra ↦
       match ra with
-      | some (lo, hi) => if 0 < lo then some (some (rdD (1 - lo⁻¹), rdU (hi - 1))) else none
+      | some (lo, hi) => if 0 < lo then some (some (rdD (logLo lo), rdU (logHi hi))) else none
       | none => none := by
   cases a with
   | cst c => exact absurd rfl (ha c)
@@ -425,8 +529,13 @@ theorem gk_good (hov : ∀ s c, ov s = some c → s ∈ ovs ∧ c ≠ 0) :
     obtain ⟨ra, ha, h⟩ := h
     obtain ⟨g1, a1, i1⟩ := gk_good hov a ra ha
     refine ⟨g1, ?_⟩
-    have hx : xFree a = true → AnalyticAt ℂ (fv ov (.inv a)) (t : ℂ) ∧
-        IvOK (fv ov (.inv a)) t none := fun hx ↦ ⟨an_xFree ov (u := .inv a) hx _, trivial⟩
+    have hx : (xFree a || nzE a) = true → AnalyticAt ℂ (fv ov (.inv a)) (t : ℂ) ∧
+        IvOK (fv ov (.inv a)) t none := by
+      intro hx
+      refine ⟨?_, trivial⟩
+      rcases Bool.or_eq_true_iff.mp hx with hx | hx
+      · exact an_xFree ov (u := .inv a) hx _
+      · exact a1.inv (nzE_ne hov a _ hx)
     rcases ra with _ | ⟨lo, hi⟩
     · simp only at h
       split_ifs at h with hxa
@@ -506,18 +615,16 @@ theorem gk_good (hov : ∀ s c, ov s = some c → s ∈ ovs ∧ c ≠ 0) :
       · rw [fv_exp_none hnone]; exact ivExp_ok i1
   | .log a, r, h => by
     have hiv : ∀ (lo hi : ℚ) (v : ℝ), fv ov a (t : ℂ) = v → (0 : ℝ) < lo → (lo : ℝ) ≤ v →
-        v ≤ hi → IvOK (fv ov (.log a)) t (some (rdD (1 - lo⁻¹), rdU (hi - 1))) := by
+        v ≤ hi → IvOK (fv ov (.log a)) t (some (rdD (logLo lo), rdU (logHi hi))) := by
       intro lo hi v hv hlo h1 h2
       have hv0 : 0 < v := hlo.trans_le h1
+      have hlo' : 0 < lo := by exact_mod_cast hlo
+      have hhi' : 0 < hi := by exact_mod_cast hlo.trans_le (h1.trans h2)
       refine ⟨Real.log v, by simp only [fv]; rw [hv, Complex.ofReal_log hv0.le], ?_, ?_⟩
-      · refine (rdD_le' _).trans ?_
-        push_cast
-        have := Real.one_sub_inv_le_log_of_pos hv0
-        have : (lo : ℝ)⁻¹ ≥ v⁻¹ := inv_anti₀ hlo h1
-        linarith
+      · refine (rdD_le' _).trans ((logLo_le hlo').trans ?_)
+        exact Real.log_le_log hlo h1
       · refine le_trans ?_ (le_rdU' _)
-        push_cast
-        linarith [Real.log_le_sub_one_of_pos hv0]
+        exact (Real.log_le_log hv0 h2).trans (le_logHi hhi')
     by_cases hca : ∃ c, a = .cst c
     · obtain ⟨c, rfl⟩ := hca
       simp only [gk] at h

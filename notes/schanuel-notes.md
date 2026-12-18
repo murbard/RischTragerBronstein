@@ -243,3 +243,51 @@ budget ("unsupported") and are now decided in 0.6–0.8 s.
   built. `gk_good` covers them (`ovs` = the `μ` nodes).
 * `log` enclosures are loose (`[1 − 1/v, v − 1]`); a nested `log(log …)` near `1` can fail the
   check at every candidate, which is then printed as "no good point among the candidates".
+
+## a165: the single μ proved transcendental, good points on the μ and λ lines, tighter logarithms
+
+### `μ` transcendental (`Mixed/MuTransc.lean`, namespace `Uni.RM`)
+
+a136 (`a136MuText`, `TrigNestMu`), a142 (`a142MuText`) and a144 (`a144ExpMuText`, `TrigExpMu`)
+read the constant offsets of the arguments with one constant node `US.mu η` standing for
+`exp(i h)` (or `exp h`), and their deciders are `UOKS η`: correct when that node is
+transcendental. `uoks_real` had the transcendence as a hypothesis, printed as such. Now:
+
+* `uoks_real_rat`: `ov (US.mu η) = exp(I h₀)`, `h₀ ≠ 0` rational (a136: `exp(sin(x+1)) cos(x+2)`);
+* `uoks_real_expRat`: `ov (US.mu η) = exp h₀` (a144: `sin(e^{x+1}) cos eˣ`);
+* `uoks_real_sqrt`: `ov (US.mu η) = exp(I (a + b √m))`, `m ≥ 0` rational and not a square (checked
+  by the integer square roots of numerator and denominator, `not_isSquare_rat`), `(a, b) ≠ 0`
+  (`isAlgebraic_add_sqrt`, `add_sqrt_ne`; a142: `exp(sin(x + √2)) cos x`).
+
+All three are `uoks_real` with `transc_mu` (Hermite–Lindemann from `RTB.Schanuel.schanuel`); the
+module is added to `schanuelModules` of `scripts/audit/Axioms.lean`. The tool checks `η ≠ 0`,
+`US.mu η ∈ ue.nodes` (and the square-root test) and prints "certified decision: mu = exp(i*h),
+h = 1 a nonzero rational, is transcendental over Q by Hermite-Lindemann (…)"; otherwise the old
+hypothesis line.
+
+### Good points (`Mixed/GoodPoint.lean`, `CLI/Parse.lean`)
+
+* `goodLine [US.mu η] ue` after the a136/a142/a144 lines, `goodLine [US.mu 1, US.mu 2] ue` after
+  the TrigMu2 (`uoks2_real`, `uoks2_real_sqrt`) lines, `goodLine [] e2` after the `lamRead_real`
+  (a154, a158 single base) and `lam2Read_real` lines: the expression of the theorem is the one
+  at hand where the line is built (the `μ` nodes are the overridden ones, `gk_good`'s `ovs`).
+* These readings contain `1/τ` for `τ = exp(i b)`, which has no real enclosure: `gk` failed on
+  every such inverse. `nzE` (nonzero constants, exponentials — an overridden one has a nonzero
+  value —, products, negatives, inverses, roots) and `nzE_ne` (the function has no zero at all;
+  `Complex.cpow_eq_zero_iff` for roots) let `gk` accept `1/a` with `nzE a`, analytic by
+  `AnalyticAt.inv`. All the printed points are `z0 = 1` on the examples.
+* Logarithms: `log v ∈ [64 (1 − 1/a), 64 (b − 1)]` with `a ≤ lo^{1/64}`, `hi^{1/64} ≤ b` from the
+  checked bisection of a159 (`logLo_le`, `le_logHi`: `log r ≥ 1 − 1/r`, `log r ≤ r − 1` at
+  `r = v^{1/64}`), each side the better of this and the old bound. `1/log(log x)`: the old
+  enclosures contain 0 at every candidate (`log(log 10) ∈ [−0.11, 8]`); now `log(log 2) ∈
+  [−0.3730, −0.3601]` and the point is 2.
+
+### Not done (a165)
+
+* `DepPlan` root families in `lwG_ne_dep` (`D.rt ≠ []`): not attempted (no vector needs it; the
+  principal-branch proof of the root word through RealBranch's certificate is still open).
+* The `cos h` lines of `tDecideSN`/`tDecideSA` (`trigS`, `a142ShiftText`) keep their hypothesis:
+  their theorem lives in the abstract fields with constants `P = cos h`, `Q = sin h`, and no
+  germ-model version (`…_real`) exists to which `transc_mu` could be applied.
+
+---

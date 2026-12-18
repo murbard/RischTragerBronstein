@@ -2207,9 +2207,9 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 5422 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini (load average 5 to 12, beside three agents' benchmarks): default mode 2658 s in total, `--total` 2842 s, `--ref` 1253 s,
-`--nocert` 1184 s, the slowest about 9 s — `log(x) tan(x²+x)³` and `⁶√(2x⁶+1)` (two modes at a time); at 5402 vectors under load 8 to 12 the default 2155 s, `--total` 2333 s, `--ref` 1233 s, `--nocert` 1166 s; at 5306 vectors the default 2386 s, `--total` 2556 s, `--ref` 1263 s, `--nocert` 1197 s; at 5274 vectors on a quiet Mac the default 2136 s, `--total` 2317 s, `--ref` 1198 s, `--nocert` 1131 s; at 5269 vectors the default 2172 s, `--total` 2347 s, `--ref` 1226 s, `--nocert` 1160 s; at 5244 vectors the default 2283 s, `--total` 2472 s, `--ref` 1246 s, `--nocert` 1183 s; at 5022 vectors under load from three agents' benchmarks the default 2767 s, `--total` 2983 s, `--ref` 1404 s, `--nocert` 1342 s; at 4985 vectors on a quiet Mac the default 2017 s, `--total` 2188 s, `--ref` 1129 s, `--nocert` 1065 s; at 4970 vectors the default 2022 s, `--total` 2191 s, `--ref` 1122 s, `--nocert` 1060 s; at 4901 vectors under heavy load from four agents the default 2489 s, `--total` 2662 s, `--ref` 1155 s, `--nocert` 1095 s; at 4890 vectors on a quiet Mac the default 1937 s, `--total` 2100 s, `--ref` 1095 s, `--nocert` 1032 s; at 4845 vectors under load 4 to 8 the default 1928 s, `--total` 2095 s, `--ref` 1085 s, `--nocert` 1023 s; at 4791 vectors under load 4 to 9 the default 1903 s, `--total` 2078 s, `--ref` 1141 s, `--nocert` 1080 s; at 4733 vectors under load 4 to 11 the default 1853 s, `--total` 2023 s, `--ref` 1045 s, `--nocert` 983 s; at 4027 vectors on a quiet Mac the default 1619 s, `--total` 1791 s, `--ref` 917 s, `--nocert` 865 s; at 3960 vectors the default 1686 s beside one agent's benchmark; at 3857 vectors the default 1717 s under heavy load; at 3819 vectors the default 1514 s; at 3542 vectors the default 1419 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load; 10 more inputs answered only by checking a proposal of the tool's own search — 9 elementary arctangent integrals and `acos(x)·asin(x)` — are kept apart in `tests/proposal-only.txt`, correct in the default, `--total` and `--ref` modes; since a147 the arctangents are answered in `--nocert` too, `acos(x)·asin(x)` is outside its class; a139's 11 radicals read up to a sign moved to `tests/integrals.txt` with a147, which answers them in every mode); at 3432 vectors the default 1360 s; at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+**Counts** (`tests/integrals.txt`, 5462 vectors, all answered correctly in the four modes, none over 20 s;
+on a quiet Mac mini: default mode 2216 s in total, `--total` 2399 s, `--ref` 1252 s,
+`--nocert` 1185 s, the slowest about 7 s — `1/((x²−2x+3)^(21/2)(2x²+x+1)¹⁰)` and `⁶√(2x⁶+1)` (two modes at a time); at 5422 vectors under load 5 to 12 the default 2658 s, `--total` 2842 s, `--ref` 1253 s, `--nocert` 1184 s; at 5402 vectors under load 8 to 12 the default 2155 s, `--total` 2333 s, `--ref` 1233 s, `--nocert` 1166 s; at 5306 vectors the default 2386 s, `--total` 2556 s, `--ref` 1263 s, `--nocert` 1197 s; at 5274 vectors on a quiet Mac the default 2136 s, `--total` 2317 s, `--ref` 1198 s, `--nocert` 1131 s; at 5269 vectors the default 2172 s, `--total` 2347 s, `--ref` 1226 s, `--nocert` 1160 s; at 5244 vectors the default 2283 s, `--total` 2472 s, `--ref` 1246 s, `--nocert` 1183 s; at 5022 vectors under load from three agents' benchmarks the default 2767 s, `--total` 2983 s, `--ref` 1404 s, `--nocert` 1342 s; at 4985 vectors on a quiet Mac the default 2017 s, `--total` 2188 s, `--ref` 1129 s, `--nocert` 1065 s; at 4970 vectors the default 2022 s, `--total` 2191 s, `--ref` 1122 s, `--nocert` 1060 s; at 4901 vectors under heavy load from four agents the default 2489 s, `--total` 2662 s, `--ref` 1155 s, `--nocert` 1095 s; at 4890 vectors on a quiet Mac the default 1937 s, `--total` 2100 s, `--ref` 1095 s, `--nocert` 1032 s; at 4845 vectors under load 4 to 8 the default 1928 s, `--total` 2095 s, `--ref` 1085 s, `--nocert` 1023 s; at 4791 vectors under load 4 to 9 the default 1903 s, `--total` 2078 s, `--ref` 1141 s, `--nocert` 1080 s; at 4733 vectors under load 4 to 11 the default 1853 s, `--total` 2023 s, `--ref` 1045 s, `--nocert` 983 s; at 4027 vectors on a quiet Mac the default 1619 s, `--total` 1791 s, `--ref` 917 s, `--nocert` 865 s; at 3960 vectors the default 1686 s beside one agent's benchmark; at 3857 vectors the default 1717 s under heavy load; at 3819 vectors the default 1514 s; at 3542 vectors the default 1419 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load; 10 more inputs answered only by checking a proposal of the tool's own search — 9 elementary arctangent integrals and `acos(x)·asin(x)` — are kept apart in `tests/proposal-only.txt`, correct in the default, `--total` and `--ref` modes; since a147 the arctangents are answered in `--nocert` too, `acos(x)·asin(x)` is outside its class; a139's 11 radicals read up to a sign moved to `tests/integrals.txt` with a147, which answers them in every mode); at 3432 vectors the default 1360 s; at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2290,15 +2290,15 @@ following deciders decide the functions:
 Not covered: the other trigonometric routes (`tDecide*` with `TOK`/`UOKT`, `trigDep*`,
 `RealizesF`), and roots or logarithms whose argument leaves the slit plane at every point.
 
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **4277 complete certified answers** (70 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 1015
+`scripts/bench.sh` (or the portable `scripts/bench.py`): **4297 complete certified answers** (74 more after a change of variable made by the tool) —
+"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 1031
 "elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
 displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **5422 of 5422** correctly, none outside the class (2842 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) answers **5462 of 5462** correctly, none outside the class (2399 s, the slowest 7 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -4724,6 +4724,61 @@ than 30 s before). `cos(atan x)` and `tan(atan(x)/2)` become radicals, and
 `exp(atan x) cos(atan x)` becomes `e^{atan x}/√(1 + x²)` (not elementary). `Mixed/IbpAtan2.lean` is
 a160's integration by parts against an arctangent with the candidate's factors `f`, `1/f` cancelled.
 So `e^{−√x} asin(x)/√x` is now decided (not elementary). 20 new vectors.
+
+**Two square roots as one, and roots of linear polynomials under sines (a165).** When
+`root(2, a b)` is not a node of the input, the products `√a · √b` are read as that one square root
+with no hypothesis at all (`Mixed/ProdFresh.lean`, `Uni.pfRun_spec`): its value is chosen to be
+the product, a square root of `a b`, and the field of the input is an algebraic extension of the
+field of the reading (`realizes_congr`, `gen_congr`: the semantics depends only on the values of
+the nodes). `--ref` (and through it the other modes) now decides `log(x) √(x² + 1) √(x² + 2)`,
+`eˣ √(x + 1) √(x + 2)`, `x e⁻ˣ √(x + 3) √(x + 5)` (gate: polynomial radicands of total degree
+≤ 4, ≤ 2 beside an exponential). `Mixed/UnifiedTrigRtLN.lean` (`Uni.tDecideRtLN_spec`) is
+`tDecideRtN` for the radicand `α x + β`: the variable `w = root(α x + β, k)`, `x = (wᵏ − β)/α`, the
+other nodes carried along, the derivation `(k/α) w^{k−1} d/dx` — `cos(√(2x + 3)) log x`,
+`sin(√(3x + 2)) eˣ`, `tan(√(x + 1)) log x`. The single constant `μ = exp(i h)` (or `exp h`) of the
+a136/a142/a144 readings is now proved transcendental by Hermite–Lindemann for the offsets the tool
+reads (`Mixed/MuTransc.lean`: `RM.uoks_real_rat`, `RM.uoks_real_expRat`, `RM.uoks_real_sqrt`), so
+`exp(sin(x + 1)) cos(x + 2)`, `exp(sin(x + √2)) cos x`, `sin(e^{x+1}) cos eˣ` print a "certified
+decision" line instead of one "under the hypothesis that mu is transcendental"; these lines and the
+TrigMu2, `lamRead_real` and `lam2Read_real` lines now print a checked good point
+(`RM.goodPt_spec`), whose checker also accepts the inverse of an expression that cannot vanish
+(`RM.nzE`: exponentials, nonzero constants, their products and roots) and encloses logarithms
+through 64-th roots (`RM.logLo_le`, `RM.le_logHi`: `1/log(log x)` finds the point 2).
+
+**Two radicals of one order through their product; roots of one linear polynomial; quotients
+split into parts (a164).** `(x+1)^(-1/3) (x²−x+1)^(-1/3)` is `(x³+1)^(-1/3)`: two radicals of the
+same order `n` are read as one radical of the product of their radicands
+(`Mixed/UnifiedProdD.lean`: `prodD` is a161's `uDecideProd` for any correct decider, `prodD_ok`),
+and that product is decided by Chebyshev's criterion when it is a binomial, by `uDecideX` when it
+is a one-node root of a two-term polynomial (`chebX_ok`, `prodCheb_ok`): r101 answers in 40 ms
+in `--ref` (11 s before), `x²/((x−1)^(1/4)(x³+x²+x+1)^(1/4))` is not elementary in 0.3 s. Two
+roots of one polynomial of degree one with coprime orders (`√x` and `∛x`) are powers of one
+root `t` (`r2D_ok`, a161's `uDecideR2` for any decider), `x` is rational in `t`, and every
+element of `ℚ(t)` has an elementary integral (`Mixed/UnifiedLinRoot.lean`: `linRoot_elem`,
+`linRootD_ok`, `linR2_ok`): `1/(√x − x^(−1/3))` is elementary in 1 ms (it timed out in all
+modes). A quotient whose numerator is a sum is also tried as the sum of its terms over the
+denominator, common factors cancelled, when the parts have no node in common (`a164SplitText`,
+an unverified reading checked at sample points and stated on the answer line, then a127's
+`termwiseRef`): A0517 of the Rubi set, `asinh(x/2)/(3x+1) − 2 log(√(x log(−x−2)+1) + 3)` after
+differentiation, is elementary in 3–4 s in every mode (it timed out by default). After an
+"unsupported: trigonometric" answer with two radicals beside a sine the pseudo-antiderivative
+search is skipped (`a164NoAnti`): 3.4 s → 0.08 s.
+
+**Affine changes of the variable; branch readings; constant offsets over exponentials (a162).**
+`Mixed/AffineVar.lean` proves that an affine change of the variable keeps elementary
+integrability in the function semantics: `g ↦ g ∘ (y ↦ k y + σ)` is a ring isomorphism of the
+fields of meromorphic germs that maps the differential field of the functions of `e` onto that
+of `e` with `x` replaced by `k x + σ`, with `(g ∘ A)′ = k (g′ ∘ A)`, so `∫ f(x) dx` is elementary
+at `k z₁ + σ` iff `∫ f(k y + σ) dy` is at `z₁` (`Uni.RM.hei_substX`, `hei_shiftX`, `hei_scaleX`,
+`hei_affR`, with a decider `uok_shiftX_real`; no axiom). a158's reading of `exp(a x + c)` by a
+translation now cites `hei_shiftX`. `Mixed/BranchRead.lean` proves the branch identities of the
+real functions behind three new readings of the reference function: radicands that are perfect
+powers (`root(n, aⁿ) = a` where `a ≥ 0`, `= |a|` for even `n`; both signs decided for even `n`):
+Rubi's `1/(3·5^{3/7}(x⁷)^{3/7} + 2)`, `√5/(25 x^{3/2} √(9x⁴ + 12x² + 4))` (more than 150 s
+before, now 2 ms), `√2 √(x⁻⁴)/√(x³ + 1)`; `exp(asinh L) = L + √(1 + L²)` before a160's
+`L = sinh t` (`exp(asinh x) tan(asinh x)`, N); and `exp(k x + c) = e^c exp(x/m)^{k m}` with the
+`e^c` constant nodes of any value, decided by a113's genus-0 route `akcDecideA` without any
+hypothesis on `e^c` (`√(eˣ + e^{x/2+1} + 1)`, E).
 
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now

@@ -50,7 +50,11 @@ def schanuelModules : List Name :=
     `RischTragerBronstein.Mixed.RealModel, `RischTragerBronstein.Mixed.LWCheck,
     `RischTragerBronstein.Mixed.LWCheckG, `RischTragerBronstein.Mixed.RealModelTrig,
     `RischTragerBronstein.Mixed.LogConstRw, `RischTragerBronstein.Mixed.LamTower2,
-    `RischTragerBronstein.Mixed.LWCheckDep]
+    `RischTragerBronstein.Mixed.LWCheckDep,
+    -- (a165) Hermite–Lindemann for the single constant of the `UOKS` readings
+    `RischTragerBronstein.Mixed.MuTransc,
+    -- (a162) uok_shiftX_real / uok_affR_real through uok_real
+    `RischTragerBronstein.Mixed.AffineVar]
 
 def nameEndsWith (n : Name) (s : String) : Bool :=
   let t := n.toString

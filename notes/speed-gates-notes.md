@@ -399,3 +399,77 @@ use `RTB.Schanuel.schanuel`, all in the allowed modules (`Transcendence.Schanuel
 * A deterministic count of the *work* of a step (the size of the linear system of `prinTestR`)
   would refuse cc044 faster than a count of steps; it needs `orderSearchR` to return its
   work, a library change.
+
+## a164 (2026-12-18): where the remaining `--ref` timeouts spend their time; two radicals through their product; roots of one linear polynomial; a split reading
+
+### Profile of the 44 timeouts of a161's list (`--ref`, main binary 34c767e, macOS `sample`, 25 s)
+
+The heaviest path of the main thread, by sampled frames. Nothing loops in the certificate
+search itself: `torsSearch` is called with bound 2 (two `supPrincipalC` tests), and the time is
+inside one primitive call.
+
+| primitive where the time is | inputs | route that reaches it |
+|---|---|---|
+| `Sup.branchCN` / `branchStepNF` / `colsNF` (exact torsion test `supPrincipalC` inside `torsSearch`, bound 2) | f470, f480, ra016, ra024, ri092, ri099–ri104, ri110 (and ri082, ri093, ri095, ri109, ri112, ri122, ri123) | `uSearch` → `a161Run` → `uSearchAns` → `supMobFrontA`/`supPtsFrontC` → `superLogDecide` → `torsOr` |
+| `NFC.rootsInZ` → `CPoly.squarefreeCheck` (naive extended gcd on norm polynomials) or `ZF.factorSqfree` | ri084, ri085, ri087, ri089, f478, f483, ra001, ra002, ra021, ri094, s0717, s0737, s0984, s0990, s1034, s1041, g018, g040 | `supPtsFrontC` → `nfRoots`, and `decideCurveQ` → `decideLoop` → `stageNF` → `probeMissing` |
+| `decideCurveQ` (`Kron.quickIrr`/`factorMod`, `DegCert.ddf`) | ra014, s1022 (and part of f478, f483, ra001, s0990) | `totalRNS` → `kumDecideTotal` → `frontIntegrate` → `elMW` → `decideTotal` |
+| `biquadUText` (`kumData`, `comp0`) | ri083, s0974, s1011, s1023 | `refTextE` biquadratic route |
+| `KS.frontStages` → `sqrtRootField` → `BigPrime.ddfU`; `Kron.noFactor` | ra022, ra023, s0994 | `integratePE` stages |
+| `hypMobFront` → `superFrontMobF` | s0978 | `linRadDecideG` |
+| `krDecideC` | s1086 | |
+
+### Item 1 (fuel for `torsSearch`, `decideCurveQ`, `biquadUText`): not done
+
+A step fuel bounds the number of calls, and these inputs make one or two calls that each take
+longer than the 20 s limit. The fuel that would help is inside the primitives (`branchCN`'s
+column reduction over a sextic or octic field, `squarefreeCheck`'s gcd of norm polynomials of
+degree 30–60, `quickIrr`), which are in `Sup/` and `CPoly` below `Unified.lean`. An "answer or
+out of fuel" theorem for `decideTotal` would need its fuel threaded through `decideLoop`/`stageNF`
+and the `decideTotal_decides` completeness statement restated; a `@[csimp]` faster gcd in a new
+module would not reach code already compiled against the old definition. cc044's work-per-step
+count needs `orderSearchR` to return its work (a161's note): not attempted.
+
+### Two radicals of one order through their product (`Mixed/UnifiedProdD.lean`)
+
+`prodD D n a₁ a₂` is a161's `uDecideProd` (`root(a₁,n) root(a₂,n) = root(a₁a₂,n)` on the
+principal branch, `pSig`) with the decider `D` as a parameter; `prodD_ok : UOK D → UOK (prodD D …)`.
+`chebX` is `chebDecide` (Chebyshev's criterion on `xᵐ(a + bxᵏ)^p`) followed by `uDecideX` when the
+expression is one root of a two-term polynomial; `prodCheb` = `prodD chebX` when the nodes are
+exactly two roots of one order with different radicands. In `refTextE` it runs right after
+`chebDecide`. r101 `(x+1)^(−1/3)(x²−x+1)^(−1/3)`: 11.3 s → 0.04 s (`--ref`), 4.1 s by default
+(the antiderivative search keeps its 4 s).
+
+### Roots of one linear polynomial (`Mixed/UnifiedLinRoot.lean`)
+
+`linRoot_elem`: in `E` generated over `Kc` by `x` (`x′ = 1`) and `y`, `yᴺ = p₀ + p₁x`, `p₁ ≠ 0`,
+every element has an elementary integral (`y′ ≠ 0`; `E = Kc(y)`; rescale by `1/y′`; then
+`hasElementaryIntegral_rational_in`, as in `linCurve_elem`). `linRootD` answers `elementary` on a
+single node `root(a, N)` with `a` of degree one (`linRootD_ok`); `r2D` is `uDecideR2` with a decider
+parameter (`r2D_ok`); `linR2 = r2D linRootD` on two roots of one linear radicand with coprime
+orders (`linR2_ok`). ri084 `1/(√x − x^(−1/3))` and ri085: timeout in all modes → 1 ms (`--ref`).
+
+### A quotient split into parts (`a164SplitText`, `CLI/Parse.lean`)
+
+When `refText` has not decided (`a155Decided` false) and the input is `c·∏n/∏d` with one factor of
+the numerator a sum of at least two term groups, each term over the denominator (common factors
+cancelled) is a part; the reading is checked at ≥ 4 finite sample points (`candPts`, `agree … 6`)
+and stated on the answer line, then a127's `termwiseRef` decides the parts. A0517 (Rubi) is
+`asinh(x/2)/(3x+1) − 2 log(√(x log(−x−2)+1) + 3)` differentiated: parts `1/((3x+1)√(x²+4))`
+(`uSearchAns`), `−3 asinh(x/2)/(3x+1)²` (`conPDecide`) and the logarithmic-derivative term
+(`acsDecideP`): elementary in 3.3 s (`--ref`), 4.1 s (default; it timed out before: the default
+`integrateText` spends > 600 s in `frontSqrtAutoShow → frontSqrtSumW → elMW → GPoly.hermite`).
+
+### Trigonometric input with two radicals
+
+`integrateCore` skips `torsAnti`/`paramAnti`/`towerAnti` after an "unsupported: trigonometric"
+answer when there are at least two radicands and a trigonometric argument (`a164NoAnti`):
+the derivative of `(asin(x/2) + asin(x)) sin(3x+2)` (radicals `√(1−x²)`, `√(4−x²)` beside a sine and
+a cosine): 3.4 s → 0.08 s, still unsupported (`towerAnti` → `gaussM` spent the 3 s without an
+answer; the input is elementary, no route reads it).
+
+### Cluster 7 (c002, g018, g040, genus ≥ 2)
+
+c002: `supPtsFrontC` → `torsOracleC` → `orderSearchR`/`nullSearchF`, in both `integratePE` and
+`uDecideS`; g018/g040: `decideCurveQ` → `stageNF` → `probeMissing` → `rootsInZ` →
+`squarefreeCheck` (half the samples). With `RTB_NOBUDGET=1` all three run past 150 s in `--ref`:
+no clear fix; a faster `squarefreeCheck` (modular gcd) is the first candidate.

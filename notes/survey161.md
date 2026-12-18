@@ -91,3 +91,64 @@ only), r107 (E in default only), r114 (E except `--nocert`).
   substitution were not checked by differentiation (the checker does not parse them); they agree
   with the known labels and across the modes.
 * The 25 s limit and the load (12–15) mean the times above are upper bounds.
+
+## a165: survey161 clusters 3, 5 and 8 (mixed radicals, trig of non-linear arguments, `where` curves)
+
+**Products of two square roots, no hypothesis** (`Mixed/ProdFresh.lean`). a155's `pbRun` needs
+`ProdBranch` because `√(ab)` may be a node of the input already; a155's candidates also demand that
+the square-free part `c` be the radicand of another root of the input, so `√(x²+1) √(x²+2)` had no
+plan at all. `pfRun D a b e`: when `root(2, a b)` is not a node of `e`, add it as
+`0 · root(2, a b)` (`pfE`), replace every `√a √b` by the term `1 · root(2, a b)` (`replOK` asks for
+a term, not a node), put `√a`, `√b` back as `0 · root` (`zsum`). `pfRun_spec` updates the
+realization at the fresh node to `ρ(√a) ρ(√b)` (`Function.update`; `realizes_congr`,
+`gen_congr`, `val_congr`), `realizes_pfE` (the new root clause is `(ρ√a ρ√b)² = a b`), then
+a155's `repl_core` and `zsum_spec`. CLI: `a165FreshText`, last in `a155Late`, gated by
+`a165FreshSmall` (polynomial radicands, total degree ≤ 4, ≤ 2 with an exponential: a155 found
+`eˣ √(x²+1) √(x²+3)` past 25 s; it still is, `exp(x)*sqrt(x**2+1)*sqrt(x**2+2)` is left
+undecided). Before/after `--ref`: `log(x) √(x²+1) √(x²+2)` outside the class (0.2 s) → N 3.0 s;
+default 16 s limit → N 3.8 s.
+
+**A root of a linear polynomial beside sines and other nodes** (`Mixed/UnifiedTrigRtLN.lean`).
+`tDecideRtL` (a root of `αx+β`, no other node) and `tDecideRtN` (other nodes, radicand `x`) left
+`cos(√(2x+3)) log x` out. `rtSigLN r k α β`: `x ↦ xL = (wᵏ − β)/α`, `root(r, k) ↦ w`, other nodes
+carried; the lemmas of `UnifiedTrigRtN` with `xL_nodes` for `pw_x_nodes`, the root case of
+`rtSigLN_nodes_fwd` needing `r.nodes = []` (`linOf_nodes`), `w^k = αx + β` from `linOf_val`, the
+factor `(k/α) w^{k−1}` (`rtFacL`), `hw1` and the generation of `x = (wᵏ − β)/α` as in
+`tDecideRtL_spec`. CLI: after `resTrig` in the trigonometric block of `refTextE`. New decisions
+(all modes, < 0.2 s): `cos(√(2x+3)) log x`, `sin(√(x+1)) log(x+1)/√(x+1)`, `sin(√(3x+2)) eˣ`,
+`x cos(√(x+2)) log(x+2)`, `tan(√(x+1)) log x`. Still out: `exp(√(x+2)) cos(√(x+2)) log x` (an
+exponential, a sine and a logarithm over `ℚ(w)`: `tDecideEP` does not take the logarithm), f018
+`tanh(sin √(−2x−3))…` (after the reading `(1 − tanh(sin w)²) cos w`, which `--ref` does not decide
+either; the default mode finds its antiderivative).
+
+**Not reached, and why** (survey161 inputs):
+
+* g082 `√(2x+4) e^{√x} e^{√(2x+3)}`: three square roots of distinct linear polynomials, two under
+  exponentials. `uDecideRtX` takes one root of `x` as the variable; after `w = √x` the other two
+  are `√(2w²+3)`, `√(2w²+4)` — a genus-1 field (two conics) under exponentials, which no route of
+  the chain decides.
+* f007 `√(x²+1) asinh(x−3)`: `asinh(x−3) = log(x − 3 + √(x²−6x+10))`, two different conics; a160's
+  `L = sinh t` reading needs the conic of the asinh only.
+* g003, g017: a cube root of `eˣ + log(√x+1) + 2` beside two square roots (g003), a cube root over
+  `exp(√x) eˣ` (g017): nested radicals over a height-2 mixed tower; no reading.
+* g025 (E, no radical: `exp(x)` over two logarithms) is decided only after more than 16 s
+  (default) / 25 s (`--ref`): speed of the tower search, not a missing route.
+* `√(x + √(x²+1)) eˣ`: decided by the default mode (Euler reading, `conicDecide1_spec` after the
+  change of variable, and `uRun` on the input with a line certificate); `--ref` has no route that
+  proposes the line certificate of the nested root.
+* c005 `sin(e^{eˣ}) cos x`, f036 `log x · tanh(sin x)`: two independent trigonometric arguments
+  of which one is not linear, and `exp(2 sin x)` under a logarithm: no reading.
+
+**`where` curves (cluster 8).** The CLI does reach the pipeline: `algTextR` tries
+`linCurveText`, then `radCurveText` (`y = root(p, n)`, `radDecideD_spec`), then `swapCurveText`,
+`monicCurveText`, and only then `algText` (`algDecide`, the general-curves decider of
+`decideTotal_decides`). f021 `1/(x y)`, `y³ = −x³ + 2x² − 2x + 2`, is a radical curve: the
+reading `1/(x ∛(…))` is decided N by `uDecideS` in 30 s (both modes; the survey's 25 s limit cut
+it). Profile (`sample` at 12–20 s): `CPoly.integrateRational`/`hermite` and `Kron.basisL`
+multiplications inside `Sup.hypMobFront` (`mobData`, the Möbius front end) and `Sup.torsSearch`
+(`supPrincipalC`, `colsNF`). f002 `1/((x+2)(y+1))`, `y² = 3x⁴ + …`: `radCurveParts` runs more
+than 10 min (killed); `--witness` (which runs `algText` first) ran more than 3 min on both before
+it was stopped, so routing these to `algDecide` would not help. What is missing is speed of the
+torsion search on genus-1 curves over number fields (degree 4 for f002's poles), not wiring.
+f040 `y·exp(x)/y`, f059 `y·log(x)/y` are generator artefacts (not rational in x, y; refused as
+unsupported, as documented).
