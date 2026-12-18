@@ -277,6 +277,8 @@ import RischTragerBronstein.Mixed.UnifiedLinRoot
 import RischTragerBronstein.Mixed.AffineVar
 import RischTragerBronstein.Mixed.BranchRead
 import RischTragerBronstein.Mixed.ReadField
+import RischTragerBronstein.Mixed.MonoFresh
+import RischTragerBronstein.Mixed.EulerG
 import RischTragerBronstein.Mixed.ShiftRead
 import RischTragerBronstein.Mixed.SplitRead
 import RischTragerBronstein.Mixed.RootRead
@@ -17551,13 +17553,356 @@ def a168Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List Stri
   if a155Decided r then r
   else (a168DenText p fun (q : PE) ↦ a162Chain q search cert bud).getD r
 
+/-- (a167) The roots that `Uni.MF.fl` gathers from a product: the number of distinct radicands,
+the order `N` of the fresh root, the degree of its radicand (`100` when it is not a
+polynomial). -/
+def a167MonoShape (ue : Uni.UE) : ℕ × ℕ × ℕ :=
+  let L := (Uni.MF.fl ue).2
+  let rads := (L.map fun (t : (ℕ × Uni.UE) × ℤ) ↦ t.1.2).eraseDups
+  let N := Uni.MF.lcmL L
+  let dA : ℕ := match Uni.UE.polyOf (Uni.MF.radA ue) with
+    | some p => (CPoly.trim p).length - 1
+    | none => 100
+  (rads.length, N, dA)
+
+/-- (a167) **A product of radicals of polynomials as one fresh radical**
+(`Mixed/MonoFresh.lean`): `√(2 − 3x) √(2x − 5) √(4x + 1)/(5x + 7)^{3/2}` read as
+`√((2 − 3x)(2x − 5)(4x + 1)(5x + 7))/(5x + 7)²`. The roots of the product (`Uni.MF.fl`) are
+gathered into `root(N, A)`, `A = ∏ a^(C % N)`, the rest `∏ a^(C / N)` taken out
+(`Uni.MF.mfBase`, checked by `Uni.MF.mfOK`: the fresh root is not a node of the input); the
+read expression is decided by `dec` (the reference chain): `Uni.MF.mfRun_spec`, the decision of
+a correct decider on the read expression is the decision for the input in every realization,
+with no hypothesis (the value of the fresh node is the product itself). Gated (no sine or
+cosine; at least two radicands, or one with an exponent to reduce; square roots, the fresh
+radicand of degree at most `6`; with `early`, only purely algebraic integrands with at least
+three radicands, where the chain spends more than 20 s). `none` without a decision. -/
+def a167MonoText (p : PE) (early : Bool) (dec : PE → List String) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let (nr, N, dA) := a167MonoShape ue
+  if N != 2 || dA > 6 || nr < 2 then none
+  if early then
+    if !(ue.nodes.all fun (n : Uni.UE) ↦ match n with | .root _ _ => true | _ => false) then none
+    if nr < 3 then none
+  if !Uni.MF.mfOK ue then none
+  let q := ueToPE (Uni.MF.cl (Uni.MF.mfBase ue))
+  let r := dec q
+  if !a155Decided r then none
+  let fr := (ueToPE (Uni.MF.fresh ue)).str
+  pure ((s!"read with the product of the radicals of the input as one radical {fr} times a " ++
+    "rational function (no hypothesis: the value of the new node is the product)") :: r ++
+    ["[the reading is certified: " ++ fr ++ " is not a node of the input, so its value can be " ++
+      "the product of the radicals divided by the rational factor taken out, an N-th root of " ++
+      "the product of the radicands; the old roots put back as 0 * root (zsum_spec): the " ++
+      "decision above, of a correct decider on the read expression, is the decision for the " ++
+      "input in every realization of its nodes (Uni.MF.mfRun_spec, realizes_congr, " ++
+      "gen_congr)]"])
+
+/-- (a167) **Euler's substitution, the reading decided by the chain** (`Mixed/EulerG.lean`):
+`√(x + √(x² + 1)) eˣ`. A root `y = root(2, x² + c)` of the input and another node over it: the
+expression read in `w = x + y` (`Uni.eulerRead`: `x = (w² − c)/(2w)`, `y = (w² + c)/(2w)`, the
+other nodes read structurally, times `dx/dw = y/w`), decided by `dec`: `Uni.eulerG_ok`, the
+decision of a correct decider on the reading is the decision for the input (the field is the
+same, the derivation rescaled), `Uni.eulerG_eq`. No sine or cosine. `none` without a
+decision. -/
+def a167EulerText (p : PE) (dec : PE → List String) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let ns := ue.nodes.eraseDups
+  if ns.length < 2 then none
+  let (c, a₀) ← ns.findSome? fun (nd : Uni.UE) ↦ match nd with
+    | .root 2 a₀ =>
+      match Uni.UE.polyOf a₀ with
+      | some pp =>
+        match CPoly.trim pp with
+        | [c, 0, 1] =>
+          -- another node over the root (`√(x + √(x² + 1))`)
+          if c ≠ 0 ∧ ns.any (fun (m : Uni.UE) ↦ m != nd && (m.nodes.contains nd)) then
+            some (c, a₀) else none
+        | _ => none
+      | none => none
+    | _ => none
+  let e' ← Uni.eulerRead c a₀ ue
+  let q := ueToPE e'
+  let r := dec q
+  if !a155Decided r then none
+  pure ((s!"read with Euler's substitution w = x + root(x^2 + ({qStr c}), 2): x = (w^2 - " ++
+    s!"({qStr c}))/(2w), root(x^2 + ({qStr c}), 2) = (w^2 + ({qStr c}))/(2w), dx = " ++
+    "root(x^2 + c, 2)/w dw (the other nodes read in w; the expression below is in w, named x)") ::
+    r ++
+    ["[the reading is certified: in the same field, with the derivation rescaled by dx/dw, " ++
+      "w' = 1 (Uni.eulerG_ok, Uni.eulerG_eq: the decision above, of a correct decider on the " ++
+      "read expression, is the decision for the input; hasElementaryIntegral_rescale_iff)]"])
+
+/-- (a167) The products of an expression multiplied out (not inside the arguments of
+functions, nor inside inverses): the list of its terms. -/
+def PE.a167Expand : PE → List PE
+  | .add a b => a.a167Expand ++ b.a167Expand
+  | .neg a => a.a167Expand.map PE.neg
+  | .mul a b => a.a167Expand.flatMap fun (u : PE) ↦ b.a167Expand.map fun (v : PE) ↦ PE.mul u v
+  | e => [e]
+
+/-- (a167) The key of a node for the grouping of the terms: a root of a polynomial by its
+order and its monic radicand (`√(4 − x²)` and `√(1 − x²/4)` alike); the sines, cosines and
+exponentials of polynomials have no key (they may be shared by the parts). -/
+def PE.a167Key (n : PE) : Option String :=
+  match n with
+  | .sin _ => none
+  | .cos _ => none
+  | .exp a => if a.polyC?.isSome then none else some n.str
+  | .root k a =>
+    match a.polyC? with
+    | some c =>
+      let c := CPoly.trim c
+      let l := c.getLastD 1
+      if l = 0 then some n.str else
+      some (s!"root {k} " ++ toString (c.map fun (q : ℚ) ↦ q / l))
+    | none => some n.str
+  | _ => some n.str
+
+/-- (a167) The terms grouped by common keys (a term joins every group with which it shares a
+key; the terms without keys form one group). -/
+def a167Groups (ts : List PE) : List (List PE) :=
+  let gs := ts.foldl (fun (gs : List (List PE × List String)) (t : PE) ↦
+    let ks := (t.atomsT.filterMap PE.a167Key).eraseDups
+    let (meet, rest) := gs.partition fun (g : List PE × List String) ↦
+      if ks.isEmpty then g.2.isEmpty else g.2.any fun (k : String) ↦ ks.contains k
+    rest ++ [(meet.flatMap (·.1) ++ [t], (meet.flatMap (·.2) ++ ks).eraseDups)]) []
+  gs.map (·.1)
+
+/-- (a167) **Elementary part by part, a sine shared** (trig1, trig2 of a164: `(asin(x/2) +
+asin x) sin(3x + 2)` differentiated, over one common denominator): the products multiplied out,
+each term over the common denominator with the factors common to it and the denominator
+cancelled (an identity where these factors are nonzero, checked at sample points in complex
+arithmetic), the terms grouped by their radicals (`a167Groups`: the sines and cosines may be
+shared), each group decided by `dec`; **elementary** when every group is (`termwise_el`,
+`HasElementaryIntegral.add`: an elementary integral over the field of a part is one over the
+field of the sum). Never "not elementary" (the parts share the sine). At least two radicands
+and a sine or cosine; at most 40 terms. `none` otherwise. -/
+def a167TrigSplitText (p : PE) (dec : PE → List String) : Option (List String) := do
+  if p.trigArgs.isEmpty then none
+  if p.radicands.length < 2 then none
+  let (c, nf, df) := p.a164Fac
+  let num : PE := a164Mk c nf []
+  let ts0 := num.a167Expand
+  if ts0.length < 2 || ts0.length > 40 then none
+  let ts := ts0.map fun (t : PE) ↦
+    let (ct, nt, dt) := t.a164Fac
+    let nd := a164Cancel nt (df ++ dt)
+    a164Mk ct nd.1 nd.2
+  let gs := a167Groups ts
+  if gs.length < 2 then none
+  let q := sumPE ts
+  let fin (v : CF) : Option CF := if v.isFin then some v else none
+  if (RTB.NumEval.candPts.filter fun (t : Float) ↦ (fin (p.a154EvC t)).isSome).length < 4 then none
+  if !agree (fun t ↦ fin (p.a154EvC t)) (fun t ↦ fin (q.a154EvC t)) 6 then none
+  let rs ← gs.mapM fun (g : List PE) ↦ do
+    let qg := sumPE g
+    let r := dec qg
+    if !r.any (fun (l : String) ↦ l.startsWith "elementary") then none
+    if r.any (fun (l : String) ↦ l.startsWith "not elementary") then none
+    pure (qg, r)
+  let parts := rs.zipIdx.flatMap fun (ri : (PE × List String) × ℕ) ↦
+    (s!"part {ri.2 + 1}: {ri.1.1.str}: elementary") ::
+      ((ri.1.2.filter fun (l : String) ↦ !l.startsWith "integrand" &&
+          !l.startsWith "elementary" && !l.startsWith "not elementary").map
+        fun (l : String) ↦ "  " ++ l)
+  pure ([s!"integrand = {p.str}, read as {q.str} (the products multiplied out, each term " ++
+      "over the common denominator with the factors common to it and the denominator " ++
+      "cancelled: an identity where these factors are nonzero; the reading agrees with the " ++
+      s!"input at sample points), a sum of {gs.length} parts grouped by their radicals (the " ++
+      "sines and cosines shared), each decided in the field of its own nodes"] ++ parts ++
+    ["elementary",
+     "[certified decision on the reading: every part elementary in the field generated by x " ++
+       "and its own nodes (the certificates of the parts above), hence in the field of the " ++
+       "sum (termwise_el: over_ext), and the sum of elementary integrals is elementary " ++
+       "(HasElementaryIntegral.add); no conclusion is drawn from a part without elementary " ++
+       "integral]"])
+
+/-- (a167) The products of a unified expression multiplied out (not inside the arguments of the
+nodes, nor inside inverses). -/
+def a167UExp : Uni.UE → List Uni.UE
+  | .add a b => a167UExp a ++ a167UExp b
+  | .neg a => (a167UExp a).map Uni.UE.neg
+  | .mul a b => (a167UExp a).flatMap fun (u : Uni.UE) ↦ (a167UExp b).map fun (v : Uni.UE) ↦ .mul u v
+  | e => [e]
+
+/-- (a167) A polynomial as an expression. -/
+def a167PolyUE (p : CPoly ℚ) : Uni.UE :=
+  (CPoly.trim p).foldr (fun (c : ℚ) (acc : Uni.UE) ↦ .add (.cst c) (.mul .x acc)) (.cst 0)
+
+/-- (a167) `∏ root(n, a)^k` with the roots of the input. -/
+def a167MonoUE (L : List ((ℕ × Uni.UE) × ℤ)) : Uni.UE :=
+  L.foldl (fun (acc : Uni.UE) (t : (ℕ × Uni.UE) × ℤ) ↦ .mul acc (Uni.MF.zp (.root t.1.1 t.1.2) t.2))
+    (.cst 1)
+
+/-- (a167) A term `R · ∏ root^k` of the expanded integrand in its class: the key (the radicands
+with the exponents `C % N`, `N` common to all terms), the rational coefficient of the class
+element `y = ∏ root^k / ∏ a^(C / N)`, the expression `y`, the radicand `A = ∏ a^(C % N)` of
+`y^N = A`. -/
+def a167Term (N : ℕ) (t : Uni.UE) :
+    Option (List (CPoly ℚ × ℤ) × RF × Uni.UE × CPoly ℚ × RF × String) := do
+  let (R, L) := Uni.MF.fl t
+  let rR ← Uni.UE.ratOf R
+  let G := Uni.MF.grp (Uni.MF.contr N L)
+  let polys ← G.mapM fun (q : Uni.UE × ℤ) ↦ do
+    let p ← Uni.UE.polyOf q.1
+    pure (CPoly.trim p, q.2)
+  let key := (polys.filterMap fun (pq : CPoly ℚ × ℤ) ↦
+    if pq.2 % (N : ℤ) = 0 then none else some (pq.1, pq.2 % (N : ℤ))).mergeSort
+      fun (a b : CPoly ℚ × ℤ) ↦ decide (toString a ≤ toString b)
+  -- the correction `∏ a^(C / N)` and the coefficient `R · ∏ a^(C / N)`
+  let corrR := polys.foldl (fun (acc : RF) (pq : CPoly ℚ × ℤ) ↦
+    let z := pq.2 / (N : ℤ)
+    let pw := (List.range z.natAbs).foldl (fun (a : RF) (_ : ℕ) ↦ RF.mul a (RF.ofPoly pq.1))
+      (RF.ofPoly [1])
+    if 0 ≤ z then RF.mul acc pw else RF.mul acc (RF.inv pw)) (RF.ofPoly [1])
+  let cr := RF.mul corrR (RF.mk' rR.1 rR.2)
+  let Lg := L.foldl (fun (acc : List ((ℕ × Uni.UE) × ℤ)) (t : (ℕ × Uni.UE) × ℤ) ↦
+    if acc.any (fun (s : (ℕ × Uni.UE) × ℤ) ↦ s.1 == t.1) then
+      acc.map fun (s : (ℕ × Uni.UE) × ℤ) ↦ if s.1 == t.1 then (s.1, s.2 + t.2) else s
+    else acc ++ [t]) []
+  let mono := " * ".intercalate ((Lg.filter fun (t : (ℕ × Uni.UE) × ℤ) ↦ t.2 != 0).map
+    fun (t : (ℕ × Uni.UE) × ℤ) ↦
+    s!"root({(ueToPE t.1.2).str}, {t.1.1})" ++ (if t.2 = 1 then "" else s!"^({t.2})"))
+  let A := polys.foldl (fun (acc : CPoly ℚ) (pq : CPoly ℚ × ℤ) ↦
+    (List.range (pq.2 % (N : ℤ)).toNat).foldl (fun (a : CPoly ℚ) (_ : ℕ) ↦ CPoly.mul a pq.1) acc)
+    [1]
+  let corr := G.foldl (fun (acc : Uni.UE) (q : Uni.UE × ℤ) ↦ .mul acc (Uni.MF.zp q.1 (q.2 / (N : ℤ))))
+    (.cst 1)
+  pure (key, cr, .mul (a167MonoUE L) (.inv corr), A, corrR, mono)
+
+/-- (a167) `z′ + (A′/(N A)) z = n/d` for `z = P/d` with a polynomial `P` of degree at most
+`deg n + deg d + 1`: the coefficients of `P` by linear algebra (`linSolve`); `none` without a solution. -/
+def a167RischZ (N : ℕ) (A : CPoly ℚ) (r : RF) : Option RF := do
+  let n := CPoly.trim r.num
+  let d := CPoly.trim r.den
+  if n.isEmpty then return RF.zero
+  let NA := CPoly.smul (N : ℚ) A
+  let A' := CPoly.deriv A
+  let d' := CPoly.deriv d
+  let deg := n.length + d.length
+  let vs := (List.range (deg + 1)).map fun (j : ℕ) ↦
+    let xj : CPoly ℚ := (List.replicate j 0) ++ [1]
+    let xj' : CPoly ℚ := CPoly.deriv xj
+    CPoly.add (CPoly.mul NA (CPoly.sub (CPoly.mul xj' d) (CPoly.mul xj d')))
+      (CPoly.mul A' (CPoly.mul xj d))
+  let w := CPoly.mul NA (CPoly.mul n d)
+  let cs ← CPoly.linSolve vs w
+  pure (RF.mk' cs d)
+
+/-- (a167) **A proposed antiderivative of a sum of radical monomials** (the Kummer case, no
+logarithm): the integrand multiplied out, each term `R ∏ root^k` written `r y` with `y` in its
+class (`yᴺ = A`), and for each class `z′ + (A′/(N A)) z = Σ r` solved for a rational `z`
+(`a167RischZ`, untrusted); the proposal `F = Σ z y`. -/
+def a167KumProp (ue : Uni.UE) : Option (Uni.UE × String) := do
+  let ts := a167UExp ue
+  if ts.length > 300 then none
+  let N := Uni.MF.lcmL (ts.flatMap fun (t : Uni.UE) ↦ (Uni.MF.fl t).2)
+  if N > 60 then none
+  let cls ← ts.mapM (a167Term N)
+  -- the classes, in order of appearance
+  let keys := (cls.map (·.1)).eraseDups
+  if keys.length > 8 then none
+  let Fs ← keys.mapM fun (k : List (CPoly ℚ × ℤ)) ↦ do
+    let mem := cls.filter fun (c : List (CPoly ℚ × ℤ) × RF × Uni.UE × CPoly ℚ × RF × String) ↦
+      c.1 == k
+    let (_, _, y, A, corrR, mono) ← mem.head?
+    let r := mem.foldl (fun (acc : RF) (c : List (CPoly ℚ × ℤ) × RF × Uni.UE × CPoly ℚ × RF ×
+      String) ↦ RF.add acc c.2.1) RF.zero
+    if (CPoly.trim A).length > 80 then none
+    let z ← a167RischZ N A r
+    let zc := RF.mul z (RF.inv corrR)
+    pure (Uni.UE.mul (.mul (a167PolyUE z.num) (.inv (a167PolyUE z.den))) y,
+      if z.isZ then "" else if mono.isEmpty then (RF.toPE zc).str
+      else s!"({(RF.toPE zc).str})*{mono}")
+  let F ← Fs.foldl (fun (acc : Option Uni.UE) (F : Uni.UE × String) ↦
+    some ((acc.map fun a ↦ Uni.UE.add a F.1).getD F.1)) none
+  pure (F, " + ".intercalate ((Fs.map (·.2)).filter fun (t : String) ↦ !t.isEmpty))
+
+/-- (a167) **Elementary by a checked antiderivative, radicals of polynomials only** (g044:
+`((x⁴ − x³ + 2x² − 1)^{3/5} − 2x − 1)/√(−3x³ + 3x² − 2x + 2)` differentiated): the proposal of
+`a167KumProp` (untrusted) checked by `rtDecidePR` (`e = F′` in normal forms reduced by the
+relations of the radicals: `Uni.RTX.rtDecidePR_spec`). Only the radicals of polynomials (two
+radicands at least), no other node; with the certificate data of the mode (`cert`). `none`
+when the check fails. -/
+def a167KumText (p : PE) (cert : Bool) : Option (List String) := do
+  if !cert then none
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  if !(ue.nodes.all fun (n : Uni.UE) ↦ match n with
+      | .root _ a => (Uni.UE.polyOf a).isSome
+      | _ => false) then none
+  if (ue.nodes.eraseDups.map fun (n : Uni.UE) ↦ match n with
+      | .root _ a => toString ((Uni.UE.polyOf a).map CPoly.trim)
+      | _ => "").eraseDups.length < 2 then none
+  let (F, Fs) ← a167KumProp ue
+  let b ← Uni.RTX.rtDecidePR F [] ue
+  if !b then none
+  pure ["integrand = " ++ p.str, "elementary; antiderivative:", "  " ++ Fs,
+    "[certified decision: the value of rtDecidePR on the parsed expression with the proposal " ++
+      "F above (a167KumProp, untrusted: the integrand multiplied out, its terms gathered by " ++
+      "the class of their radical monomial y, y^N = A, and z' + (A'/(N A)) z = r solved for a " ++
+      "rational z in each class, F = sum of z y): e = F' checked in normal forms reduced by " ++
+      "the relations of the radicals (rtCheckE_hei, rtDecidePR_spec: elementary only)]"]
+
+/-- (a167) **`L = sinh t`, the reading decided by the chain** (`Mixed/SinhSub.lean`, `Uni.SH.shD`,
+`Uni.SH.shD_ok`): `√(x² + 1) asinh(x − 3)` (f007), where a160's deciders after the reading
+(`tqChainQ`, `tqChain`, `uDecideS`) do not answer: the reading `Uni.SH.newE d e` for the first
+plan `d` of `Uni.SH.cands` that passes `Uni.SH.ok`, decided by `dec` (the reference chain;
+`shD dec` tries the plans in the same order). No sine or cosine. `none` without a decision. -/
+def a167SinhText (p : PE) (dec : PE → List String) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  let (L, _) ← p.a160Asinh
+  let ue ← p.toUE
+  if (Uni.expNodes ue).length > 3 then none
+  (Uni.SH.cands ue).findSome? fun (d : Uni.SH.Dat) ↦ do
+    if !Uni.SH.ok d ue then none
+    let r := dec (ueToPE (Uni.SH.newE d ue))
+    if !a155Decided r then none
+    let Ls := L.str
+    pure ((s!"read with asinh({Ls}) = t, exp(t) = {Ls} + sqrt(1 + ({Ls})^2), x = (sinh(t) - " ++
+      s!"({qStr d.q}))/({qStr d.p}), dx = cosh(t)/({qStr d.p}) dt (the expression below is in " ++
+      "t, named x)") :: r ++
+      ["[the reading is certified: with L = q + p x, C = root(2, 1 + L^2), D = (C/p) d/dx, " ++
+        "D L = C, D C = L, D log(L + C) = 1 and D (L + C) = L + C; the expression read in " ++
+        "t = log(L + C) (x -> ((e^t - e^-t)/2 - q)/p, C -> (e^t + e^-t)/2, the other nodes " ++
+        "keeping their values, checked by the reading back), times dx/dt = C/p, in the same " ++
+        "field (Uni.SH.sh_core, hasElementaryIntegral_rescale_iff, Uni.SH.shD_ok: the " ++
+        "decision above, of a correct decider on the read expression, is the decision for " ++
+        "the input)]"])
+
+/-- (a167) **The readings tried last**, when no decision was reached: the product of the
+radicals as one fresh radical (`a167MonoText`), Euler's substitution with the reading decided by
+the chain (`a167EulerText`), `L = sinh t` with the reading decided by the chain
+(`a167SinhText`), elementary part by part beside a shared sine
+(`a167TrigSplitText`), a checked antiderivative of a sum of radical monomials
+(`a167KumText`). -/
+def a167Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List String) :
+    List String :=
+  if a155Decided r then r
+  else
+    let dec : PE → List String := fun (q : PE) ↦ a162Chain q search cert bud
+    (((((a167MonoText p false dec).orElse fun _ ↦ a167EulerText p dec).orElse fun _ ↦
+      a167SinhText p dec).orElse fun _ ↦ a167TrigSplitText p dec).orElse fun _ ↦
+      a167KumText p cert).getD r
+
+/-- (a167) **Before the chain**: a purely algebraic product of at least three square roots of
+polynomials read as one fresh radical (`a167MonoText` with `early`; the chain spends more than
+20 s on r124), else a162's early readings and the chain. -/
+def a167Early (p : PE) (search cert : Bool) (bud : Option A161Bud) : List String :=
+  match a167MonoText p true fun (q : PE) ↦ a162Chain q search cert bud with
+  | some r => r
+  | none => a162Early p search cert bud
+
+
 /-- **The reference decision** on a string (`refTextE` on its parse; (a127) a sum whose parts
 have no common node also part by part, `refTextP`). -/
 def refText (s : String) (search : Bool := true) (cert : Bool := true)
     (bud : Option A161Bud := none) : List String :=
   match parse s with
-  | .ok p => a169Late p search cert bud (a168Late p search cert bud
-      (a164Late p search cert bud (a162Late p search (a162Early p search cert bud))))
+  | .ok p => a167Late p search cert bud (a169Late p search cert bud (a168Late p search cert bud
+      (a164Late p search cert bud (a162Late p search (a167Early p search cert bud)))))
   | .error m => refTextE (.error m) search cert bud
 
 /-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the

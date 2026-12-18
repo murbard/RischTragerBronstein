@@ -152,3 +152,62 @@ it was stopped, so routing these to `algDecide` would not help. What is missing 
 torsion search on genus-1 curves over number fields (degree 4 for f002's poles), not wiring.
 f040 `y·exp(x)/y`, f059 `y·log(x)/y` are generator artefacts (not rational in x, y; refused as
 unsupported, as documented).
+
+## a167: two different radicals, asin/acos beside another radical, two conics, roots beside a sine
+
+### Proved readings
+
+* `Mixed/MonoFresh.lean` (namespace `Uni.MF`). `fl` splits a product into a rest and a list of
+  `((n, a), k)` (`root(n, a)^k`); `N = lcmL`, `contr`/`grp` gather the exponents `k N/n` per
+  radicand, `radA = ∏ a^{C mod N}`, `corr = ∏ a^{C div N}`, `fresh = root(N, radA)`. `mfBase e =
+  rest · corr · fresh`, `mfRun D e = D (cl (mfBase e))` when `fresh ∉ e.nodes` and the roots are
+  removed (`zOK`). `mfRun_spec`: for `UOK D` the answer is the decision for `e`: the value of the
+  fresh node is `prodR ρ L · corr⁻¹`, an `N`-th root of `radA` (`prodR_pow`), set with
+  `Function.update`; `realizes_congr`/`gen_congr` move the semantics, `zsum_spec` removes the old
+  roots. No branch hypothesis (the fresh node is not in the input).
+* `Mixed/EulerG.lean`: `eulerRead c a₀ e` (the checks of `uDecideEuler`), `eulerG D c a₀ e =
+  (eulerRead c a₀ e).bind D`, `eulerG_ok : UOK D → UOK (eulerG D c a₀)` (the proof of
+  `uDecideEuler_spec` with `D` in place of the fixed decider).
+* `Uni.SH.shD_ok` (a160) was already proved for any `D`; the CLI now passes the chain.
+* All: `[propext, Classical.choice, Quot.sound]` (axioms.txt).
+
+### CLI routes (`CLI/Parse.lean`)
+
+* `a167Early` (before a162's early readings): `a167MonoText p true` — purely algebraic, at least
+  three radicands, `N = 2`, `deg radA ≤ 6`.
+* `a167Late` (after a164Late, only when no decision): `a167MonoText p false` (≥ 2 radicands, no
+  trig, `deg ≤ 6`), `a167EulerText` (`root(2, x² + c)` inside another node), `a167SinhText`
+  (`p.a160Asinh`, ≤ 3 exponential nodes, `Uni.SH.cands`/`ok`, then the chain on `newE`),
+  `a167TrigSplitText` (trig arguments, ≥ 2 radicand groups, 2..40 terms, every group decided
+  elementary, numeric agreement at 6 points), `a167KumText`.
+* `a167KumProp`: `a167UExp` multiplies out, `a167Term N` gives (class key = radicands with
+  `C mod N`, coefficient `R · corr` as `RF`, `y`, `A`); per class `a167RischZ N A r` solves
+  `NA(P′d − Pd′) + A′Pd = NA·n·d` for `deg P ≤ deg n + deg d + 1` (`CPoly.linSolve`).
+
+### Not decided, and why
+
+* r106 `(3x + 2)^{3/2}/(7x + 5)^{7/6}`: the fresh radical `y⁶ = (3x+2)³(7x+5)⁵` (genus 0 after
+  `t = (3x+2)/(7x+5)`: `t^{3/2}(3 − 7t)^{-7/3}` is decided N in 11 ms) — the chain's Chebyshev
+  case 3 for non-coprime orders runs > 25 s on the untransformed radical. Missing: a proved
+  Möbius change of variable `t = (ax+b)/(cx+d)` for two linear radicands followed by
+  `uSearchAns`.
+* g080 `(2x² + 3x − 1)^{1/5} (x³ + x² + x + 1)^{1/4}`: the fresh radical `root(20, A⁴B⁵)` (degree
+  23) is "outside" the radical-curve deciders in 7 s; no proposal (likely N, a curve of high genus).
+  Missing: a fast non-torsion certificate for superelliptic `y²⁰ = …` of that degree.
+* r504 `√7 √x/(3 acos 5x + 2)`: after `x = cos(u)/5`, `√x = √(cos u)/√5` is not rational in
+  `sin u, cos u`; the integrand is `√(cos u) sin u/(3u + 2)`, a log over the genus-1 curve
+  `w² = cos u` (in `e^{iu}`: `w² = (T² + 1)/(2T)`). Missing: a decider for a logarithm-type
+  monomial (`1/(3u+2)`) over a non-conic radical of `e^{iu}`.
+* r507 `(3x+2)² atan(3x+2)/(9x²+12x+5)^{1/3}`: `L = 3x+2`, `∛(1 + L²)`; `L = tan u` gives
+  `∛(cos u)^{-2}`, a cube root over the trig field (genus 1 in `T = e^{iu}`); same missing
+  decider (cube roots, `KV` over the tangent level).
+* g082 `√(2x+4) e^{√x} e^{√(2x+3)}`: after `w = √x`, `√(2w² + 3)`, `√(2w² + 4)` under `exp`: a
+  genus-1 field (two conics) under two exponentials; the default mode times out (16 s), `--ref`
+  is "outside". Missing: Risch for exponentials over a genus-1 base.
+* f007 was decided (sinh reading + chain, N).
+* `((x³ + 2)^{1/3} + x)/√(x² + 3)` differentiated: `a167KumText` finds and checks the
+  antiderivative in 0.1 s, but only after the chain, which runs > 25 s (`--ref`) on it. Placing the
+  proposal before the chain (tried) changes the certificate line of 28 existing vectors such as
+  `√x/(3(x+1)^{2/3}) + (x+1)^{1/3}/(2√x)` (uDecideKA's full certificate replaced by the
+  proposal check) and, under `--nocert`, their answers; so it stays last and the vector was not
+  added. Missing: a cheap test telling which radical sums the chain answers quickly.
