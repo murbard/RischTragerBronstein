@@ -1,4 +1,5 @@
 import RischTragerBronstein.Algebraic.SupLogDecide
+import RischTragerBronstein.Algebraic.SupColsFast
 
 /-!
 # A search oracle for torsion

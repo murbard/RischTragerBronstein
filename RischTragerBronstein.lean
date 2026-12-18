@@ -2500,3 +2500,8 @@ import RischTragerBronstein.Mixed.SplitRead
 import RischTragerBronstein.Mixed.RootRead
 import RischTragerBronstein.Mixed.LamTowerN
 import RischTragerBronstein.Mixed.ExpNegRead
+import RischTragerBronstein.Computable.SqfFast
+import RischTragerBronstein.Algebraic.SupColsFast
+import RischTragerBronstein.Algebraic.SupKerNF
+import RischTragerBronstein.Algebraic.SupTorsRed
+import RischTragerBronstein.Algebraic.SupTorsRedO

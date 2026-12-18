@@ -139,7 +139,7 @@ theorem nullSearch_eq_none_of_modFull (R : RedFns p K) (φ : K →+* ℚ_[p]) (h
 /-- **The principality test with the modular rank test first** (at two certified reductions). -/
 def prinTestK {q : ℕ} [Fact q.Prime] (Rp : RedFns p K) (Rq : RedFns q K) (f : CPoly K)
     (n d : ℕ) (Γ : List (K × K × ℕ)) (M : ℕ) : Bool :=
-  let cols := colsN f n d Γ M
+  let cols := colsNH f n d Γ M
   if modFull Rp cols || modFull Rq cols then false else (nullSearch cols).isSome
 
 theorem prinTestK_eq {q : ℕ} [Fact q.Prime] (Rp : RedFns p K) (φp : K →+* ℚ_[p])
@@ -147,7 +147,7 @@ theorem prinTestK_eq {q : ℕ} [Fact q.Prime] (Rp : RedFns p K) (φp : K →+* �
     (f : CPoly K) (n d : ℕ) (Γ : List (K × K × ℕ)) (M : ℕ) :
     prinTestK Rp Rq f n d Γ M = (supPrincipalC f n d Γ M).isSome := by
   unfold prinTestK supPrincipalC
-  simp only []
+  simp only [colsNH_eq]
   split_ifs with h
   · rcases Bool.or_eq_true_iff.mp h with h | h
     · rw [nullSearch_eq_none_of_modFull Rp φp hRp _ h]; rfl

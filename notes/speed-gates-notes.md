@@ -473,3 +473,73 @@ c002: `supPtsFrontC` → `torsOracleC` → `orderSearchR`/`nullSearchF`, in both
 `uDecideS`; g018/g040: `decideCurveQ` → `stageNF` → `probeMissing` → `rootsInZ` →
 `squarefreeCheck` (half the samples). With `RTB_NOBUDGET=1` all three run past 150 s in `--ref`:
 no clear fix; a faster `squarefreeCheck` (modular gcd) is the first candidate.
+
+## a166 (2026-12-18): the primitives of the torsion test over number fields
+
+### What was measured
+
+Profiles (`sample`, inclusive counts) of the 44 `--ref` inputs that a164 left at the time limit,
+plus c002, g018, g040, f002, f021, g025 and `eˣ √(x²+1) √(x²+2)`, on main 8e9625e:
+
+| cost | inputs |
+|---|---|
+| `branchCN`/`truncPows` (columns of `supPrincipalC`) | f470, f480, ra016, ra024, ri092, ri093, ri099–ri104, ri110 |
+| `rankFull`/`linSolve` over the field (exact elimination) | ri082, ri095, ri109, ri112, ri122, ri123 |
+| `NFC.norm` (reduction modulo `M`) | 40–75 % everywhere, inside the two above |
+| `squarefreeCheck` of norms in `rootsInZ` | f478, g018, g040 |
+| `prinTestK` (exact) + `orderSearchR` + `kumData` | f021 |
+| `supPtsE` → `torsSearch` → columns | f002 |
+| `paramLimC` → `GPoly.hermiteLoop`/`redFrac` | g025 (past 400 s in `--ref` and by default) |
+| `curveRdeG` (`rdeColsG`, `nullBasis` over `ℚ`) | `eˣ √(x²+1) √(x²+2)` (49.5 s with `--no-limit`) |
+
+### What changed (all proved equal to the old functions; untrusted parts are checked)
+
+* **`squarefreeCheck` modulo two primes** (`Computable/SqfFast.lean`). `modTest p s`: clear
+  denominators, leading coefficient nonzero mod `p`, `squarefreeCheck` over `ZMod p`;
+  `coprime_of_mod` (Gauss's lemma, `IsPrimitive.Int.dvd_iff_map_cast_dvd_map_cast`) lifts
+  coprimality of `F mod p` and `F′ mod p` to `ℚ`. `sqfQ s = modTest p₁ (trim s) || modTest p₂
+  (trim s) || squarefreeCheck s` with `sqfQ_eq : sqfQ = squarefreeCheck` (`p₁ = 1000003`,
+  `p₂ = 999983`). The `trim` matters: `normPoly` is a Lagrange interpolant whose list can end
+  in zeros. `rootsInZ` (untrusted) first tries every shift with the modular test alone (`modQ`,
+  `modQ_sound`), then the exact test; `factorSqfree`'s recombination skips a candidate whose
+  constant term does not divide the polynomial's (an exact filter).
+* **Branch jets and powers by Miller's recurrence** (`Algebraic/SupColsFast.lean`). `powSer g n
+  a c k`: the coefficients of `g^{a/n}` (`O(k deg g)`, one inversion). `odeOK` checks a candidate
+  `U` by `n g U′ = a g′ U` below `X^{ℓ−1}` (with `g` truncated to `ℓ` so long radicands do not
+  inflate the check); `ode_uniq` gives `pow_jet : Uⁿ ≡ gᵃ (mod X^ℓ)`. `branchCNF` (the jet
+  `g^{1/n}`) and `powsFast` (the powers `Vⁱ` as `g^{i/n}`) fall back to Newton / `truncPows` when
+  the check fails; `branchN_unique` gives `branchCNF_eq` and `agreeL_powsFast`. The products
+  `(X+α)ᵃ Vⁱ` come row by row (`rowsAux`, `mulXa`; tail-recursive through
+  `@[csimp] rowsAux_eq_TR`), only for `a ≤ M / n`. `colsNH_eq : colsNH = colsN`,
+  `@[csimp] supPrincipalC_eq_H`. On `1 − x³` over `ℚ`: jets of order 30 / 60, 11 / 87 ms → 2 / 5 ms.
+* **The modular rank test first in `torsSearch`** (`Algebraic/SupTorsRed.lean`). `torsSearchK tbl
+  ker`: `tbl = redTbl redAt ps` holds the first three primes of `redPs` (1009…1069) where `M`
+  has a simple root mod `p` (computed once per search); `modFull` there ⇒ no relation
+  (`nullSearch_eq_none_of_modAny`). Otherwise a proposed relation `ker cols` is checked over the
+  field (`relOK`, `nullSearch_isSome_of_relOK`), and only then the exact search runs.
+  `torsSearchK_eq`, `torsSearchK_spec` (same statement as `torsSearch_spec`).
+* **A multimodular relation** (`Algebraic/SupKerNF.lean`, untrusted). Over `𝔽_q[θ]/(M)`,
+  `q` a 31-bit prime, the columns are reduced one after another against an echelon basis until
+  the first dependent column `f`; the relation with coefficient `1` on `f` is unique, so its
+  images agree for good primes; Chinese remainders and rational reconstruction until two
+  successive lifts agree (at most 32 primes). ri109 `(1−x³)^{1/3}/(x+1)`: the torsion tests at
+  108 columns, degree 6, take 6 primes (185 bits), 1.3 s, where the exact search did not finish.
+* **The torsion oracle with the proposal** (`Algebraic/SupTorsRedO.lean`). `prinTestKK`,
+  `torsDecideRK`, `torsWithK`, `torsOracleK` with `torsOracleK_eq : torsOracleK redAt ker =
+  torsOracle redAt`, `torsOracleK_spec`; `@[csimp] nfRedAt_eq_F`. The front ends of
+  `SupMobFront.lean`, `SupMobFrontIota.lean`, `SupFrontOracleFirst.lean` use
+  `torsSearchK`/`torsOracleK` with `KerNF.kerNF M`; their specifications are unchanged.
+* **`a165FreshSmall` beside an exponential** (`CLI/Parse.lean`): degrees adding up to 4, where
+  a165 allowed 2. `eˣ √(x²+1) √(x²+2)`, `e²ˣ √(x²+3) √(x²−x+1)`, `eˣ √(x+1) √(x³+2)`: N in ~1.7–2 s
+  in every mode (before: `--ref` "outside the class", default 16 s / time limit).
+
+### Results and what remains (`--ref`, 40 s)
+
+* **f021** `1/(x y) where y³ = −x³ + 2x² − 2x + 2`: timeout (> 25–40 s) → **N in 11.8 s** (all four modes).
+* **c002** (1.1 s → 0.7 s refusal in `--ref`), **g018** (2.6 s → 0.6 s refusal in `--ref`), **ri084/ri085** (0.1 s E, via a164).
+* **`eˣ √(x²+1) √(x²+2)`** and 4 quartic/cubic exponential-radical vectors: **decided in 1.7–2.2 s** (all four modes).
+* **Why most of the 44 `--ref` timeouts remain (> 40 s), and the next bottlenecks:**
+  1. **`witW` exact elimination + `TorsFast` wiring** (`ri101`–`ri104`, `ri109`, `ri110`, `ri112`, `ri122`, `ri123`, `ra024`, `ri087`, `ri089`, `f470`, `f480`): `torsSearchK` finds the principal order `N` in ~1.3 s via `KerNF.kerNF`, and then `logJ`/`logJT` calls `witW` (`SupLogAlgo.lean`), which runs `supPrincipalC` → exact `nullSearch` over `NF M` on the 108–380 columns to build `W : BPoly F` instead of reconstructing `W` from `KerNF.kerNF`! Also `Mixed/TorsFast.lean` (`supPtsFrontHF`) still calls `torsSearch` without `KerNF`, and `SupMobFront*` calls `superFrontMobF`/`superFrontPts` (3 evaluations of `tors` per component instead of `superLogDecideF`'s 1).
+  2. **Trig-radical substitution `s = sin x` / `t = tan x`** (`ri092`–`ri095`, `ri082`): odd-cosine integrands `g(sin x) cos x` expand through `T = e^{ix}` to degree-4/8 curves over `ℚ(i)` instead of degree-2 conics in `s = sin x`.
+  3. **Two linear radicals** (`ra001`, `ra002`, `r106`): `uDecideMobG` (`Mixed/UnifiedMobRad.lean`) only passes `chainU` (omitting `chebDecide` / algebraic curve routes).
+  4. **High-degree biquadratics** (`ri083`, `s0974`, `s1011`, `s1023`: `biquadUText` on degree 4–5 radicands), **`s1086`** (`x (e^{-2x-1} - 2)^{1/3}` in `krDecideC`, 36 s), **`g025`** (`GPoly.hermiteLoop`/`redFrac` over a height-2 log tower), and **`f002`** (degree-4 number field + 380-column system).

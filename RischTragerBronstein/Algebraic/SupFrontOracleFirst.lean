@@ -25,9 +25,9 @@ def supPtsFrontO (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly �
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
         superFrontPts (liftK (K := NF M) f) n ζ
-          (torsOr (torsOracle (nfRedAt (M := M) (M.map Rat.num)) (primesBelow B) B
+          (torsOr (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
               (liftK (K := NF M) f) n)
-            (torsSearch (liftK (K := NF M) f) n 2))
+            (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2))
           (nfRoots M) (nfNth M n) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
       else none
     | none => none
@@ -43,8 +43,8 @@ def supMobFrontO (M e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly
       if 0 < n ∧ isPrimRoot M n ζ = true then
         superFrontMobF (liftK (K := NF M) f) n ζ
           (fun P ↦ torsOr
-            (torsOracle (nfRedAt (M := M) (M.map Rat.num)) (primesBelow B) B P n)
-            (torsSearch P n 2))
+            (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P n)
+            (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P n 2))
           (nfRoots M) (nfNth M n) (NFC.mk M e) (A.map (liftK (K := NF M)))
           (liftK (K := NF M) D)
       else none
@@ -90,9 +90,10 @@ theorem supPtsFrontO_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
   have hspec := superFrontPts_spec hC x y hx ι (liftK (K := NF M) f) hn hyK hgen
     (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec
-      (torsOracle_spec (nfRedAt (M := M) (M.map Rat.num))
+      (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) (primesBelow B) B hsq hcop)
-      (torsSearch_spec _ hn 2)) _ _ _ _ ans h
+      (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
+        (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)) _ _ _ _ ans h
   rw [hspec]
   have hA : ∀ j, (toPoly ((A.map (liftK (K := NF M))).getD j [])).map ι =
       (toPoly (A.getD j [])).map (algebraMap ℚ Kc) := fun j ↦ by
@@ -126,9 +127,10 @@ theorem supMobFrontO_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
   have hspec := superFrontMob_spec hC x y hx ι (liftK (K := NF M) f) hn hyK hgen
     (isPrimRoot_spec hn hζ) _
     (fun P hsq hcop ↦ torsOr_spec
-      (torsOracle_spec (nfRedAt (M := M) (M.map Rat.num))
+      (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) (primesBelow B) B hsq hcop)
-      (torsSearch_spec P hn 2)) _ _
+      (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
+        (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P hn 2)) _ _
     (NFC.mk M e) _ _ ans h
   rw [hspec]
   have hA : ∀ j, (toPoly ((A.map (liftK (K := NF M))).getD j [])).map ι =

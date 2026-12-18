@@ -1,4 +1,5 @@
 import RischTragerBronstein.Algebraic.NFRootFinder
+import RischTragerBronstein.Computable.SqfFast
 
 /-!
 # A fast root finder in number fields (Zassenhaus)
@@ -254,7 +255,8 @@ partial def factorSqfree (f : ZP) : List ZP := Id.run do
         let lcg := lcZ g
         let prod := S.foldl (mulM mk) [lcg]
         let cand := primZ (prod.map (symmM mk))
-        match divExactZ g cand with
+        -- a166: a factor of g has a constant term dividing that of g (same result, cheaper)
+        match (if (g.headD 0) % (cand.headD 0) != 0 then none else divExactZ g cand) with
         | some q =>
           out := cand :: out
           g := primZ q
@@ -317,10 +319,15 @@ def rootsFromNZ (g : CPoly (NF f)) (s : ℚ) (N : CPoly ℚ) : List (NF f) :=
 
 /-- The roots of `g` in `K` (fast candidates). -/
 def rootsInZ (g : CPoly (NF f)) : Option (List (NF f)) :=
-  (List.range (sBound f g)).findSome? fun i : ℕ ↦
-    if squarefreeCheck (normPoly f g ((i : ℚ) + 1)) then
-      some (rootsFromNZ f g ((i : ℚ) + 1) (normPoly f g ((i : ℚ) + 1)))
-    else none
+  -- a166: first the shifts whose norm passes a modular squarefree test (cheap), then the exact
+  -- test on every shift (the exact test is slow on a norm that is not squarefree)
+  let try_ (t : CPoly ℚ → Bool) : Option (List (NF f)) :=
+    (List.range (sBound f g)).findSome? fun i : ℕ ↦
+      let N := normPoly f g ((i : ℚ) + 1)
+      if t N then some (rootsFromNZ f g ((i : ℚ) + 1) N) else none
+  match try_ CPoly.SqfFast.modQ with
+  | some r => some r
+  | none => try_ CPoly.SqfFast.sqfQ
 
 /-- **The fast root finder**: all roots in `K` (checked by multiplicities), or `none`. -/
 def rfNFZ : Curves.RootFinder (NF f) := fun P ↦

@@ -16313,15 +16313,14 @@ def a155ProdText (p : PE) (dec : PE → List String) : Option (List String) := d
       "decision for the input in every realization satisfying ProdBranch (pbRun_spec)]"])
 
 /-- (a165) The size gate of the fresh product reading: `a`, `b` polynomials in `x` whose degrees
-add up to at most 4, at most 2 beside an exponential (`eˣ √(x² + 1) √(x² + 2)`, a genus-1 curve
-under an exponential, runs past 25 s after the reading, as a155 found). -/
-def a165FreshSmall (a b e : Uni.UE) : Bool :=
+add up to at most 4. (a165 allowed only 2 beside an exponential; a166 measured
+`eˣ √(x² + 1) √(x² + 2)` read as `eˣ √((x² + 1)(x² + 2))`: N in 2 s.) -/
+def a165FreshSmall (a b _e : Uni.UE) : Bool :=
   let deg : CPoly ℚ → ℕ := fun q ↦ (q.reverse.dropWhile (· == 0)).length - 1
-  let hasExp : Bool := e.nodes.any fun (n : Uni.UE) ↦ match n with
-    | .exp _ => true
-    | _ => false
   match Uni.UE.polyOf a, Uni.UE.polyOf b with
-  | some p, some q => deg p + deg q ≤ (if hasExp then 2 else 4)
+  -- a166: total degree 4 also beside an exponential (a165 allowed 2 there;
+  -- eˣ √(x² + 1) √(x² + 2) is decided in 2 s through the product reading)
+  | some p, some q => deg p + deg q ≤ 4
   | _, _ => false
 
 /-- (a165) **A product of two square roots as one fresh square root** (`Mixed/ProdFresh.lean`):

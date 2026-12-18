@@ -211,3 +211,50 @@ unsupported, as documented).
   `√x/(3(x+1)^{2/3}) + (x+1)^{1/3}/(2√x)` (uDecideKA's full certificate replaced by the
   proposal check) and, under `--nocert`, their answers; so it stays last and the vector was not
   added. Missing: a cheap test telling which radical sums the chain answers quickly.
+
+## Rerun after round a162–a169 (5514 vectors, 2026-12-18)
+
+Rerun of the same 305 survey inputs × 4 modes (25 s limit, two jobs at a time on the Mac mini) on
+the merged tree with `a162`–`a169` (`survey_merged.jsonl`). **No wrong answer, no mode disagreement
+between E and N.**
+
+| mode | E | N | decided / 305 | outside (`O`) | no answer (`U`) | timeout 25 s (`T`) | median | 90th pct |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| default | 168 | 118 | **286** (a161: 261) | — | 18 | 1 | 0.13 s | 1.38 s |
+| `--ref` | 167 | 117 | **284** (a161: 261) | 12 | 5 | 4 | 0.05 s | 0.58 s |
+| `--total` | 167 | 118 | **285** (a161: 260) | 13 | 6 | 1 | 0.12 s | 1.63 s |
+| `--nocert` | 165 | 118 | **283** (a161: 261) | 13 | 2 | 7 | 0.04 s | 0.42 s |
+
+25 of a161's 44 default non-answers are now decided across the modes:
+* `r500`, `r502`, `r506`, `r508`, `r509`, `r701` (`L = tan u` / `sinh t`, a163);
+* `r702`, `r704`, `r705`, `r707`, `r709` (`atanh(tanh u) = u`, a163);
+* `r110`, `r123`, `f051` (perfect-power / branch / exp-offset readings, a162);
+* `r101` (`prodCheb`, a164);
+* `f025`, `f044`, `f063`, `f082` (`asech`/`acsch` denominator reading, a168);
+* `f018` (`exp(−u) = 1/exp(u)` beside sines, a169);
+* `f007`, `g044`, `r124`, `r501` (`MonoFresh`, `sinh` + chain, `a167KumText`, a167);
+* `f021` (`1/(x y) where y³ = −x³ + 2x² − 2x + 2`, N in 11.8 s, a166).
+
+### The 19 remaining default-mode non-answers (17 genuine + 2 generator artefacts), ranked
+
+1. **Genus ≥ 1 / high-index algebraic curves and `where` curves (4):** `c002` (cube root of quartic,
+   16 s limit; `--ref` budget refusal 0.7 s), `g018` (fourth root of quartic, 16 s; `--ref` 0.6 s),
+   `g040` (fourth root of sextic, 16 s / 25 s), `f002` (`1/((x+2)(y+1)) where y² = 3x⁴ + 2x² − x + 3`,
+   25 s timeout).
+2. **Empty real open domain — conflicting real radical / `acosh` domains (3):** `r111`
+   `1/(√(2−2x²) √(x²−1))` (real only at `x = ±1`), `r700` `√(3−12x²)/acosh(2x)^{3/2}` and `r706`
+   `1/((3−12x²)^{5/2} acosh(2x)^{3/2})` (real only at `x = 1/2`).
+3. **Mixed height-3 towers / exponentials over a genus-1 base (4):** `g003`, `g017` (cube root over
+   height-2 exp/log/radical tower), `g082` (`√(2x+4) e^{√x} e^{√(2x+3)}`), `g025` (speed of
+   `GPoly.hermiteLoop` over height-2 log tower, 16 s / 25 s).
+4. **Inverse trig beside a radical not rational in `sin u, cos u` (2):** `r504`
+   `√7 √x/(3 acos 5x + 2)` (reduces via `5x = cos u` to `KX` over `T = e^{iu}` over `ℚ(i)(u)`),
+   `r507` `(3x+2)² atan(3x+2)/(9x²+12x+5)^{1/3}` (reduces via `3x+2 = tan u` to `KR` over
+   `T = e^{iu}` over `ℚ(i)(u)`).
+5. **Two radicals of different orders (2):** `r106` `(3x+2)^{3/2}/(7x+5)^{7/6}` (16 s / 25 s;
+   reduces via `w = √(3x+2)` in `uDecideMobG` to a degree-2 Chebyshev binomial), `g080`
+   `(2x²+3x−1)^{1/5}(x³+x²+x+1)^{1/4}` (order-20 superelliptic curve of degree 23).
+6. **Trigonometric functions of non-linear arguments (2):** `c005` `sin(e^{eˣ}) cos x`, `f036`
+   `log(x) tanh(sin x)`.
+7. **Generator artefacts, not rational in `x, y` (2):** `f040` `y exp(x)/y where …`, `f059`
+   `y log(x)/y where …` (refused in 0.0 s as documented).
