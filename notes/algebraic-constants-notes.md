@@ -857,3 +857,125 @@ default ok 5469 (4300 / 1036 / 72 certified, 2466 s, slowest 8.2 s); `--total` o
 1156, 2793 s, 8.3 s); `--ref` ok 5469 (2946 / 2523, 1425 s, 6.9 s); `--nocert` 60 s ok 5469
 (2951 / 2518, 1539 s, 7.0 s); wrong 0, timeout 0 everywhere; no answer changed against
 `tests/baseline*.txt`.
+
+## a169: three constant logarithms; tanh of a sine; an exponential factor of a radicand; what is left
+
+### 1. Three constant logarithms (`Mixed/LamTowerN.lean`)
+
+a158's `lam2Decide` (Mixed/LamTower2.lean) builds `ℚ(λ₂)(λ₁)` as `RFC.RatFuncC (RFC.RatFuncC ℚ)` and
+copies the a154 front end (`lamFor`) for that field. For three constants the narrowest change was to make
+the front end generic once, then instantiate:
+
+* `lamLFor (ls : List (UE × R)) sh e` — the front end over any `[Field R] [DecidableEq R] [CharZero R]
+  [HasNatTest R] [HasRatRoots R]`, the constant nodes and their values given as a list (`UE.frLs`,
+  `UE.polyLs`, `csL ls n = (ls.map Prod.snd).getD n 0`, atoms `atomL1`, `atomL2`: `0 = x`, `1 = t₁`,
+  `2 = t₂`, then the constants). `lamLFor_spec`: correct in every differential field `E` realizing the
+  expression with a ring map `ι : R →+* E` sending each listed constant to the value of its node, with
+  `(ι r)′ = 0` (`letI : Differential R := ⟨0⟩` inside the proof); the hypotheses `hsub` (every node of
+  `e` is a listed constant or a node of the shape `sh`), `hmem`, `hC` as in `lam2For_spec`.
+* `QL3 := RFC.RatFuncC QL2`, `lam3L1/L2/L3` the three variables; `Lam3Hyp` (for the nodes of `e` with
+  `baseOK [c₁, c₂, c₃]`): `∃ h₃ : Transc (algebraMap ℚ E) ρ(log c₃), ∃ h₂ : Transc (evalHom h₃) ρ(log c₂),
+  Transc (evalHom h₂) ρ(log c₁)` — the tower `ℚ(λ₃)(λ₂)(λ₁) → E` by `evalHom` three times.
+* `lam3Decide` (exactly three constant bases from `lam2Consts`, `baseOK`, the shapes of a154,
+  `lamLFor` over `QL3`); `lam3Decide_ok : UOKL3 lam3Decide`. No axiom.
+* Real model: `algIndep_log₃_E`, `lam3_transc_real` (three multiplicatively independent positive
+  rationals: `log c₁, log c₂, log c₃` algebraically independent, `algebraicIndependent_real_log`,
+  then `IntermediateField.adjoin` and `codRestrict` to get the three `Transc` steps),
+  `RM.baseOK_indep₃` (no axiom), `RM.lam3Hyp_real`, `RM.uokl3_real`, `RM.lam3Read_real`
+  (`RTB.Schanuel.schanuel` through `lam3_transc_real` only). Proof gotcha: `rw` on the dependent `∃`
+  over `Transc` proofs with `![c₁, c₂, c₃] i` fails (motive not type correct); a helper
+  `g : ∀ u₁ u₂ u₃, u₁ = … → u₂ = … → u₃ = … → ∃ …` proved by `rintro _ _ _ rfl rfl rfl` avoids it.
+
+CLI: `a169ThreeBases` (three `a154Base` bases, `Uni.cbRw` each time, as a158's `a158TwoBases`),
+`a169Lam3Text` (three candidate readings as a158's, `cs.length = 3`, `baseOK`, `ueGuard`), in the a147
+late chain right after `a158Lam2Text`. Gate `a169Lam3Gate`: every inverse is one of a squarefree
+polynomial in `x` of degree ≤ 4. Without the gate, `1/(x log(2x) log(3x) log(5x) log(7x))` and
+`log(2x) log(3x) log(5x) log(7x)/x²` ran more than 30 s in `Tower.integratePrim` (Hermite reduction,
+polynomial gcds over `QL3`: every coefficient is a rational function in three variables). They now
+answer "outside" in 0.1 s, as before.
+
+Cost (`--ref`, Mac mini, load ~10): before "outside" 0.01–0.5 s; after E/N 0.5–1.7 s (table in the
+report). A fourth constant would be `QL4` and one more `lam4Decide`; `lamLFor` is already generic, the
+work is the `LamNHyp` transcendence (`algIndep_log₄`, the same proof) and the arithmetic cost, which
+grows quickly (the three-constant Hermite reduction is already the limit for denominators with logs).
+A real `LamNHyp` for a list would need `RatFuncC` iterated by a `Nat`-indexed type family; not done.
+
+### 2. `tanh u` beside sines (`Mixed/ExpNegRead.lean`, `a169ExpNegText`)
+
+The parser writes `tanh u = (exp u − exp(−u))/(exp u + exp(−u))`. With `u = sin w` the expression has
+the two nodes `exp(sin w)`, `exp(−sin w)`, which the sine deciders (`vDecideX`, `subTXG`) treat as
+independent: f018 (`−(1 − tanh(sin √(−2x − 3))²) cos(√(−2x − 3))/√(−2x − 3)`) was "outside". a155's
+`a155ExpInvText` does the same replacement but is gated to inputs without trigonometric functions.
+`PE.a169ExpNeg` replaces every `exp(−a)` by `1/exp(a)` (`RM.expNeg_rv`, no axiom), checked at sample
+points, and the reference function decides the reading (`a169Late`, after `a164Late` in `refText`, only
+when nothing decided). After `u = sin w` the integrand is a rational function of `exp(u)` times
+`cos w` — `subTXG` decides it. f018 E 0.94 s, `(1 − tanh(sin x)²) cos x` E 1.6 s,
+`cos x tanh(sin x)²` E 2.3 s, `cos x tanh(sin x)²/sin x` N 0.08 s.
+
+### 3. An exponential factor of a radicand (`a169RootExpText`)
+
+a158 reads `√(eˣ + e^{x/2+1})` at `x = y + 2` (`e^{x/2+1} → e^{y/2+2}`, …) but the radicand keeps the
+factor `e^{x/2}`: `x √(eˣ + e^{x/2+1})` was "outside" (a162's "not done" list). `PE.a169RootExp` takes a
+radicand that is a sum of terms `cᵢ exp(kᵢ x + dᵢ)` with at least two different `kᵢ` and pulls out the
+factor of least `k`: `root(n, ∑ cᵢ e^{kᵢx+dᵢ}) = e^{(kx+d)/n} root(n, ∑ cᵢ e^{(kᵢ−k)x+dᵢ−d})`
+(`RM.expAddG_rv`, `RM.rootExpG_rv`, no axiom; agreement at sample points). The read expression goes to
+a162's chain (which contains a158's translation), so `x e^{x/4+1/2} √(e^{x/2−1} + 1)` reaches
+`uDecideSQ` (one square root over one exponential). Field step: the reading's field is the input's with
+`e^{(kx+d)/n}` adjoined, a root of an exponential of the input (an elementary step; `hei_iff_steps`
+would give the equivalence, not formalized for the reading: stated on the answer line). New: N
+`x √(eˣ + e^{x/2+1})`, `x √(e^{2x} + eˣ)`, `(x + 2) √(eˣ + e^{x/2})`, `√(eˣ + e^{x/2+1})/x`,
+`x² √(e^{2x+1} + eˣ)`; E `x √(e^{3x} + 2e^{2x})`, `x √(e^{3x+2} + e^{2x+1})` (0.2–0.6 s). Cube roots
+(`x (eˣ + e^{x/2+1})^{1/3}`) stay "outside": after the reading the radicand `e^{x/2−1} + 1` under a cube
+root with `x` beside it is outside `uDecideSQ`.
+
+### 4. s3 (a164's exp analogue of A0517)
+
+s3 = `(x asinh x + log(√(eˣ + x) + 2))′`. Profile on main: `refTextE` → Euler's substitution for
+`√(x² + 1)` (`uDecideEuler`) → `uDecideX` → `uSearch` → `frontSqrtSum` → `elM` → `GPoly.mul`, more than
+200 s: after `w = x + √(x² + 1)` the other radical is `√(exp((w² − 1)/(2w)) + (w² − 1)/(2w))`, a radical
+over the exponential of a rational function, where the search is hopeless. `a169EulerSkip` skips Euler's
+substitution when another radicand contains an exponential or a logarithm; the chain then reaches the
+ansatz `apRun` (a143), which finds `x log(x + √(x² + 1)) + log(√(x + eˣ) + 2)` in 77 ms (certified
+antiderivative, `apRun_anti`). The split reading was not needed. No other benchmark answer moved.
+
+### 5. Not done: genus ≠ 0 over exponentials with a constant offset
+
+`√(e^{3x} + e^{x+1} + 1)`: with `t = eˣ`, `∫ y dt/t` on `y² = t³ + e t + 1`, a genus-1 curve whose
+`j`-invariant depends on `e = exp 1`. Over `ℚ(c)` with `c` transcendental this is a non-isotrivial
+elliptic curve over `ℚ(c)(t)`'s constant field `ℚ(c)`: deciding "not elementary" needs the torsion /
+Mordell–Weil test of the log part over `ℚ(c)` (specialization `c ↦ c₀` to bound torsion, or Manin-type
+certificates over `ℚ(c)`; the exact-height work handles curves over `K(X)` but the hyperelliptic-over-exp
+deciders (`frontSqrtPell*`, `uDecideSQ`, `ExpDepNest`) are all written over `CPoly ℚ` and their torsion
+oracles over `ℚ`). The narrowest change suggested by the brief (one decider over `RatFunc ℚ` with a
+Hermite–Lindemann hypothesis) means porting the Pell/torsion certificate of one decider to coefficients
+in `ℚ(c)`; estimated as a multi-file port, not attempted. What does work now: the genus-0 cases with a
+factor `e^{kx}` (section 3) and a113's `akcDecideA` for `√(eˣ + e^{x/2+1} + 1)` (a162).
+
+### 6. Not done: trig of nonlinear arguments; g003, g017
+
+* c005 `sin(exp(exp x)) cos x`: tower `ℚ(i)(x, e^{ix}, eˣ, E = e^{eˣ}, e^{iE})`; the integrand is a sum of
+  four exponentials `exp(±ix ± iE)` over `ℚ(i)(x, eˣ, E)`. Needs (a) the termwise theorem: a sum of
+  exponentials whose arguments differ by non-constants is elementary iff each term is, and (b) the Risch
+  DE `y′ + g′ y = 1` over the height-2 exponential tower `ℚ(i)(x)(eˣ)(e^{eˣ})` (`g = ±x ± e^{eˣ}`). The
+  a141 deciders handle `exp(P(eˣ))`, not an exponential of an exponential of an exponential beside `e^{ix}`.
+  Likely N.
+* f036 `log(x) tanh(sin x)`: `tanh(sin x) = (E − 1)/(E + 1)`, `E = exp(2 sin x) = exp(−i(e^{ix} − e^{−ix}))`,
+  over the base `ℚ(i)(x, e^{ix}, log x)`; the a141/a144 deciders for an exponential of a Laurent polynomial
+  in `e^{ix}` have no `log x` node beside. Needs a mixed height-2 base (one exponential, one logarithm)
+  under the exponential `E`, with the log part of `(E − 1)/(E + 1)` (residues at `E = −1`). Likely N.
+* `exp(√(x + 2)) cos(√(x + 2)) log x`: `w = √(x + 2)`, the integrand `2w e^w cos w log(w² − 2) dw` =
+  `w (e^{(1+i)w} + e^{(1−i)w}) log(w² − 2)` over `ℚ(i)(w)`; a165's `tDecideRtLN` takes the root and the
+  trig of `w` but not the exponential `e^w` beside. Needs the termwise theorem over the two exponentials
+  `e^{(1±i)w}` and the Risch DE over `ℚ(i)(w, log(w² − 2))` (constants `ℚ(i, √2)` for the partial
+  fractions). By parts the integral has `Ei`-type terms: N.
+* g017 (nested cube root): `w = √x`, `E = exp(w + w²)`, `y = ∛(E + 1)`, `L₂ = log(w + 2)`, `L₃ = log(w + 3)`;
+  the integrand is `(−3x + L₂ + L₃ − 3)/(y + 3)`. The parts without `L₂, L₃` are decided
+  (`(−3x − 3)/(∛(e^{√x+x} + 1) + 3)`: `uDecideRtX`, 0.25 s); the logarithms beside the Kummer extension
+  `y³ = E + 1` over `ℚ(w, E)` are outside every decider (`log(√x + 2)/(∛(e^{√x+x} + 1) + 3)`: "outside").
+  Needs the Kummer-component splitting over a base with two logarithms and an exponential, and
+  the Risch algorithm over that height-3 tower (the NK deciders take one level). Likely N.
+* g003 (E): `√(3x + 4)/(((1 − x) log x + 1)(∛(eˣ + log(√x + 1) + 2) + 2))`, 6 nodes
+  (`w = √x`, `log x`, `log(w + 1)`, `eˣ`, the cube root, `√(3x + 4)`); the ansatz `apRun` is tried (a143)
+  but its monomials do not reach the antiderivative (default 16 s limit, `--ref` "outside" in 1.3 s).
+  Deciding it needs the same height-3 mixed tower with a cube root over `eˣ + log(w + 1)`; finding the
+  antiderivative would need an ansatz with `log(∛(…) + 2)`-type logarithms over a second radical.

@@ -280,6 +280,8 @@ import RischTragerBronstein.Mixed.ReadField
 import RischTragerBronstein.Mixed.ShiftRead
 import RischTragerBronstein.Mixed.SplitRead
 import RischTragerBronstein.Mixed.RootRead
+import RischTragerBronstein.Mixed.LamTowerN
+import RischTragerBronstein.Mixed.ExpNegRead
 
 /-!
 # Text input for the integrator
@@ -11990,6 +11992,21 @@ def a164LinR2 (p : PE) (ue : Uni.UE) : Option (List String) :=
         "t of order j1 j2 (r2D_ok); x is a rational function of t, t' ≠ 0, and every element " ++
         "of the field Kc(t) has an elementary integral (linRoot_elem, linRootD_ok, linR2_ok)]"]
 
+/-- (a169) **Euler's substitution is skipped** when another radical has an exponential or a
+logarithm in its radicand (s3, `(x asinh x + log(√(eˣ + x) + 2))′`): after `w = x + √(x² + c)`
+that radical is one over `exp` of a rational function of `w`, where the search of `uDecideX`
+ran for more than 200 s in `elM`; the ansatz `apRun` later in the chain finds s3's antiderivative
+(77 ms). -/
+def a169EulerSkip (a₀ : Uni.UE) (ue : Uni.UE) : Bool :=
+  ue.nodes.any fun (nd : Uni.UE) ↦
+    match nd with
+    | .root _ b => b != a₀ && b.nodes.any fun (m : Uni.UE) ↦
+        match m with
+        | .exp _ => true
+        | .log _ => true
+        | _ => false
+    | _ => false
+
 /-- **The reference decision**: the value of the verified function `Uni.uDecideS` on the
 parsed expression, the certificate search of the tool being its search argument
 (`uDecideS_spec`, `uDecideS_total`: the answer is correct, and there is one on the class
@@ -13007,7 +13024,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
                     | some pp =>
                       match CPoly.trim pp with
                       | [c, 0, 1] =>
-                        if c ≠ 0 ∧ ue.nodes.eraseDups.length ≥ 2 then
+                        if c ≠ 0 ∧ ue.nodes.eraseDups.length ≥ 2 ∧ !a169EulerSkip a₀ ue then
                           (Uni.uDecideEuler (uSearchU search) radC c a₀ ue).map fun (b : Bool) ↦
                             ["integrand = " ++ p.str, ans b,
                               "[certified decision: the value of uDecideEuler on the parsed " ++
@@ -16067,6 +16084,81 @@ def a158MonoRead (ue : Uni.UE) : Option Uni.UE := do
     rest.foldlM step ue
   | [] => none
 
+/-- (a169) The constant logarithms of `e` written over three bases (`Uni.cbRw`; the bases
+untrusted, `a154Base` as in `a158TwoBases`: of the first constant, of the first constant that is
+not a power of the first base, then of the first that is a power of neither). -/
+def a169ThreeBases (e : Uni.UE) : Option Uni.UE := do
+  let b₁ ← a154Base (a154CLogs e)
+  let e2 := Uni.cbRw b₁ e
+  let b₂ ← a154Base ((a154CLogs e2).filter fun (q : ℚ) ↦ q != b₁)
+  let e3 := Uni.cbRw b₂ e2
+  let b₃ ← a154Base ((a154CLogs e3).filter fun (q : ℚ) ↦ q != b₁ && q != b₂)
+  pure (Uni.cbRw b₃ e3)
+
+/-- (a169) The gate of `a169Lam3Text`: every inverse is one of a squarefree polynomial in `x` of
+degree at most 4. The arithmetic of `ℚ(λ₃)(λ₂)(λ₁)` is slow: a logarithm in a denominator
+(`1/(x log(2x) log(3x) log(5x) log(7x))`) or `log(2x) log(3x) log(5x) log(7x)/x²` take more than
+30 s in `Tower.integratePrim` (Hermite reduction over `QL3`). -/
+def a169Lam3Gate : Uni.UE → Bool
+  | .inv a =>
+    match Uni.UE.polyOf a with
+    | some q =>
+      let q := CPoly.trim q
+      decide (q.length ≤ 5) && decide ((CPoly.trim (CPoly.gcd q (CPoly.deriv q))).length ≤ 1)
+    | none => false
+  | .add a b => a169Lam3Gate a && a169Lam3Gate b
+  | .mul a b => a169Lam3Gate a && a169Lam3Gate b
+  | .neg a => a169Lam3Gate a
+  | .log a => a169Lam3Gate a
+  | .exp a => a169Lam3Gate a
+  | .root _ a => a169Lam3Gate a
+  | .atan a => a169Lam3Gate a
+  | _ => true
+
+/-- (a169) **Three constant logarithms** (`Mixed/LamTowerN.lean`): `log(2x) log(3x) log(5x)
+log(7x)/x`, `1/(x log(2x) log(3x) log(5x) log(7x))`, which keep `log(3/2)`, `log(5/2)`,
+`log(7/2)` after the monomial reading. The readings of `a158Lam2Text` (the monomial reading,
+the split `Uni.lcRw`, or none), the constant logarithms written over three bases
+(`a169ThreeBases`, `Uni.cbRw`), multiplicatively independent (`Uni.baseOK`); then
+`Uni.lam3Decide` (towers of height one or two over `ℚ(λ₁, λ₂, λ₃)(x)`, correct under the named
+hypothesis `Lam3Hyp`: the three logarithms algebraically independent, `lam3Decide_ok`; true of
+the real logarithms by Schanuel's theorem, `Uni.RM.lam3Hyp_real`). Each reading is checked at
+sample points. Gated: no sine or cosine, at most 12 nodes, `a169Lam3Gate`. -/
+def a169Lam3Text (p : PE) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  let ue ← p.toUE
+  if ue.nodes.eraseDups.length > 12 then none
+  let e1 := Uni.lcRw ue
+  let rd0 := "log(b^k) = k log b for the real logarithm: cbRw_rv"
+  let cands : List (Uni.UE × String) :=
+    (((a158MonoRead ue).bind a169ThreeBases).toList.map fun (u : Uni.UE) ↦ (u,
+      "log(c B^k) = (k/k1) log(c1 B^k1) + (1/k1) log(c^k1/c1^k) for the real logarithm, " ++
+        "B <> 0: Uni.RM.logMono_rv; " ++ rd0)) ++
+    ((a169ThreeBases e1).toList.map fun (u : Uni.UE) ↦ (u,
+      "log(u v) = log u + log v, log(1/u) = -log u, log(b^k) = k log b for the real " ++
+        "logarithm, the values kept where the arguments of the logarithms are nonzero: " ++
+        "lcRead_rv")) ++
+    ((a169ThreeBases ue).toList.map fun (u : Uni.UE) ↦ (u, rd0))
+  let (e2, r, rd) ← cands.findSome? fun (c : Uni.UE × String) ↦
+    let cs := a154CLogs c.1
+    if cs.length != 3 || !Uni.baseOK cs || !a169Lam3Gate c.1 then none
+    else if !ueGuard p c.1 then none
+    else (Uni.lam3Decide c.1).map fun (r : Bool) ↦ (c.1, r, c.2)
+  let cs := a154CLogs e2
+  pure ["integrand = " ++ p.str ++ ", read as " ++ (ueToPE e2).str ++ " (" ++ rd ++
+      "; the reading agrees with the input at sample points)",
+    if r then "elementary" else "not elementary",
+    "[certified decision on the reading under the named hypothesis Lam3Hyp: L1 = log(" ++
+      qStr (cs.headD 0) ++ "), L2 = log(" ++ qStr (cs.getD 1 0) ++ ") and L3 = log(" ++
+      qStr (cs.getD 2 0) ++ ") algebraically independent over Q (the three multiplicatively " ++
+      "independent: baseOK, each with a prime of its own): the value of lam3Decide on the " ++
+      "read expression (lam3Decide_ok: UOKL3, in every differential field with x' = 1 " ++
+      "realizing the nodes, generated by them and satisfying Lam3Hyp: towers over " ++
+      "Q(L3)(L2)(L1)(x), Tower.decidePrim, Tower.decideHexpNF, Tower.decide3 over " ++
+      "RFC.RatFuncC (RFC.RatFuncC (RFC.RatFuncC Q)), lamLFor_spec); for the functions of the " ++
+      "reading Uni.RM.lam3Read_real (uokl3_real), Lam3Hyp " ++
+      schanuelBy "Uni.RM.lam3Hyp_real, Uni.lam3_transc_real" ++ "]" ++ goodLine [] e2]
+
 /-- (a158) **Two constant logarithms** (`Mixed/LamTower2.lean`, `Mixed/ConstReadRw.lean`):
 `log(2x) log(3x)`, `log(2x)/log(3x)`, `(3 log(5x¹⁹) + 2)/(11 log(13x¹⁷) + 7)`, `log(2x) 3ˣ`.
 First the logarithms of powers of one polynomial written over one of them (`a158MonoRead`,
@@ -16151,6 +16243,8 @@ def a147Late (p : PE) (search cert : Bool) (r : List String) (bud : Option A161B
     (a154LamText p).orElse fun _ ↦
     -- (a158) two constant logarithms
     (a158Lam2Text p).orElse fun _ ↦
+    -- (a169) three constant logarithms
+    (a169Lam3Text p).orElse fun _ ↦
     (a154PowTrigText p fun (q : PE) ↦ refTextE (.ok q) search cert bud).orElse fun _ ↦
     a154ImText p fun (q : PE) ↦ refTextE (.ok q) search cert bud).getD r
 
@@ -17236,6 +17330,118 @@ def a164SplitText (p : PE) (dec : PE → List String) : Option (List String) := 
     else "an identity where these factors are nonzero; the reading agrees with the input at " ++
       "sample points") ++ "), then:") :: r)
 
+/-- (a169) `exp(−a)` written `1/exp(a)` everywhere (`Uni.RM.expNeg_rv`). -/
+def PE.a169ExpNeg : PE → PE
+  | .exp (.neg a) => .inv (.exp a.a169ExpNeg)
+  | .add a b => .add a.a169ExpNeg b.a169ExpNeg
+  | .mul a b => .mul a.a169ExpNeg b.a169ExpNeg
+  | .neg a => .neg a.a169ExpNeg
+  | .inv a => .inv a.a169ExpNeg
+  | .exp a => .exp a.a169ExpNeg
+  | .log a => .log a.a169ExpNeg
+  | .root n a => .root n a.a169ExpNeg
+  | .sin a => .sin a.a169ExpNeg
+  | .cos a => .cos a.a169ExpNeg
+  | .atan a => .atan a.a169ExpNeg
+  | e => e
+
+/-- (a169) **`exp(−a) = 1/exp(a)` beside sines and cosines** (f018,
+`−(1 − tanh(sin √(−2x − 3))²) cos(√(−2x − 3))/√(−2x − 3)`, `(1 − tanh(sin x)²) cos x`): the parser
+writes `tanh u` with `exp(u)` and `exp(−u)`, two nodes that the deciders of sines and cosines
+(`vDecideX`, `subTXG`) do not relate; read with `exp(−u) = 1/exp(u)` (`Uni.RM.expNeg_rv`, an
+identity of the real functions; checked at sample points), the expression is decided by `dec`.
+Only with a sine or a cosine and an `exp(−u)`; `none` without a decision. -/
+def a169ExpNegText (p : PE) (dec : PE → List String) : Option (List String) := do
+  if p.trigArgsAll.isEmpty then none
+  let q := p.a169ExpNeg
+  if q == p then none
+  if !agree (fun t ↦ p.evR t) (fun t ↦ q.evR t) then none
+  let r := dec q
+  if !a155Decided r then none
+  pure (("read as " ++ q.str ++ " (exp(-u) = 1/exp(u): Uni.RM.expNeg_rv, an identity of the " ++
+    "real functions; the reading agrees with the input at sample points; the nodes of each " ++
+    "lie in the field of the other, the same differential field of the functions: " ++
+    "Uni.RM.DS_eq_of_mem, hei_congr_DS; this field step is assumed for the reading, not " ++
+    "formalized for it), then:") :: r)
+
+/-- (a169) A term `c · exp(k x + d)` of a radicand, as `(c, d, k)`. -/
+def PE.a169ExpTerm (t : PE) : Option (ℚ × ℚ × ℚ) := do
+  let (c, nf, df) := t.a164Fac
+  if !df.isEmpty then none
+  match nf with
+  | [.exp a] =>
+    let q ← a.polyC?
+    if q.length > 2 then none
+    pure (c, q.getD 0 0, q.getD 1 0)
+  | _ => none
+
+/-- (a169) `exp(k x + d)` (`1` for `k = d = 0`). -/
+def a169MkExp (d k : ℚ) : PE :=
+  let kx : PE := if k = 1 then .x else .mul (.num k) .x
+  if k = 0 then (if d = 0 then .num 1 else .exp (.num d))
+  else if d = 0 then .exp kx else .exp (.add kx (.num d))
+
+/-- (a169) The radicands that are sums of terms `cᵢ exp(kᵢ x + dᵢ)` with at least two different
+`kᵢ`: the factor `exp(k x + d)` of a term with the least `k` taken out of the root,
+`root(n, ∑ cᵢ exp(kᵢ x + dᵢ)) = exp((k x + d)/n) root(n, ∑ cᵢ exp((kᵢ − k) x + dᵢ − d))`. -/
+def PE.a169RootExp : PE → PE
+  | .root n s =>
+    let ts := s.terms
+    let l? : Option (List (ℚ × ℚ × ℚ)) := ts.mapM PE.a169ExpTerm
+    match l? with
+    | some l =>
+      let km := l.foldl (fun (acc : ℚ) (u : ℚ × ℚ × ℚ) ↦ min acc u.2.2) ((l.headD (0, 0, 0)).2.2)
+      if n = 0 || l.length < 2 || l.all (fun (u : ℚ × ℚ × ℚ) ↦ u.2.2 == km) then
+        .root n s.a169RootExp
+      else
+        let d0 := ((l.find? fun (u : ℚ × ℚ × ℚ) ↦ u.2.2 == km).getD (0, 0, 0)).2.1
+        let tm : ℚ × ℚ × ℚ → PE := fun (u : ℚ × ℚ × ℚ) ↦
+          let e := a169MkExp (u.2.1 - d0) (u.2.2 - km)
+          if e == .num 1 then .num u.1 else if u.1 = 1 then e else .mul (.num u.1) e
+        .mul (a169MkExp (d0 / n) (km / n)) (.root n (sumPE (l.map tm)))
+    | none => .root n s.a169RootExp
+  | .add a b => .add a.a169RootExp b.a169RootExp
+  | .mul a b => .mul a.a169RootExp b.a169RootExp
+  | .neg a => .neg a.a169RootExp
+  | .inv a => .inv a.a169RootExp
+  | .exp a => .exp a.a169RootExp
+  | .log a => .log a.a169RootExp
+  | .sin a => .sin a.a169RootExp
+  | .cos a => .cos a.a169RootExp
+  | .atan a => .atan a.a169RootExp
+  | e => e
+
+/-- (a169) **An exponential factor of a radicand taken out** (`x √(eˣ + e^{x/2+1})`, a162's
+"not done": `= x e^{x/4+1/2} √(e^{x/2−1} + 1)`, then a158's translation and `uDecideSQ`):
+`PE.a169RootExp` (`exp(a + b) = exp(a) exp(b)`, `root(n, exp(b) a) = exp(b/n) root(n, a)` where
+`a ≥ 0`: `Uni.RM.expAddG_rv`, `rootExpG_rv`; checked at sample points), the read expression
+decided by `dec`. Gated: no sine or cosine; `none` without a decision. -/
+def a169RootExpText (p : PE) (dec : PE → List String) : Option (List String) := do
+  if !p.trigArgsAll.isEmpty then none
+  if p.radicands.isEmpty then none
+  let q := p.a169RootExp
+  if q == p then none
+  if !agree (fun t ↦ p.evR t) (fun t ↦ q.evR t) then none
+  let r := dec q
+  if !a155Decided r then none
+  pure (("read as " ++ q.str ++ " (an exponential factor of a radicand taken out: " ++
+    "exp(a + b) = exp(a) exp(b), root(n, exp(b) a) = exp(b/n) root(n, a) where a >= 0, " ++
+    "Uni.RM.expAddG_rv, rootExpG_rv, identities of the real functions; the reading agrees " ++
+    "with the input at sample points; the field of the reading is that of the input with " ++
+    "exp((k x + d)/n) adjoined, a root of the exponential exp(k x + d) of the input, and a " ++
+    "root step keeps the elementary integrals (Differential.hei_iff_steps); this field step " ++
+    "is assumed for the reading, not formalized for it), then:") :: r)
+
+/-- (a169) **The readings tried when no decision was reached**, after a164's: an exponential
+factor of a radicand taken out (`a169RootExpText`, the read expression decided by a162's chain,
+which has a158's translation), `exp(−u) = 1/exp(u)` beside sines and cosines
+(`a169ExpNegText`). -/
+def a169Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List String) :
+    List String :=
+  if a155Decided r then r
+  else ((a169RootExpText p fun (q : PE) ↦ a162Chain q search cert bud).orElse fun _ ↦
+    a169ExpNegText p fun (q : PE) ↦ refTextP q search cert bud).getD r
+
 /-- (a164) **The split reading, after a160's**, when no decision was reached. -/
 def a164Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List String) :
     List String :=
@@ -17350,8 +17556,8 @@ have no common node also part by part, `refTextP`). -/
 def refText (s : String) (search : Bool := true) (cert : Bool := true)
     (bud : Option A161Bud := none) : List String :=
   match parse s with
-  | .ok p => a168Late p search cert bud
-      (a164Late p search cert bud (a162Late p search (a162Early p search cert bud)))
+  | .ok p => a169Late p search cert bud (a168Late p search cert bud
+      (a164Late p search cert bud (a162Late p search (a162Early p search cert bud))))
   | .error m => refTextE (.error m) search cert bud
 
 /-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the
