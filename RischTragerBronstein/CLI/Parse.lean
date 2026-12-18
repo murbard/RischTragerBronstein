@@ -254,6 +254,7 @@ import RischTragerBronstein.Mixed.NestPrimShift
 import RischTragerBronstein.Mixed.TrigExpMu
 import RischTragerBronstein.Mixed.TrigMu2
 import RischTragerBronstein.Mixed.LWCheck
+import RischTragerBronstein.Mixed.LWCheckG
 import RischTragerBronstein.Mixed.AsinMore2
 import RischTragerBronstein.Mixed.LamTower
 import RischTragerBronstein.Mixed.LogConstRw
@@ -3864,6 +3865,26 @@ def lwTextT (ws : String) : String :=
     "RTB.Schanuel.lindemannWeierstrass_ne_zero; the decision for the functions, sin b_j and " ++
     "cos b_j read as (t - 1/t)/(2i), (t + 1/t)/2 with t = exp(i b_j) in the field of germs, " ++
     schanuelBy "Uni.LW.tokn_real" ++ "): "
+
+/-- (a157) The constant `W` of a `runTrigNK` answer, proved nonzero by the checked table
+`Uni.LW.lwChkG` (arguments in `Q[x, nodes]`, integer relations between the exponentials). -/
+def lwTextG (ws : String) (thm : String) : String :=
+  "[certified decision: the constant W = " ++ ws ++ " is not zero (Uni.LW.lwChkG: W read as " ++
+    "a sum of terms (a + b i) exp(h) u^v, u the pivots exp(a_k) of the shadow and " ++
+    "C_m + i S_m of the arguments, every node exp(a) or exp(i u) of W written " ++
+    "e^h prod u_k^(v_k) with a - (h + sum v_k a_k), u - (h + sum v_k b_(m_k)) of zero Laurent " ++
+    "normal form over x and the nodes (TL.zt; the table proposed by Uni.LW.gdProp and " ++
+    "checked, gdOK), one monomial u^v for all the terms, and a nonzero coefficient after " ++
+    "merging the terms with equal constants h: not zero by the theorem of " ++
+    "Lindemann-Weierstrass, Uni.LW.lwG_ne, RTB.Schanuel.lindemannWeierstrass_ne_zero; the " ++
+    "decision for the functions, sin b_j and cos b_j read as (t - 1/t)/(2i), (t + 1/t)/2 with " ++
+    "t = exp(i b_j) in the field of germs, " ++ schanuelBy thm ++ "): "
+
+/-- (a157) The functions themselves: the theorem of `Mixed/RealModelTrig.lean` for a route. -/
+def funText (thm : String) : String :=
+  "; for the functions (sin b_j, cos b_j, exp, the principal roots, in the field of the germs " ++
+    "at a point where the arguments are analytic, RealizesF and TrigRel proved there): " ++
+    schanuelBy thm
 
 /-- The remark on the constant `L = log c` of the `ℚ(L)` routes: transcendental for `c > 0`,
 `c ≠ 1` (`RTB.Schanuel.transcendental_real_log`). -/
@@ -11453,12 +11474,24 @@ def a144Mu2Text (p : PE) : Option (List String) := do
     if p.trigNested then (Uni.tm2Decide 1 2 ue).map fun (b : Bool) ↦ (b, "tm2Decide (tm2Decide_ok)")
     else (Uni.sh2D 1 2 ue).map fun (b : Bool) ↦ (b, "sh2D (sh2D_ok, sh2E_spec)")
   let (b, how) ← r
-  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
-      "t = exp(i*a) at every depth, exp(i(k b + n1 h1 + n2 h2)) = mu1^n1 mu2^n2 exp(i b)^k " ++
-      s!"for the linear arguments, b = c x, h1 = {mu2Str h₁}, h2 = {mu2Str h₂}, " ++
-      "mu1 = exp(i*h1), mu2 = exp(i*h2) (the constant nodes exp(i*1), exp(i*2) of the " ++
-      "reading), i = root(-1, 2)",
-    if b then "elementary" else "not elementary",
+  -- (a157) `MuIndep` proved: `h₁ = η₁ √m₁`, `h₂ = η₂ √m₂` with `m₁ m₂` not a square
+  let nsq : Bool := Nat.sqrt (h₁.1 * h₂.1) * Nat.sqrt (h₁.1 * h₂.1) != h₁.1 * h₂.1
+  let muLine : String :=
+    if nsq then
+      "[certified decision: MuIndep(mu1, mu2) holds for mu1 = exp(i*h1), mu2 = exp(i*h2): " ++
+        s!"h1 = {mu2Str h₁}, h2 = {mu2Str h₂} are nonzero rational multiples of sqrt({h₁.1}), " ++
+        s!"sqrt({h₂.1}) with {h₁.1 * h₂.1} not a square (checked by the integer square root, " ++
+        "Uni.not_isSquare_of_sqrt), so i*h1, i*h2 are algebraic and linearly independent " ++
+        "over Q (Uni.muLinIndep: sqrt(m1 m2) is irrational) and mu1, mu2 algebraically " ++
+        "independent by Lindemann-Weierstrass (" ++ schanuelBy "Uni.muIndep_of_algebraic" ++
+        "); the decision for the read expression as a function of x, mu1, mu2 the constants " ++
+        "exp(i*h1), exp(i*h2): Uni.RM.uoks2_real_sqrt): the value of " ++ how ++
+        " on the read expression, whose nodes mu1, mu2 are only asked to be nonzero constants " ++
+        "(Realizes): Q(i)(mu1)(mu2) embedded in the constants (sh_embed2, transc_mu2), then " ++
+        "Tower.decideExp, or with D = (a v)^(-1) d/dx for v = exp(a x) Tower.decide3 of the " ++
+        "shape hexpPrim or hexpHexp under the logarithm theta = a x, over Q(i)(mu1)(mu2) " ++
+        "(tm2For1_spec, tm2For2_spec)]"
+    else
     "[certified decision under the hypothesis MuIndep(mu1, mu2): mu1 = exp(i*h1) is " ++
       "transcendental over Q and mu2 = exp(i*h2) is transcendental over Q(mu1) (a hypothesis " ++
       "of the theorem, not an axiom; true for h1, h2 algebraic and linearly independent over " ++
@@ -11469,7 +11502,13 @@ def a144Mu2Text (p : PE) : Option (List String) := do
       "are only asked to be nonzero constants (Realizes): Q(i)(mu1)(mu2) embedded in the " ++
       "constants (sh_embed2, transc_mu2), then Tower.decideExp, or with D = (a v)^(-1) d/dx " ++
       "for v = exp(a x) Tower.decide3 of the shape hexpPrim or hexpHexp under the logarithm " ++
-      "theta = a x, over Q(i)(mu1)(mu2) (tm2For1_spec, tm2For2_spec)]"]
+      "theta = a x, over Q(i)(mu1)(mu2) (tm2For1_spec, tm2For2_spec)]"
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+      "t = exp(i*a) at every depth, exp(i(k b + n1 h1 + n2 h2)) = mu1^n1 mu2^n2 exp(i b)^k " ++
+      s!"for the linear arguments, b = c x, h1 = {mu2Str h₁}, h2 = {mu2Str h₂}, " ++
+      "mu1 = exp(i*h1), mu2 = exp(i*h2) (the constant nodes exp(i*1), exp(i*2) of the " ++
+      "reading), i = root(-1, 2)",
+    if b then "elementary" else "not elementary", muLine]
 
 /-- (a134) The four routes above, last in the chain of `refTextE`. -/
 def a134Text (p : PE) (search : Bool)
@@ -13802,6 +13841,17 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         let lwOk : Bool := match bkW.1.mapM PE.toUE, p.toUTN bkW.2 with
           | some bsW, some eW => Uni.LW.lwChkT bsW eW w
           | _, _ => false
+        -- (a157) the checked table: arguments in `Q[x, nodes]`, dependent exponentials
+        let lwOkG : Bool := !lwOk && match bkW.1.mapM PE.toUE, p.toUTN bkW.2 with
+          | some bsW, some eW => Uni.LW.lwChkPN bsW eW w
+          | _, _ => false
+        if lwOkG then
+          pure [pairHd, ans false,
+            lwTextG ws "Uni.LW.tokn_realG" ++ "the value of " ++ nm ++ " on the parsed " ++
+              "expression: " ++ pairText ++ "; for two terms, (a_s - c a_t) m_s is elementary " ++
+              "and a_t m_t is not, so the class is elementary exactly when W = 0 " ++
+              "(not_hei_pair_const, pairFind_spec; runTrigNK_spec, TOKN)]"]
+        else
         if lwOk then
           pure [pairHd, ans false,
             lwTextT ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ pairText ++
@@ -13953,7 +14003,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the " ++
           "exponential nodes and the roots of one radicand are powers of one branch, " ++
           "RealizesF; nothing is assumed between the sines, the cosines and the " ++
-          "exponentials)]"])
+          "exponentials" ++ funText "Uni.LW.trigDep_real" ++ ")]"])
     let trigDt : Thunk (Option (Bool × List String)) := Thunk.mk trigD0
     -- the classes of several terms of one character after `normDep` (`trigDepK_spec`): the
     -- answers of `tDecideXPCK`, `tDecideXLCK`, `tDecideXBCK` on the normal form, without
@@ -13988,7 +14038,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "elementary (pairFind_spec, classFind_ok; trigDepK_spec with no hypothesis: in " ++
             "every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
             "S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the exponential " ++
-            "nodes and the roots of one radicand are powers of one branch, RealizesF)]"]
+            "nodes and the roots of one radicand are powers of one branch, RealizesF" ++
+            funText "Uni.LW.trigDepK_none_real" ++ ")]"]
       | some _ => none
     let trigDPK : Unit → Option (List String) := fun _ ↦ do
       let (r, nm) ← depPairT.get
@@ -14082,6 +14133,18 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       | none => none
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        -- (a157) `W ≠ 0` by the checked table (`tokn_realG`)
+        let bkW := trigBasesOf p.trigArgs
+        let lwOkG : Bool := match bkW.1.mapM PE.toUE, p.toUTN bkW.2 with
+          | some bsW, some eW => Uni.LW.lwChkPN bsW eW w
+          | _, _ => false
+        if lwOkG then
+          pure [pairHd, ans false,
+            lwTextG ws "Uni.LW.tokn_realG" ++ "W = c_0 + sum c_u m_u/m_s for the relation " ++
+              "c_0 + sum c_u K_u = 0 that the constants making the class elementary satisfy: " ++
+              "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
+              " (runTrigNK_spec, TOKN)]"]
+        else
         pure [pairHd, ans false,
           multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
             " (the hypothesis is asked for the realization of the reading built in the " ++
@@ -14794,7 +14857,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "exponential nodes and the roots of one radicand are powers of one branch, " ++
           "RealizesF, and prod (C_j + i S_j)^(m_j) = 1 in E[i] whenever sum m_j b_j = 0, " ++
           "TrigRel, true of sin and cos of functions; the new arguments get the values " ++
-          "prod (C_j + i S_j)^(g_j) of their vectors g)]"]
+          "prod (C_j + i S_j)^(g_j) of their vectors g" ++ funText "Uni.LW.trigLin_real" ++ ")]"]
     -- integer relations between the arguments, then a class rule under `W ≠ 0` (a91;
     -- `2 sin(x + eˣ) sin(eˣ) + 2 cos(x + 2eˣ) + cos(x + 2eˣ + 1)`): `TL.trigLinK` with the
     -- deciders of `TOKN` (`TL.trigLinK_spec`); after `trigL`, gated by the plan (one `trigLin`
@@ -14840,9 +14903,18 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       | none =>
         pure [hd, ans false,
           "[certified decision in the function semantics: " ++ lk ++ "; no constant makes " ++
-            "the class elementary (TL.trigLinK_spec with no hypothesis: " ++ sem ++ ")]"]
+            "the class elementary (TL.trigLinK_spec with no hypothesis: " ++ sem ++
+            funText "Uni.LW.trigLinK_none_real" ++ ")]"]
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
+        -- (a157) `W ≠ 0` by the checked table, `LinHyp` for the functions (no `normDep`)
+        if !Uni.depOK (e.shadow bs) && Uni.LW.lwChkP bs e w then
+          pure [hd, ans false,
+            lwTextG ws "Uni.LW.trigLinK_realG" ++ lk ++ " (TL.trigLinK_spec, " ++
+              "TL.linRunK_toknr; the values exp(i u) = prod (C_j + i S_j)^(g_j) for " ++
+              "u = sum g_j b_j are the germs exp(i u), RealizesF and TrigRel proved for the " ++
+              "functions)]"]
+        else
         pure [hd, ans false,
           "[certified decision in the function semantics under the hypothesis that the " ++
             "constant W = " ++ ws ++ " is not zero (W = m_t/m_s + c for two terms, " ++

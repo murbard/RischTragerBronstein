@@ -2466,6 +2466,8 @@ import RischTragerBronstein.Transcendence.GermField
 import RischTragerBronstein.Transcendence.LindemannLinear
 import RischTragerBronstein.Mixed.RealModel
 import RischTragerBronstein.Mixed.LWCheck
+import RischTragerBronstein.Mixed.RealModelTrig
+import RischTragerBronstein.Mixed.LWCheckG
 import RischTragerBronstein.Mixed.ExpDepNest
 import RischTragerBronstein.Mixed.NestPrimShift
 import RischTragerBronstein.Mixed.LamTower

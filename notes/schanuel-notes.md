@@ -137,3 +137,31 @@ hypothesis of `tDecideSA`/`tDecideSN`), `muIndep_of_algebraic` (`MuIndep`).
     `a142ShiftText` then answer the last two targets in 0.8–3.9 s (measured). This needs a
     theorem that translation preserves elementary integrability (for example, translation of
     germs as an isomorphism of differential fields). It is not wired without that theorem.
+
+<!-- continues notes/schanuel-notes.md (after the a150 section) -->
+
+## a157: the trigonometric routes for the functions; `W ≠ 0` from checked integer relations
+
+**Function model for the trigonometric routes** (`Mixed/RealModelTrig.lean`). The setting is the germ field `RF z₀ ov₀ (eT bs e)` (a150's `RM.T`, with no overrides), plus `sinG`, `cosG` defined from the node `τ = exp(i b)` and the constant `i = algebraMap ℂ I`. The file proves:
+- `RealizesF` in the germ model (`RM.expRel_R`, `RM.rootRel_R`, `RM.realizesF_R`, the last using Schanuel through a150's root lemmas), and hence `RM.uokf_real`;
+- the trigonometric equations `S' = b' C`, `C' = −b' S`, `S² + C² = 1` (`sinG_deriv`, `cosG_deriv`, `sinG_cosG`) and generation (`gen_T`);
+- `TrigRel` (`trigRel_T`): `QuadraticAlgebra.lift` at `±I` sends `Cⱼ + i Sⱼ` to the germ `exp(± I bⱼ)` (`EG_coe`), and an integer relation `∑ mⱼ bⱼ = 0` between functions gives `∏ exp(± I bⱼ)^{mⱼ} = 1` (`prodE_germ`).
+Composed with the `_spec` theorems, these give `tok_real`, `trigDep_real`, `tokr_real`, `trigDepR_real`, `trigLin_real`, `trigLinK_none_real`, `trigDepK_none_real` and `tokn_none_real`. Each states `answer ↔ HasElementaryIntegral` of the integrand read in the germ field.
+
+**`W ≠ 0` with dependent exponentials** (`Mixed/LWCheckG.lean`). a150's `lwChkT` needs the nodes of `W` to be `exp(i bⱼ)` of the listed arguments, with constant offsets only. In `cos(eˣ) + cos(eˣ+1)`, by contrast, `W` contains `exp(i(eˣ+1)) / exp(i eˣ)`, and in `exp(2x)…` it contains `exp(2x)/exp(x)²`. The generalized table `GD` has three parts:
+- real pivots `pr`: arguments `a` with `exp(a)` in the shadow;
+- trigonometric pivots `pt`: indices of arguments, whose pivot is `Cₘ + i Sₘ`;
+- one entry per node of `W`: `(exp a, ⟨1, 0, h, 0, v⟩)` or `(exp(i u), ⟨1, 0, 0, h, 0…0 ++ v⟩)`.
+
+`gdOK` checks each entry through the zero Laurent normal form of `a − (h + ∑ vₖ aₖ)` (`relE`, `TL.zt`), with every node a subnode of the shadow (`subSh`). `rel_germ` turns this into eventual equality of functions, so the node equals `e^h ∏ pivotₖ^{vₖ}` as a germ (`mono_germ`). `lwG_ne` then reduces to a150's `lw_ne` (Lindemann–Weierstrass over the distinct constants `h`).
+The table is computed by an untrusted proposer, `gdProp`. It takes the Laurent normal form over `x` and the shadow nodes for each argument, separates the constant monomial, sorts by size, and runs incremental Gaussian elimination over ℚ, keeping only integral coordinates. Wiring:
+- `trigPK` and `trigMK` (all `TOKN` deciders) cite `tokn_realG` when `lwChkPN` passes (`tauInBs`: every τ node of the table is an argument of the list);
+- `trigLK` cites `trigLinK_realG` when `depOK` fails (no `normDep`) and `lwChkP` passes, the values `∏ (Cⱼ + i Sⱼ)^{gⱼ}` of the new arguments being the germs `exp(± I u)` (`prodE_germ`).
+
+Result: 16 of the 18 hypothesis lines are discharged, at unchanged run time (0.2–3.6 s).
+
+**MuIndep.** `Uni.muLinIndep`: `![I(η₁√a), I(η₂√b)]` is ℚ-linearly independent when `ab` is not a square and `η₁, η₂ ≠ 0`. It follows from `irrational_sqrt_natCast_iff` and `LinearIndependent.pair_iff`. `isAlgebraic_muArg` and `Uni.RM.uoks2_real_sqrt` derive the decision for the functions `exp(I cₖ √mₖ)` from `muIndep_of_algebraic`. The tool checks non-squareness with `Nat.sqrt` (`Uni.not_isSquare_of_sqrt`) and prints a "certified decision" line in place of "under the hypothesis MuIndep".
+
+**Not covered.**
+- The two `trigDepK` lines with a dependent normalization (`x cos(e²ˣ+eˣ) cos x + x cos(e²ˣ+eˣ+1) cos x` and `x e²ˣ cos(eˣ) + cos(eˣ+1)`) still carry the hypothesis `W ≠ 0`. Here `W` lives in the field of the `normDep` normal form, which uses new nodes from `DepPlan`. Discharging it needs the germ values of the plan's `rho` and a transport of the realization between `RF (eT bs e)` and the normalized reading; `trigLinK_realG` likewise needs `depOK = false`.
+- The theorems are stated in the germ field at `z₀` and need `Good z₀ ov₀ (eT bs e)`, a point where the node functions are analytic and nonzero. The tool does not print such a point.

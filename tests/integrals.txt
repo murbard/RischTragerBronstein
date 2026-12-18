@@ -5595,3 +5595,448 @@ E | log(2*x)/(x*log(4*x))
 N | log(2*x)/log(4*x)
 E | 4^(1/x)/x^2
 N | 4^(1/x)/x
+# a157: 200-odd Rubi test-suite integrals (RuleBasedIntegration/MathematicaSyntaxTestSuite, MIT licence, copyright 2018 Rule-based Integration), stratified over the four Rubi chapters (0 independent suites, 1 algebraic, 2 exponentials, 3 logarithms) and preferring shapes rare in this file; each correct in the four modes within 4 s; check: Rubi's reference antiderivative (in the comment) differentiated (a153 rubi_check)
+# Rubi 0 Independent test suites/Apostol Problems.m:451, reference: ((a*a1 + b*b1)*x)/(a^2 + b^2) - ((a1*b - a*b1)*Log[b*Cos[x] + a*Sin[x]])/(a^2 + b^2)
+E | (3*sin(x) + 7*cos(x))/(2*sin(x) + 5*cos(x))
+# Rubi 0 Independent test suites/Bondarenko Problems.m:11, reference: -((1 - Sqrt[2]*Sin[z])/(Cos[z] - Sin[z]))
+E | 1/(sin(x) + cos(x) + sqrt(2))
+# Rubi 0 Independent test suites/Charlwood Problems.m:221, reference: -((Sqrt[1 + x^2]*ArcTan[x])/x) - ArcTanh[Sqrt[1 + x^2]]
+E | atan(x)/(x^2*sqrt(x^2 + 1))
+# Rubi 0 Independent test suites/Hearn Problems.m:67, reference: -(ArcTan[5^(1/4)*x]/(2*5^(1/4))) - ArcTanh[5^(1/4)*x]/(2*5^(1/4))
+E | 1/(5*x^4 - 1)
+# Rubi 0 Independent test suites/Hebisch Problems.m:11, reference: 871*E^x - 870*E^x*x + 435*E^x*x^2 - 145*E^x*x^3 + 36*E^x*x^4 - 7*E^x*x^5 + E^x*x^6
+E | (x^6 - x^5 + x^4 - x^3 + 1)*exp(x)
+# Rubi 0 Independent test suites/Jeffrey Problems.m:67, reference: (2*ArcTan[(r + (p - q)*Tan[x/2])/Sqrt[p^2 - q^2 - r^2]])/Sqrt[p^2 - q^2 - r^2]
+E | 1/(5*sin(x) + 3*cos(x) + 2)
+# Rubi 0 Independent test suites/Moses Problems.m:93, reference: x^3/(3*(1 - x^2)^(3/2)) - x/Sqrt[1 - x^2] + ArcSin[x]
+E | x^4/(1 - x^2)^(5/2)
+# Rubi 0 Independent test suites/Stewart Problems.m:244, reference: x^(-1) + 2*Log[x] + 3*Log[2 + x]
+E | (5*x^2 + 3*x - 2)/(x^3 + 2*x^2)
+# Rubi 0 Independent test suites/Timofeev Problems.m:640, reference: -1/(4*Sqrt[3])*ArcTanh[(2*x^4 + 1)/(Sqrt[3]*Sqrt[2*x^8 + 1])]
+E | x^3/((x^4 - 1)*sqrt(2*x^8 + 1))
+# Rubi 0 Independent test suites/Welz Problems.m:159, reference: (x^(1 + a)*(6 + 3*x^a + 2*x^(2*a))^(1 + 1/a))/(6*(1 + a))
+E | sqrt(2*x^4 + 3*x^2 + 6)*(x^6 + x^4 + x^2)
+# Rubi 0 Independent test suites/Wester Problems.m:38, reference: -2*x + 2*a*ArcTanh[x/a] + (1/2)*x*Log[(-a^2 + x^2)^2]
+E | log((x^2 - 4)^2)/2
+# Rubi 0 Independent test suites/Apostol Problems.m:381, reference: ArcTan[(a*Tan[x])/b]/(a*b)
+E | 1/(4*sin(x)^2 + 9*cos(x)^2)
+# Rubi 0 Independent test suites/Bondarenko Problems.m:43, reference: (-Sqrt[2])*ArcTanh[Sqrt[1 + E^(-x)]/Sqrt[2]]
+E | sqrt(1 + exp(-x))/(exp(x) - exp(-x))
+# Rubi 0 Independent test suites/Bronstein Problems.m:30, reference: Log[x] - 2/Sqrt[x + Log[x]]
+E | (x^2 + 2*x*log(x) + (x + 1)*sqrt(x + log(x)) + log(x)^2)/(x^3 + 2*x^2*log(x) + x*log(x)^2)
+# Rubi 0 Independent test suites/Charlwood Problems.m:277, reference: ArcTan[(Sqrt[2]*x)/Sqrt[1 + x^4]]/Sqrt[2]
+E | (1 - x^2)/((x^2 + 1)*sqrt(x^4 + 1))
+# Rubi 0 Independent test suites/Hearn Problems.m:333, reference: (1/2)*Log[Cosh[2*x]]
+E | sinh(2*x)/cosh(2*x)
+# Rubi 0 Independent test suites/Hebisch Problems.m:42, reference: x*E^(1 + 1/Log[x])
+E | (log(x)^2 - 1)*exp(1 + 1/log(x))/log(x)^2
+# Rubi 0 Independent test suites/Jeffrey Problems.m:18, reference: -ArcTan[(2*Cos[x] - Sin[x])/(2 + Sin[x])]
+E | (2*sin(x) + cos(x) + 1)/(-2*sin(x)*cos(x) + 2*sin(x) + cos(x)^2 + 3)
+# Rubi 0 Independent test suites/Moses Problems.m:181, reference: Sin[x] + Sin[x]^4/4
+E | (sin(x)^3 + 1)*cos(x)
+# Rubi 0 Independent test suites/Stewart Problems.m:189, reference: ArcTanh[(1 + 3*x)/Sqrt[-8 + 6*x + 9*x^2]]/3
+E | 1/sqrt(9*x^2 + 6*x - 8)
+# Rubi 0 Independent test suites/Welz Problems.m:208, reference: -(19255/(395136*(3 - 2*x)^(9/2))) - 462025/(30118144*(3 - 2*x)^(7/2)) - 38491/(8605184*(3 - 2*x)^(5/2)) - 141045/(120472576*(3 - 2*x)^(3/2)) - 38225/(240945152*Sqrt[3 - 2*x]) + x/(28*(3 - 2*x)^(9/2)*(1 + x + 2*x^2)^4) + (23 + 73*x)/(1176*(3 - 2*x)^(9/2)*(1 + x + 2*x^2)^3) + (1387 + 3049*x)/(32928*(3
+E | 1/((3 - 2*x)^(11/2)*(2*x^2 + x + 1)^5)
+# Rubi 0 Independent test suites/Wester Problems.m:8, reference: -(49/(20*(-1 + 2*x)^(5/2))) + 7/(2*(-1 + 2*x)^(3/2)) - 9/(4*Sqrt[-1 + 2*x])
+E | (3*x - 5)^2/(2*x - 1)^(7/2)
+# Rubi 0 Independent test suites/Apostol Problems.m:359, reference: 1/(2 - x) + ArcTan[2 - x]
+E | 1/((x^2 - 4*x + 4)*(x^2 - 4*x + 5))
+# Rubi 0 Independent test suites/Bondarenko Problems.m:56, reference: -2*x - ArcSin[x] + Sqrt[(1/2)*(1 + Sqrt[5])]*ArcTan[Sqrt[2/(1 + Sqrt[5])]*x] + Sqrt[(1/2)*(1 + Sqrt[5])]*ArcTan[(Sqrt[(1/2)*(1 + Sqrt[5])]*x)/Sqrt[1 - x^2]] + Sqrt[(1/2)*(-1 + Sqrt[5])]*ArcTanh[Sqrt[2/(-1 + Sqrt[5])]*x] - Sqrt[(1/2)*(-1 + Sqrt[5])]*ArcTanh[(Sqrt[(1/2)*(-1 + Sqrt[5])]*x)/Sqrt[1 - x^2
+E | log(x^2 + sqrt(1 - x^2))
+# Rubi 0 Independent test suites/Bronstein Problems.m:26, reference: 3*x*(E^x + x)^(2/3) + 3*Log[x]
+E | (5*x^2 + 3*(x + exp(x))^(1/3) + (2*x^2 + 3*x)*exp(x))/(x*(x + exp(x))^(1/3))
+# Rubi 0 Independent test suites/Charlwood Problems.m:340, reference: Sqrt[x]/2 + (1 + x)*ArcTan[Sqrt[1 + x] - Sqrt[x]]
+E | -atan(sqrt(x) - sqrt(x + 1))
+# Rubi 0 Independent test suites/Hearn Problems.m:169, reference: -((2*ArcTanh[(b - (1 - a)*Tan[x/2])/Sqrt[1 - a^2 + b^2]])/Sqrt[1 - a^2 + b^2])
+E | 1/(3*sin(x) + cos(x) + 2)
+# Rubi 0 Independent test suites/Hebisch Problems.m:35, reference: E^(1/(-1 + x^2))*(1 + x)
+E | (x^3 - x^2 - 3*x + 1)*exp(1/(x^2 - 1))/(x^3 - x^2 - x + 1)
+# Rubi 0 Independent test suites/Jeffrey Problems.m:60, reference: Sqrt[2]*x - Sqrt[2]*ArcTan[(Cos[x]*Sin[x])/(1 + Sqrt[2] + Cos[x]^2)]
+E | 2/(cos(x)^2 + 1)
+# Rubi 0 Independent test suites/Moses Problems.m:191, reference: (-B)*ArcTan[(B*y)/Sqrt[A^2 + B^2 - B^2*y^2]] - A*ArcTanh[(A*y)/Sqrt[A^2 + B^2 - B^2*y^2]]
+E | -sqrt(13 - 9*x^2)/(1 - x^2)
+# Rubi 0 Independent test suites/Stewart Problems.m:365, reference: -ArcTanh[E^x]
+E | 1/(exp(x) - exp(-x))
+# Rubi 0 Independent test suites/Timofeev Problems.m:809, reference: (32*Cos[(2*x)/3])/(5*Sqrt[1 - Sin[(2*x)/3]]) + (8/5)*Cos[(2*x)/3]*Sqrt[1 - Sin[(2*x)/3]] + (3/5)*Cos[(2*x)/3]*(1 - Sin[(2*x)/3])^(3/2)
+E | (1 - sin(2*x/3))^(5/2)
+# Rubi 0 Independent test suites/Welz Problems.m:232, reference: (1/3)*x^2*(1 - x^3)^(1/3) - ArcTan[(1 - (2*x)/(1 - x^3)^(1/3))/Sqrt[3]]/(3*Sqrt[3]) + (1/18)*Log[1 + x^2/(1 - x^3)^(2/3) - x/(1 - x^3)^(1/3)] - (1/9)*Log[1 + x/(1 - x^3)^(1/3)]
+E | x*(1 - x^3)^(1/3)
+# Rubi 0 Independent test suites/Wester Problems.m:13, reference: -(ArcTanh[Sqrt[2/5]*E^(m*x)]/(Sqrt[10]*m))
+E | 1/(2*exp(2*x) - 5*exp(-2*x))
+# Rubi 0 Independent test suites/Apostol Problems.m:343, reference: -(3/(1 + 2*x)^2) + 3/(1 + 2*x) + Log[1 + x]
+E | (8*x^3 + 7)/((x + 1)*(2*x + 1)^3)
+# Rubi 0 Independent test suites/Bondarenko Problems.m:34, reference: 2*Sqrt[1 + x] - 4*Sqrt[1 - Sqrt[1 + x]] + (1 - Sqrt[1 + x])^2 + (8*ArcTanh[(1 + 2*Sqrt[1 - Sqrt[1 + x]])/Sqrt[5]])/Sqrt[5]
+E | x/(x + sqrt(1 - sqrt(x + 1)))
+# Rubi 0 Independent test suites/Bronstein Problems.m:29, reference: Log[x] - 2/Sqrt[x + Log[x]]
+E | (1 + 1/x)/(x + log(x))^(3/2) + 1/x
+# Rubi 0 Independent test suites/Charlwood Problems.m:333, reference: x*ArcTan[x*Sqrt[1 + x^2]] + (1/2)*ArcTan[Sqrt[3] - 2*Sqrt[1 + x^2]] - (1/2)*ArcTan[Sqrt[3] + 2*Sqrt[1 + x^2]] - (1/4)*Sqrt[3]*Log[2 + x^2 - Sqrt[3]*Sqrt[1 + x^2]] + (1/4)*Sqrt[3]*Log[2 + x^2 + Sqrt[3]*Sqrt[1 + x^2]]
+E | atan(x*sqrt(x^2 + 1))
+# Rubi 0 Independent test suites/Hearn Problems.m:156, reference: ArcTanh[Sin[a + b*x]]/b
+E | 1/cos(3*x + 2)
+# Rubi 0 Independent test suites/Jeffrey Problems.m:32, reference: -Log[1 + Cos[x] - 2*Sin[x]] + Log[3 + Cos[x] + Sin[x]]
+E | (2*sin(x) + 7*cos(x) + 3)/(-sin(x)*cos(x) - 5*sin(x) + 3*cos(x)^2 + 4*cos(x) + 1)
+# Rubi 0 Independent test suites/Moses Problems.m:218, reference: -(x/Sqrt[1 - x^2]) + ArcSin[x]
+E | -x^2/(1 - x^2)^(3/2)
+# Rubi 0 Independent test suites/Stewart Problems.m:425, reference: -((1 + x)*Sqrt[4 + 2*x + x^2])/2 + (4 + 2*x + x^2)^(3/2)/3 - (3*ArcSinh[(1 + x)/Sqrt[3]])/2
+E | x*sqrt(x^2 + 2*x + 4)
+# Rubi 0 Independent test suites/Timofeev Problems.m:1047, reference: x - (3*a^(m*x))/(m*Log[a]) + (3*a^(2*m*x))/(2*m*Log[a]) - a^(3*m*x)/(3*m*Log[a])
+E | (1 - 2^(3*x))^3
+# Rubi 0 Independent test suites/Wester Problems.m:25, reference: (2*ArcTan[(Sqrt[a - b]*Tan[x/2])/Sqrt[a + b]])/(Sqrt[a - b]*Sqrt[a + b])
+E | 1/(3*cos(x) + 2)
+# Rubi 0 Independent test suites/Apostol Problems.m:339, reference: Log[2 - x] + Log[5 + x]
+E | (2*x + 3)/((x - 2)*(x + 5))
+# Rubi 0 Independent test suites/Bondarenko Problems.m:40, reference: Sqrt[Sqrt[1 + 1/x] + 1/x]*x + (1/4)*ArcTan[(3 + Sqrt[1 + 1/x])/(2*Sqrt[Sqrt[1 + 1/x] + 1/x])] - (3/4)*ArcTanh[(1 - 3*Sqrt[1 + 1/x])/(2*Sqrt[Sqrt[1 + 1/x] + 1/x])]
+E | sqrt(sqrt(1 + 1/x) + 1/x)
+# Rubi 0 Independent test suites/Bronstein Problems.m:11, reference: -(1/(4*Sqrt[1 + x^8])) - (1/4)*ArcTanh[Sqrt[1 + x^8]]
+E | sqrt(x^8 + 1)*(2*x^8 + 1)/(x^17 + 2*x^9 + x)
+# Rubi 0 Independent test suites/Jeffrey Problems.m:46, reference: x - 2*ArcTan[(2*Cos[x]*Sin[x])/(1 - Cos[x] + 2*Cos[x]^2)]
+E | (7*cos(x)^2 + 2*cos(x) - 5)/(4*cos(x)^3 - 9*cos(x)^2 + 2*cos(x) - 1)
+# Rubi 0 Independent test suites/Moses Problems.m:94, reference: (5/64)*Sqrt[x]*Sqrt[1 + x] + (5/32)*x^(3/2)*Sqrt[1 + x] + (5/24)*x^(3/2)*(1 + x)^(3/2) + (1/4)*x^(3/2)*(1 + x)^(5/2) - (5*ArcSinh[Sqrt[x]])/64
+E | sqrt(x)*(x + 1)^(5/2)
+# Rubi 0 Independent test suites/Stewart Problems.m:222, reference: (-13*x)/(24*(4 + x^2)) + (25*ArcTan[x/2])/144 + ArcTan[x]/9
+E | (x^4 + x^2 + 1)/((x^2 + 1)*(x^2 + 4)^2)
+# Rubi 0 Independent test suites/Timofeev Problems.m:75, reference: -x + Cot[a]*Log[Cos[x - a]] - Cot[a]*Log[Cos[x]]
+E | tan(x)*tan(x - 2)
+# Rubi 0 Independent test suites/Welz Problems.m:110, reference: -((x - Sqrt[a + x^2])^b/b)
+E | (x - sqrt(x^2 + 2))^3/sqrt(x^2 + 2)
+# Rubi 0 Independent test suites/Apostol Problems.m:371, reference: -x + ArcTan[x] + Log[x] - Log[1 + x^2]/2
+E | (1 - x^3)/(x*(x^2 + 1))
+# Rubi 0 Independent test suites/Bondarenko Problems.m:22, reference: -4*x - Sqrt[2 + Sqrt[2]]*ArcTan[(Sqrt[2 - Sqrt[2]] - 2*x)/Sqrt[2 + Sqrt[2]]] - Sqrt[2 - Sqrt[2]]*ArcTan[(Sqrt[2 + Sqrt[2]] - 2*x)/Sqrt[2 - Sqrt[2]]] + Sqrt[2 + Sqrt[2]]*ArcTan[(Sqrt[2 - Sqrt[2]] + 2*x)/Sqrt[2 + Sqrt[2]]] + Sqrt[2 - Sqrt[2]]*ArcTan[(Sqrt[2 + Sqrt[2]] + 2*x)/Sqrt[2 - Sqrt[2]]] - (1/2)
+E | log(x^4 + x^(-4))
+# Rubi 0 Independent test suites/Bronstein Problems.m:23, reference: -(x^2/2) - x*Cot[x]
+E | (x - tan(x))/tan(x)^2
+# Rubi 0 Independent test suites/Charlwood Problems.m:270, reference: (1/Sqrt[2])*ArcTanh[Sqrt[2]*(x/Sqrt[1 + x^4])]
+E | (x^2 + 1)/((1 - x^2)*sqrt(x^4 + 1))
+# Rubi 0 Independent test suites/Hearn Problems.m:183, reference: (d^x*Cos[x]*Log[d])/(1 + Log[d]^2) + (d^x*Sin[x])/(1 + Log[d]^2)
+E | 2^x*cos(x)
+# Rubi 0 Independent test suites/Jeffrey Problems.m:53, reference: x + 2*ArcTan[Cos[x]/(2 + Sin[x])]
+E | 3/(4*sin(x) + 5)
+# Rubi 0 Independent test suites/Moses Problems.m:37, reference: E^x^2*x
+E | 2*x^2*exp(x^2) + exp(x^2)
+# Rubi 0 Independent test suites/Stewart Problems.m:281, reference: (3988*ArcTan[(1 + 2*x)/Sqrt[19]])/(13685*Sqrt[19]) - (3146*Log[7 - 3*x])/80155 - (334*Log[1 + 2*x])/323 + (4822*Log[2 + 5*x])/4879 + (11049*Log[5 + x + x^2])/260015
+E | (4*x^3 - 27*x^2 + 5*x - 32)/(30*x^5 - 13*x^4 + 50*x^3 - 286*x^2 - 299*x - 70)
+# Rubi 1.1.1 Linear/1.1.1.2 (a+b x)^m (c+d x)^n.m:174, reference: -((a + b*x)^6/(7*a*x^7)) + (b*(a + b*x)^6)/(42*a^2*x^6)
+E | (3*x + 2)^5/x^8
+# Rubi 1.1.1 Linear/1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m:3598, reference: (3*(1 - 2*x)^(7/2)*Sqrt[3 + 5*x])/(28*(2 + 3*x)^4) + (247*(1 - 2*x)^(5/2)*Sqrt[3 + 5*x])/(168*(2 + 3*x)^3) + (13585*(1 - 2*x)^(3/2)*Sqrt[3 + 5*x])/(672*(2 + 3*x)^2) + (149435*Sqrt[1 - 2*x]*Sqrt[3 + 5*x])/(448*(2 + 3*x)) - (1643785*ArcTan[Sqrt[1 - 2*x]/(Sqrt[7]*Sqrt[3 + 5*x])])/(448*Sqrt[7])
+E | (1 - 2*x)^(5/2)/((3*x + 2)^5*sqrt(5*x + 3))
+# Rubi 1.1.1 Linear/1.1.1.4 (a+b x)^m (c+d x)^n (e+f x)^p (g+h x)^q.m:295, reference: ((b*(c^2*f^2*h*(2 + 3*m + m^2) - d^2*e*(3 + m)*(f*g - e*h*(2 + m)) + c*d*f*(1 + m)*(f*g - 2*e*h*(3 + m))) + a*d*f*(c*f*h*(1 + m) + d*(2*f*g - e*h*(3 + m))))*(c + d*x)^(-2 - m)*(e + f*x)^(1 + m))/(d^2*f*(d*e - c*f)^2*(2 + m)*(3 + m)) - ((b*(c^2*f^2*h*(2 + 3*m + m^2) - d^2*e*(3 + m)*(f*g - e*h*(2 + m)
+E | (3*x + 2)*(13*x + 11)^23*(19*x + 17)/(7*x + 5)^27
+# Rubi 1.1.1 Linear/1.1.1.5 P(x) (a+b x)^m (c+d x)^n.m:30, reference: (2*(b*c - a*d)^3*(c^2*C*d - B*c*d^2 + A*d^3 - c^3*D))/(d^7*Sqrt[c + d*x]) - (2*(b*c - a*d)^2*(a*d*(2*c*C*d - B*d^2 - 3*c^2*D) - b*(5*c^2*C*d - 4*B*c*d^2 + 3*A*d^3 - 6*c^3*D))*Sqrt[c + d*x])/d^7 - (2*(b*c - a*d)*(a^2*d^2*(C*d - 3*c*D) - a*b*d*(8*c*C*d - 3*B*d^2 - 15*c^2*D) + b^2*(10*c^2*C*d - 6*B*c*d
+E | (13*x + 11)^3*(7*x^3 + 5*x^2 + 3*x + 2)/(19*x + 17)^(3/2)
+# Rubi 1.1.1 Linear/1.1.1.6 P(x) (a+b x)^m (c+d x)^n (e+f x)^p.m:45, reference: -((a*Sqrt[1 - d^2*x^2])/(2*x^2)) - (b*Sqrt[1 - d^2*x^2])/x - (1/2)*(2*c + a*d^2)*ArcTanh[Sqrt[1 - d^2*x^2]]
+E | (5*x^2 + 3*x + 2)/(x^3*sqrt(1 - 7*x)*sqrt(7*x + 1))
+# Rubi 1.1.2 Quadratic/1.1.2.2 (c x)^m (a+b x^2)^p.m:685, reference: x/(7*a*(a + b*x^2)^(7/2)) + (6*x)/(35*a^2*(a + b*x^2)^(5/2)) + (8*x)/(35*a^3*(a + b*x^2)^(3/2)) + (16*x)/(35*a^4*Sqrt[a + b*x^2])
+E | (3*x^2 + 2)^(-9/2)
+# Rubi 1.1.2 Quadratic/1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m:167, reference: ArcTan[(Sqrt[b*c - a*d]*x)/(Sqrt[a]*Sqrt[c + d*x^2])]/(Sqrt[a]*Sqrt[b*c - a*d])
+E | 1/((3*x^2 + 2)*sqrt(7*x^2 + 5))
+# Rubi 1.1.2 Quadratic/1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m:943, reference: -((b*(b*c - 2*a*d)*Sqrt[c + d*x^2])/d^2) + (b^2*(c + d*x^2)^(3/2))/(3*d^2) - (a^2*ArcTanh[Sqrt[c + d*x^2]/Sqrt[c]])/Sqrt[c]
+E | (3*x^2 + 2)^2/(x*sqrt(7*x^2 + 5))
+# Rubi 1.1.2 Quadratic/1.1.2.6 (g x)^m (a+b x^2)^p (c+d x^2)^q (e+f x^2)^r.m:40, reference: (A*c^3*(e*x)^(1 + m))/(e*(1 + m)) + (c^2*(B*c + 3*A*d)*(e*x)^(3 + m))/(e^3*(3 + m)) + (3*c*d*(B*c + A*d)*(e*x)^(5 + m))/(e^5*(5 + m)) + (d^2*(3*B*c + A*d)*(e*x)^(7 + m))/(e^7*(7 + m)) + (B*d^3*(e*x)^(9 + m))/(e^9*(9 + m))
+E | 34522712143931*x^13*(3*x^2 + 2)*(7*x^2 + 5)^3
+# Rubi 1.1.2 Quadratic/1.1.2.8 P(x) (c x)^m (a+b x^2)^p.m:67, reference: (A + B*x)/(a*Sqrt[a + b*x^2]) - (A*ArcTanh[Sqrt[a + b*x^2]/Sqrt[a]])/a^(3/2)
+E | (3*x + 2)/(x*(7*x^2 + 5)^(3/2))
+# Rubi 1.1.3 General/1.1.3.2 (c x)^m (a+b x^n)^p.m:576, reference: -(1/(2*a*x^2)) + (b^(2/3)*ArcTan[(a^(1/3) + 2*b^(1/3)*x)/(Sqrt[3]*a^(1/3))])/(Sqrt[3]*a^(5/3)) - (b^(2/3)*Log[a^(1/3) - b^(1/3)*x])/(3*a^(5/3)) + (b^(2/3)*Log[a^(2/3) + a^(1/3)*b^(1/3)*x + b^(2/3)*x^2])/(6*a^(5/3))
+E | 1/(x^3*(2 - 3*x^3))
+# Rubi 1.1.3 General/1.1.3.3 (a+b x^n)^p (c+d x^n)^q.m:336, reference: (c*Sqrt[a + b/x]*x)/a - ((b*c - 2*a*d)*ArcTanh[Sqrt[a + b/x]/Sqrt[a]])/a^(3/2)
+E | (5 + 7/x)/sqrt(2 + 3/x)
+# Rubi 1.1.3 General/1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m:945, reference: x/(b*d) - (a^(5/4)*ArcTan[1 - (Sqrt[2]*b^(1/4)*x)/a^(1/4)])/(2*Sqrt[2]*b^(5/4)*(b*c - a*d)) + (a^(5/4)*ArcTan[1 + (Sqrt[2]*b^(1/4)*x)/a^(1/4)])/(2*Sqrt[2]*b^(5/4)*(b*c - a*d)) + (c^(5/4)*ArcTan[1 - (Sqrt[2]*d^(1/4)*x)/c^(1/4)])/(2*Sqrt[2]*d^(5/4)*(b*c - a*d)) - (c^(5/4)*ArcTan[1 + (Sqrt[2]*d^(1/4)*x
+E | x^8/((3*x^4 + 2)*(7*x^4 + 5))
+# Rubi 1.1.3 General/1.1.3.8 P(x) (c x)^m (a+b x^n)^p.m:759, reference: (x*(a*d + a*e*x - b*c*x^2))/(3*a^2*(a + b*x^3)) - ((2*b^(1/3)*d + a^(1/3)*e)*ArcTan[(a^(1/3) - 2*b^(1/3)*x)/(Sqrt[3]*a^(1/3))])/(3*Sqrt[3]*a^(5/3)*b^(2/3)) + (c*Log[x])/a^2 + ((2*b^(1/3)*d - a^(1/3)*e)*Log[a^(1/3) + b^(1/3)*x])/(9*a^(5/3)*b^(2/3)) - ((2*b^(1/3)*d - a^(1/3)*e)*Log[a^(2/3) - a^(1/3)*b
+E | (11*x^2 + 7*x + 5)/(x*(3*x^3 + 2)^2)
+# Rubi 1.1.4 Improper/1.1.4.2 (c x)^m (a x^j+b x^n)^p.m:42, reference: Log[a + b*x^2]/(2*b)
+E | x^2/(3*x^3 + 2*x)
+# Rubi 1.1.4 Improper/1.1.4.3 (e x)^m (a x^j+b x^k)^p (c+d x^n)^q.m:167, reference: (2*b*(4*b*B - 9*A*c)*(b*x^2 + c*x^4)^(5/2))/(315*c^3*x^5) - ((4*b*B - 9*A*c)*(b*x^2 + c*x^4)^(5/2))/(63*c^2*x^3) + (B*(b*x^2 + c*x^4)^(5/2))/(9*c*x)
+E | (3*x^2 + 2)*(7*x^4 + 5*x^2)^(3/2)
+# Rubi 1.2.1 Quadratic/1.2.1.1 (a+b x+c x^2)^p.m:29, reference: -((405*(3 - 8*x)*Sqrt[3*x - 4*x^2])/32768) - (15*(3 - 8*x)*(3*x - 4*x^2)^(3/2))/1024 - (1/48)*(3 - 8*x)*(3*x - 4*x^2)^(5/2) - (3645*ArcSin[1 - (8*x)/3])/131072
+E | (-4*x^2 + 3*x)^(5/2)
+# Rubi 1.2.1 Quadratic/1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m:2780, reference: -(1/(2*(b*c - a*d)*(a + b*x)^2)) + d/((b*c - a*d)^2*(a + b*x)) + (d^2*Log[a + b*x])/(b*c - a*d)^3 - (d^2*Log[c + d*x])/(b*c - a*d)^3
+E | 1/((3*x + 2)^2*(21*x^2 + 29*x + 10))
+# Rubi 1.2.1 Quadratic/1.2.1.3 (d+e x)^m (f+g x) (a+b x+c x^2)^p.m:3127, reference: (15*e^2)/(4*(b*d - a*e)^3*Sqrt[d + e*x]) - 1/(2*(b*d - a*e)*(a + b*x)^2*Sqrt[d + e*x]) + (5*e)/(4*(b*d - a*e)^2*(a + b*x)*Sqrt[d + e*x]) - (15*Sqrt[b]*e^2*ArcTanh[(Sqrt[b]*Sqrt[d + e*x])/Sqrt[b*d - a*e]])/(4*(b*d - a*e)^(7/2))
+E | (3*x + 2)/((7*x + 5)^(3/2)*(9*x^2 + 12*x + 4)^2)
+# Rubi 1.2.1 Quadratic/1.2.1.4 (d+e x)^m (f+g x)^n (a+b x+c x^2)^p.m:232, reference: (3*d - 2*e*x)/(3*d^4*Sqrt[d^2 - e^2*x^2]) + 1/(3*d^2*(d + e*x)*Sqrt[d^2 - e^2*x^2]) - ArcTanh[Sqrt[d^2 - e^2*x^2]/d]/d^4
+E | 1/(x*(4 - 9*x^2)^(3/2)*(3*x + 2))
+# Rubi 1.2.1 Quadratic/1.2.1.5 (a+b x+c x^2)^p (d+e x+f x^2)^q.m:169, reference: -((459555525*(1 - 4*x)*Sqrt[3 - x + 2*x^2])/1073741824) - (6660225*(1 - 4*x)*(3 - x + 2*x^2)^(3/2))/67108864 - (57915*(1 - 4*x)*(3 - x + 2*x^2)^(5/2))/2097152 - (1696165*(3 - x + 2*x^2)^(7/2))/2752512 + (509257*x*(3 - x + 2*x^2)^(7/2))/294912 + (80483*x^2*(3 - x + 2*x^2)^(7/2))/9216 + (3823/256)*x^3
+E | (2*x^2 - x + 3)^(5/2)*(5*x^2 + 3*x + 2)^3
+# Rubi 1.2.1 Quadratic/1.2.1.6 (g+h x)^m (a+b x+c x^2)^p (d+e x+f x^2)^q.m:364, reference: (3/5)*(-((3 - x)*x))^(5/3)
+E | (x*(x - 3))^(2/3)*(2*x - 3)
+# Rubi 1.2.1 Quadratic/1.2.1.9 P(x) (d+e x)^m (a+b x+c x^2)^p.m:523, reference: -(((c*e*(2 + p) - b*f*(3 + 2*p))*(d + e*x + f*x^2)^(1 + p))/(1 + p)) + 2*c*f*x*(d + e*x + f*x^2)^(1 + p)
+E | (11*x^2 + 7*x + 5)^13*(21054*x^2 + 14036*x + 2591)
+# Rubi 1.2.2 Quartic/1.2.2.2 (d x)^m (a+b x^2+c x^4)^p.m:842, reference: -(a^5*Sqrt[a^2 + 2*a*b*x^2 + b^2*x^4])/(15*x^15*(a + b*x^2)) - (5*a^4*b*Sqrt[a^2 + 2*a*b*x^2 + b^2*x^4])/(13*x^13*(a + b*x^2)) - (10*a^3*b^2*Sqrt[a^2 + 2*a*b*x^2 + b^2*x^4])/(11*x^11*(a + b*x^2)) - (10*a^2*b^3*Sqrt[a^2 + 2*a*b*x^2 + b^2*x^4])/(9*x^9*(a + b*x^2)) - (5*a*b^4*Sqrt[a^2 + 2*a*b*x^2 + b^2
+E | (9*x^4 + 12*x^2 + 4)^(5/2)/x^16
+# Rubi 1.2.2 Quartic/1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:145, reference: -(Log[1 - Sqrt[2]*x + 2*x^2]/(2*Sqrt[2])) + Log[1 + Sqrt[2]*x + 2*x^2]/(2*Sqrt[2])
+E | (1 - 2*x^2)/(4*x^4 + 2*x^2 + 1)
+# Rubi 1.2.2 Quartic/1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:238, reference: ((3*b^2*B - A*b*c - 10*a*B*c)*x)/(2*c^2*(b^2 - 4*a*c)) - ((b*B - 2*A*c)*x^3)/(2*c*(b^2 - 4*a*c)) - (x^5*(A*b - 2*a*B - (b*B - 2*A*c)*x^2))/(2*(b^2 - 4*a*c)*(a + b*x^2 + c*x^4)) - ((3*b^3*B - A*b^2*c - 13*a*b*B*c + 6*a*A*c^2 - (3*b^4*B - A*b^3*c - 19*a*b^2*B*c + 8*a*A*b*c^2 + 20*a^2*B*c^2)/Sqrt[b^2 -
+E | x^6*(3*x^2 + 2)/(11*x^4 + 7*x^2 + 5)^2
+# Rubi 1.2.2 Quartic/1.2.2.5 P(x) (a+b x^2+c x^4)^p.m:147, reference: -((5*d - 6*e + (3*d - 4*e)*x)/(12*(2 + 3*x + x^2))) - (1/36)*(d + e)*Log[1 - x] + (1/144)*(d + 2*e)*Log[2 - x] - (1/36)*(7*d - 13*e)*Log[1 + x] + (1/144)*(31*d - 50*e)*Log[2 + x]
+E | (3*x + 2)*(x^2 - 3*x + 2)/(x^4 - 5*x^2 + 4)^2
+# Rubi 1.2.2 Quartic/1.2.2.6 P(x) (d x)^m (a+b x^2+c x^4)^p.m:49, reference: (C*x)/c + ((A*c - b*C - (A*b*c - (b^2 - 2*a*c)*C)/Sqrt[b^2 - 4*a*c])*ArcTan[(Sqrt[2]*Sqrt[c]*x)/Sqrt[b - Sqrt[b^2 - 4*a*c]]])/(Sqrt[2]*c^(3/2)*Sqrt[b - Sqrt[b^2 - 4*a*c]]) + ((A*c - b*C + (A*b*c - b^2*C + 2*a*c*C)/Sqrt[b^2 - 4*a*c])*ArcTan[(Sqrt[2]*Sqrt[c]*x)/Sqrt[b + Sqrt[b^2 - 4*a*c]]])/(Sqrt[2]*c
+E | x^2*(5*x^2 + 3*x + 2)/(13*x^4 + 11*x^2 + 7)
+# Rubi 1.2.3 General/1.2.3.2 (d x)^m (a+b x^n+c x^(2 n))^p.m:634, reference: x^4/4 + (1/40)*(15 - 7*Sqrt[5])*Log[3 - Sqrt[5] - 2*x^4] + (1/40)*(15 + 7*Sqrt[5])*Log[3 + Sqrt[5] - 2*x^4]
+E | x^11/(x^8 - 3*x^4 + 1)
+# Rubi 1.2.3 General/1.2.3.3 (d+e x^n)^q (a+b x^n+c x^(2 n))^p.m:69, reference: -(ArcTan[(Sqrt[2 - Sqrt[2]] - 2*x)/Sqrt[2 + Sqrt[2]]]/(4*Sqrt[2 - Sqrt[2]])) + ArcTan[(Sqrt[2 + Sqrt[2]] - 2*x)/Sqrt[2 - Sqrt[2]]]/(4*Sqrt[2 + Sqrt[2]]) + ArcTan[(Sqrt[2 - Sqrt[2]] + 2*x)/Sqrt[2 + Sqrt[2]]]/(4*Sqrt[2 - Sqrt[2]]) - ArcTan[(Sqrt[2 + Sqrt[2]] + 2*x)/Sqrt[2 - Sqrt[2]]]/(4*Sqrt[2 + Sqrt[
+E | (1 - x^4)/(x^8 + 1)
+# Rubi 1.2.3 General/1.2.3.4 (f x)^m (d+e x^n)^q (a+b x^n+c x^(2 n))^p.m:273, reference: Log[b*x + c*x^2]
+E | (6*x + 2)/(3*x^2 + 2*x)
+# Rubi 1.2.4 Improper/1.2.4.2 (d x)^m (a x^q+b x^n+c x^(2 n-q))^p.m:72, reference: -(Sqrt[a*x^2 + b*x^3 + c*x^4]/x^2) - (b*x*Sqrt[a + b*x + c*x^2]*ArcTanh[(2*a + b*x)/(2*Sqrt[a]*Sqrt[a + b*x + c*x^2])])/(2*Sqrt[a]*Sqrt[a*x^2 + b*x^3 + c*x^4]) + (Sqrt[c]*x*Sqrt[a + b*x + c*x^2]*ArcTanh[(b + 2*c*x)/(2*Sqrt[c]*Sqrt[a + b*x + c*x^2])])/Sqrt[a*x^2 + b*x^3 + c*x^4]
+E | sqrt(5*x^4 + 3*x^3 + 2*x^2)/x^3
+# Rubi 1.3 Miscellaneous/1.3.1 Rational functions.m:419, reference: (x^(2 + 2*7)*(c + d*x)^8)/8
+E | x^14*(3*x + 2)^7*(9*x^2 + 4*x)
+# Rubi 1.1.1 Linear/1.1.1.2 (a+b x)^m (c+d x)^n.m:377, reference: -(a/(9*x^9)) - b/(8*x^8)
+E | (3*x + 2)/x^10
+# Rubi 1.1.1 Linear/1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m:3725, reference: (7/4)*Sqrt[1 - 2*x]*(2 + 3*x)^2*Sqrt[3 + 5*x] + ((2 + 3*x)^3*Sqrt[3 + 5*x])/Sqrt[1 - 2*x] + (Sqrt[1 - 2*x]*Sqrt[3 + 5*x]*(176833 + 73380*x))/3200 - (1463447*ArcSin[Sqrt[2/11]*Sqrt[3 + 5*x]])/(3200*Sqrt[10])
+E | (3*x + 2)^3*sqrt(5*x + 3)/(1 - 2*x)^(3/2)
+# Rubi 1.1.1 Linear/1.1.1.4 (a+b x)^m (c+d x)^n (e+f x)^p (g+h x)^q.m:62, reference: -((2*Sqrt[1 - a*x])/Sqrt[a*x]) - ArcSin[1 - 2*a*x]
+E | sqrt(2)*(2*x + 1)/(2*x^(3/2)*sqrt(1 - 2*x))
+# Rubi 1.1.1 Linear/1.1.1.6 P(x) (a+b x)^m (c+d x)^n (e+f x)^p.m:71, reference: -((C*(e + f*x)^2*(a^2 - b^2*x^2))/(3*b^2*f*Sqrt[a + b*x]*Sqrt[a*c - b*c*x])) - ((2*(2*a^2*C*f^2 - b^2*(C*e^2 - 3*f*(B*e + A*f))) - b^2*f*(C*e - 3*B*f)*x)*(a^2 - b^2*x^2))/(6*b^4*f*Sqrt[a + b*x]*Sqrt[a*c - b*c*x]) + ((2*A*b^2*e + a^2*(C*e + B*f))*Sqrt[a^2*c - b^2*c*x^2]*ArcTan[(b*Sqrt[c]*x)/Sqrt[a^2*
+E | (19*x + 17)*(5*x^2 + 3*x + 2)/(sqrt(91 - 143*x)*sqrt(11*x + 7))
+# Rubi 1.1.2 Quadratic/1.1.2.2 (c x)^m (a+b x^2)^p.m:30, reference: -(a/(6*x^6)) - b/(4*x^4)
+E | (3*x^2 + 2)/x^7
+# Rubi 1.1.2 Quadratic/1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m:112, reference: -(((b*c - a*d)*x*(a + b*x^2)^(3/2))/(4*c*d*(c + d*x^2)^2)) - ((b*c - a*d)*(4*b*c + 3*a*d)*x*Sqrt[a + b*x^2])/(8*c^2*d^2*(c + d*x^2)) + (b^(5/2)*ArcTanh[(Sqrt[b]*x)/Sqrt[a + b*x^2]])/d^3 - (Sqrt[b*c - a*d]*(8*b^2*c^2 + 4*a*b*c*d + 3*a^2*d^2)*ArcTanh[(Sqrt[b*c - a*d]*x)/(Sqrt[c]*Sqrt[a + b*x^2])])/(8*
+E | (3*x^2 + 2)^(5/2)/(7*x^2 + 5)^3
+# Rubi 1.1.2 Quadratic/1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m:801, reference: -((b*B*Sqrt[a + b*x^2])/x) - (B*(a + b*x^2)^(3/2))/(3*x^3) - (A*(a + b*x^2)^(5/2))/(5*a*x^5) + b^(3/2)*B*ArcTanh[(Sqrt[b]*x)/Sqrt[a + b*x^2]]
+E | (3*x^2 + 2)*(7*x^2 + 5)^(3/2)/x^6
+# Rubi 1.1.2 Quadratic/1.1.2.8 P(x) (c x)^m (a+b x^2)^p.m:293, reference: -(c/(7*a*x^7)) + (b*c - a*d)/(5*a^2*x^5) - (b^2*c - a*b*d + a^2*e)/(3*a^3*x^3) + (b^3*c - a*b^2*d + a^2*b*e - a^3*f)/(a^4*x) + (Sqrt[b]*(b^3*c - a*b^2*d + a^2*b*e - a^3*f)*ArcTan[(Sqrt[b]*x)/Sqrt[a]])/a^(9/2)
+E | (13*x^6 + 11*x^4 + 7*x^2 + 5)/(x^8*(3*x^2 + 2))
+# Rubi 1.1.3 General/1.1.3.2 (c x)^m (a+b x^n)^p.m:3046, reference: -(a^3/(b^4*Sqrt[a + b/x^2])) - (3*a^2*Sqrt[a + b/x^2])/b^4 + (a*(a + b/x^2)^(3/2))/b^4 - (a + b/x^2)^(5/2)/(5*b^4)
+E | 1/(x^9*(2 + 3/x^2)^(3/2))
+# Rubi 1.1.3 General/1.1.3.3 (a+b x^n)^p (c+d x^n)^q.m:130, reference: -(((b*c - a*d)*x)/(4*c*d*(c + d*x^4))) - ((b*c + 3*a*d)*ArcTan[1 - (Sqrt[2]*d^(1/4)*x)/c^(1/4)])/(8*Sqrt[2]*c^(7/4)*d^(5/4)) + ((b*c + 3*a*d)*ArcTan[1 + (Sqrt[2]*d^(1/4)*x)/c^(1/4)])/(8*Sqrt[2]*c^(7/4)*d^(5/4)) - ((b*c + 3*a*d)*Log[Sqrt[c] - Sqrt[2]*c^(1/4)*d^(1/4)*x + Sqrt[d]*x^2])/(16*Sqrt[2]*c^(7
+E | (3*x^4 + 2)/(7*x^4 + 5)^2
+# Rubi 1.1.3 General/1.1.3.8 P(x) (c x)^m (a+b x^n)^p.m:774, reference: -((c + d*x + e*x^2)/(9*b*(a + b*x^3)^3)) + (x*(d + 2*e*x))/(54*a*b*(a + b*x^3)^2) + (x*(5*d + 8*e*x))/(162*a^2*b*(a + b*x^3)) - ((5*b^(1/3)*d + 4*a^(1/3)*e)*ArcTan[(a^(1/3) - 2*b^(1/3)*x)/(Sqrt[3]*a^(1/3))])/(81*Sqrt[3]*a^(8/3)*b^(5/3)) + ((5*b^(1/3)*d - 4*a^(1/3)*e)*Log[a^(1/3) + b^(1/3)*x])/(243*a
+E | x^2*(11*x^2 + 7*x + 5)/(3*x^3 + 2)^4
+# Rubi 1.1.4 Improper/1.1.4.2 (c x)^m (a x^j+b x^n)^p.m:681, reference: (a + b*x^(1 + 5*m))^6/(6*b*(1 + 5*m))
+E | (3*x^31 + 2*x^5)^5
+# Rubi 1.1.4 Improper/1.1.4.3 (e x)^m (a x^j+b x^k)^p (c+d x^n)^q.m:409, reference: -(3/x) - Log[1 - x] + Log[x]
+E | (2*x - 3)/(x^3 - x^2)
+# Rubi 1.2.1 Quadratic/1.2.1.1 (a+b x+c x^2)^p.m:36, reference: (-(3/64))*(1 - 2*x)*Sqrt[x - x^2] - (1/8)*(1 - 2*x)*(x - x^2)^(3/2) - (3/128)*ArcSin[1 - 2*x]
+E | (-x^2 + x)^(3/2)
+# Rubi 1.2.1 Quadratic/1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m:3694, reference: -(((2 - 3*x)*ArcTanh[1 - 3*x])/Sqrt[-4 + 12*x - 9*x^2])
+E | 1/(x*sqrt(-9*x^2 + 12*x - 4))
+# Rubi 1.2.1 Quadratic/1.2.1.3 (d+e x)^m (f+g x) (a+b x+c x^2)^p.m:2561, reference: (e*(2*b*B*d + A*b*e - 2*a*B*e)*x)/b^3 + (B*e^2*x^2)/(2*b^2) - ((A*b - a*B)*(b*d - a*e)^2)/(b^4*(a + b*x)) + ((b*d - a*e)*(b*B*d + 2*A*b*e - 3*a*B*e)*Log[a + b*x])/b^4
+E | (3*x + 2)*(13*x + 11)^2/(49*x^2 + 70*x + 25)
+# Rubi 1.2.1 Quadratic/1.2.1.4 (d+e x)^m (f+g x)^n (a+b x+c x^2)^p.m:1392, reference: -((2*c*d*Sqrt[a*d*e + (c*d^2 + a*e^2)*x + c*d*e*x^2])/(g^2*Sqrt[d + e*x]*Sqrt[f + g*x])) - (2*(a*d*e + (c*d^2 + a*e^2)*x + c*d*e*x^2)^(3/2))/(3*g*(d + e*x)^(3/2)*(f + g*x)^(3/2)) + (2*c^(3/2)*d^(3/2)*Sqrt[a*e + c*d*x]*Sqrt[d + e*x]*ArcTanh[(Sqrt[g]*Sqrt[a*e + c*d*x])/(Sqrt[c]*Sqrt[d]*Sqrt[f + g*x])]
+E | (105*x^2 + 173*x + 70)^(3/2)/((7*x + 5)^(3/2)*(13*x + 11)^(5/2))
+# Rubi 1.2.1 Quadratic/1.2.1.6 (g+h x)^m (a+b x+c x^2)^p (d+e x+f x^2)^q.m:33, reference: (A*b*c*(c*d + a*f) - (A*b - a*B)*(2*c^2*d + b^2*f - 2*a*c*f) - c*(A*b^2*f + 2*A*c*(c*d - a*f) - b*B*(c*d + a*f))*x)/((b^2 - 4*a*c)*(b^2*d*f + (c*d - a*f)^2)*(a + b*x + c*x^2)) - (f^(3/2)*(A*b^2*d*f + 2*b*B*d*(c*d - a*f) - A*(c*d - a*f)^2)*ArcTan[(Sqrt[f]*x)/Sqrt[d]])/(Sqrt[d]*(c^2*d^2 - 2*a*c*d*f + 
+E | (3*x + 2)/((17*x^2 + 13)*(11*x^2 + 7*x + 5)^2)
+# Rubi 1.2.2 Quartic/1.2.2.2 (d x)^m (a+b x^2+c x^4)^p.m:764, reference: -(a*Sqrt[a^2 + 2*a*b*x^2 + b^2*x^4])/(8*x^8*(a + b*x^2)) - (b*Sqrt[a^2 + 2*a*b*x^2 + b^2*x^4])/(6*x^6*(a + b*x^2))
+E | sqrt(9*x^4 + 12*x^2 + 4)/x^9
+# Rubi 1.2.2 Quartic/1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:318, reference: (e^4*x)/(2*d*(c*d^2 + a*e^2)^2*(d + e*x^2)) + (c*x*(c*d^2 - a*e^2 - 2*c*d*e*x^2))/(4*a*(c*d^2 + a*e^2)^2*(a + c*x^4)) + (4*c*Sqrt[d]*e^(7/2)*ArcTan[(Sqrt[e]*x)/Sqrt[d]])/(c*d^2 + a*e^2)^3 + (e^(7/2)*ArcTan[(Sqrt[e]*x)/Sqrt[d]])/(2*d^(3/2)*(c*d^2 + a*e^2)^2) - (c^(3/4)*e^2*(3*c*d^2 - 4*Sqrt[a]*Sqrt[c
+E | 1/((7*x^2 + 5)^2*(3*x^4 + 2)^2)
+# Rubi 1.2.2 Quartic/1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:44, reference: -((2 - 3*x^2)*Sqrt[5 + x^4])/(2*x^2) + ArcSinh[x^2/Sqrt[5]] - (3*Sqrt[5]*ArcTanh[Sqrt[5 + x^4]/Sqrt[5]])/2
+E | (3*x^2 + 2)*sqrt(x^4 + 5)/x^3
+# Rubi 1.2.2 Quartic/1.2.2.5 P(x) (a+b x^2+c x^4)^p.m:75, reference: (5*e + 8*g - (2*e + 5*g)*x^2)/(36*(4 - 5*x^2 + x^4)^2) + (x*(17*d + 20*f + 32*h - (5*d + 8*f + 20*h)*x^2))/(144*(4 - 5*x^2 + x^4)^2) - ((2*e + 5*g)*(5 - 2*x^2))/(108*(4 - 5*x^2 + x^4)) - (x*(59*d + 380*f + 848*h - 5*(7*d + 28*f + 64*h)*x^2))/(3456*(4 - 5*x^2 + x^4)) - ((313*d + 820*f + 1936*h)*ArcTa
+E | (11*x^4 + 7*x^3 + 5*x^2 + 3*x + 2)/(x^4 - 5*x^2 + 4)^3
+# Rubi 1.2.2 Quartic/1.2.2.6 P(x) (d x)^m (a+b x^2+c x^4)^p.m:177, reference: 5*x + (x*(102 + 103*x^2))/(4*(2 + 3*x^2 + x^4)^2) - (x*(244 + 15*x^2))/(8*(2 + 3*x^2 + x^4)) + (413*ArcTan[x])/8 - (191*ArcTan[x/Sqrt[2]])/(2*Sqrt[2])
+E | x^6*(5*x^6 + 3*x^4 + x^2 + 4)/(x^4 + 3*x^2 + 2)^3
+# Rubi 1.2.3 General/1.2.3.2 (d x)^m (a+b x^n+c x^(2 n))^p.m:64, reference: (a^3*x*(a^2 + 2*a*b*x^3 + b^2*x^6)^(3/2))/(a + b*x^3)^3 + (3*a^2*b*x^4*(a^2 + 2*a*b*x^3 + b^2*x^6)^(3/2))/(4*(a + b*x^3)^3) + (3*a*b^2*x^7*(a^2 + 2*a*b*x^3 + b^2*x^6)^(3/2))/(7*(a + b*x^3)^3) + (b^3*x^10*(a^2 + 2*a*b*x^3 + b^2*x^6)^(3/2))/(10*(a + b*x^3)^3)
+E | (9*x^6 + 12*x^3 + 4)^(3/2)
+# Rubi 1.2.3 General/1.2.3.4 (f x)^m (d+e x^n)^q (a+b x^n+c x^(2 n))^p.m:55, reference: -(d/(a*x)) + (c^(1/3)*(d + (b*d - 2*a*e)/Sqrt[b^2 - 4*a*c])*ArcTan[(1 - (2*2^(1/3)*c^(1/3)*x)/(b - Sqrt[b^2 - 4*a*c])^(1/3))/Sqrt[3]])/(2^(2/3)*Sqrt[3]*a*(b - Sqrt[b^2 - 4*a*c])^(1/3)) + (c^(1/3)*(d - (b*d - 2*a*e)/Sqrt[b^2 - 4*a*c])*ArcTan[(1 - (2*2^(1/3)*c^(1/3)*x)/(b + Sqrt[b^2 - 4*a*c])^(1/3))/S
+E | (11*x^3 + 7)/(x^2*(5*x^6 + 3*x^3 + 2))
+# Rubi 1.2.4 Improper/1.2.4.2 (d x)^m (a x^q+b x^n+c x^(2 n-q))^p.m:130, reference: (a*x^3)/3 + (b*x^5)/5 + (c*x^7)/7
+E | x*(5*x^5 + 3*x^3 + 2*x)
+# Rubi 1.3 Miscellaneous/1.3.1 Rational functions.m:939, reference: (16*x^3)/3 - (8*x^5)/5 + x^7/7
+E | x^2*(4 - x^2)^2
+# Rubi 1.3 Miscellaneous/1.3.2 Algebraic functions.m:1519, reference: Sqrt[1/(1 - x^2)]*Sqrt[1 - x^2]*ArcSin[x]
+E | sqrt((x^2 + 1)/(1 - x^4))
+# Rubi 1.1.1 Linear/1.1.1.2 (a+b x)^m (c+d x)^n.m:2834, reference: ((a + b*x)^(1/6)*(c + d*x)^(5/6))/b - (5*(b*c - a*d)*ArcTan[1/Sqrt[3] - (2*d^(1/6)*(a + b*x)^(1/6))/(Sqrt[3]*b^(1/6)*(c + d*x)^(1/6))])/(2*Sqrt[3]*b^(11/6)*d^(1/6)) + (5*(b*c - a*d)*ArcTan[1/Sqrt[3] + (2*d^(1/6)*(a + b*x)^(1/6))/(Sqrt[3]*b^(1/6)*(c + d*x)^(1/6))])/(2*Sqrt[3]*b^(11/6)*d^(1/6)) + (5*(
+E | (7*x + 5)^(5/6)/(3*x + 2)^(5/6)
+# Rubi 2 Exponentials/2.1 u (F^(c (a+b x)))^n.m:32, reference: (24*e^4*F^(c*(a + b*x)))/(b^5*c^5*Log[F]^5) - (24*e^3*F^(c*(a + b*x))*(d + e*x))/(b^4*c^4*Log[F]^4) + (12*e^2*F^(c*(a + b*x))*(d + e*x)^2)/(b^3*c^3*Log[F]^3) - (4*e*F^(c*(a + b*x))*(d + e*x)^3)/(b^2*c^2*Log[F]^2) + (F^(c*(a + b*x))*(d + e*x)^4)/(b*c*Log[F])
+E | 2^(35*x + 21)*(28561*x^4 + 96668*x^3 + 122694*x^2 + 69212*x + 14641)
+# Rubi 2 Exponentials/2.2 (c+d x)^m (F^(g (e+f x)))^n (a+b (F^(g (e+f x)))^n)^p.m:33, reference: 1/(a*d*(a + b*E^(c + d*x))) + x/a^2 - Log[a + b*E^(c + d*x)]/(a^2*d)
+E | (3*exp(7*x + 5) + 2)^(-2)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:145, reference: (f^(a + b*x^2)*(24 - 24*b*x^2*Log[f] + 12*b^2*x^4*Log[f]^2 - 4*b^3*x^6*Log[f]^3 + b^4*x^8*Log[f]^4))/(2*b^5*Log[f]^5)
+E | 5^(3*x^2 + 2)*x^9
+# Rubi 2 Exponentials/2.1 u (F^(c (a+b x)))^n.m:115, reference: -((24*E^(-a - b*x))/b^2) + (6*a*E^(-a - b*x))/b^2 - (24*E^(-a - b*x)*(a + b*x))/b^2 + (6*a*E^(-a - b*x)*(a + b*x))/b^2 - (12*E^(-a - b*x)*(a + b*x)^2)/b^2 + (3*a*E^(-a - b*x)*(a + b*x)^2)/b^2 - (4*E^(-a - b*x)*(a + b*x)^3)/b^2 + (a*E^(-a - b*x)*(a + b*x)^3)/b^2 - (E^(-a - b*x)*(a + b*x)^4)/b^2
+E | x*(3*x + 2)^3*exp(-3*x - 2)
+# Rubi 2 Exponentials/2.2 (c+d x)^m (F^(g (e+f x)))^n (a+b (F^(g (e+f x)))^n)^p.m:181, reference: x/(a*b*d*Log[F]) - x/(b*d*(a + b*F^(c + d*x))*Log[F]) - Log[a + b*F^(c + d*x)]/(a*b*d^2*Log[F]^2)
+E | 2^(11*x + 7)*x/(5*2^(11*x + 7) + 3)^2
+# Rubi 2 Exponentials/2.3 Exponential functions.m:65, reference: -(a/(E^(n*x)*n)) + b*x
+E | (3*exp(5*x) + 2)*exp(-5*x)
+# Rubi 2 Exponentials/2.1 u (F^(c (a+b x)))^n.m:102, reference: (2*f*F^(c*(a + b*x)))/(b^3*c^3*Log[F]^3) - (e*F^(c*(a + b*x)))/(b^2*c^2*Log[F]^2) - (2*f*F^(c*(a + b*x))*x)/(b^2*c^2*Log[F]^2) + (d*F^(c*(a + b*x)))/(b*c*Log[F]) + (e*F^(c*(a + b*x))*x)/(b*c*Log[F]) + (f*F^(c*(a + b*x))*x^2)/(b*c*Log[F])
+E | 2^(35*x + 21)*(17*x^2 + 13*x + 11)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1079, reference: -x + (1/2)*Log[1 - E^(4*x)]
+E | (exp(2*x) + exp(-2*x))/(exp(2*x) - exp(-2*x))
+# Rubi 2 Exponentials/2.1 u (F^(c (a+b x)))^n.m:20, reference: (24*e^4*F^(c*(a + b*x)))/(b^5*c^5*Log[F]^5) - (24*e^3*F^(c*(a + b*x))*(d + e*x))/(b^4*c^4*Log[F]^4) + (12*e^2*F^(c*(a + b*x))*(d + e*x)^2)/(b^3*c^3*Log[F]^3) - (4*e*F^(c*(a + b*x))*(d + e*x)^3)/(b^2*c^2*Log[F]^2) + (F^(c*(a + b*x))*(d + e*x)^4)/(b*c*Log[F])
+E | 2^(35*x + 21)*(13*x + 11)^4
+# Rubi 2 Exponentials/2.1 u (F^(c (a+b x)))^n.m:158, reference: e*F^(c*(a + b*x))*x^2*Log[d*x]^(1 + n)
+E | 2^(35*x + 21)*x*(13*(35*x*log(2) + 2)*log(11*x) + 234)*log(11*x)^17
+# Rubi 2 Exponentials/2.3 Exponential functions.m:57, reference: E^(2*x)/(2*b) - (a*Log[a + b*E^(2*x)])/(2*b^2)
+E | exp(4*x)/(3*exp(2*x) + 2)
+# Rubi 2 Exponentials/2.1 u (F^(c (a+b x)))^n.m:126, reference: (24*f^2*F^(a + b*c + b*d*x))/(b^5*d^5*Log[F]^5) - (12*e*f*F^(a + b*c + b*d*x))/(b^4*d^4*Log[F]^4) - (24*f^2*F^(a + b*c + b*d*x)*x)/(b^4*d^4*Log[F]^4) + (2*e^2*F^(a + b*c + b*d*x))/(b^3*d^3*Log[F]^3) + (12*e*f*F^(a + b*c + b*d*x)*x)/(b^3*d^3*Log[F]^3) + (12*f^2*F^(a + b*c + b*d*x)*x^2)/(b^3*d^3*Log[F
+E | 2^(55*x + 38)*x^2*(17*x + 13)^2
+# Rubi 2 Exponentials/2.3 Exponential functions.m:743, reference: (b^2*x)/a^3 + 2^(-1 + 2*x)/(a*Log[2]) - (2^x*b)/(a^2*Log[2]) + (b^2*Log[a + b/2^x])/(a^3*Log[2])
+E | 2^(2*x)/(2 + 3/2^x)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:821, reference: x/a + (b*ArcTanh[(b + 2*c*f^(g + h*x))/Sqrt[b^2 - 4*a*c]])/(a*Sqrt[b^2 - 4*a*c]*h*Log[f]) - Log[a + b*f^(g + h*x) + c*f^(2*g + 2*h*x)]/(2*a*h*Log[f])
+E | 1/(3*7^(13*x + 11) + 5*7^(26*x + 22) + 2)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1104, reference: E^(1 + x^2)/2
+E | x*exp(x^2 + 1)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1094, reference: ArcTanh[E^x/4]/4
+E | exp(x)/(16 - exp(2*x))
+# Rubi 2 Exponentials/2.3 Exponential functions.m:831, reference: (d*x)/a + ((b*d - 2*a*e)*ArcTanh[(b + 2*c*f^(g + h*x))/Sqrt[b^2 - 4*a*c]])/(a*Sqrt[b^2 - 4*a*c]*h*Log[f]) - (d*Log[a + b*f^(g + h*x) + c*f^(2*g + 2*h*x)])/(2*a*h*Log[f])
+E | (11*13^(19*x + 17) + 7)/(3*13^(19*x + 17) + 5*13^(38*x + 34) + 2)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:696, reference: -((4*c*f^(a + b*x + c*x^2))/Log[f]^2) + (f^(a + b*x + c*x^2)*(b + 2*c*x)^2)/Log[f]
+E | 7^(5*x^2 + 3*x + 2)*(10*x + 3)^3
+# Rubi 2 Exponentials/2.3 Exponential functions.m:75, reference: (f^(a - e)*Log[c + d*f^(e + 2*b*x)])/(2*b*d*Log[f])
+E | 13^(6*x + 2)/(7*13^(6*x + 11) + 5)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1082, reference: ArcTan[Sqrt[-1 + E^(2*x^2)]]/2
+E | x/sqrt(exp(2*x^2) - 1)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1086, reference: (-(2/3))*E^x^(3/2) + (2/3)*E^x^(3/2)*x^(3/2)
+E | x^2*exp(x^(3/2))
+# Rubi 2 Exponentials/2.3 Exponential functions.m:894, reference: (2*a^x*b^x)/(Log[a] + Log[b])^3 - (2*a^x*b^x*x)/(Log[a] + Log[b])^2 + (a^x*b^x*x^2)/(Log[a] + Log[b])
+E | 6^x*x^2
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1222, reference: E^x^2/(2*(1 + x^2))
+E | x^3*exp(x^2)/(x^2 + 1)^2
+# Rubi 2 Exponentials/2.3 Exponential functions.m:71, reference: -(1/(E^(n*x)*(a^3*n))) - b/(2*a^2*(a + b*E^(n*x))^2*n) - (2*b)/(a^3*(a + b*E^(n*x))*n) - (3*b*x)/a^4 + (3*b*Log[a + b*E^(n*x)])/(a^4*n)
+E | exp(-5*x)/(3*exp(5*x) + 2)^3
+# Rubi 2 Exponentials/2.3 Exponential functions.m:759, reference: 2^x/(a*Log[2]) - (Sqrt[b]*ArcTanh[(2^x*Sqrt[a])/Sqrt[b]])/(a^(3/2)*Log[2])
+E | 2^x/(2 - 3/4^x)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1223, reference: (1/32)*E^x*Sqrt[25 + 16*E^(2*x)] - (25/128)*ArcSinh[(4*E^x)/5]
+E | exp(3*x)/sqrt(16*exp(2*x) + 25)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1253, reference: (-(3/2))*(E^x + x)^(2/3)
+E | -(exp(x) + 1)/(x + exp(x))^(1/3)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1083, reference: (1/2)*E^x*Sqrt[9 + E^(2*x)] + (9/2)*ArcSinh[E^x/3]
+E | sqrt(exp(2*x) + 9)*exp(x)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1047, reference: -ArcSin[E^(-x)]
+E | exp(-x)/sqrt(1 - exp(-2*x))
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1093, reference: ArcTanh[E^x/Sqrt[-3 + E^(2*x)]]
+E | exp(x)/sqrt(exp(2*x) - 3)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1261, reference: 1/(E^(2*x)*2) + E^(2*x)/2 + E^(4*x)/4 - x
+E | (exp(x) - exp(-x))*(exp(x) + exp(-x))^2*exp(x)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1192, reference: -27*(9 - E^(2*x))^(3/2) + (18/5)*(9 - E^(2*x))^(5/2) - (1/7)*(9 - E^(2*x))^(7/2)
+E | sqrt(9 - exp(2*x))*exp(6*x)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:801, reference: x/2 - Log[1 + E^x] + (1/2)*Log[2 + E^x]
+E | 1/(exp(2*x) + 3*exp(x) + 2)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1051, reference: (1/2)*E^x*Sqrt[3 - 4*E^(2*x)] + (3/4)*ArcSin[(2*E^x)/Sqrt[3]]
+E | sqrt(3 - 4*exp(2*x))*exp(x)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:112, reference: -(1/(2*a*(b + a*f^(2*x))*Log[f]))
+E | (2*5^x + 3/5^x)^(-2)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1258, reference: 3*x*(E^x + x)^(2/3)
+E | 2*x*exp(x)/(x + exp(x))^(1/3) + 2*x/(x + exp(x))^(1/3) + 3*(x + exp(x))^(2/3)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1142, reference: (2/3)*Sqrt[-1 - 6*E^x + 3*E^(2*x)] - ArcTanh[(Sqrt[3]*(1 - E^x))/Sqrt[-1 - 6*E^x + 3*E^(2*x)]]/Sqrt[3]
+E | (2*exp(2*x) - exp(x))/sqrt(3*exp(2*x) - 6*exp(x) - 1)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1097, reference: (4/195)*E^(4*x^3)*Cos[7*x^3] + (7/195)*E^(4*x^3)*Sin[7*x^3]
+E | x^2*exp(4*x^3)*cos(7*x^3)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:1182, reference: (-(1/15))*E^(6*x)*Cos[3*x] + (2/15)*E^(6*x)*Sin[3*x]
+E | exp(6*x)*sin(3*x)
+# Rubi 2 Exponentials/2.3 Exponential functions.m:749, reference: ArcTan[(2^x*Sqrt[b])/Sqrt[a]]/(Sqrt[a]*Sqrt[b]*Log[2])
+E | 2^x/(3*4^x + 2)
+# Rubi 3 Logarithms/3.1.2 (d x)^m (a+b log(c x^n))^p.m:106, reference: (-2*b^3*n^3)/(27*x^3) - (2*b^2*n^2*(a + b*Log[c*x^n]))/(9*x^3) - (b*n*(a + b*Log[c*x^n])^2)/(3*x^3) - (a + b*Log[c*x^n])^3/(3*x^3)
+E | (3*log(5*x^7) + 2)^3/x^4
+# Rubi 3 Logarithms/3.1.4 (f x)^m (d+e x^r)^q (a+b log(c x^n))^p.m:344, reference: (-(1/25))*b*d*n*x^5 - (1/49)*b*e*n*x^7 + (1/35)*(7*d*x^5 + 5*e*x^7)*(a + b*Log[c*x^n])
+E | x^4*(11*x^2 + 7)*(3*log(5*x^13) + 2)
+# Rubi 3 Logarithms/3.1.5 u (a+b log(c x^n))^p.m:282, reference: (1/27)*b*e*n*r*x^3 - (1/27)*e*r*x^3*(3*a - b*n + 3*b*Log[c*x^n]) - (1/9)*b*n*x^3*(d + e*Log[f*x^r]) + (1/3)*x^3*(a + b*Log[c*x^n])*(d + e*Log[f*x^r])
+E | x^2*(3*log(5*x^17) + 2)*(11*log(13*x^19) + 7)
+# Rubi 3 Logarithms/3.2.1 (f+g x)^m (A+B log(e ((a+b x) over (c+d x))^n))^p.m:511, reference: -((B*(b*c - a*d))/((b*f - a*g)*(d*f - c*g)*(f + g*x))) + (b^2*B*Log[a + b*x])/(g*(b*f - a*g)^2) - (A + B*Log[(e*(a + b*x)^2)/(c + d*x)^2])/(2*g*(f + g*x)^2) - (B*d^2*Log[c + d*x])/(g*(d*f - c*g)^2) + (B*(b*c - a*d)*(2*b*d*f - b*c*g - a*d*g)*Log[f + g*x])/((b*f - a*g)^2*(d*f - c*g)^2)
+E | (3*log(17*(7*x + 5)^2/(13*x + 11)^2) + 2)/(23*x + 19)^3
+# Rubi 3 Logarithms/3.2.2 (f+g x)^m (h+i x)^q (A+B log(e ((a+b x) over (c+d x))^n))^p.m:376, reference: -(1/(B*(b*c - a*d)*n*(A + B*Log[e*(a + b*x)^n/(c + d*x)^n])))
+E | 1/((7*x + 5)*(13*x + 11)*(3*log(17*(7*x + 5)^19/(13*x + 11)^19) + 2)^2)
+# Rubi 3 Logarithms/3.2.3 u log(e (f (a+b x)^p (c+d x)^q)^r)^s.m:98, reference: -(Log[Sqrt[1 - a*x]/Sqrt[1 + a*x]]^2/(2*a))
+E | log(sqrt(1 - 2*x)/sqrt(2*x + 1))/(1 - 4*x^2)
+# Rubi 3 Logarithms/3.3 u (a+b log(c (d+e x)^n))^p.m:380, reference: -((4*a*b*i*(f*h - e*i)^2*x)/(d*f^3)) + (6*b^2*i*(f*h - e*i)^2*x)/(d*f^3) + (3*b^2*i^2*(f*h - e*i)*(e + f*x)^2)/(4*d*f^4) + (2*b^2*i^3*(e + f*x)^3)/(27*d*f^4) + (b^2*(f*h - e*i)^3*Log[e + f*x]^2)/(3*d*f^4) - (4*b^2*i*(f*h - e*i)^2*(e + f*x)*Log[c*(e + f*x)])/(d*f^4) - (2*b*i*(f*h - e*i)^2*(e + f*x)*(
+E | (19*x + 17)^3*(3*log(65*x + 55) + 2)^2/(91*x + 77)
+# Rubi 3 Logarithms/3.4 u (a+b log(c (d+e x^m)^n))^p.m:340, reference: -(((b*d - a*e)^3*p*x)/(4*b^3)) - ((b*d - a*e)^2*p*(d + e*x)^2)/(8*b^2*e) - ((b*d - a*e)*p*(d + e*x)^3)/(12*b*e) - (p*(d + e*x)^4)/(16*e) - ((b*d - a*e)^4*p*Log[a + b*x])/(4*b^4*e) + ((d + e*x)^4*Log[c*(a + b*x)^p])/(4*e)
+E | (11*x + 7)^3*log(5*(3*x + 2)^13)
+# Rubi 3 Logarithms/3.5 Logarithm functions.m:494, reference: -((a + b*x)^3/(9*b)) + ((a + b*x)^3*Log[a + b*x])/(3*b)
+E | (3*x + 2)^2*log(3*x + 2)
+# Rubi 3 Logarithms/3.1.2 (d x)^m (a+b log(c x^n))^p.m:90, reference: (b^2*n^2*x^4)/32 - (b*n*x^4*(a + b*Log[c*x^n]))/8 + (x^4*(a + b*Log[c*x^n])^2)/4
+E | x^3*(3*log(5*x^7) + 2)^2
+# Rubi 3 Logarithms/3.1.4 (f x)^m (d+e x^r)^q (a+b log(c x^n))^p.m:743, reference: -((3*b*d^2*e*n*x^r)/r^2) - (3*b*d*e^2*n*x^(2*r))/(4*r^2) - (b*e^3*n*x^(3*r))/(9*r^2) - (1/2)*b*d^3*n*Log[x]^2 + (3*d^2*e*x^r*(a + b*Log[c*x^n]))/r + (3*d*e^2*x^(2*r)*(a + b*Log[c*x^n]))/(2*r) + (e^3*x^(3*r)*(a + b*Log[c*x^n]))/(3*r) + d^3*Log[x]*(a + b*Log[c*x^n])
+E | (11*x^17 + 7)^3*(3*log(5*x^13) + 2)/x
+# Rubi 3 Logarithms/3.1.5 u (a+b log(c x^n))^p.m:292, reference: (-(1/8))*b^2*e*n^2*r*x^2 + (1/8)*b*e*n*(2*a - b*n)*r*x^2 - (1/8)*e*(2*a^2 - 2*a*b*n + b^2*n^2)*r*x^2 + (1/4)*b^2*e*n*r*x^2*Log[c*x^n] - (1/4)*b*e*(2*a - b*n)*r*x^2*Log[c*x^n] - (1/4)*b^2*e*r*x^2*Log[c*x^n]^2 + (1/4)*b^2*n^2*x^2*(d + e*Log[f*x^r]) - (1/2)*b*n*x^2*(a + b*Log[c*x^n])*(d + e*Log[f*x^r])
+E | x*(3*log(5*x^17) + 2)^2*(11*log(13*x^19) + 7)
+# Rubi 3 Logarithms/3.2.1 (f+g x)^m (A+B log(e ((a+b x) over (c+d x))^n))^p.m:454, reference: A*x + (B*(a + b*x)*Log[(e*(a + b*x))/(c + d*x)])/b - (B*(b*c - a*d)*Log[c + d*x])/(b*d)
+E | 3*log(17*(7*x + 5)/(13*x + 11)) + 2
+# Rubi 3 Logarithms/3.2.2 (f+g x)^m (h+i x)^q (A+B log(e ((a+b x) over (c+d x))^n))^p.m:19, reference: -((B*(b*c - a*d)^4*g^3*i*x)/(20*b*d^3)) + (B*(b*c - a*d)^3*g^3*i*(a + b*x)^2)/(40*b^2*d^2) - (B*(b*c - a*d)^2*g^3*i*(a + b*x)^3)/(60*b^2*d) + (g^3*i*(a + b*x)^4*(c + d*x)*(A + B*Log[(e*(a + b*x))/(c + d*x)]))/(5*b) + ((b*c - a*d)*g^3*i*(a + b*x)^4*(A - B + B*Log[(e*(a + b*x))/(c + d*x)]))/(20*b^2) +
+E | (133*x + 95)^3*(299*x + 253)*(3*log(17*(7*x + 5)/(13*x + 11)) + 2)
+# Rubi 3 Logarithms/3.2.3 u log(e (f (a+b x)^p (c+d x)^q)^r)^s.m:151, reference: -(Log[1 - (a + b*x)/(c + d*x)]/((b*c - a*d)*Log[(a + b*x)/(c + d*x)]))
+E | 1/((4*x + 3)*(7*x + 5)*log((3*x + 2)/(7*x + 5))) + log(-(3*x + 2)/(7*x + 5) + 1)/((3*x + 2)*(7*x + 5)*log((3*x + 2)/(7*x + 5))^2)
+# Rubi 3 Logarithms/3.5 Logarithm functions.m:505, reference: Log[x]/a - (b*Log[b + a*Log[c*x^n]])/(a^2*n)
+E | 1/(2*x + 3*x/log(5*x^7))
+# Rubi 3 Logarithms/3.1.2 (d x)^m (a+b log(c x^n))^p.m:82, reference: -(b*n*x^3)/9 + (x^3*(a + b*Log[c*x^n]))/3
+E | x^2*(3*log(5*x^7) + 2)
+# Rubi 3 Logarithms/3.1.4 (f x)^m (d+e x^r)^q (a+b log(c x^n))^p.m:688, reference: (2*b^2*d^2*n^2*x*(f*x)^(-1 + m))/m^3 + (b^2*d*e*n^2*x^(1 + m)*(f*x)^(-1 + m))/(2*m^3) + (2*b^2*e^2*n^2*x^(1 + 2*m)*(f*x)^(-1 + m))/(27*m^3) + (b^2*d^3*n^2*x^(1 - m)*(f*x)^(-1 + m)*Log[x]^2)/(3*e*m) - (2*b*d^2*n*x*(f*x)^(-1 + m)*(a + b*Log[c*x^n]))/m^2 - (b*d*e*n*x^(1 + m)*(f*x)^(-1 + m)*(a + b*Log[c
+E | 665416609183179841*x^16*(11*x^17 + 7)^2*(3*log(5*x^19) + 2)^2
+# Rubi 3 Logarithms/3.1.5 u (a+b log(c x^n))^p.m:425, reference: (-n)*p*x + x*Log[c*(b*x^n)^p]
+E | log(384*x^35)
+# Rubi 3 Logarithms/3.2.1 (f+g x)^m (A+B log(e ((a+b x) over (c+d x))^n))^p.m:89, reference: (2*B^2*d^2*n^2*(a + b*x)^3)/(27*(b*c - a*d)^3*g^4*(c + d*x)^3) - (b*B^2*d*n^2*(a + b*x)^2)/(2*(b*c - a*d)^3*g^4*(c + d*x)^2) + (2*b^2*B^2*n^2*(a + b*x))/((b*c - a*d)^3*g^4*(c + d*x)) - (2*B*d^2*n*(a + b*x)^3*(A + B*Log[e*((a + b*x)/(c + d*x))^n]))/(9*(b*c - a*d)^3*g^4*(c + d*x)^3) + (b*B*d*n*(a + b*
+E | (3*log(17*(7*x + 5)^23/(13*x + 11)^23) + 2)^2/(247*x + 209)^4
+# Rubi 3 Logarithms/3.2.2 (f+g x)^m (h+i x)^q (A+B log(e ((a+b x) over (c+d x))^n))^p.m:380, reference: (A + B*Log[(e*(a + b*x)^n)/(c + d*x)^n])^(1 + p)/(B*(b*c - a*d)*n*(1 + p))
+E | (3*log(17*(7*x + 5)^19/(13*x + 11)^19) + 2)^23/((7*x + 5)*(13*x + 11))
+# Rubi 3 Logarithms/3.3 u (a+b log(c (d+e x)^n))^p.m:142, reference: -x + ((a + b*x)*Log[a + b*x])/b
+E | log(3*x + 2)
+# Rubi 3 Logarithms/3.4 u (a+b log(c (d+e x^m)^n))^p.m:36, reference: -((p*x^3)/3) + ((a + b*x^3)*Log[c*(a + b*x^3)^p])/(3*b)
+E | x^2*log(5*(3*x^3 + 2)^7)
+# Rubi 3 Logarithms/3.5 Logarithm functions.m:147, reference: -(n/(4*x^2)) - (c*n)/(2*b*x) - (c^2*n*Log[x])/(2*b^2) + (c^2*n*Log[b + c*x])/(2*b^2) - Log[d*(b*x + c*x^2)^n]/(2*x^2)
+E | log(5*(3*x^2 + 2*x)^7)/x^3
+# Rubi 3 Logarithms/3.1.2 (d x)^m (a+b log(c x^n))^p.m:37, reference: Log[c*x]^4/4
+E | log(2*x)^3/x
+# Rubi 3 Logarithms/3.1.4 (f x)^m (d+e x^r)^q (a+b log(c x^n))^p.m:725, reference: -(b*d^2*n*x^4)/16 - (b*e^2*n*x^(2*(2 + r)))/(4*(2 + r)^2) - (2*b*d*e*n*x^(4 + r))/(4 + r)^2 + ((d^2*x^4 + (2*e^2*x^(2*(2 + r)))/(2 + r) + (8*d*e*x^(4 + r))/(4 + r))*(a + b*Log[c*x^n]))/4
+E | x^3*(11*x^17 + 7)^2*(3*log(5*x^13) + 2)
+# Rubi 3 Logarithms/3.1.5 u (a+b log(c x^n))^p.m:338, reference: -((d*n*Sqrt[1 - a^2*x^2])/a) - ((3*a^2*d + e)*n*Sqrt[1 - a^2*x^2])/(3*a^3) + (2*e*n*(1 - a^2*x^2)^(3/2))/(27*a^3) - d*n*x*ArcSin[a*x] - (1/9)*e*n*x^3*ArcSin[a*x] - (e*n*ArcTanh[Sqrt[1 - a^2*x^2]])/(9*a^3) + ((3*a^2*d + e)*n*ArcTanh[Sqrt[1 - a^2*x^2]])/(3*a^3) + ((3*a^2*d + e)*Sqrt[1 - a^2*x^2]*Log[c
+E | (7*x^2 + 5)*log(3*x^11)*asin(2*x)
+# Rubi 3 Logarithms/3.2.1 (f+g x)^m (A+B log(e ((a+b x) over (c+d x))^n))^p.m:336, reference: (B*(b*c - a*d)^3*g^3*x)/(4*d^3) - (B*(b*c - a*d)^2*g^3*(a + b*x)^2)/(8*b*d^2) + (B*(b*c - a*d)*g^3*(a + b*x)^3)/(12*b*d) - (B*(b*c - a*d)^4*g^3*Log[c + d*x])/(4*b*d^4) + (g^3*(a + b*x)^4*(A + B*Log[(e*(c + d*x))/(a + b*x)]))/(4*b)
+E | (133*x + 95)^3*(3*log(17*(13*x + 11)/(7*x + 5)) + 2)
+# Rubi 3 Logarithms/3.2.2 (f+g x)^m (h+i x)^q (A+B log(e ((a+b x) over (c+d x))^n))^p.m:39, reference: -((B*d^2*i^2*(c + d*x)^3)/(9*(b*c - a*d)^3*g^6*(a + b*x)^3)) + (b*B*d*i^2*(c + d*x)^4)/(8*(b*c - a*d)^3*g^6*(a + b*x)^4) - (b^2*B*i^2*(c + d*x)^5)/(25*(b*c - a*d)^3*g^6*(a + b*x)^5) - (d^2*i^2*(c + d*x)^3*(A + B*Log[(e*(a + b*x))/(c + d*x)]))/(3*(b*c - a*d)^3*g^6*(a + b*x)^3) + (b*d*i^2*(c + d*x)^4*
+E | (299*x + 253)^2*(3*log(17*(7*x + 5)/(13*x + 11)) + 2)/(133*x + 95)^6
+# Rubi 3 Logarithms/3.2.3 u log(e (f (a+b x)^p (c+d x)^q)^r)^s.m:152, reference: -(Log[1 - (c + d*x)/(a + b*x)]/((b*c - a*d)*Log[(a + b*x)/(c + d*x)]))
+E | log(1 - (7*x + 5)/(3*x + 2))/((3*x + 2)*(7*x + 5)*log((3*x + 2)/(7*x + 5))^2) - 1/((-4*x - 3)*(3*x + 2)*log((3*x + 2)/(7*x + 5)))
+# Rubi 3 Logarithms/3.3 u (a+b log(c (d+e x)^n))^p.m:136, reference: -((24*a*b^3*(e*f - d*g)*n^3*x)/e) + (24*b^4*(e*f - d*g)*n^4*x)/e + (3*b^4*g*n^4*(d + e*x)^2)/(4*e^2) - (24*b^4*(e*f - d*g)*n^3*(d + e*x)*Log[c*(d + e*x)^n])/e^2 - (3*b^3*g*n^3*(d + e*x)^2*(a + b*Log[c*(d + e*x)^n]))/(2*e^2) + (12*b^2*(e*f - d*g)*n^2*(d + e*x)*(a + b*Log[c*(d + e*x)^n])^2)/e^2 + (3*b
+E | (17*x + 13)*(3*log(5*(11*x + 7)^19) + 2)^4
+# Rubi 3 Logarithms/3.5 Logarithm functions.m:179, reference: (Sqrt[b^2 - 4*a*c]*n*ArcTanh[(b + 2*c*x)/Sqrt[b^2 - 4*a*c]])/(c*d^2 - b*d*e + a*e^2) - ((2*c*d - b*e)*n*Log[d + e*x])/(e*(c*d^2 - b*d*e + a*e^2)) + ((2*c*d - b*e)*n*Log[a + b*x + c*x^2])/(2*e*(c*d^2 - b*d*e + a*e^2)) - Log[d*(a + b*x + c*x^2)^n]/(e*(d + e*x))
+E | log(7*(5*x^2 + 3*x + 2)^13)/(11*x + 7)^2
+# Rubi 3 Logarithms/3.1.2 (d x)^m (a+b log(c x^n))^p.m:224, reference: (2*Sqrt[Log[a*x^n]])/n
+E | 1/(x*sqrt(log(2*x^3)))
+# Rubi 3 Logarithms/3.1.4 (f x)^m (d+e x^r)^q (a+b log(c x^n))^p.m:102, reference: -((b*n*x^5)/(30*d^2*(d + e*x)^5)) + (b*d^2*n)/(120*e^5*(d + e*x)^4) - (2*b*d*n)/(45*e^5*(d + e*x)^3) + (b*n)/(10*e^5*(d + e*x)^2) - (2*b*n)/(15*d*e^5*(d + e*x)) + (x^5*(a + b*Log[c*x^n]))/(6*d*(d + e*x)^6) + (x^5*(a + b*Log[c*x^n]))/(30*d^2*(d + e*x)^5) - (b*n*Log[d + e*x])/(30*d^2*e^5)
+E | x^4*(3*log(5*x^13) + 2)/(11*x + 7)^7
+# Rubi 3 Logarithms/3.1.5 u (a+b log(c x^n))^p.m:449, reference: -((6*b^3*m^3*n^3*(e*x)^(1 + q))/(e*(1 + q)^4)) + (6*b^2*m^2*n^2*(e*x)^(1 + q)*(a + b*Log[c*(d*x^m)^n]))/(e*(1 + q)^3) - (3*b*m*n*(e*x)^(1 + q)*(a + b*Log[c*(d*x^m)^n])^2)/(e*(1 + q)^2) + ((e*x)^(1 + q)*(a + b*Log[c*(d*x^m)^n])^3)/(e*(1 + q))
+E | 61159090448414546291*x^19*(3*log(1163152569936035*x^221) + 2)^3
+# Rubi 3 Logarithms/3.2.1 (f+g x)^m (A+B log(e ((a+b x) over (c+d x))^n))^p.m:340, reference: -((A - B)/(b*g^2*(a + b*x))) - (B*(c + d*x)*Log[(e*(c + d*x))/(a + b*x)])/((b*c - a*d)*g^2*(a + b*x))
+E | (3*log(17*(13*x + 11)/(7*x + 5)) + 2)/(133*x + 95)^2
+# Rubi 3 Logarithms/3.2.2 (f+g x)^m (h+i x)^q (A+B log(e ((a+b x) over (c+d x))^n))^p.m:85, reference: -((B*d^4*(a + b*x)^2)/(4*(b*c - a*d)^5*g^3*i^3*(c + d*x)^2)) + (4*b*B*d^3*(a + b*x))/((b*c - a*d)^5*g^3*i^3*(c + d*x)) + (4*b^3*B*d*(c + d*x))/((b*c - a*d)^5*g^3*i^3*(a + b*x)) - (b^4*B*(c + d*x)^2)/(4*(b*c - a*d)^5*g^3*i^3*(a + b*x)^2) - (3*b^2*B*d^2*Log[(a + b*x)/(c + d*x)]^2)/((b*c - a*d)^5*g^3*i
+E | (3*log(17*(7*x + 5)/(13*x + 11)) + 2)/((133*x + 95)^3*(299*x + 253)^3)
+# Rubi 3 Logarithms/3.2.3 u log(e (f (a+b x)^p (c+d x)^q)^r)^s.m:67, reference: (b*p*r*Log[a + b*x])/(h*(b*g - a*h)) + (d*q*r*Log[c + d*x])/(h*(d*g - c*h)) - Log[e*(f*(a + b*x)^p*(c + d*x)^q)^r]/(h*(g + h*x)) - (b*p*r*Log[g + h*x])/(h*(b*g - a*h)) - (d*q*r*Log[g + h*x])/(h*(d*g - c*h))
+E | log(1859*(3*x + 2)^46*(7*x + 5)^58)/(19*x + 17)^2
+# Rubi 3 Logarithms/3.3 u (a+b log(c (d+e x)^n))^p.m:129, reference: 6*a*b^2*n^2*x - 6*b^3*n^3*x + (6*b^3*n^2*(d + e*x)*Log[c*(d + e*x)^n])/e - (3*b*n*(d + e*x)*(a + b*Log[c*(d + e*x)^n])^2)/e + ((d + e*x)*(a + b*Log[c*(d + e*x)^n])^3)/e
+E | (3*log(5*(11*x + 7)^13) + 2)^3
+# Rubi 3 Logarithms/3.4 u (a+b log(c (d+e x^m)^n))^p.m:624, reference: (-2*e*f*p)/(3*d*x) - (2*e^(3/2)*f*p*ArcTan[(Sqrt[e]*x)/Sqrt[d]])/(3*d^(3/2)) + (2*Sqrt[e]*g*p*ArcTan[(Sqrt[e]*x)/Sqrt[d]])/Sqrt[d] - (f*Log[c*(d + e*x^2)^p])/(3*x^3) - (g*Log[c*(d + e*x^2)^p])/x
+E | (11*x^2 + 7)*log(2*(5*x^2 + 3)^13)/x^4
+# Rubi 3 Logarithms/3.5 Logarithm functions.m:285, reference: (-(1/8))*ArcSinh[Log[x]] + (1/8)*Log[x]*Sqrt[1 + Log[x]^2] + (1/4)*Log[x]^3*Sqrt[1 + Log[x]^2]
+E | sqrt(log(x)^2 + 1)*log(x)^2/x
+# Rubi 3 Logarithms/3.1.2 (d x)^m (a+b log(c x^n))^p.m:262, reference: -((6*(d*x)^n)/(d*n)) + (6*(d*x)^n*Log[c*x^n])/(d*n) - (3*(d*x)^n*Log[c*x^n]^2)/(d*n) + ((d*x)^n*Log[c*x^n]^3)/(d*n)
+E | 81*x^4*log(2*x^5)^3
+# Rubi 3 Logarithms/3.1.4 (f x)^m (d+e x^r)^q (a+b log(c x^n))^p.m:141, reference: -((b^2*d^2*n^2)/(32*x^4)) - (4*b^2*d*e*n^2)/(27*x^3) - (b^2*e^2*n^2)/(4*x^2) - (b*d^2*n*(a + b*Log[c*x^n]))/(8*x^4) - (4*b*d*e*n*(a + b*Log[c*x^n]))/(9*x^3) - (b*e^2*n*(a + b*Log[c*x^n]))/(2*x^2) - (d^2*(a + b*Log[c*x^n])^2)/(4*x^4) - (2*d*e*(a + b*Log[c*x^n])^2)/(3*x^3) - (e^2*(a + b*Log[c*x^n])^2)
+E | (11*x + 7)^2*(3*log(5*x^13) + 2)^2/x^5
+# Rubi 3 Logarithms/3.1.5 u (a+b log(c x^n))^p.m:284, reference: b*e*n*r*x - e*(a - b*n)*r*x - b*e*r*x*Log[c*x^n] + a*x*(d + e*Log[f*x^r]) - b*n*x*(d + e*Log[f*x^r]) + b*x*Log[c*x^n]*(d + e*Log[f*x^r])
+E | (3*log(5*x^17) + 2)*(11*log(13*x^19) + 7)
+# Rubi 3 Logarithms/3.2.1 (f+g x)^m (A+B log(e ((a+b x) over (c+d x))^n))^p.m:198, reference: (-2*B^2*(c + d*x))/((b*c - a*d)*g^2*(a + b*x)) - (2*B*(c + d*x)*(A + B*Log[(e*(a + b*x))/(c + d*x)]))/((b*c - a*d)*g^2*(a + b*x)) - ((c + d*x)*(A + B*Log[(e*(a + b*x))/(c + d*x)])^2)/((b*c - a*d)*g^2*(a + b*x))
+E | (3*log(17*(7*x + 5)/(13*x + 11)) + 2)^2/(133*x + 95)^2
+# Rubi 3 Logarithms/3.2.2 (f+g x)^m (h+i x)^q (A+B log(e ((a+b x) over (c+d x))^n))^p.m:257, reference: -(B^2*d^2*i*n^2*(c + d*x)^2)/(4*(b*c - a*d)^3*g^5*(a + b*x)^2) + (4*b*B^2*d*i*n^2*(c + d*x)^3)/(27*(b*c - a*d)^3*g^5*(a + b*x)^3) - (b^2*B^2*i*n^2*(c + d*x)^4)/(32*(b*c - a*d)^3*g^5*(a + b*x)^4) - (B*d^2*i*n*(c + d*x)^2*(A + B*Log[e*((a + b*x)/(c + d*x))^n]))/(2*(b*c - a*d)^3*g^5*(a + b*x)^2) + (4*b
+E | (299*x + 253)*(3*log(17*(7*x + 5)^29/(13*x + 11)^29) + 2)^2/(133*x + 95)^5
+# Rubi 3 Logarithms/3.3 u (a+b log(c (d+e x)^n))^p.m:281, reference: (4*b*e*n)/(15*g*(e*f - d*g)*(f + g*x)^(3/2)) + (4*b*e^2*n)/(5*g*(e*f - d*g)^2*Sqrt[f + g*x]) - (4*b*e^(5/2)*n*ArcTanh[(Sqrt[e]*Sqrt[f + g*x])/Sqrt[e*f - d*g]])/(5*g*(e*f - d*g)^(5/2)) - (2*(a + b*Log[c*(d + e*x)^n]))/(5*g*(f + g*x)^(5/2))
+E | (3*log(5*(11*x + 7)^19) + 2)/(17*x + 13)^(7/2)
+# Rubi 3 Logarithms/3.4 u (a+b log(c (d+e x^m)^n))^p.m:804, reference: (b*d^5*n*Sqrt[x])/(3*e^5) - (b*d^4*n*x)/(6*e^4) + (b*d^3*n*x^(3/2))/(9*e^3) - (b*d^2*n*x^2)/(12*e^2) + (b*d*n*x^(5/2))/(15*e) - (1/18)*b*n*x^3 - (b*d^6*n*Log[d + e*Sqrt[x]])/(3*e^6) + (1/3)*x^3*(a + b*Log[c*(d + e*Sqrt[x])^n])
+E | x^2*(3*log(5*(11*sqrt(x) + 7)^13) + 2)
+# Rubi 3 Logarithms/3.5 Logarithm functions.m:162, reference: -((b*n)/(6*a*x^2)) + ((b^2 - 2*a*c)*n)/(3*a^2*x) + (Sqrt[b^2 - 4*a*c]*(b^2 - a*c)*n*ArcTanh[(b + 2*c*x)/Sqrt[b^2 - 4*a*c]])/(3*a^3) + (b*(b^2 - 3*a*c)*n*Log[x])/(3*a^3) - (b*(b^2 - 3*a*c)*n*Log[a + b*x + c*x^2])/(6*a^3) - Log[d*(a + b*x + c*x^2)^n]/(3*x^3)
+E | log(7*(5*x^2 + 3*x + 2)^11)/x^4
+# Rubi 3 Logarithms/3.1.5 u (a+b log(c x^n))^p.m:293, reference: 2*a*b*e*n*r*x - 4*b^2*e*n^2*r*x + 2*b*e*n*(a - b*n)*r*x + 4*b^2*e*n*r*x*Log[c*x^n] - e*r*x*(a + b*Log[c*x^n])^2 - 2*a*b*n*x*(d + e*Log[f*x^r]) + 2*b^2*n^2*x*(d + e*Log[f*x^r]) - 2*b^2*n*x*Log[c*x^n]*(d + e*Log[f*x^r]) + x*(a + b*Log[c*x^n])^2*(d + e*Log[f*x^r])
+E | (3*log(5*x^17) + 2)^2*(11*log(13*x^19) + 7)
+# Rubi 3 Logarithms/3.2.1 (f+g x)^m (A+B log(e ((a+b x) over (c+d x))^n))^p.m:287, reference: (B*(b*c - a*d)^2*n*x)/(3*d^2) - (B*(b*c - a*d)*n*(a + b*x)^2)/(6*b*d) - (B*(b*c - a*d)^3*n*Log[c + d*x])/(3*b*d^3) + ((a + b*x)^3*(A + B*Log[(e*(a + b*x)^n)/(c + d*x)^n]))/(3*b)
+E | (7*x + 5)^2*(3*log(17*(7*x + 5)^19/(13*x + 11)^19) + 2)
+# Rubi 3 Logarithms/3.2.2 (f+g x)^m (h+i x)^q (A+B log(e ((a+b x) over (c+d x))^n))^p.m:226, reference: -((B*d^2*n*(a + b*x))/((b*c - a*d)^3*g^2*i^2*(c + d*x))) - (b^2*B*n*(c + d*x))/((b*c - a*d)^3*g^2*i^2*(a + b*x)) + (d^2*(a + b*x)*(A + B*Log[e*((a + b*x)/(c + d*x))^n]))/((b*c - a*d)^3*g^2*i^2*(c + d*x)) - (b^2*(c + d*x)*(A + B*Log[e*((a + b*x)/(c + d*x))^n]))/((b*c - a*d)^3*g^2*i^2*(a + b*x)) - (2*
+E | (3*log(17*(7*x + 5)^29/(13*x + 11)^29) + 2)/((133*x + 95)^2*(299*x + 253)^2)
+# Rubi 3 Logarithms/3.3 u (a+b log(c (d+e x)^n))^p.m:664, reference: -((b*e*n)/(2*f*(d*f - e*g)*(g + f*x))) + (b*e^2*n*Log[d + e*x])/(2*f*(d*f - e*g)^2) - (a + b*Log[c*(d + e*x)^n])/(2*f*(g + f*x)^2) - (b*e^2*n*Log[g + f*x])/(2*f*(d*f - e*g)^2)
+E | (3*log(5*(11*x + 7)^19) + 2)/(x^3*(13 + 17/x)^3)
+# Rubi 3 Logarithms/3.4 u (a+b log(c (d+e x^m)^n))^p.m:253, reference: (2*p^2*x^3)/3 - (2*p*(d + e*x^3)*Log[c*(d + e*x^3)^p])/(3*e) + ((d + e*x^3)*Log[c*(d + e*x^3)^p]^2)/(3*e)
+E | x^2*log(2*(5*x^3 + 3)^7)^2
+# Rubi 3 Logarithms/3.5 Logarithm functions.m:294, reference: (Log[a*x^n]*(Log[a*x^n]^m)^p)/(n*(1 + m*p))
+E | log(2*x^5)^21/x
+# Rubi 3 Logarithms/3.1.4 (f x)^m (d+e x^r)^q (a+b log(c x^n))^p.m:124, reference: (2/27)*b^2*d*n^2*x^3 + (1/32)*b^2*e*n^2*x^4 - (2/9)*b*d*n*x^3*(a + b*Log[c*x^n]) - (1/8)*b*e*n*x^4*(a + b*Log[c*x^n]) + (1/3)*d*x^3*(a + b*Log[c*x^n])^2 + (1/4)*e*x^4*(a + b*Log[c*x^n])^2
+E | x^2*(11*x + 7)*(3*log(5*x^13) + 2)^2
+# Rubi 3 Logarithms/3.1.5 u (a+b log(c x^n))^p.m:429, reference: -((n*p)/(9*x^3)) - Log[c*(b*x^n)^p]/(3*x^3)
+E | log(384*x^35)/x^4
+# Rubi 3 Logarithms/3.2.2 (f+g x)^m (h+i x)^q (A+B log(e ((a+b x) over (c+d x))^n))^p.m:193, reference: (B*d*i^2*n*(c + d*x)^3)/(9*(b*c - a*d)^2*g^5*(a + b*x)^3) - (b*B*i^2*n*(c + d*x)^4)/(16*(b*c - a*d)^2*g^5*(a + b*x)^4) + (d*i^2*(c + d*x)^3*(A + B*Log[e*((a + b*x)/(c + d*x))^n]))/(3*(b*c - a*d)^2*g^5*(a + b*x)^3) - (b*i^2*(c + d*x)^4*(A + B*Log[e*((a + b*x)/(c + d*x))^n]))/(4*(b*c - a*d)^2*g^5*(a +
+E | (299*x + 253)^2*(3*log(17*(7*x + 5)^29/(13*x + 11)^29) + 2)/(133*x + 95)^5
+# Rubi 3 Logarithms/3.3 u (a+b log(c (d+e x)^n))^p.m:127, reference: (6*a*b^2*(e*f - d*g)^2*n^2*x)/e^2 - (6*b^3*(e*f - d*g)^2*n^3*x)/e^2 - (3*b^3*g*(e*f - d*g)*n^3*(d + e*x)^2)/(4*e^3) - (2*b^3*g^2*n^3*(d + e*x)^3)/(27*e^3) + (6*b^3*(e*f - d*g)^2*n^2*(d + e*x)*Log[c*(d + e*x)^n])/e^3 + (3*b^2*g*(e*f - d*g)*n^2*(d + e*x)^2*(a + b*Log[c*(d + e*x)^n]))/(2*e^3) + (2*b^2*
+E | (17*x + 13)^2*(3*log(5*(11*x + 7)^19) + 2)^3
+# Rubi 3 Logarithms/3.4 u (a+b log(c (d+e x^m)^n))^p.m:67, reference: (1/2)*x^2*Log[c*(a + b/x^2)^p] + (b*p*Log[b + a*x^2])/(2*a)
+E | x*log(5*(2 + 3/x^2)^7)
