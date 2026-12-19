@@ -5,6 +5,7 @@ import RischTragerBronstein.Algebraic.NFSplit
 import RischTragerBronstein.Algebraic.SupTorsRedO
 import RischTragerBronstein.Mixed.SupWitFast
 import RischTragerBronstein.Mixed.SupOrdHint
+import RischTragerBronstein.Mixed.SupFrontK2
 
 /-!
 # Even-degree hyperelliptic curves over the field of one branch point
@@ -201,7 +202,7 @@ def qIndep (d : ℕ) (vs : List (List ℚ)) : Bool := Id.run do
 
 /-- A basis of `ℚᵈ` starting with a maximal independent subfamily of `vs`, completed by unit
 vectors; with the matrix `T` expressing the unit vectors in it. -/
-def adaptBasis (d : ℕ) (vs : List (List ℚ)) : Option (List (List ℚ) × List (List ℚ)) :=
+def adaptBasisQ (d : ℕ) (vs : List (List ℚ)) : Option (List (List ℚ) × List (List ℚ)) :=
   let pad (v : List ℚ) : List ℚ := (List.range d).map fun i ↦ v.getD i 0
   let units := (List.range d).map fun l ↦ (List.range d).map fun i ↦ if i = l then (1 : ℚ) else 0
   let basis := ((vs.map pad) ++ units).foldl (fun (acc : List (List ℚ)) v ↦
@@ -213,7 +214,23 @@ def adaptBasis (d : ℕ) (vs : List (List ℚ)) : Option (List (List ℚ) × Lis
         (basis.map fun u ↦ u.getD r 0) ++ [if r = l then (1 : ℚ) else 0])
     cols.map fun cs ↦ ((List.range d).map fun i ↦ cs.map fun c ↦ c.getD i 0, basis)
 
+/-- (a180) The basis of the front ends: `adaptBasisQ`, or a reduced basis of the lattice generated
+by `vs` when a vector has a non-integral coordinate in it (`adaptLat`). -/
+def adaptBasis (d : ℕ) (vs : List (List ℚ)) : Option (List (List ℚ) × List (List ℚ)) :=
+  adaptLat adaptBasisQ d vs
+
 end QLin
+
+/-- (a180) The basis adapted to a list of residues (untrusted), and its coordinates: the choice
+of the front ends `superFrontPtsK3`, `superFrontMobFK3`, made from the residues they compute. -/
+def resTU (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (res : List (NF M)) :
+    List (List ℚ) × List (CPoly ℚ) :=
+  (adaptBasis (Kron.degC M) (res.map fun r ↦ r.1)).getD ([], [])
+
+@[inherit_doc resTU]
+def coordsTU (M : CPoly ℚ) [Fact (Irreducible (toPoly M))]
+    (TU : List (List ℚ) × List (CPoly ℚ)) : QCoords (NF M) :=
+  coordsOf M TU.1 TU.2
 
 /-- The residues at the finite non-branch poles for a given `n`-th root of unity `ζ` (untrusted). -/
 def ptsResiduesZ (M f : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (ζ : NF M)
@@ -226,7 +243,8 @@ def ptsResiduesZ (M f : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (ζ
   let a : Fin as.length → NF M := fun i ↦ as.get i
   let b : Fin as.length → NF M := fun i ↦ bs.getD i 0
   let dat := (List.range (n - 1)).map fun k ↦
-    (compData fK DK (nbPartK fK DK) n (k + 1) (AK.getD (k + 1) []) a).getD ([], [], [], [])
+    (compDataK (Sup.KerNF.kerNF M) fK DK (nbPartK fK DK) n (k + 1) (AK.getD (k + 1) []) a).getD
+      ([], [], [], [])
   let G : Fin as.length → BPoly (NF M) := fun i ↦ [] :: dat.map fun d ↦ [d.2.1.getD i 0]
   (List.finRange as.length).flatMap fun i ↦
     (List.range n).map fun k ↦ (resK ζ a b G i k).1
@@ -243,7 +261,8 @@ def mobResiduesZ (M e f : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (
     let a : Fin as.length → NF M := fun i ↦ as.get i
     let b : Fin as.length → NF M := fun i ↦ bs.getD i 0
     let dat := (List.range (n - 1)).map fun k ↦
-      (compData P D' (nbPartK P D') n (k + 1) (A'.getD (k + 1) []) a).getD ([], [], [], [])
+      (compDataK (Sup.KerNF.kerNF M) P D' (nbPartK P D') n (k + 1) (A'.getD (k + 1) []) a).getD
+        ([], [], [], [])
     let G : Fin as.length → BPoly (NF M) := fun i ↦ [] :: dat.map fun d ↦ [d.2.1.getD i 0]
     (List.finRange as.length).flatMap fun i ↦
       (List.range n).map fun k ↦ (resK ζ a b G i k).1
@@ -253,9 +272,7 @@ def mobResiduesZ (M e f : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (
 def hypMobFront (M e f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) : Option Bool :=
   if hM : Kron.irredQ M = true then
     haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    let TU := (adaptBasis (Kron.degC M) (mobResiduesZ M e f 2 (-1) (nfSqrt M) A D)).getD ([], [])
-    letI : QCoords (NF M) := coordsOf M TU.1 TU.2
-    superFrontMobFK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 (-1)
+    superFrontMobFK3 (resTU M) (coordsTU M) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 (-1)
       (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P 2 2)
         (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P 2)) (nfRoots M) (nfSqrt M)
       (NFC.mk M e) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
@@ -266,9 +283,7 @@ the integrand outside the branch points having coordinates in `ℚ[θ]/(M)`. -/
 def hypPtsFront (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) : Option Bool :=
   if hM : Kron.irredQ M = true then
     haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    let TU := (adaptBasis (Kron.degC M) (ptsResiduesZ M f 2 (-1) (nfSqrt M) A D)).getD ([], [])
-    letI : QCoords (NF M) := coordsOf M TU.1 TU.2
-    superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 (-1)
+    superFrontPtsK3 (resTU M) (coordsTU M) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 (-1)
       (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 2)
         (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B (liftK (K := NF M) f) 2))
       (nfRoots M) (nfSqrt M) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
@@ -281,7 +296,7 @@ def supPtsFront (M z f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly 
   if hM : Kron.irredQ M = true then
     haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
     if 0 < n ∧ isPrimRoot M n (NFC.mk M z) = true then
-      superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n (NFC.mk M z)
+      superFrontPtsK2 (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n (NFC.mk M z)
         (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2)
           (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
             (liftK (K := NF M) f) n))
@@ -295,7 +310,7 @@ def supMobFront (M z e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPol
   if hM : Kron.irredQ M = true then
     haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
     if 0 < n ∧ isPrimRoot M n (NFC.mk M z) = true then
-      superFrontMobFK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n (NFC.mk M z)
+      superFrontMobFK2 (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n (NFC.mk M z)
         (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P n 2)
           (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P n))
         (nfRoots M) (nfNth M n) (NFC.mk M e) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
@@ -369,7 +384,7 @@ def supPtsFrontA (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly �
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+        superFrontPtsK2 (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
           (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2)
             (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
               (liftK (K := NF M) f) n))
@@ -383,12 +398,10 @@ def supMobFrontA (M e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly
     Option Bool :=
   if hM : Kron.irredQ M = true then
     haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    let TU := (adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])
-    letI : QCoords (NF M) := coordsOf M TU.1 TU.2
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontMobFK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+        superFrontMobFK3 (resTU M) (coordsTU M) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
           (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P n 2)
             (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P n))
           (nfRoots M) (nfNth M n) (NFC.mk M e) (A.map (liftK (K := NF M)))
@@ -402,12 +415,10 @@ def supPtsFrontC (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly �
     Option Bool :=
   if hM : Kron.irredQ M = true then
     haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    let TU := (adaptBasis (Kron.degC M) (ptsResidues M f n A D)).getD ([], [])
-    letI : QCoords (NF M) := coordsOf M TU.1 TU.2
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+        superFrontPtsK3 (resTU M) (coordsTU M) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
           (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2)
             (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
               (liftK (K := NF M) f) n))
@@ -461,18 +472,28 @@ def ptsShowCore (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] [QCoords (NF M)]
     (ζ : NF M) (fK : CPoly (NF M)) (AK : List (CPoly (NF M))) (DK : CPoly (NF M)) (B : ℕ)
     (vx vy : String) : List String :=
   if hn : 0 < n then
-    let tors := torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) fK n 2)
+    let tors0 := torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) fK n 2)
       (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B fK n)
+    -- (a180) the oracle on the reduced divisor, as in the decision
+    let tors := torsRed (redPropose (Sup.KerNF.kerNF M) fK n) fK n tors0
     let as := (nfRoots M (nbPartK fK DK)).dedup
     let bs := as.map fun α ↦ nfNth M n (evalC fK α)
     let a : Fin as.length → NF M := fun i ↦ as.get i
     let b : Fin as.length → NF M := fun i ↦ bs.getD i 0
     let dat := (List.range (n - 1)).map fun k ↦
-      (compData fK DK (nbPartK fK DK) n (k + 1) (AK.getD (k + 1) []) a).getD ([], [], [], [])
+      (compDataK (Sup.KerNF.kerNF M) fK DK (nbPartK fK DK) n (k + 1) (AK.getD (k + 1) []) a).getD
+        ([], [], [], [])
     let Bp : BPoly (NF M) := [] :: dat.map fun d ↦ d.2.2.1
     let B₁ : BPoly (NF M) := [] :: dat.map fun d ↦ d.2.2.2
     let G : Fin as.length → BPoly (NF M) := fun i ↦ [] :: dat.map fun d ↦ [d.2.1.getD i 0]
     let ts := (List.finRange (QCoords.dim (NF M))).map fun j ↦ torsJL n ζ a b G tors j
+    -- (a180) no display of a logarithm of a function of degree above 150
+    let big := (List.finRange (QCoords.dim (NF M))).any fun j ↦
+      match ts.getD (j : ℕ) none with
+      | some (some N) =>
+        decide (150 < N * ∑ q, mqJL n ζ a b G j (denJ n ζ a b G j) q)
+      | _ => false
+    if big then [] else
     let logs := (List.finRange (QCoords.dim (NF M))).map
       fun (j : Fin (QCoords.dim (NF M))) ↦
         logJTKL (Sup.KerNF.kerNF M) fK n ζ a b G (ts.getD (j : ℕ) none) j
@@ -587,16 +608,12 @@ theorem hypPtsFront_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E) 
   unfold hypPtsFront at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  simp only at h
-  letI : QCoords (NF M) := coordsOf M
-    ((adaptBasis (Kron.degC M) (ptsResiduesZ M f 2 (-1) (nfSqrt M) A D)).getD ([], [])).1
-    ((adaptBasis (Kron.degC M) (ptsResiduesZ M f 2 (-1) (nfSqrt M) A D)).getD ([], [])).2
   let ι : NF M →+* Kc := (IsAlgClosed.lift (R := ℚ) (S := NF M) (M := Kc)).toRingHom
   have hyK : y ^ 2 = aeval x ((toPoly (liftK (K := NF M) f)).map ι) := by
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
+  have hspec := superFrontPtsK3_spec _ _ (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
     (by norm_num) hyK hgen
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
@@ -620,16 +637,12 @@ theorem hypMobFront_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E) 
   unfold hypMobFront at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  simp only at h
-  letI : QCoords (NF M) := coordsOf M
-    ((adaptBasis (Kron.degC M) (mobResiduesZ M e f 2 (-1) (nfSqrt M) A D)).getD ([], [])).1
-    ((adaptBasis (Kron.degC M) (mobResiduesZ M e f 2 (-1) (nfSqrt M) A D)).getD ([], [])).2
   let ι : NF M →+* Kc := (IsAlgClosed.lift (R := ℚ) (S := NF M) (M := Kc)).toRingHom
   have hyK : y ^ 2 = aeval x ((toPoly (liftK (K := NF M) f)).map ι) := by
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
+  have hspec := superFrontMobFK3_spec _ _ (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
     (by norm_num) hyK hgen
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
@@ -659,7 +672,7 @@ theorem supPtsFront_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E) 
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontPtsK2_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)
@@ -688,7 +701,7 @@ theorem supMobFront_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E) 
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontMobFK2_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P hn 2)
@@ -722,7 +735,7 @@ theorem supPtsFrontA_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontPtsK2_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)
@@ -745,10 +758,6 @@ theorem supPtsFrontC_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E)
   unfold supPtsFrontC at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  simp only at h
-  letI : QCoords (NF M) := coordsOf M
-    ((adaptBasis (Kron.degC M) (ptsResidues M f n A D)).getD ([], [])).1
-    ((adaptBasis (Kron.degC M) (ptsResidues M f n A D)).getD ([], [])).2
   split at h
   swap
   · cases h
@@ -759,7 +768,7 @@ theorem supPtsFrontC_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontPtsK3_spec _ _ (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)
@@ -782,10 +791,6 @@ theorem supMobFrontA_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E)
   unfold supMobFrontA at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  simp only at h
-  letI : QCoords (NF M) := coordsOf M
-    ((adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])).1
-    ((adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])).2
   split at h
   swap
   · cases h
@@ -796,7 +801,7 @@ theorem supMobFrontA_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontMobFK3_spec _ _ (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P hn 2)

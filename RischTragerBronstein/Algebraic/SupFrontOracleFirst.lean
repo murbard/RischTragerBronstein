@@ -24,7 +24,7 @@ def supPtsFrontO (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly �
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+        superFrontPtsK2 (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
           (torsOr (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
               (liftK (K := NF M) f) n)
             (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2))
@@ -43,7 +43,7 @@ def supMobFrontO (M e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontMobFK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+        superFrontMobFK2 (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
           (fun P ↦ torsOr
             (torsOracleKH (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P n)
             (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P n 2))
@@ -89,7 +89,7 @@ theorem supPtsFrontO_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontPtsK2_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec
       (torsOracleKH_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
@@ -129,7 +129,7 @@ theorem supMobFrontO_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontMobFK2_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun P hsq hcop ↦ torsOr_spec
       (torsOracleKH_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)

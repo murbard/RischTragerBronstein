@@ -36,16 +36,12 @@ theorem hypPtsFront_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
   unfold hypPtsFront at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  simp only at h
-  letI : QCoords (NF M) := coordsOf M
-    ((adaptBasis (Kron.degC M) (ptsResiduesZ M f 2 (-1) (nfSqrt M) A D)).getD ([], [])).1
-    ((adaptBasis (Kron.degC M) (ptsResiduesZ M f 2 (-1) (nfSqrt M) A D)).getD ([], [])).2
   let ι : NF M →+* Kc := ι0
   have hyK : y ^ 2 = aeval x ((toPoly (liftK (K := NF M) f)).map ι) := by
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
+  have hspec := superFrontPtsK3_spec _ _ (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
     (by norm_num) hyK hgen
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
@@ -70,16 +66,12 @@ theorem hypMobFront_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
   unfold hypMobFront at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  simp only at h
-  letI : QCoords (NF M) := coordsOf M
-    ((adaptBasis (Kron.degC M) (mobResiduesZ M e f 2 (-1) (nfSqrt M) A D)).getD ([], [])).1
-    ((adaptBasis (Kron.degC M) (mobResiduesZ M e f 2 (-1) (nfSqrt M) A D)).getD ([], [])).2
   let ι : NF M →+* Kc := ι0
   have hyK : y ^ 2 = aeval x ((toPoly (liftK (K := NF M) f)).map ι) := by
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
+  have hspec := superFrontMobFK3_spec _ _ (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
     (by norm_num) hyK hgen
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
@@ -104,10 +96,6 @@ theorem supPtsFrontC_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
   unfold supPtsFrontC at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  simp only at h
-  letI : QCoords (NF M) := coordsOf M
-    ((adaptBasis (Kron.degC M) (ptsResidues M f n A D)).getD ([], [])).1
-    ((adaptBasis (Kron.degC M) (ptsResidues M f n A D)).getD ([], [])).2
   split at h
   swap
   · cases h
@@ -118,7 +106,7 @@ theorem supPtsFrontC_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontPtsK3_spec _ _ (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)
@@ -142,10 +130,6 @@ theorem supMobFrontA_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
   unfold supMobFrontA at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  simp only at h
-  letI : QCoords (NF M) := coordsOf M
-    ((adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])).1
-    ((adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])).2
   split at h
   swap
   · cases h
@@ -156,7 +140,7 @@ theorem supMobFrontA_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+  have hspec := superFrontMobFK3_spec _ _ (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
     hgen (isPrimRoot_spec hn hζ) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P hn 2)

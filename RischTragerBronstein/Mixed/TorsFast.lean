@@ -296,7 +296,7 @@ end Once
 
 /-! ### The front end with poles at points -/
 
-/-- `supPtsFrontH` with `superFrontPtsK`, `torsOracleFK`, and `torsSearchK`. -/
+/-- `supPtsFrontH` with `superFrontPtsK2`, `torsOracleFK`, and `torsSearchK`. -/
 def supPtsFrontHF (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B np maxOrd : ℕ) :
     Option Bool :=
   if hM : Kron.irredQ M = true then
@@ -306,7 +306,7 @@ def supPtsFrontHF (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly 
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+        superFrontPtsK2 (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
           (torsOr (torsOracleFK (nfRedAt (M := M) (M.map Rat.num))
               (searchCert (liftK (K := NF M) f) n) (Sup.KerNF.kerNF M)
               (Cantor.hint (nfRedAt (M := M) (M.map Rat.num))

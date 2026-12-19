@@ -212,8 +212,11 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let budC : Option A161Bud :=
     if reference && !nocert && !noBC then some ⟨bcC, dcC, mcC⟩ else none
   let lines ←
+    -- (a183) a non-Kummer curve over a logarithm (`… where y^3 + y = x*log(x)`): the verified
+    -- front end `frontNKLogW`, the same in every mode (`a183NKText`)
+    if let some r := a183NKText s then pure r
     -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
-    if let some r := algTextR s anti srch (!nocert) budC then pure r
+    else if let some r := algTextR s anti srch (!nocert) budC then pure r
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
     -- (`--nocert`: no certificate search and no data proposed by unverified code: the time of
     -- the total deciders alone)
@@ -243,6 +246,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     -- default mode
     else if let (false, some r) := (anti, a179XlExactText s) then
       pure (if total || reference || nocert then r else (towerText s).getD r)
+    -- (a182) one root of any order in a denominator over a tower of exponentials and
+    -- logarithms, not elementary by one component (`a182KumText`: the degree lemma, or `elM`)
+    else if let (false, some r) := (anti, a182KumText s) then pure r
     -- (a89) a root over x, log x, exp(k x) in a denominator, not light (`xlRefuseText`)
     else if let (false, some r) := (anti, xlRefuseText s) then pure r
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
