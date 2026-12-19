@@ -242,6 +242,64 @@ theorem torsOracleF_spec [CharZero K]
   rw [torsOracleF_eq]
   exact torsOracleH_spec redAt cp hred hint hsq hcop
 
+/-- `torsDecideF` with `prinTestKK` checking a proposed kernel relation over `K` first. -/
+def torsDecideFK (ker : List (CPoly K) → Option (List K)) {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
+    (Rp : RedFns p K) (Rq : RedFns q K) (fK : CPoly K) (n : ℕ) {r : ℕ} (α β : Fin r → K)
+    (mu : Fin r → ℕ) (mp mq : ℕ) : Option (Option ℕ) :=
+  if 1 ≤ mp ∧ 1 ≤ mq ∧ prinTestRF Rp fK n α β mu mp = true ∧
+      prinTestRF Rq fK n α β mu mq = true then
+    let t := Nat.gcd (mp * p ^ (mp + mq)) (mq * q ^ (mp + mq))
+    if prinTestKK ker Rp Rq fK n (fK.length - 1) (gammaL α β mu t) (t * ∑ i, mu i) then
+      some (some t) else some none
+  else none
+
+theorem torsDecideFK_eq (ker : List (CPoly K) → Option (List K)) {p q : ℕ} [Fact p.Prime]
+    [Fact q.Prime] (Rp : RedFns p K) (Rq : RedFns q K) (fK : CPoly K) (n : ℕ) {r : ℕ}
+    (α β : Fin r → K) (mu : Fin r → ℕ) (mp mq : ℕ) :
+    torsDecideFK ker Rp Rq fK n α β mu mp mq = torsDecideF Rp Rq fK n α β mu mp mq := by
+  unfold torsDecideFK torsDecideF
+  simp only [prinTestKK_eq]
+
+/-- `torsWithF` with `torsDecideFK`. -/
+def torsWithFK (ker : List (CPoly K) → Option (List K)) (fK : CPoly K) (n : ℕ) {r : ℕ}
+    (α β : Fin r → K) (mu : Fin r → ℕ) (p q mp mq : ℕ) : Option (Option ℕ) :=
+  if hp : p.Prime then
+    if hq : q.Prime then
+      haveI : Fact p.Prime := ⟨hp⟩
+      haveI : Fact q.Prime := ⟨hq⟩
+      match redAt p, redAt q with
+      | some Rp, some Rq => torsDecideFK ker Rp Rq fK n α β mu mp mq
+      | _, _ => none
+    else none
+  else none
+
+theorem torsWithFK_eq (ker : List (CPoly K) → Option (List K)) (fK : CPoly K) (n : ℕ) {r : ℕ}
+    (α β : Fin r → K) (mu : Fin r → ℕ) (p q mp mq : ℕ) :
+    torsWithFK redAt ker fK n α β mu p q mp mq = torsWithF redAt fK n α β mu p q mp mq := by
+  unfold torsWithFK torsWithF
+  simp only [torsDecideFK_eq] <;> rfl
+
+/-- `torsOracleF` with `torsWithFK`. -/
+def torsOracleFK (ker : List (CPoly K) → Option (List K))
+    (hint : List (K × K × ℕ) → Option (ℕ × ℕ × ℕ × ℕ)) (fK : CPoly K) (n : ℕ)
+    (l : List (K × K × ℕ)) : Option (Option ℕ) :=
+  let α : Fin l.length → K := fun q ↦ (l.get q).1
+  let β : Fin l.length → K := fun q ↦ (l.get q).2.1
+  let mu : Fin l.length → ℕ := fun q ↦ (l.get q).2.2
+  match hint l with
+  | none => none
+  | some (p, q, mp, mq) =>
+    if q ≠ p ∧ goodPrime redAt cp fK n α β p = true ∧ goodPrime redAt cp fK n α β q = true then
+      torsWithFK redAt ker fK n α β mu p q mp mq
+    else none
+
+theorem torsOracleFK_eq (ker : List (CPoly K) → Option (List K))
+    (hint : List (K × K × ℕ) → Option (ℕ × ℕ × ℕ × ℕ)) (fK : CPoly K) (n : ℕ) :
+    torsOracleFK redAt cp ker hint fK n = torsOracleF redAt cp hint fK n := by
+  funext l
+  unfold torsOracleFK torsOracleF
+  simp only [torsWithFK_eq] <;> rfl
+
 end Oracle
 
 /-! ### The oracle evaluated once per component -/
@@ -338,7 +396,7 @@ end Once
 
 /-! ### The front end with poles at points -/
 
-/-- `supPtsFrontH` with `superFrontPtsF` and `torsOracleF`. -/
+/-- `supPtsFrontH` with `superFrontPtsK`, `torsOracleFK`, and `torsSearchK`. -/
 def supPtsFrontHF (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B np maxOrd : ℕ) :
     Option Bool :=
   if hM : Kron.irredQ M = true then
@@ -348,14 +406,15 @@ def supPtsFrontHF (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly 
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontPtsF (liftK (K := NF M) f) n ζ
-          (torsOr (torsOracleF (nfRedAt (M := M) (M.map Rat.num))
-              (searchCert (liftK (K := NF M) f) n)
+        superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+          (torsOr (torsOracleFK (nfRedAt (M := M) (M.map Rat.num))
+              (searchCert (liftK (K := NF M) f) n) (Sup.KerNF.kerNF M)
               (Cantor.hint (nfRedAt (M := M) (M.map Rat.num))
                 (searchCert (liftK (K := NF M) f) n) (primesBelow B) np maxOrd
                 (liftK (K := NF M) f) n)
               (liftK (K := NF M) f) n)
-            (torsSearch (liftK (K := NF M) f) n 2))
+            (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs)
+              (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2))
           (nfRoots M) (nfNth M n) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
       else none
     | none => none
@@ -365,6 +424,16 @@ def supPtsFrontHF (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly 
 theorem supPtsFrontHF_eq (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ)
     (B np maxOrd : ℕ) : supPtsFrontHF M f n A D B np maxOrd = supPtsFrontH M f n A D B np maxOrd := by
   unfold supPtsFrontHF supPtsFrontH
-  simp only [superFrontPtsF_eq, torsOracleF_eq] <;> rfl
+  by_cases hM : Kron.irredQ M = true
+  · simp only [hM, ↓reduceDIte]
+    have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
+      (Kron.polyZ_map M (int_of_irredQ hM)).symm
+    rcases nfZeta M n with _ | ζ
+    · rfl
+    · simp only [torsOracleFK_eq, torsOracleF_eq,
+        torsSearchK_eq (nfRedAt (M := M) (M.map Rat.num))
+          (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) _ (redTbl_ok _ _)]
+  · simp [hM]
 
 end Sup

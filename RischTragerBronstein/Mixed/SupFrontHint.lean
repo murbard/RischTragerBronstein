@@ -25,7 +25,7 @@ def supPtsFrontH (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly �
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontPts (liftK (K := NF M) f) n ζ
+        superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
           (torsOr (torsOracleH (nfRedAt (M := M) (M.map Rat.num))
               (searchCert (liftK (K := NF M) f) n)
               (Cantor.hint (nfRedAt (M := M) (M.map Rat.num))
@@ -72,8 +72,8 @@ theorem supPtsFrontH_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPts_spec hC x y hx ι (liftK (K := NF M) f) hn hyK hgen
-    (isPrimRoot_spec hn hζ) _
+  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+    hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec
       (torsOracleH_spec (nfRedAt (M := M) (M.map Rat.num)) _
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) _ hsq hcop)

@@ -543,3 +543,215 @@ plus c002, g018, g040, f002, f021, g025 and `eˣ √(x²+1) √(x²+2)`, on main
   2. **Trig-radical substitution `s = sin x` / `t = tan x`** (`ri092`–`ri095`, `ri082`): odd-cosine integrands `g(sin x) cos x` expand through `T = e^{ix}` to degree-4/8 curves over `ℚ(i)` instead of degree-2 conics in `s = sin x`.
   3. **Two linear radicals** (`ra001`, `ra002`, `r106`): `uDecideMobG` (`Mixed/UnifiedMobRad.lean`) only passes `chainU` (omitting `chebDecide` / algebraic curve routes).
   4. **High-degree biquadratics** (`ri083`, `s0974`, `s1011`, `s1023`: `biquadUText` on degree 4–5 radicands), **`s1086`** (`x (e^{-2x-1} - 2)^{1/3}` in `krDecideC`, 36 s), **`g025`** (`GPoly.hermiteLoop`/`redFrac` over a height-2 log tower), and **`f002`** (degree-4 number field + 380-column system).
+
+## a170 (2026-12-18): multimodular `witWK` + single-eval `superLogDecideK`, linear-radical Möbius variable, and exact quotients over log-exp denominators
+
+### What changed (all proved; untrusted proposals are checked exactly)
+
+* **Multimodular logarithmic witness `witWK` and single-evaluation `superLogDecideK`**
+  (`Mixed/SupWitFast.lean`, `Mixed/TorsFast.lean`, `Mixed/SupFrontHint.lean`,
+  `Algebraic/SupMobFront.lean`, `Algebraic/SupMobFrontIota.lean`,
+  `Algebraic/SupFrontOracleFirst.lean`).
+  * `witWK ker f n d α β mq N`: forms `cols := colsNH f n d (gammaL α β mq N) (N * ∑ q, mq q)`
+    once, tries `ker cols` checked over the field by `relOK cols cs`, and reconstructs `W : BPoly F`
+    via `unflatten n d (combCols cols cs)` (`relOK_sound_W` lifts `relOK` directly to `toB W ≠ 0`,
+    `degX W ≤ (N * ∑ q, mq q) / n`, `degY W < n`, and `VanishAtN`, avoiding syntactic equality with
+    `nullSearch`), falling back to `witW` only if `ker` fails (`witWK_spec`, `witWK_isSome`).
+  * `logJTK` and `superLogDecideK`: memoize `torsJ` across `List.finRange (dim F)` once, return
+    `some false` immediately on `some none` (`torsJ` skips zero coordinates of the residue vector),
+    build each nonzero component's witness once via `witWK`, and pass the memoized array into
+    `logMT` (`superLogDecideK_spec`, `superFrontFK_eq`, `superFrontK_spec`, `superFrontPtsK_spec`,
+    `superFrontMobFK_spec`).
+  * `SupMobFront*` and `TorsFast`: wire `superFrontPtsK (Sup.KerNF.kerNF M)` and
+    `superFrontMobFK (Sup.KerNF.kerNF M)` together with adapted `ℚ`-coordinate bases (`adaptBasis`
+    on `ptsResiduesZ`/`mobResiduesZ`/`mobResidues`, reducing nonzero residue components from 6 to
+    1–2 over sextic fields) into `hypPtsFront`, `hypMobFront`, `supPtsFront`, `supMobFront`,
+    `supPtsFrontA`, `supMobFrontA`, `supPtsFrontC`, `supPtsFrontO`, `supMobFrontO`, `supPtsFrontH`;
+    fix `ptsShowCore` in `SupMobFront.lean` so antiderivative display memoizes `logJTK` instead of
+    re-evaluating `logJ` 12 times inside `logMT`; and add `torsOracleFK` (`prinTestKK` with
+    `prinTestRF`, `torsOracleFK_eq`) and `torsSearchK` (`redTbl`) to `TorsFast.supPtsFrontHF`
+    (`supPtsFrontHF_eq`).
+* **Proved Möbius / linear-radical change of variable** (`Mixed/LinRadMob.lean`, `CLI/Parse.lean`).
+  * Because `mobX α β γ δ k` wraps `(α + (−γ) w^k)⁻¹` in `.inv` even when `γ = 0`, `polyOf`
+    previously failed on transformed polynomial radicands and `chebMono` failed on `.inv(3 + 0 w²)`.
+    `radPolyNorm` (`radPolyNorm_ok`, via `uDecideRNG_spec` + `KS.rootSplit` even when denominator
+    factors are constant) normalizes transformed radicands back to `ofPolyU r₀`; `uDecideCGRat`
+    (`uDecideCGRat_ok`, via structural rational extraction `monoRat_val`) reduces node-free factors
+    to constants for `chebRun`; and `mobInnerD` (`mobInnerD_ok`) chains `chainU`, `chebFastD`,
+    `uDecideCGRat`, `uDecideCovF` (`x = u^g`), `uDecideSGR` (superelliptic residues at infinity over
+    `ℚ`), and `uDecide` guarded by `smallRadOrdDeg e 2 4`.
+  * For two linear radicals of equal or non-dividing orders (`ra002`: two order-6 radicals),
+    `MFLin.mfLinRun` (`mfLinRun_spec`) generalizes `MonoFresh` to signed integer powers `root(nᵢ, Lᵢ)^{zᵢ}`
+    at a pair of linear radicals (`z₁ > 0`, `z₂ ≠ 0`, `gcd(|z₁|, n₁) = gcd(|z₂|, n₂) = 1`), rewriting
+    the product into one fresh radical `root(N, L₁^{e₁} L₂^{e₂})` where one exponent equals `N − 1`
+    when `n₁ = n₂` (`e₁ + e₂ = N`), so `radPolyNorm` extracts a single Möbius radical
+    `root(6, (3x + 2)/(7x + 5))` and `uDecideMobLin` reduces `ra002` to a rational Chebyshev
+    monomial (`linRadMobDecide_ok`).
+* **Exact derivatives and certified antiderivatives over transcendental denominators**
+  (`Mixed/UnifiedExactNZ.lean`, `CLI/Parse.lean`).
+  * `sInv` (`val_sInv`) splits `.inv (a · b)` into `.inv a · .inv b` so multi-factor denominators
+    `(-x - 1)(x - 3)(L₁ L₂ + 3)²` invert atom-by-atom; `nf3_of_nf3B` and `nzRec_of_nzRecB` bridge
+    bounded `EX.nf3B` (`EX.nfBound`) and `RXN.nzRecB` (`RXN.elimQB`) to exact `LD.nf3` and
+    `RN.nzRec_ne`, allowing `exCheckN` (`exCheckN_hei`), `exDecideN` (`exDecideN_spec`), and
+    `exAntiFindN` (`exAntiFindN_deriv`) to verify `(q F)′ + ∑ cᵢ uᵢ′/uᵢ` over height-2 logarithmic
+    denominators without running `paramLimC` → `GPoly.hermiteLoop`/`redFrac`. Candidate solving in
+    `EXSN.candsN` uses rational point evaluation (`ptsRows`) so distinct denominator powers never
+    cross-multiply past `EX.rowBound`, and `EXSN.heavyTowerDen` gates height-2+ multi-primitive
+    squared denominators out of unguarded `integrateTF`/`uDecideS` fallbacks.
+
+### Before / after on the 22 target inputs (25 s limit, Mac mini)
+
+| id | integrand | before `--ref` | before default | after `--ref` | after default | after `--total` | after `--nocert` |
+|---|---|---|---|---|---|---|---|
+| `ri101` | `1/((1 - x^3)^(1/3)*(x + 1))` | TIMEOUT (25.00s) | U (16.06s) | **E (2.40s)** | **E (2.20s)** | **E (2.24s)** | **E (1.04s)** |
+| `ri102` | `x/((1 - x^3)^(1/3)*(x + 1))` | TIMEOUT (25.00s) | U (16.06s) | **E (3.03s)** | **E (4.06s)** | **E (4.05s)** | **E (1.70s)** |
+| `ri103` | `(2 - 3*x)/((x*(1 - 2*x)*(1 - x))^(1/3)*(1 - 3*x))` | TIMEOUT (25.03s) | U (16.07s) | **E (1.38s)** | **E (2.68s)** | **E (2.76s)** | **E (1.46s)** |
+| `ri104` | `(5*x^2 + 3*x + 2)/((1 - x^3)^(1/3)*(x^2 - x + 1))` | TIMEOUT (25.01s) | U (16.05s) | TIMEOUT (25.00s) | U (16.05s) | U (16.07s) | TIMEOUT (25.01s) |
+| `ri109` | `(1 - x^3)^(1/3)/(x + 1)` | TIMEOUT (25.00s) | U (16.04s) | **E (1.70s)** | **E (4.06s)** | **E (4.06s)** | **E (1.76s)** |
+| `ri110` | `(1 - x^3)^(1/3)/(x^2 - x + 1)` | TIMEOUT (25.00s) | U (16.05s) | **E (4.92s)** | **E (5.24s)** | **E (5.80s)** | **E (4.84s)** |
+| `ri112` | `(1 - x^3)^(1/3)/(x + 2)` | TIMEOUT (25.01s) | U (16.05s) | U (13.43s) | U (16.05s) | U (16.06s) | TIMEOUT (25.00s) |
+| `ri122` | `(x + 1)/((1 - x^3)^(1/3)*(x^2 - x + 1))` | TIMEOUT (25.00s) | U (16.05s) | **E (3.55s)** | **E (4.04s)** | **E (4.87s)** | **E (3.49s)** |
+| `ri123` | `(x + 1)^2/((1 - x^3)^(1/3)*(x^3 + 1))` | TIMEOUT (25.00s) | U (16.05s) | **E (3.65s)** | **E (4.05s)** | **E (4.92s)** | **E (3.45s)** |
+| `ra024` | `(7*x + 5)/((3*x + 2)*(27*x^3 - 8)^(1/3))` | TIMEOUT (25.00s) | U (16.05s) | **E (1.77s)** | **E (4.06s)** | **E (4.07s)** | **E (1.85s)** |
+| `ri087` | `1/((x^3 - 1)*(x^3 + 2)^(1/3))` | TIMEOUT (25.00s) | U (16.05s) | **E (8.72s)** | **E (9.03s)** | **E (9.93s)** | **E (8.89s)** |
+| `ri089` | `1/((x^3 + 3*x^2 + 3*x)*(x^3 + 3*x^2 + 3*x + 3)^(1/3))` | TIMEOUT (25.00s) | U (16.05s) | **E (8.83s)** | **E (9.09s)** | **E (9.93s)** | **E (9.01s)** |
+| `f470` | `x*y/(y + x) where y**3 = -x**3 + 2*x**2 + 3*x + 1` | TIMEOUT (25.02s) | TIMEOUT (25.01s) | TIMEOUT (25.01s) | TIMEOUT (25.01s) | TIMEOUT (25.01s) | TIMEOUT (25.01s) |
+| `f480` | `1/(x + 1)/(y + x) where y**3 = -3*x**3 - 2*x**2 - 1` | TIMEOUT (26.38s) | ? (24.56s) | TIMEOUT (25.00s) | TIMEOUT (25.00s) | TIMEOUT (25.00s) | TIMEOUT (25.00s) |
+| `f021` | `1/(x*y) where y**3 = -x**3 + 2*x**2 - 2*x + 2` | N (12.27s) | N (12.18s) | **N (11.64s)** | **N (11.40s)** | **N (11.48s)** | **N (12.02s)** |
+| `f002` | `1/(x + 2)/(y + 1) where y**2 = 3*x**4 + 2*x**2 - x + 3` | TIMEOUT (25.00s) | TIMEOUT (25.00s) | TIMEOUT (25.00s) | TIMEOUT (25.00s) | TIMEOUT (25.00s) | TIMEOUT (25.00s) |
+| `r106` | `(3*x + 2)^(3/2)/(7*x + 5)^(7/6)` | TIMEOUT (25.00s) | U (16.06s) | **N (0.04s)** | **N (0.04s)** | **N (0.04s)** | **N (0.04s)** |
+| `ra001` | `1/((3*x + 2)^(5/2)*(7*x + 5)^(7/6))` | TIMEOUT (25.00s) | U (16.06s) | **N (0.04s)** | **N (0.04s)** | **N (0.04s)** | **N (0.05s)** |
+| `ra002` | `(7*x + 5)^(11/6)/(3*x + 2)^(7/6)` | TIMEOUT (25.00s) | U (16.05s) | **N (0.04s)** | **N (0.05s)** | **N (0.05s)** | **N (0.05s)** |
+| `s0717` | `(3 - x)**(1/4)*sqrt(-2*x**3 + x**2 - 3*x - 2)` | TIMEOUT (25.00s) | U (16.04s) | **N (0.04s)** | **N (0.05s)** | **N (0.04s)** | **N (0.04s)** |
+| `s0737` | `(2*x + 3)**(1/5)*sqrt(3*x**2 - 3*x - 3)` | TIMEOUT (25.00s) | U (16.05s) | **N (0.04s)** | **N (0.04s)** | **N (0.04s)** | **N (0.04s)** |
+| `g025` | `3*((-x-1)*(x-3)*(x-1)*(L1*L2+3) + ...)*exp(x)/((-x-1)*(x-3)*(L1*L2+3)**2)` | TIMEOUT (25.00s) | U (16.03s) | **E (0.14s)** | **E (0.15s)** | **E (0.15s)** | **E (0.15s)** |
+
+### Not done, and why
+
+1. **Final exactness linear system `exactTest` over `NF M` (`ri104`, and the 8–9 s tail of `ri087`,
+   `ri089`)**: On `ri104` `(5x² + 3x + 2)/((1 − x³)^{1/3}(x² − x + 1))`, `witWK` reconstructs the
+   logarithmic witnesses `Wⱼ` over the sextic field in ~1.5 s, after which `superLogDecideK` calls
+   `exactTest` (`Algebraic/SupLogAlgo.lean`) → `CPoly.linSolve` over `NF M` on the degree-bounded
+   exactness basis `basisN n (deg f) (boundH + n)` (~150–200 columns over `ℚ[θ]/(M)` when `D` is
+   quadratic or cubic). Adding a multimodular `linSolveNF` proposer for `exactTest` checked by
+   multiplying out `M · f · v′ = T` in `BPoly (NF M)` is the direct next step.
+2. **`orderSearchR` in `Algebraic/SupRedOrder.lean` (`ri112`, `f470`, `f480`, `f002`, and ~10 s of
+   `f021`)**: `TorsFast.prinTestRF` uses linear-time `colsNG` + `KerP.kerModP` over `𝔽_p`, whereas
+   `orderSearchR` (called by `SupTorsRedO.torsOracleK` in `SupMobFront*`, below the `SupMobFront`
+   import cut) still calls `prinTestR` = `nullSearch (colsN ...)` (quadratic jet powers + one
+   elimination per column) up to `bound = 80` orders × 2 primes = 160 times when a divisor is
+   non-torsion (`N`). In addition, `radCurveText` (`CLI/Parse.lean`, used for `... where y^n = ...`
+   inputs `f470`, `f480`, `f002`) invokes `refTextE` without passing `a161DefBud`, so the 60-step
+   certificate budget does not cap `... where ...` curve inputs. Replacing `prinTestR` inside
+   `orderSearchR` via `@[csimp]` (or wiring `torsOracleFK` into `SupMobFront*`) and passing
+   `a161DefBud` in `radCurveText` will address both.
+
+Continues `notes/speed-gates-notes.md` (after `## a166`, resolving bottleneck #2 on `ri092`–`ri095`, `ri082`, plus `r504` and `r507` from `notes/survey161.md` cluster 1).
+
+## a171 (2026-12-18): trigonometric-radical parity substitutions, `L = tan u` beside `(c(1 + L²))^{1/n}`, and `acos L` / `asin L` beside linear square roots
+
+### Why the seven inputs failed or timed out
+
+* **`ri092`–`ri095` and `ri082`** (trigonometric radicals):
+  `(sin² x + 5 cos² x)^{5/2} cos x`, `(−5 sin² x − cos² x)^{3/2} cos x`,
+  `cos x cos(2x)/(2 − 5 sin² x)^{3/2}`,
+  `(−2(sin x − 1) cos³ x + sin x cos(2x))/(√(sin² x − 5) sin² x)`, and
+  `cos² x/√(cos⁴ x + cos² x + 1)`.
+  In `default` and `--total`, `integratePE` / `radTrigDecide` only substituted `u = tan(c x)` when
+  the trigonometric functions were already written as `sin/cos`, and otherwise fell back to the
+  half-angle substitution `u = tan(x/2)`, doubling the degree of every trigonometric polynomial
+  inside a radical (e.g. `cos⁴ x + cos² x + 1` became a degree-8 hyperelliptic radicand in `u`).
+  In `--ref` and `--nocert`, `vsub` (`vDecideX`, `Mixed/UnifiedSinSub.lean`) required a literal
+  top-level factor `cos x` or `sin x` with argument `x` alone (`a = 1`, `b = 0`) and routed only to
+  `uDecideKA` / `uDecideX` (missing Chebyshev/biquadratic/denominator-clearing routes and `ri095`'s
+  sum of an odd-`cos` term and an odd-`sin` term), so all five fell through to `T = e^{i x}` over
+  `ℚ(i)` and exceeded 25–40 s.
+* **`r507`** `(3x + 2)² atan(3x + 2)/(9x² + 12x + 5)^{1/3}` (`notes/survey161.md`, cluster 1):
+  `9x² + 12x + 5 = 1 + (3x + 2)²`, an arctangent of `L = 3x + 2` beside a cube root of `1 + L²`.
+  `Mixed/TanSub.lean` handled only `n = 2` (`√(1 + L²)`), and after `W = (1 + i L)/(1 − i L) = e^z`
+  the cube root `Y = (W + 1)(1 + L²)^{1/3}` satisfies `Y³ = 4 W (W + 1)` over the exponential level
+  `W` with denominator powers of `W + 1` (a factor of `A(W) = 4 W (W + 1)`, not a full power of
+  `A(W)`).
+* **`r504`** `√7 √x / (3 acos(5x) + 2)` (`notes/survey161.md`, cluster 1):
+  combines the arccosine node `2 atan(√(1 − 25x²)/(1 + 5x))` (in an affine denominator
+  `3 acos(5x) + 2`), the linear radical `√x`, and the constant radical `√7`, so `default` reported
+  "several different radicals" and `--ref` reported "outside the class of uDecide".
+
+### What was proved and wired
+
+1. **`Mixed/TrigSinSub.lean`** (`Uni.trigSinCosTan_spec`):
+   - `Uni.hei_of_uok`: any `UOK` decider returning `some true` on `e` yields
+     `HasElementaryIntegral (UE.val x ρ e)` in *any* differential field realizing `e`, without
+     needing `UE.Gen` (restrict to the `DerivClosed` subfield generated over the constants of `E`
+     by `x` and `ρ(e.nodes)`, apply `UOK`, and lift back by `HasElementaryIntegral.over_ext`).
+   - `Uni.sinCosSubG_spec` & `Uni.sinCosSubG_hei`: two-state parity reading `parV` in `C` (`b = true`,
+     `u = S`, `S′ = a C`, `C² = 1 − S²`) or `S` (`b = false`, `u = C`, `C′ = −a S`, `S² = 1 − C²`)
+     for any `a ∈ ℚ \ {0}`, rescaling the derivation by `(±1/(a V))` and adjoining the complementary
+     trig generator and `x` (`x′ = 1`, primitive) as a two-step elementary tower for the `false`
+     direction (`HasElementaryIntegral` equivalence when `TE.Gen` holds, and unconditional
+     `HasElementaryIntegral` on `some true` without `TE.Gen`).
+   - `Uni.tanSubG_spec` & `Uni.tanSubG_hei`: two-state `C`-parity reading `parTan` in `t = S/C`
+     (`S = t C`, `C² = (1 + t²)⁻¹`, `(a(1 + t²))⁻¹ dt/dx = 1`), handling arbitrary even-degree
+     combinations such as `cos² x / √(cos⁴ x + cos² x + 1)`.
+   - `Uni.trigSinCosTanG_spec`, `Uni.trigSubUD_ok`: combines `chebDecide`, `bqPartD` (`uDecideKA`,
+     `uDecideORX`), `uDecideKX`, and denominator clearing inside radicals (`RSQ.sqRun`), plus
+     top-level parity distribution `splitTermsTE` (`HasElementaryIntegral.add` + `trigSingleG_hei`
+     when every distributed term is decided elementary, deciding `ri095`).
+2. **`Mixed/TanSubRad.lean`** (`Differential.SuperData.four_dl_branch`,
+   `Curves.MT.MTower.krDecideBr_correct`, `Curves.MT.Front.rootCompBr_spec`,
+   `Uni.uDecideKRBr_spec`, `Uni.ext_const_sq`, `Uni.TNR.tnRadDecide_spec`):
+   - `SuperData.four_dl_branch` and `MTower.krDecideBr_correct`: on `yⁿ = A(t)` over an exponential
+     level `t` with `A(0) = 0`, `A` squarefree, and `gcd(n, deg A) = 1`, `(0, 0)` is the unique
+     place above `t = 0` (`ordAt t = n`). Any `w ≠ 0` with `Supp w` (no zeros or poles over `t ≠ 0`)
+     makes `wⁿ t⁻ʳ` (`r = ord_{(0,0)} w`) have order `0` at every finite place, hence constant
+     (`const_of_ordAt_zero`), so `four j (dl w) = 0` for all `0 < j < n`. `rootCompBr` factors
+     `A(t) = t^r A₁(t)`, strips `A₁` and `t` separately from a component denominator, and pads the
+     numerator by `t^{r l − u}` so denominators dividing `t^u A₁(t)^l` (such as `(W + 1)^4` with
+     `A(W) = 4 W (W + 1)`) reduce directly to one `rdeOKFr` call with no cyclotomic field or torsion
+     oracle (`uDecideKRBr`).
+   - `Uni.ext_const_sq`: reusable finite constant quadratic extension `F(√κ)` in `Type` (`κ ∈ ℚ \ {0}`,
+     `AdjoinRoot` of an irreducible factor of `X² − κ`, `isElementaryExtension_of_finiteDimensional`,
+     `γ² = κ`, `γ ≠ 0`, `γ′ = 0`).
+   - `Uni.TNR.tnRadDecide`: in `E(i)` (`i² = −1`), `z = 2 i atan L`, `W = (1 + i L)/(1 − i L)`,
+     `Y = (W + 1) root(n, c(1 + L²))` (`Yⁿ = 4 c W (W + 1)^{n − 2}`) under `((1 + L²)/(2 i p)) d/dx`,
+     with a two-state `i`-parity reader `sgW`, routed to `uDecideKRBr`, `uDecideRPF`, `uDecideSQ`,
+     `uDecideBr .x`, `uDecideS`.
+3. **`Mixed/AcosRadSub.lean`** (`Uni.ACR.acosRadDecide_spec`):
+   - `stripConstRoots_val`, `deriv_eq_zero_of_pow_rat`: top-level constant roots `root(k, r)`
+     (`k ≥ 1`, `r ∈ ℚ \ {0}`) have nonzero constant values in `E` and factor out cleanly.
+   - Two applications of `ext_const_sq` adjoin `i` (`i² = −1`) and `γ` (`γ² = 2 p / cₓ`) to `E`;
+     with `u₀ = val (AT.arcU ac L)` (`u₀′ = p / C`, `C = √(1 − L²)`), `z = i (u₀ + β / α)`
+     (matching any affine arc subterm `b₀ + a₀ · arc` discovered by `arcLinOf`) and
+     `T = L − i C = exp z` under `(−i C / p) d/dx`, `θ = γ T √(d₀ + cₓ x)` satisfies
+     `θ² = T (T² + b_mid T + 1)`. A `(Bool × Bool)` `(i, γ⁻¹)`-parity reader `sgT` produces a
+     `ℚ`-coefficient `UE` in `z`, `T`, `θ`, decided by `acosRadUD`.
+4. **CLI wiring** (`RischTragerBronstein/CLI/Parse.lean`):
+   - `a171TrigSubText` (using `polyBase`/`polyRatio` to extract any common linear angle `q + a x`
+     across integer-multiple trig arguments, plus optional certified antiderivative display in
+     `u = sin(…)` / `cos(…)` / `tan(…)`): wired after `vsub` in `refTextE` (before `trigV` and
+     `half`), before `totalPE` / `integratePE` half-angle expansion in `totalText`, `integrateCore`,
+     and `integrateTextQuick`, and in `a171Late`.
+   - `a171TanRadText` and `a171AcosRadText`: wired in `a171Late` (`refText`) and after
+     `rootTrigDecide` in `integrateCore` and `integrateTextQuick`.
+   - New modules for `RischTragerBronstein.lean`:
+     `RischTragerBronstein.Mixed.TrigSinSub`,
+     `RischTragerBronstein.Mixed.TanSubRad`,
+     `RischTragerBronstein.Mixed.AcosRadSub`.
+
+### Before / after on the seven target inputs and four-mode benchmark
+
+| id | integrand | before (`--ref` / `default`) | after (`default` / `--total` / `--ref` / `--nocert`) |
+|---|---|---|---|
+| `ri092` | `(sin(x)^2 + 5*cos(x)^2)^(5/2)*cos(x)` | > 25 s timeout / 16 s limit | **E** (0.32 s / 0.35 s / 0.04 s / 0.04 s; antiderivative in `u = sin(x)`) |
+| `ri093` | `(-5*sin(x)^2 - cos(x)^2)^(3/2)*cos(x)` | > 25 s timeout / 16 s limit | **E** (0.05 s / 0.05 s / 0.04 s / 0.04 s) |
+| `ri094` | `cos(x)*cos(2*x)/(2 - 5*sin(x)^2)^(3/2)` | > 25 s timeout / 16 s limit | **E** (0.08 s / 0.08 s / 0.06 s / 0.07 s) |
+| `ri095` | `(-2*(sin(x) - 1)*cos(x)^3 + sin(x)*cos(2*x))/(sqrt(sin(x)^2 - 5)*sin(x)^2)` | > 25 s timeout / 16 s limit | **E** (0.07 s / 0.08 s / 0.07 s / 0.07 s; parity split) |
+| `ri082` | `cos(x)^2/sqrt(cos(x)^4 + cos(x)^2 + 1)` | > 25 s timeout / 16 s limit | **E** (1.06 s / 1.09 s / 0.95 s / 0.40 s; `u = tan(x)`) |
+| `r507` | `(3*x + 2)^2*atan(3*x + 2)/(9*x^2 + 12*x + 5)^(1/3)` | `outside the class` (0.31 s) / `unsupported` (0.50 s) | **N** (2.00 s / 2.94 s / 2.26 s / 2.19 s) |
+| `r504` | `sqrt(7)*sqrt(x)/(3*acos(5*x) + 2)` | `outside the class` (2.33 s) / `unsupported` (2.60 s) | **N** (0.07 s / 3.53 s / 2.55 s / 1.39 s) |
+
+Four-mode benchmark on 5529 vectors (5514 baseline + 15 new a171 vectors; zero changed answers against `tests/baseline*.txt`):
+* `default` (20 s): `ok 5529, wrong 0, timeout(20s) 0, no answer/rejected 0` (2390.3 s, slowest 8.67 s)
+* `--total` (20 s): `ok 5529, wrong 0, timeout(20s) 0, no answer/rejected 0, outside the class 0` (2593.1 s, slowest 8.80 s)
+* `--ref` (20 s): `ok 5529, wrong 0, timeout(20s) 0, no answer/rejected 0, outside the class 0` (1371.3 s, slowest 7.99 s)
+* `--nocert` (60 s): `ok 5529, wrong 0, timeout(60s) 0, no answer/rejected 0, outside the class 0` (1363.7 s, slowest 8.79 s)

@@ -3,6 +3,7 @@ import RischTragerBronstein.Algebraic.SupLogOracle
 import RischTragerBronstein.Algebraic.NFRootsZ
 import RischTragerBronstein.Algebraic.NFSplit
 import RischTragerBronstein.Algebraic.SupTorsRedO
+import RischTragerBronstein.Mixed.SupWitFast
 
 /-!
 # Even-degree hyperelliptic curves over the field of one branch point
@@ -115,137 +116,9 @@ def nfRoots (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (S : CPoly (NF M)) :
 def nfSqrt (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (c : NF M) : NF M :=
   ((NFC.rootsInZ M [-c, 0, 1]).getD []).headD 0
 
-/-- **The front end**: `∫ (A₀/D + (A₁/D) y)` on `y² = f(x)`, at the root `e` of `f` in
-`ℚ[θ]/(M)`. -/
-def hypMobFront (M e f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) : Option Bool :=
-  if hM : Kron.irredQ M = true then
-    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    superFrontMobF (liftK (K := NF M) f) 2 (-1)
-      (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P 2 2)
-        (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P 2)) (nfRoots M) (nfSqrt M)
-      (NFC.mk M e) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
-  else none
-
-/-- **Odd degree with poles**: `∫ (A₀/D + (A₁/D) y)` on `y² = f(x)`, `deg f` odd, the poles of
-the integrand outside the branch points having coordinates in `ℚ[θ]/(M)`. -/
-def hypPtsFront (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) : Option Bool :=
-  if hM : Kron.irredQ M = true then
-    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    superFrontPts (liftK (K := NF M) f) 2 (-1)
-      (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 2)
-        (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B (liftK (K := NF M) f) 2))
-      (nfRoots M) (nfSqrt M) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
-  else none
-
 /-- Untrusted `n`-th roots in `ℚ[θ]/(M)`. -/
 def nfNth (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (c : NF M) : NF M :=
   ((NFC.rootsInZ M (xnMinus n c)).getD []).headD 0
-
-/-- **`yⁿ = f(x)`, `gcd(n, deg f) = 1`, with poles**: `∫ ∑_{j<n} (Aⱼ/D) yʲ` over `ℚ[θ]/(M)`,
-`z` a primitive `n`-th root of unity there (checked). -/
-def supPtsFront (M z f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
-    Option Bool :=
-  if hM : Kron.irredQ M = true then
-    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    if 0 < n ∧ isPrimRoot M n (NFC.mk M z) = true then
-      superFrontPts (liftK (K := NF M) f) n (NFC.mk M z)
-        (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2)
-          (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
-            (liftK (K := NF M) f) n))
-        (nfRoots M) (nfNth M n) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
-    else none
-  else none
-
-/-- **`yⁿ = f(x)`, `n ∣ deg f`**: the branch point `e` moved to infinity, over `ℚ[θ]/(M)`. -/
-def supMobFront (M z e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
-    Option Bool :=
-  if hM : Kron.irredQ M = true then
-    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    if 0 < n ∧ isPrimRoot M n (NFC.mk M z) = true then
-      superFrontMobF (liftK (K := NF M) f) n (NFC.mk M z)
-        (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P n 2)
-          (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P n))
-        (nfRoots M) (nfNth M n) (NFC.mk M e) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
-    else none
-  else none
-
-/-- Adjoin `n`-th roots of the rationals `cs` to `ℚ[θ]/(M)` (untrusted field construction: the
-front ends only use the resulting polynomial, whose irreducibility they re-check). -/
-def extNth (n : ℕ) : List ℚ → CPoly ℚ → CPoly ℚ
-  | [], M => M
-  | c :: cs, M =>
-    if hM : Kron.irredQ M = true then
-      haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-      if ((NFC.rootsInZ M (xnMinus n (c : NF M))).getD []).isEmpty then
-        match NFC.extStep M (xnMinus n (c : NF M)) with
-        | some ⟨M', _⟩ => extNth n cs M'
-        | none => extNth n cs M
-      else extNth n cs M
-    else M
-
-/-- **The field of the poles** (untrusted construction, as `extNth`): adjoin to `ℚ[θ]/(M)` the
-roots of the part of `D` prime to `f`, then `n`-th roots of `f` at these roots, as long as the
-degree stays at most `8`. -/
-def extField (n : ℕ) (f D : CPoly ℚ) : ℕ → CPoly ℚ → CPoly ℚ
-  | 0, M => M
-  | fuel + 1, M =>
-    if hM : Kron.irredQ M = true then
-      haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-      if 8 < Kron.degC M then M else
-      let fK := liftK (K := NF M) f
-      let S := sqfreePart (trim (nbPartK fK (liftK (K := NF M) D)))
-      let rs := (nfRoots M S).dedup
-      if rs.length + 1 < (trim S).length then
-        match NFC.extStep M (divMod S (prodLin rs)).1 with
-        | some ⟨M', _⟩ => extField n f D fuel M'
-        | none => M
-      else
-        match rs.find? fun α ↦
-            ((NFC.rootsInZ M (xnMinus n (evalC fK α))).getD []).isEmpty with
-        | some α =>
-          match NFC.extStep M (xnMinus n (evalC fK α)) with
-          | some ⟨M', _⟩ => extField n f D fuel M'
-          | none => M
-        | none => M
-    else M
-
-/-- A primitive `n`-th root of unity in `ℚ[θ]/(M)`, if one is found. -/
-def nfZeta (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) : Option (NF M) :=
-  ((NFC.rootsInZ M (xnMinus n (1 : NF M))).getD []).find? (isPrimRoot M n)
-
-/-- `supPtsFront` with `ζₙ` found in the field. -/
-def supPtsFrontA (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
-    Option Bool :=
-  if hM : Kron.irredQ M = true then
-    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    match nfZeta M n with
-    | some ζ =>
-      if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontPts (liftK (K := NF M) f) n ζ
-          (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2)
-            (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
-              (liftK (K := NF M) f) n))
-          (nfRoots M) (nfNth M n) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
-      else none
-    | none => none
-  else none
-
-/-- `supMobFront` with `ζₙ` found in the field. -/
-def supMobFrontA (M e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
-    Option Bool :=
-  if hM : Kron.irredQ M = true then
-    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-    match nfZeta M n with
-    | some ζ =>
-      if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontMobF (liftK (K := NF M) f) n ζ
-          (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P n 2)
-            (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P n))
-          (nfRoots M) (nfNth M n) (NFC.mk M e) (A.map (liftK (K := NF M)))
-          (liftK (K := NF M) D)
-      else none
-    | none => none
-  else none
 
 /-! ### A `ℚ`-basis adapted to the residues
 
@@ -341,25 +214,187 @@ def adaptBasis (d : ℕ) (vs : List (List ℚ)) : Option (List (List ℚ) × Lis
 
 end QLin
 
+/-- The residues at the finite non-branch poles for a given `n`-th root of unity `ζ` (untrusted). -/
+def ptsResiduesZ (M f : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (ζ : NF M)
+    (nthF : NF M → NF M) (A : List (CPoly ℚ)) (D : CPoly ℚ) : List (CPoly ℚ) :=
+  let fK := liftK (K := NF M) f
+  let DK := liftK (K := NF M) D
+  let AK := A.map (liftK (K := NF M))
+  let as := (nfRoots M (nbPartK fK DK)).dedup
+  let bs := as.map fun α ↦ nthF (evalC fK α)
+  let a : Fin as.length → NF M := fun i ↦ as.get i
+  let b : Fin as.length → NF M := fun i ↦ bs.getD i 0
+  let dat := (List.range (n - 1)).map fun k ↦
+    (compData fK DK (nbPartK fK DK) n (k + 1) (AK.getD (k + 1) []) a).getD ([], [], [], [])
+  let G : Fin as.length → BPoly (NF M) := fun i ↦ [] :: dat.map fun d ↦ [d.2.1.getD i 0]
+  (List.finRange as.length).flatMap fun i ↦
+    (List.range n).map fun k ↦ (resK ζ a b G i k).1
+
+/-- The residues on the Möbius-transformed curve for a given `n`-th root of unity `ζ` (untrusted). -/
+def mobResiduesZ (M e f : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (ζ : NF M)
+    (nthF : NF M → NF M) (A : List (CPoly ℚ)) (D : CPoly ℚ) : List (CPoly ℚ) :=
+  match mobData (liftK (K := NF M) f) n (NFC.mk M e) (A.map (liftK (K := NF M)))
+      (liftK (K := NF M) D) with
+  | none => []
+  | some (P, A', D') =>
+    let as := (nfRoots M (nbPartK P D')).dedup
+    let bs := as.map fun α ↦ nthF (evalC P α)
+    let a : Fin as.length → NF M := fun i ↦ as.get i
+    let b : Fin as.length → NF M := fun i ↦ bs.getD i 0
+    let dat := (List.range (n - 1)).map fun k ↦
+      (compData P D' (nbPartK P D') n (k + 1) (A'.getD (k + 1) []) a).getD ([], [], [], [])
+    let G : Fin as.length → BPoly (NF M) := fun i ↦ [] :: dat.map fun d ↦ [d.2.1.getD i 0]
+    (List.finRange as.length).flatMap fun i ↦
+      (List.range n).map fun k ↦ (resK ζ a b G i k).1
+
+/-- **The front end**: `∫ (A₀/D + (A₁/D) y)` on `y² = f(x)`, at the root `e` of `f` in
+`ℚ[θ]/(M)`. -/
+def hypMobFront (M e f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) : Option Bool :=
+  if hM : Kron.irredQ M = true then
+    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    let TU := (adaptBasis (Kron.degC M) (mobResiduesZ M e f 2 (-1) (nfSqrt M) A D)).getD ([], [])
+    letI : QCoords (NF M) := coordsOf M TU.1 TU.2
+    superFrontMobFK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 (-1)
+      (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P 2 2)
+        (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P 2)) (nfRoots M) (nfSqrt M)
+      (NFC.mk M e) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
+  else none
+
+/-- **Odd degree with poles**: `∫ (A₀/D + (A₁/D) y)` on `y² = f(x)`, `deg f` odd, the poles of
+the integrand outside the branch points having coordinates in `ℚ[θ]/(M)`. -/
+def hypPtsFront (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) : Option Bool :=
+  if hM : Kron.irredQ M = true then
+    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    let TU := (adaptBasis (Kron.degC M) (ptsResiduesZ M f 2 (-1) (nfSqrt M) A D)).getD ([], [])
+    letI : QCoords (NF M) := coordsOf M TU.1 TU.2
+    superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 (-1)
+      (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) 2 2)
+        (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B (liftK (K := NF M) f) 2))
+      (nfRoots M) (nfSqrt M) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
+  else none
+
+/-- **`yⁿ = f(x)`, `gcd(n, deg f) = 1`, with poles**: `∫ ∑_{j<n} (Aⱼ/D) yʲ` over `ℚ[θ]/(M)`,
+`z` a primitive `n`-th root of unity there (checked). -/
+def supPtsFront (M z f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
+    Option Bool :=
+  if hM : Kron.irredQ M = true then
+    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    if 0 < n ∧ isPrimRoot M n (NFC.mk M z) = true then
+      superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n (NFC.mk M z)
+        (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2)
+          (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
+            (liftK (K := NF M) f) n))
+        (nfRoots M) (nfNth M n) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
+    else none
+  else none
+
+/-- **`yⁿ = f(x)`, `n ∣ deg f`**: the branch point `e` moved to infinity, over `ℚ[θ]/(M)`. -/
+def supMobFront (M z e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
+    Option Bool :=
+  if hM : Kron.irredQ M = true then
+    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    if 0 < n ∧ isPrimRoot M n (NFC.mk M z) = true then
+      superFrontMobFK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n (NFC.mk M z)
+        (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P n 2)
+          (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P n))
+        (nfRoots M) (nfNth M n) (NFC.mk M e) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
+    else none
+  else none
+
+/-- Adjoin `n`-th roots of the rationals `cs` to `ℚ[θ]/(M)` (untrusted field construction: the
+front ends only use the resulting polynomial, whose irreducibility they re-check). -/
+def extNth (n : ℕ) : List ℚ → CPoly ℚ → CPoly ℚ
+  | [], M => M
+  | c :: cs, M =>
+    if hM : Kron.irredQ M = true then
+      haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+      if ((NFC.rootsInZ M (xnMinus n (c : NF M))).getD []).isEmpty then
+        match NFC.extStep M (xnMinus n (c : NF M)) with
+        | some ⟨M', _⟩ => extNth n cs M'
+        | none => extNth n cs M
+      else extNth n cs M
+    else M
+
+/-- **The field of the poles** (untrusted construction, as `extNth`): adjoin to `ℚ[θ]/(M)` the
+roots of the part of `D` prime to `f`, then `n`-th roots of `f` at these roots, as long as the
+degree stays at most `8`. -/
+def extField (n : ℕ) (f D : CPoly ℚ) : ℕ → CPoly ℚ → CPoly ℚ
+  | 0, M => M
+  | fuel + 1, M =>
+    if hM : Kron.irredQ M = true then
+      haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+      if 8 < Kron.degC M then M else
+      let fK := liftK (K := NF M) f
+      let S := sqfreePart (trim (nbPartK fK (liftK (K := NF M) D)))
+      let rs := (nfRoots M S).dedup
+      if rs.length + 1 < (trim S).length then
+        match NFC.extStep M (divMod S (prodLin rs)).1 with
+        | some ⟨M', _⟩ => extField n f D fuel M'
+        | none => M
+      else
+        match rs.find? fun α ↦
+            ((NFC.rootsInZ M (xnMinus n (evalC fK α))).getD []).isEmpty with
+        | some α =>
+          match NFC.extStep M (xnMinus n (evalC fK α)) with
+          | some ⟨M', _⟩ => extField n f D fuel M'
+          | none => M
+        | none => M
+    else M
+
+/-- A primitive `n`-th root of unity in `ℚ[θ]/(M)`, if one is found. -/
+def nfZeta (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) : Option (NF M) :=
+  ((NFC.rootsInZ M (xnMinus n (1 : NF M))).getD []).find? (isPrimRoot M n)
+
 /-- The residues of the integrand at the poles outside the branch points (untrusted: only used
 to choose the basis). -/
 def ptsResidues (M f : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (A : List (CPoly ℚ))
     (D : CPoly ℚ) : List (CPoly ℚ) :=
   match nfZeta M n with
   | none => []
-  | some ζ =>
-    let fK := liftK (K := NF M) f
-    let DK := liftK (K := NF M) D
-    let AK := A.map (liftK (K := NF M))
-    let as := (nfRoots M (nbPartK fK DK)).dedup
-    let bs := as.map fun α ↦ nfNth M n (evalC fK α)
-    let a : Fin as.length → NF M := fun i ↦ as.get i
-    let b : Fin as.length → NF M := fun i ↦ bs.getD i 0
-    let dat := (List.range (n - 1)).map fun k ↦
-      (compData fK DK (nbPartK fK DK) n (k + 1) (AK.getD (k + 1) []) a).getD ([], [], [], [])
-    let G : Fin as.length → BPoly (NF M) := fun i ↦ [] :: dat.map fun d ↦ [d.2.1.getD i 0]
-    (List.finRange as.length).flatMap fun i ↦
-      (List.range n).map fun k ↦ (resK ζ a b G i k).1
+  | some ζ => ptsResiduesZ M f n ζ (nfNth M n) A D
+
+/-- The residues on the Möbius-transformed curve with `ζₙ` found in the field (untrusted). -/
+def mobResidues (M e f : CPoly ℚ) [Fact (Irreducible (toPoly M))] (n : ℕ) (A : List (CPoly ℚ))
+    (D : CPoly ℚ) : List (CPoly ℚ) :=
+  match nfZeta M n with
+  | none => []
+  | some ζ => mobResiduesZ M e f n ζ (nfNth M n) A D
+
+/-- `supPtsFront` with `ζₙ` found in the field. -/
+def supPtsFrontA (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
+    Option Bool :=
+  if hM : Kron.irredQ M = true then
+    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    match nfZeta M n with
+    | some ζ =>
+      if 0 < n ∧ isPrimRoot M n ζ = true then
+        superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+          (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2)
+            (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
+              (liftK (K := NF M) f) n))
+          (nfRoots M) (nfNth M n) (A.map (liftK (K := NF M))) (liftK (K := NF M) D)
+      else none
+    | none => none
+  else none
+
+/-- `supMobFront` with `ζₙ` found in the field and coordinates adapted to the residues. -/
+def supMobFrontA (M e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
+    Option Bool :=
+  if hM : Kron.irredQ M = true then
+    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    let TU := (adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])
+    letI : QCoords (NF M) := coordsOf M TU.1 TU.2
+    match nfZeta M n with
+    | some ζ =>
+      if 0 < n ∧ isPrimRoot M n ζ = true then
+        superFrontMobFK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
+          (fun P ↦ torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) P n 2)
+            (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B P n))
+          (nfRoots M) (nfNth M n) (NFC.mk M e) (A.map (liftK (K := NF M)))
+          (liftK (K := NF M) D)
+      else none
+    | none => none
+  else none
 
 /-- `supPtsFrontA` in the coordinates of a basis adapted to the residues. -/
 def supPtsFrontC (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (B : ℕ) :
@@ -371,7 +406,7 @@ def supPtsFrontC (M f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly �
     match nfZeta M n with
     | some ζ =>
       if 0 < n ∧ isPrimRoot M n ζ = true then
-        superFrontPts (liftK (K := NF M) f) n ζ
+        superFrontPtsK (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n ζ
           (torsOr (torsSearchK (redTbl (nfRedAt (M := M) (M.map Rat.num)) redPs) (Sup.KerNF.kerNF M) (liftK (K := NF M) f) n 2)
             (torsOracleK (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M) (primesBelow B) B
               (liftK (K := NF M) f) n))
@@ -436,10 +471,14 @@ def ptsShowCore (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] [QCoords (NF M)]
     let Bp : BPoly (NF M) := [] :: dat.map fun d ↦ d.2.2.1
     let B₁ : BPoly (NF M) := [] :: dat.map fun d ↦ d.2.2.2
     let G : Fin as.length → BPoly (NF M) := fun i ↦ [] :: dat.map fun d ↦ [d.2.1.getD i 0]
-    let logs := (List.finRange (QCoords.dim (NF M))).map fun j ↦ logJ fK n ζ a b G tors j
+    let ts := (List.finRange (QCoords.dim (NF M))).map fun j ↦ torsJ n ζ a b G tors j
+    let logs := (List.finRange (QCoords.dim (NF M))).map
+      fun (j : Fin (QCoords.dim (NF M))) ↦
+        logJTK (Sup.KerNF.kerNF M) fK n ζ a b G (ts.getD (j : ℕ) none) j
     if logs.all Option.isSome then
+      let nw := logs.map fun o ↦ o.getD (1, [[1]])
       let NW : Fin (QCoords.dim (NF M)) → ℕ × BPoly (NF M) := fun j ↦
-        (logJ fK n ζ a b G tors j).getD (1, [[1]])
+        nw.getD (j : ℕ) (1, [[1]])
       let MT := logMT fK n ζ a b G Bp B₁ NW
       let basis := basisN n (fK.length - 1) (boundH fK n Bp B₁ G + n)
       match exactTest fK n hn MT.1 MT.2 basis with
@@ -488,6 +527,8 @@ def supMobShow (M e f : CPoly ℚ) (n : ℕ) (A : List (CPoly ℚ)) (D : CPoly �
     List String :=
   if hM : Kron.irredQ M = true then
     haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    let TU := (adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])
+    letI : QCoords (NF M) := coordsOf M TU.1 TU.2
     match nfZeta M n, mobData (liftK (K := NF M) f) n (NFC.mk M e) (A.map (liftK (K := NF M)))
         (liftK (K := NF M) D) with
     | some ζ, some (P, A', D') =>
@@ -545,12 +586,17 @@ theorem hypPtsFront_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E) 
   unfold hypPtsFront at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+  simp only at h
+  letI : QCoords (NF M) := coordsOf M
+    ((adaptBasis (Kron.degC M) (ptsResiduesZ M f 2 (-1) (nfSqrt M) A D)).getD ([], [])).1
+    ((adaptBasis (Kron.degC M) (ptsResiduesZ M f 2 (-1) (nfSqrt M) A D)).getD ([], [])).2
   let ι : NF M →+* Kc := (IsAlgClosed.lift (R := ℚ) (S := NF M) (M := Kc)).toRingHom
   have hyK : y ^ 2 = aeval x ((toPoly (liftK (K := NF M) f)).map ι) := by
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPts_spec hC x y hx ι (liftK (K := NF M) f) (by norm_num) hyK hgen
+  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
+    (by norm_num) hyK hgen
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ (by norm_num) 2)
@@ -573,13 +619,17 @@ theorem hypMobFront_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E) 
   unfold hypMobFront at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
-  rw [superFrontMobF_eq] at h
+  simp only at h
+  letI : QCoords (NF M) := coordsOf M
+    ((adaptBasis (Kron.degC M) (mobResiduesZ M e f 2 (-1) (nfSqrt M) A D)).getD ([], [])).1
+    ((adaptBasis (Kron.degC M) (mobResiduesZ M e f 2 (-1) (nfSqrt M) A D)).getD ([], [])).2
   let ι : NF M →+* Kc := (IsAlgClosed.lift (R := ℚ) (S := NF M) (M := Kc)).toRingHom
   have hyK : y ^ 2 = aeval x ((toPoly (liftK (K := NF M) f)).map ι) := by
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMob_spec hC x y hx ι (liftK (K := NF M) f) (by norm_num) hyK hgen
+  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f)
+    (by norm_num) hyK hgen
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P (by norm_num) 2)
@@ -608,8 +658,8 @@ theorem supPtsFront_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E) 
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPts_spec hC x y hx ι (liftK (K := NF M) f) hn hyK hgen
-    (isPrimRoot_spec hn hζ) _
+  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+    hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)
       (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
@@ -632,14 +682,13 @@ theorem supMobFront_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E) 
   split_ifs at h with hM hz
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
   obtain ⟨hn, hζ⟩ := hz
-  rw [superFrontMobF_eq] at h
   let ι : NF M →+* Kc := (IsAlgClosed.lift (R := ℚ) (S := NF M) (M := Kc)).toRingHom
   have hyK : y ^ n = aeval x ((toPoly (liftK (K := NF M) f)).map ι) := by
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMob_spec hC x y hx ι (liftK (K := NF M) f) hn hyK hgen
-    (isPrimRoot_spec hn hζ) _
+  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+    hgen (isPrimRoot_spec hn hζ) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P hn 2)
       (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
@@ -672,8 +721,8 @@ theorem supPtsFrontA_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPts_spec hC x y hx ι (liftK (K := NF M) f) hn hyK hgen
-    (isPrimRoot_spec hn hζ) _
+  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+    hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)
       (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
@@ -709,8 +758,8 @@ theorem supPtsFrontC_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E)
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontPts_spec hC x y hx ι (liftK (K := NF M) f) hn hyK hgen
-    (isPrimRoot_spec hn hζ) _
+  have hspec := superFrontPtsK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+    hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)
       (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
@@ -732,19 +781,22 @@ theorem supMobFrontA_spec [IsAlgClosed Kc] (hC : ∀ c : Kc, c′ = 0) (x y : E)
   unfold supMobFrontA at h
   split_ifs at h with hM
   have : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+  simp only at h
+  letI : QCoords (NF M) := coordsOf M
+    ((adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])).1
+    ((adaptBasis (Kron.degC M) (mobResidues M e f n A D)).getD ([], [])).2
   split at h
   swap
   · cases h
   split_ifs at h with hz
   obtain ⟨hn, hζ⟩ := hz
-  rw [superFrontMobF_eq] at h
   let ι : NF M →+* Kc := (IsAlgClosed.lift (R := ℚ) (S := NF M) (M := Kc)).toRingHom
   have hyK : y ^ n = aeval x ((toPoly (liftK (K := NF M) f)).map ι) := by
     rw [map_liftK_comp]; exact hy
   have hmZ : toPoly M = (toPoly (M.map Rat.num)).map (Int.castRingHom ℚ) :=
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
-  have hspec := superFrontMob_spec hC x y hx ι (liftK (K := NF M) f) hn hyK hgen
-    (isPrimRoot_spec hn hζ) _
+  have hspec := superFrontMobFK_spec (Sup.KerNF.kerNF M) hC x y hx ι (liftK (K := NF M) f) hn hyK
+    hgen (isPrimRoot_spec hn hζ) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P hn 2)
       (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)

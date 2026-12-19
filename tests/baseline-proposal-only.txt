@@ -1,14 +1,15 @@
-ok       E        1.380s  exp(2*x)*atan(exp(x))
+ok       E        1.405s  exp(2*x)*atan(exp(x))
 ok       E        0.164s  (x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(exp(2*x) + 1)
 ok       E        0.164s  2*exp(x)*atan(exp(x))/(exp(2*x) + 1)
-ok       E        0.203s  (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
-ok       E        0.203s  2*exp(2*x)/((x + 1)*(exp(4*x) + 1)) - atan(exp(2*x))/(x + 1)**2
-ok       E        0.164s  ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
-ok       E        0.183s  exp(x)/((exp(2*x) + 1)*(atan(exp(x)) + 2))
-ok       E        0.146s  -exp(-x)*atan(exp(x)) + 1/(exp(2*x) + 1)
+ok       E        0.202s  (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
+ok       E        0.197s  2*exp(2*x)/((x + 1)*(exp(4*x) + 1)) - atan(exp(2*x))/(x + 1)**2
+ok       E        0.165s  ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
+ok       E        0.180s  exp(x)/((exp(2*x) + 1)*(atan(exp(x)) + 2))
+ok       E        0.147s  -exp(-x)*atan(exp(x)) + 1/(exp(2*x) + 1)
 ok       E        0.163s  exp(x)*atan(exp(x))/(1 + exp(2*x))
-ok       E        0.296s  acos(x)*asin(x)
-ok       E        0.398s  (2*(3*x*(-4*x**2 + 3*x - 4) - 10*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))*(-3*x**3 + 3*x**2 - 2*x + 2) + 5*(-2*x + (-x**4 + x**3 - 2*x**2 + 1)**(3/5) - 1)*(9*x**2 - 6*x + 2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))/(10*(-3*x**3 + 3*x**2 - 2*x + 2)**(3/2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))
-ok 11, wrong 0, timeout(20s) 0, no answer/rejected 0
-complete certified answers: 10; elementary certified without its antiderivative: 1; certified after a change of variable made by the tool: 0
-total time of the correct answers 3.5s, slowest 1.38s (exp(2*x)*atan(exp(x)))
+ok       E        0.317s  acos(x)*asin(x)
+ok       E        0.341s  (2*(3*x*(-4*x**2 + 3*x - 4) - 10*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))*(-3*x**3 + 3*x**2 - 2*x + 2) + 5*(-2*x + (-x**4 + x**3 - 2*x**2 + 1)**(3/5) - 1)*(9*x**2 - 6*x + 2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))/(10*(-3*x**3 + 3*x**2 - 2*x + 2)**(3/2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))
+ok       E        1.055s  (3*x**2 - 2*x + 3*(x**3 + 2)**(2/3))/((x**2 + 3)**(3/2)*(x**3 + 2)**(2/3))
+ok 12, wrong 0, timeout(20s) 0, no answer/rejected 0
+complete certified answers: 11; elementary certified without its antiderivative: 1; certified after a change of variable made by the tool: 0
+total time of the correct answers 4.5s, slowest 1.40s (exp(2*x)*atan(exp(x)))

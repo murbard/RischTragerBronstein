@@ -1,21 +1,23 @@
 import RischTragerBronstein.Mixed.LWCheckG
 
 /-!
-# `W ≠ 0` after the normalization of the dependent nodes (a159)
+# `W ≠ 0` after the normalization of the dependent nodes (a159, a172)
 
 a157's `lwG_ne` reads the constant `W` of an answer through the nodes of the shadow of the
 expression itself. The routes `trigDepK` (and `TL.trigLinK` when `normDep` applies) answer with a
 `W` written over the **normal form** of `normDep`: its nodes are the images `D.sub t` of the nodes
-that are not rewritten and the new nodes `exp(pb)` of the plan `D`, realized by `D.rho`
-(`exp(pb) ↦ ∏ ρ(tᵢ)^{cᵢ}`, a Bézout word in the members `exp(kᵢ pb)` of the family).
+that are not rewritten and the new nodes `exp(pb)` and `root(N, D.sub a)` of the plan `D`,
+realized by `D.rho` (`exp(pb) ↦ ∏ ρ(tᵢ)^{cᵢ}`, `root(N, D.sub a) ↦ ∏ ρ(tᵢ)^{cᵢ}`, Bézout words in
+the members of each family).
 
-In the field of the germs at `z₀`:
+In the field of the germs at `z₀` (extended to root families `D.rt ≠ []` by a172, via
+`Complex.cpow_nat_mul` on the principal powers):
 
-* `fv_sub`: the function of `D.sub u` is that of `u` (no root family: `D.rt = []`);
+* `fv_sub`: the function of `D.sub u` is that of `u` (including root families `D.rt`);
 * `good_sub`: `Good` passes to the normal form;
 * **`rho_germ`**: the plan's values are the germs of the functions of the new nodes
-  (`∏ exp(kᵢ pb)^{cᵢ} = exp(pb)` when `∑ cᵢ kᵢ = 1`), and `rho_coe`: the values of `D.rho` in
-  `RF z₀ (eT bs e)` are these germs;
+  (`∏ exp(kᵢ pb)^{cᵢ} = exp(pb)`, `∏ (w^{1/N})^{(N/nᵢ) cᵢ} = w^{1/N}` when the Bézout sum is `1`),
+  and `rho_coe`: the values of `D.rho` in `RF z₀ (eT bs e)` are these germs;
 * **`lwG_ne_dep`**: `lwG_ne` for the normal form, the table checked by `lwChkG` on the
   normalized arguments and expression;
 * **`trigDepK_realG`**: the hypothesis `W ≠ 0` of `trigDepK_spec` discharged;
@@ -53,6 +55,10 @@ lemma fv_eq_val (ov : UE → Option ℂ) (z : ℂ) :
 
 lemma fv_polyT (ov : UE → Option ℂ) (p : CPoly ℚ) (z : ℂ) : fv ov (polyT p) z = P z p := by
   rw [fv_eq_val, polyT_val]
+
+lemma fv_depPowU (ov : UE → Option ℂ) (t : UE) (j : ℕ) (z : ℂ) :
+    fv ov (depPowU t j) z = fv ov t z ^ (j + 1) := by
+  rw [fv_eq_val, val_depPowU, ← fv_eq_val]
 
 lemma fv_depPowZU (ov : UE → Option ℂ) (t : UE) (k : ℤ) (hk : k ≠ 0) (z : ℂ) :
     fv ov (depPowZU t k) z = fv ov t z ^ k := by
@@ -93,11 +99,20 @@ lemma good_expPolyT {z₀ : ℂ} (pb : CPoly ℚ) : Good z₀ ov₀ (UE.exp (pol
   rw [hf]
   exact (Polynomial.differentiable_aeval _).analyticAt z₀
 
-variable {D : DepPlan} {sh : UE} (hok : D.OK sh) (hrt : D.rt = [])
-include hok hrt
+/-- Principal powers of a common `N`-th root: `(w^{1/N})^{N/n} = w^{1/n}` when `0 < n`, `0 < N`,
+`n ∣ N`. -/
+lemma cpow_root_div (w : ℂ) {n N : ℕ} (hn : 0 < n) (hN : 0 < N) (hd : n ∣ N) :
+    (w ^ ((N : ℂ)⁻¹)) ^ (N / n) = w ^ ((n : ℂ)⁻¹) := by
+  rw [← Complex.cpow_nat_mul]
+  congr 1
+  have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  have hNC : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
+  have hmul : ((N / n : ℕ) : ℂ) * (n : ℂ) = (N : ℂ) := by exact_mod_cast Nat.div_mul_cancel hd
+  field_simp
+  linear_combination hmul
 
-lemma rootOf_none (n : ℕ) (a : UE) : D.rootOf n a = none := by
-  unfold DepPlan.rootOf; rw [hrt]; rfl
+variable {D : DepPlan} {sh : UE} (hok : D.OK sh)
+include hok
 
 /-- The function of an exponential rewritten by the plan. -/
 lemma fv_of_expOf {a : UE} {k : ℤ} {pb : CPoly ℚ} (h : D.expOf a = some (k, pb)) (z : ℂ) :
@@ -124,15 +139,24 @@ theorem fv_sub : ∀ u : UE, fv ov₀ (D.sub u) = fv ov₀ u
   | .neg a => by simp only [DepPlan.sub, fv]; rw [fv_sub a]
   | .inv a => by simp only [DepPlan.sub, fv]; rw [fv_sub a]
   | .root n a => by
-    simp only [DepPlan.sub, rootOf_none hok hrt]
-    simp only [fv]; rw [fv_sub a]
+    rcases hR : D.rootOf n a with _ | N
+    · simp only [DepPlan.sub, hR, fv]; rw [fv_sub a]
+    · simp only [DepPlan.sub, hR]
+      obtain ⟨hn0, hdvd, w₀, hr⟩ := D.rootOf_spec hR
+      have hN0 : 0 < N := (hok.rt _ hr).1
+      have hm0 : 0 < N / n := Nat.div_pos (Nat.le_of_dvd hN0 hdvd) hn0
+      funext z
+      rw [fv_depPowU, Nat.sub_add_cancel hm0]
+      simp only [fv]
+      rw [fv_sub a]
+      exact cpow_root_div _ hn0 hN0 hdvd
   | .exp a => by
     rcases hE : D.expOf a with _ | ⟨k, pb⟩
     · simp only [DepPlan.sub, hE]
       funext z; simp only [fv, Option.getD_none]; rw [fv_sub a]
     · simp only [DepPlan.sub, hE]
       funext z
-      obtain ⟨hv, hk⟩ := fv_of_expOf hok hrt hE z
+      obtain ⟨hv, hk⟩ := fv_of_expOf hok hE z
       rw [fv_depPowZU _ _ _ hk]
       simp only [fv, Option.getD_none]
       rw [hv, fv_polyT, Complex.exp_int_mul]
@@ -148,31 +172,41 @@ theorem good_sub {z₀ : ℂ} : ∀ u : UE, Good z₀ ov₀ u → Good z₀ ov�
   | .neg a, h => good_sub a h
   | .inv a, h => good_sub a h
   | .root n a, h => by
-    simp only [DepPlan.sub, rootOf_none hok hrt]
-    refine ⟨good_sub a h.1, h.2.1, ?_⟩
-    rw [fv_sub hok hrt a]
-    rcases h.2.2 with h2 | ⟨c, rfl⟩
-    · exact Or.inl h2
-    · exact Or.inr ⟨c, rfl⟩
+    rcases hR : D.rootOf n a with _ | N
+    · simp only [DepPlan.sub, hR]
+      refine ⟨good_sub a h.1, h.2.1, ?_⟩
+      rw [fv_sub hok a]
+      rcases h.2.2 with h2 | ⟨c, rfl⟩
+      · exact Or.inl h2
+      · exact Or.inr ⟨c, rfl⟩
+    · simp only [DepPlan.sub, hR]
+      obtain ⟨_, _, w₀, hr⟩ := D.rootOf_spec hR
+      have hN0 : 0 < N := (hok.rt _ hr).1
+      apply good_depPowU
+      refine ⟨good_sub a h.1, hN0.ne', ?_⟩
+      rw [fv_sub hok a]
+      rcases h.2.2 with h2 | ⟨c, rfl⟩
+      · exact Or.inl h2
+      · exact Or.inr ⟨c, rfl⟩
   | .exp a, h => by
     rcases hE : D.expOf a with _ | ⟨k, pb⟩
     · simp only [DepPlan.sub, hE]
       refine ⟨good_sub a h.1, fun c hc ↦ absurd hc (by simp), fun _ ↦ ?_⟩
-      rw [fv_sub hok hrt a]
+      rw [fv_sub hok a]
       exact h.2.2 rfl
     · simp only [DepPlan.sub, hE]
       exact good_depPowZU (good_expPolyT pb) k
   | .log a, h => by
     simp only [DepPlan.sub]
     refine ⟨good_sub a h.1, ?_⟩
-    rw [fv_sub hok hrt a]
+    rw [fv_sub hok a]
     rcases h.2 with h2 | ⟨c, hc, rfl⟩
     · exact Or.inl h2
     · exact Or.inr ⟨c, hc, rfl⟩
   | .atan a, h => by
     simp only [DepPlan.sub]
     refine ⟨good_sub a h.1, ?_⟩
-    rw [fv_sub hok hrt a]
+    rw [fv_sub hok a]
     exact h.2
 
 end FV
@@ -228,6 +262,18 @@ lemma wprod_pow {E : Type*} [Field E] (ρ : UE → E) (X : E) (hX : X ≠ 0) (kf
       h q' (List.mem_cons_of_mem _ hq'), List.map_cons, List.sum_cons, ← zpow_mul,
       ← zpow_add₀ hX, mul_comm (kf q.1)]
 
+lemma wprod_zero {E : Type*} [Field E] (ρ : UE → E) (kf : UE → ℤ) :
+    ∀ w : List (UE × ℤ), (∀ q ∈ w, ρ q.1 = 0 ∧ 0 < kf q.1) →
+      (w.map fun q ↦ q.2 * kf q.1).sum ≠ 0 → wprod ρ w = 0
+  | [], _, hsum => absurd rfl hsum
+  | q :: w, h, hsum => by
+    rw [wprod_cons]
+    obtain ⟨hq0, _⟩ := h q List.mem_cons_self
+    by_cases hq2 : q.2 = 0
+    · simp only [List.map_cons, List.sum_cons, hq2, zero_mul, zero_add] at hsum
+      rw [wprod_zero ρ kf w (fun q' hq' ↦ h q' (List.mem_cons_of_mem _ hq')) hsum, mul_zero]
+    · rw [hq0, zero_zpow _ hq2, zero_mul]
+
 variable {z₀ : ℂ}
 
 lemma ρM_congr {ov : UE → Option ℂ} {s t : UE} (h : fv ov s = fv ov t) :
@@ -241,16 +287,17 @@ lemma mk_exp_ne (g : ℂ → ℂ) (hm : MeromorphicAt (fun z ↦ Complex.exp (g 
   obtain ⟨z, hz⟩ := h.exists
   exact Complex.exp_ne_zero _ hz
 
-variable {D : DepPlan} {sh : UE} (hok : D.OK sh) (hrt : D.rt = [])
-include hok hrt
+variable {D : DepPlan} {sh : UE} (hok : D.OK sh)
+include hok
 
 /-- **The plan's values are the germs of the functions of the nodes of the normal form.** -/
-theorem rho_germ : ∀ t' ∈ (D.sub sh).nodes, D.rho sh (ρM z₀ ov₀) t' = ρM z₀ ov₀ t' := by
+theorem rho_germ (hgs : Good z₀ ov₀ sh) :
+    ∀ t' ∈ (D.sub sh).nodes, D.rho sh (ρM z₀ ov₀) t' = ρM z₀ ov₀ t' := by
   intro t' ht'
   rcases DepPlan.nodes_sub sh t' ht' with ⟨t, ht, hk, rfl⟩ | ⟨a, k, pb, ha, hE, rfl⟩ |
     ⟨n, a, N, ha, hN, rfl⟩
   · rw [DepPlan.rho_kept hok _ ht hk]
-    exact ρM_congr (fv_sub hok hrt t).symm
+    exact ρM_congr (fv_sub hok t).symm
   · have hpb : ∃ w ∈ D.ew, w.1 = pb := by
       obtain ⟨p, -, hm⟩ := D.expOf_spec hE
       exact (hok.ex _ hm).2.2
@@ -279,7 +326,7 @@ theorem rho_germ : ∀ t' ∈ (D.sub sh).nodes, D.rho sh (ρM z₀ ov₀) t' = �
     rw [hkE]
     have hfb : fv ov₀ (UE.exp b) = fun z ↦ Complex.exp (P z pb) ^ kq := by
       funext z
-      obtain ⟨hv, -⟩ := fv_of_expOf hok hrt hbE z
+      obtain ⟨hv, -⟩ := fv_of_expOf hok hbE z
       simp only [fv, Option.getD_none]
       rw [hv, Complex.exp_int_mul]
     have hmb : MeromorphicAt (fv ov₀ (UE.exp b)) z₀ := by
@@ -289,19 +336,61 @@ theorem rho_germ : ∀ t' ∈ (D.sub sh).nodes, D.rho sh (ρM z₀ ov₀) t' = �
       exact this.zpow kq
     rw [ρM_eq hmb, hXe, mk_zpow_eq, mk_eq_mk]
     exact Eventually.of_forall fun z ↦ by rw [hfb]; rfl
-  · rw [rootOf_none hok hrt] at hN
-    cases hN
+  · obtain ⟨_, _, w₀, hr₀⟩ := D.rootOf_spec hN
+    obtain ⟨r, hr, hr1, hr2, hrho⟩ := DepPlan.rho_rootBase hok (ρM z₀ ov₀) hr₀
+    rw [hrho]
+    obtain ⟨hNr, hmem, hsum⟩ := hok.rt r hr
+    rw [hr2] at hNr hsum
+    rw [hr1, hr2] at hmem
+    have hgra : Good z₀ ov₀ (.root n a) := good_of_node _ hgs _ ha
+    have hgX : Good z₀ ov₀ (.root N (D.sub a)) := by
+      refine ⟨good_sub hok a hgra.1, hNr.ne', ?_⟩
+      rw [fv_sub hok a]
+      rcases hgra.2.2 with h2 | ⟨c, rfl⟩
+      · exact Or.inl h2
+      · exact Or.inr ⟨c, rfl⟩
+    set X := ρM z₀ ov₀ (.root N (D.sub a)) with hXdef
+    have hpow : ∀ q ∈ r.2.2, ρM z₀ ov₀ q.1 = X ^ kR N q.1 ∧ 0 < kR N q.1 := by
+      intro q hq
+      obtain ⟨hq1, hf⟩ := hmem q hq
+      rcases hq' : q.1 with _ | _ | _ | _ | _ | _ | ⟨nq, aq⟩ | _ | _ | _ <;>
+        rw [hq'] at hf <;> simp only [inFamR, Bool.false_eq_true] at hf
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hf
+      obtain ⟨⟨haq, hnq0⟩, hdvd⟩ := hf
+      subst aq
+      have hm0 : 0 < N / nq := Nat.div_pos (Nat.le_of_dvd hNr hdvd) hnq0
+      have hkR : kR N (.root nq a) = ((N / nq : ℕ) : ℤ) := rfl
+      rw [hkR]
+      refine ⟨?_, by exact_mod_cast hm0⟩
+      rw [zpow_natCast]
+      have hgq : Good z₀ ov₀ (.root nq a) := good_of_node _ hgs _ (hq' ▸ hq1)
+      rw [hXdef, ρM_eq (mer _ hgq), ρM_eq (mer _ hgX), mk_pow, mk_eq_mk]
+      refine Eventually.of_forall fun z ↦ ?_
+      simp only [Pi.pow_apply, fv, fv_sub hok a]
+      exact (cpow_root_div _ hnq0 hNr hdvd).symm
+    by_cases hX0 : X = 0
+    · rw [hX0]
+      refine wprod_zero _ (kR N) r.2.2 (fun q hq ↦ ?_) (by rw [hsum]; exact one_ne_zero)
+      obtain ⟨hp1, hp2⟩ := hpow q hq
+      have hkp : ∃ m : ℕ, 0 < m ∧ kR N q.1 = (m : ℤ) :=
+        ⟨(kR N q.1).toNat, by omega, (Int.toNat_of_nonneg hp2.le).symm⟩
+      obtain ⟨m, hm0, hkm⟩ := hkp
+      rw [hp1, hX0, hkm, zpow_natCast, zero_pow hm0.ne']
+      exact ⟨rfl, by rw [← hkm]; exact hp2⟩
+    · rw [wprod_pow _ X hX0 (kR N) r.2.2 (fun q hq ↦ (hpow q hq).1), hsum, zpow_one]
 
 end Rho
 
 /-- **The values of the plan in the field of the functions**: the germs of the nodes of the
 normal form. -/
-theorem rho_coe {z₀ : ℂ} {D : DepPlan} {bs : List UE} {e : UTN} (hok : D.OK (e.shadow bs)) (hrt : D.rt = [])
+theorem rho_coe {z₀ : ℂ} {D : DepPlan} {bs : List UE} {e : UTN}
+    (hg : Good z₀ ov₀ (eT bs e)) (hok : D.OK (e.shadow bs))
     (t' : UE) (ht' : t' ∈ (D.sub (e.shadow bs)).nodes) :
     cR z₀ (eT bs e) (D.rho (e.shadow bs) (ρR z₀ ov₀ (eT bs e)) t') = ρM z₀ ov₀ t' := by
+  have hgs : Good z₀ ov₀ (e.shadow bs) := good_of_sub hg _ fun s hs ↦ shadow_sub _ hs
   rw [rho_map, rho_congr hok (ρ₁ := fun s ↦ cR z₀ (eT bs e) (ρR z₀ ov₀ (eT bs e) s))
     (ρ₂ := ρM z₀ ov₀) (fun s hs ↦ by exact ρR_coe (shadow_sub _ hs)) t']
-  exact rho_germ hok hrt t' ht'
+  exact rho_germ hok hgs t' ht'
 
 
 /-! ### `W ≠ 0` for the normal form -/
@@ -311,12 +400,12 @@ section Dep
 variable {z₀ : ℂ} {bs : List UE} {e : UTN} {D : DepPlan}
 
 /-- The nodes of the normal form: good, with the plan's values as their germs. -/
-lemma dep_nodes (hg : Good z₀ ov₀ (eT bs e)) (hok : D.OK (e.shadow bs)) (hrt : D.rt = []) :
+lemma dep_nodes (hg : Good z₀ ov₀ (eT bs e)) (hok : D.OK (e.shadow bs)) :
     Good z₀ ov₀ (D.sub (e.shadow bs)) ∧ ∀ s ∈ (D.sub (e.shadow bs)).nodes, Good z₀ ov₀ s ∧
       cR z₀ (eT bs e) (D.rho (e.shadow bs) (ρR z₀ ov₀ (eT bs e)) s) = ρM z₀ ov₀ s := by
   have hgs : Good z₀ ov₀ (e.shadow bs) := good_of_sub hg _ fun s hs ↦ shadow_sub _ hs
-  have hgs' := good_sub hok hrt _ hgs
-  exact ⟨hgs', fun s hs ↦ ⟨good_of_node _ hgs' s hs, rho_coe hok hrt s hs⟩⟩
+  have hgs' := good_sub hok _ hgs
+  exact ⟨hgs', fun s hs ↦ ⟨good_of_node _ hgs' s hs, rho_coe hg hok s hs⟩⟩
 
 /-- **A zero Laurent normal form over `x` and the nodes of the normal form vanishes as a
 function.** -/
@@ -332,14 +421,14 @@ lemma rel_germ_dep (hgs' : Good z₀ ov₀ (D.sub (e.shadow bs))) (D' : UE)
   exact h0
 
 /-- The arguments of the normal form have the functions of the arguments. -/
-lemma fv_arg_dep (hok : D.OK (e.shadow bs)) (hrt : D.rt = []) (m : ℕ) :
+lemma fv_arg_dep (hok : D.OK (e.shadow bs)) (m : ℕ) :
     fv ov₀ (UTN.arg (bs.map D.sub) m) = fv ov₀ (UTN.arg bs m) := by
-  rw [arg_map, fv_sub hok hrt]
+  rw [arg_map, fv_sub hok]
 
 /-- **`W ≠ 0` for the functions, after `normDep`**: `lwChkG` passes on the normalized arguments
 and expression; the nodes of the normal form take the plan's values (`D.rho`), whose germs are
 the functions (`rho_coe`). -/
-theorem lwG_ne_dep (hg : Good z₀ ov₀ (eT bs e)) (hok : D.OK (e.shadow bs)) (hrt : D.rt = [])
+theorem lwG_ne_dep (hg : Good z₀ ov₀ (eT bs e)) (hok : D.OK (e.shadow bs))
     {w : UE} {d : GD} (hd : lwChkG (bs.map D.sub) (e.mapU D.sub) w d = true)
     {M : Type*} [Field M] (φ : RM.RF z₀ ov₀ (eT bs e) →+* M) (i : M) (hi : i ^ 2 = -1)
     (ρ' : UE → M) (hκ : ρ' UT.kap = i)
@@ -350,7 +439,7 @@ theorem lwG_ne_dep (hg : Good z₀ ov₀ (eT bs e)) (hok : D.OK (e.shadow bs)) (
     (hρ : ∀ s ∈ (D.sub (e.shadow bs)).nodes,
       ρ' s = φ (D.rho (e.shadow bs) (ρR z₀ ov₀ (eT bs e)) s)) :
     UE.val (φ (xR z₀ ov₀ (eT bs e))) ρ' w ≠ 0 := by
-  obtain ⟨hgs', hnod⟩ := dep_nodes hg hok hrt
+  obtain ⟨hgs', hnod⟩ := dep_nodes hg hok
   have hRs := DepPlan.realizes_sub hok (xR z₀ ov₀ (eT bs e)) (ρR z₀ ov₀ (eT bs e))
     (shadow_realizesF hg)
   have hsh := shadow_mapU D bs e
@@ -399,7 +488,7 @@ theorem lwG_ne_dep (hg : Good z₀ ov₀ (eT bs e)) (hok : D.OK (e.shadow bs)) (
         mk (fun z ↦ Complex.exp (g z)) hm) usT
         (d.pt.map fun m z ↦ jj * fv ov₀ (UTN.arg (bs.map D.sub) m) z) := by
       refine forall₂_map _ _ _ d.pt fun m hm ↦ ?_
-      rw [fv_arg_dep hok hrt m]
+      rw [fv_arg_dep hok m]
       exact EG_coe hg hjj (hpt m hm).1
     have hlen : usE.length = d.pr.length := by simp [usE]
     rw [nf_sound jj (usE ++ usT) hj2 hus φ (φ (xR z₀ ov₀ (eT bs e))) ρ' (lookG d.tbl)
@@ -486,11 +575,10 @@ section Composed
 variable (z₀ : ℂ) (bs : List UE) (e : UTN)
 
 /-- **`trigDepK` decides the functions, `W ≠ 0` discharged by `lwChkG` on the normal form**
-(no root family in the plan, `D.rt = []`; the nodes `exp(i u)` of the table with arguments in
-the normalized list, `tauInBs`). -/
+(both exponential and root families in the plan; the nodes `exp(i u)` of the table with arguments
+in the normalized list, `tauInBs`). -/
 theorem trigDepK_realG (Dc : List UE → UTN → Option (Option UE)) (hT : TOKN Dc)
     {r : Option UE} (h : trigDepK Dc bs e = some r) (hg : Good z₀ ov₀ (eT bs e))
-    (hrt : (depPlan (e.shadow bs)).rt = [])
     (hw : ∀ w, r = some w → ∃ d,
       lwChkG (bs.map (depPlan (e.shadow bs)).sub) (e.mapU (depPlan (e.shadow bs)).sub) w d = true ∧
       tauInBs (bs.map (depPlan (e.shadow bs)).sub) d = true) :
@@ -508,7 +596,7 @@ theorem trigDepK_realG (Dc : List UE → UTN → Option (Option UE)) (hT : TOKN 
     (sinG_deriv hg) (cosG_deriv hg) (sinG_cosG hg) (gen_T hg) ?_
   intro w hwr M _ φ i hi ρ' hκ hτ hρ
   obtain ⟨d, hd, hb⟩ := hw w hwr
-  refine lwG_ne_dep hg hok hrt hd φ i hi ρ' hκ ?_ hρ
+  refine lwG_ne_dep hg hok hd φ i hi ρ' hκ ?_ hρ
   intro jj hjj hij u t hut
   set D := depPlan (e.shadow bs)
   have hu : u ∈ bs.map D.sub := by
@@ -522,7 +610,7 @@ theorem trigDepK_realG (Dc : List UE → UTN → Option (Option UE)) (hT : TOKN 
   obtain ⟨hM, hE⟩ := EG_coe hg hjj hm'
   refine ⟨EG z₀ bs e jj m, ?_, ?_⟩
   · rw [hτ m hm', hij, EG, map_add, map_mul]
-  · rw [fv_arg_dep hok hrt m]
+  · rw [fv_arg_dep hok m]
     exact ⟨hM, hE⟩
 
 /-- **The linearization `TL.trigLinK` decides the functions with `normDep` applied
@@ -531,7 +619,6 @@ values `∏ (Cⱼ + i Sⱼ)^{βⱼ}` of the nodes `exp(i u)`, `u = ∑ βⱼ b�
 the germs `exp(± I u)`. -/
 theorem trigLinK_realG' (Td : List UE → UTN → Option (Option UE)) (hT : TOKN Td) {w : UE}
     (h : TL.trigLinK Td bs e = some (some w)) (hdep : depOK (e.shadow bs) = true)
-    (hrt : (depPlan (e.shadow bs)).rt = [])
     (hg : Good z₀ ov₀ (eT bs e))
     (hw : ∃ d, lwChkG (bs.map (depPlan (e.shadow bs)).sub)
       (e.mapU (depPlan (e.shadow bs)).sub) w d = true) :
@@ -552,9 +639,9 @@ theorem trigLinK_realG' (Td : List UE → UTN → Option (Option UE)) (hT : TOKN
   intro M _ φ i hi ρ' hκ hτ hρ
   obtain ⟨d, hd⟩ := hw
   set D := depPlan (e.shadow bs)
-  obtain ⟨hgs', hnod⟩ := dep_nodes hg hok hrt
+  obtain ⟨hgs', hnod⟩ := dep_nodes hg hok
   have hRF := shadow_realizesF hg
-  refine lwG_ne_dep hg hok hrt hd φ i hi ρ' hκ ?_ hρ
+  refine lwG_ne_dep hg hok hd φ i hi ρ' hκ ?_ hρ
   intro jj hjj hij u t hut
   have hsh := shadow_mapU D bs e
   obtain ⟨hwn, hsu⟩ := ent_tau hd hut

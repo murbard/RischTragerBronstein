@@ -258,3 +258,64 @@ between E and N.**
    `log(x) tanh(sin x)`.
 7. **Generator artefacts, not rational in `x, y` (2):** `f040` `y exp(x)/y where …`, `f059`
    `y log(x)/y where …` (refused in 0.0 s as documented).
+
+## a173 (2026-12-18): mixed `{exp, sin/cos, log}` over `ℚ(w)` (`UnifiedTrigEPLog`), survey161 cluster 6 (`f036` and `c005`), and cube-root-over-exp towers (`PrimTopAlg`)
+
+*(Continues `notes/survey161.md`, closing cluster 6 of the remaining 19 non-answers, a165's mixed `{exp, cos, log}` gap over `w = √(x + 2)`, a169's cube-root-over-two-exponentials analogue, and a167's pre-chain trigger for `a167KumText`.)*
+
+### 1. Mixed `{log R(w), atan R(w), exp(P(w)), sin/cos(Q(w))}` (`Mixed/UnifiedTrigEPLog.lean`)
+
+a165's `tDecideRtLN` (`Mixed/UnifiedTrigRtLN.lean`) left `exp(√(x + 2)) cos(√(x + 2)) log x` undecided because `xlDecide` (`Mixed/UnifiedExpSumLog.lean`) restricted the base logarithm `log u` to affine `u = α w + β`, refusing `log(w² − 2)` after `w = √(x + 2)`.
+
+* **General non-exact primitive base (`no_prim_ratCheck`, `transcendental_primBase`, `hom_primBase`, `hasElementaryIntegral_term_of_sum_primBase`):** over any field of constants `C`, whenever `v′ = P x En / P x Ed` and `Iη = CPoly.integrateRational En Ed` passes `CPoly.rationalCheck En Ed Iη` with `!CPoly.isZero Iη.r`, `v′` is not a derivative in `C(x)` (`eq_zero_of_deriv_eq_proper_fraction`), so `v` is transcendental over `C(x)`, `e′ = μ e` (`μ ∈ C[x] \ {0}`) has no non-zero solution in `C(x)(v)`, and sums of exponential monomials split by characters, each term decided by `Tower.decide3` (`expPrim`) over `ℚ(i)` (`xlPFor`, `xlPDecide_ok : UOK xlPDecide`).
+* **Single-argument and multi-argument trig over `w = root(k, α x + β)`:** `tDecideEPLog1` (`runTrigG xlPDecide`), `tDecideRtEPLog` (`tDecideRtEPLog_spec`), `tDecideXLP` (`TOK tDecideXLP`), and `tDecideRtLGN` / `tDecideRtXLN` (`tDecideRtXLN_tok`) lift `rtSigLN` to `UT` and `UTN`.
+* **Decided (`< 0.5` s in all 4 modes):** `exp(√(x + 2)) cos(√(x + 2)) log x` (N), `exp(√(x + 2)) sin(√(x + 2)) log x` (N), `exp((x + 1)^{1/3}) cos((x + 1)^{1/3}) log x` (N), `exp(√(2x + 3)) sin(2√(2x + 3)) log(x² + 1)` (N), `exp(x) cos(x) log(x² + 1)` (N), and E derivatives. Note: `atan u(w)` in `xlPDecide` requires `Tower3Spec.expPrim` certificates over `ℚ(i)`, where `1 + w² = (w − i)(w + i)` splits; `atan` E derivatives are decided by `apRun`, while `exp(2x) sin(3x) atan(x)` would need rewriting `atan w` to `(1/(2i)) log((w − i)/(w + i))` over `ℚ(i)` before `expPrim`.
+
+### 2. Survey161 cluster 6 — `f036` (`log(x) tanh(sin x)`) (`Mixed/LaurentLogDecide.lean`)
+
+Over `F = ℚ(i)(x, T)` or `F = ℚ(i)(x, v, T)` (`T = exp(c₁ x)`, `c₁ ∈ ℚ(i)*`, `v = log u(x)` or `atan u(x)` non-exact over `ℚ(x)`), `θ = exp(A₂(T))` with `A₂(T) = ∑_{j = −k₀}^{k₁} aⱼ Tʲ` (`k₀, k₁ ≥ 1`) has derivative `A₂′(T) = G(T)/T^{k₀}` with `G(0) ≠ 0` and `deg G = k₀ + k₁ > k₀ ≥ 1`.
+
+* **`transcendental_exp_laurent`:** by `logDeriv_in_field` over `B(T)` (`B = C(x)` or `C(x, v)`), any `ℚ`-linear combination of log-derivatives in `F` has only simple poles in `T` at `T = 0` with rational residue and polynomial part of degree `0`, contradicting `G(0) ≠ 0` (`k₀ ≥ 1`, pole at `T = 0` when `k₀ ≥ 2` or non-constant numerator of degree `k₀ + k₁ ≥ 2 > 1` when `k₀ = 1`).
+* **Constant-point Hermite reduction and residue obstruction (`hermite_exp_point_gen`, `no_liouville_exp_point`, `lauLogDecide_ok`):** at any constant pole `θ = α ∈ ℚ(i)*` (`α′ = 0`, `θ′ = η θ`), Hermite reduction of `g · (a₂/(θ − α)² + a₁/(θ − α) + P(θ)/Q(θ))` (`Q(α) ≠ 0`) modulo `d/dx(F(θ))` yields simple-pole numerator `w_F = a₁ g + (a₂/α)((g/η)′ − g) ∈ F`. By `residue_exp_point`, any Liouville representation in `F(θ)` forces `w_F = N · (η α)` for a constant `N` (`N′ = 0`), which is refuted whenever `(w_F / (η α))′ ≠ 0` (`lauCheckWith_sound`).
+* **Decided (`0.12–0.34` s in `--ref`, `< 0.58` s in all 4 modes):** `f036 = log(x) tanh(sin x)` (N), `log(x) tan(sin x)` (N), `log(x² + 1) coth(cos 2x)` (N), `atan(x) sech(sin x)` (N), `x tanh(sin x)` (N), and `log(x) (1 − tanh(sin x)²)` (N, `m = 2` Hermite step at `θ = −1`).
+
+### 3. Survey161 cluster 6 — `c005` (`sin(exp(exp x)) cos x`) (`Mixed/TrigExp2Sum.lean`)
+
+* **Height-2 exponential base `L = ℚ(i)(x, v₁, v₂)` (`v₁ = e^{a₁(x)}`, `v₂ = e^{a₂(x, v₁)}`, `deg_{v₁} a₂ ≥ 1`):** `transcendental_exp2Base` and `hom_exp2Base` (`kappa_zero_SQ3`) establish that `e′ = μ e` (`μ = r′` for `r ∈ C[x, v₁, v₂] \ C`) has no non-zero solution in `C(x, v₁, v₂)`.
+* **Character splitting and top-level polynomial RDE (`xe2Decide_ok`):** `liou_split_dep` splits any Laurent sum of `exp(i rⱼ)` (`rⱼ ∈ ℚ[x, v₁, v₂]`) over `L` into individual character RDEs `y′ + χ y = A` in `C(x, v₁)(v₂)`. Whenever `deg_{v₂} χ ≥ 1`, `rde_denominator_exp_poly` + `exp_arg_no_new_constants` + `kappa_zero_SQ3` force any rational solution `y ∈ C(x, v₁)(v₂)` to be a polynomial `Y ∈ C(x, v₁)[v₂]`, where `GPoly.rdeNC` is both sound and complete (`rdeNC_sound`, `rdeNC_complete`). Coupled with `a173ExpAddText` (`exp(a + b) = exp(a) exp(b)` across distinct exponential depths, `Uni.RM.expAddG_rv`), this decides both N and E sums.
+* **Decided (`36–85` ms in `--ref`, `< 115` ms in all 4 modes):** `c005 = sin(exp(exp x)) cos x` (N), `cos(exp(exp x)) sin x` (N), `sin(exp(exp x)) exp x` (N), `sin(exp(exp x)) sin(2x)` (N), `(sin(exp(exp x)) sin x)′` (E, both factored and `exp(x + exp x)` forms), and `(cos(exp(exp x)) cos x)′` (E).
+
+### 4. Pre-chain trigger `a173KumEarly` (`CLI/Parse.lean`)
+
+`a173KumEarly` runs `a167KumText` before `a162Early` when `cert = true`, the integrand is a single `termGroups` component of pure polynomial radicals `.root k a` (`k ≥ 2`, `deg a ≥ 1`) with `≥ 2` distinct orders (`6 ≤ lcm ≤ 60`), `≥ 2` distinct monic radicands, at least one radicand of `deg ≥ 2` (excluding `uDecideKA`'s linear-radicand class), and `≥ 2` distinct Kummer monomial classes in `a167UExp` (excluding single-monomial derivatives `(R(x) y)′` handled in `< 20` ms by `apRun` stage 1). Matches `0` of the 5514 baseline vectors in `tests/integrals.txt` (0 changed answers or certificates in all 4 modes), speeds up `g044` in `tests/proposal-only.txt` to `0.31` s, and decides `(((x³ + 2)^{1/3} + x)/√(x² + 3))′` in `0.08` s (`--ref`) / `0.35` s (`--total`) / `1.05` s (default).
+
+---
+
+## a173 (2026-12-18): `s1086` (`33.4` s → `0.08` s), cube-root-over-exp towers, and high-genus biquadratic gates (`a173BiquadHeavy`)
+
+*(Continues `notes/speed-gates-notes.md`, after the a166 section.)*
+
+### 1. Why `s1086` (`x (e^{−2x − 1} − 2)^{1/3}`) took `33.4` s, and `Mixed/PrimTopAlg.lean`
+
+On `x (e^{−2x − 1} − 2)^{1/3}`, `a158ExpShiftText` only runs **after** the reference chain (`a162Late`), so `refTextE` first sent the unshifted `UE` through `krDecideC` (number-field torsion over `ℚ(ζ₃)` on a cube root over `exp(−2x − 1)`), burning `33.4` s; even after shifting, `twrDecide` (`Mixed/UnifiedTwRead.lean`) only passed `uDecideS`, which lacked `uDecideMob` (`u = (v − 2)^{1/3}`).
+
+* **`Uni.expLinRadDecide` (`expLinRadDecide_ok`):** proves `uDecideMob_ok : UOK (uDecideMob search radC)` and composes `twrRead` (`x = s w + r`, `v = e^w`, `w = log v`) with `uDecideMob`. Hooked early in `refTextE` (`a173ExpLinRadEarly`, gated on radicals containing an exponential), `s1086` drops from **`33.4` s to `83` ms** (`--ref` / `--nocert`) and `200` ms (default / `--total`), alongside E/N siblings (`x (e^{3x + 2} + 5)^{1/3}`, `((3x + 3)(e^{−2x − 1} − 2)^{4/3})′`).
+* **`Uni.primTopAlgN` / `twrPrimTopAlgN` / `twrPrimTopAlgP` (`primTopAlgN_ok`, `twrPrimTopAlgN_ok`, `twrPrimTopAlgP_spec`):** for any integrand `r₁ θ + r₀` linear in a transcendental primitive `θ = log u₀` or `atan u₀` over an algebraic radical tower `F₁ = C(v, y₁, …, yₘ)` (`transcendental_adjoinNodeList`), `poly_of_lift_prim` (`d = 1`) reduces `HasElementaryIntegral (r₁ θ + r₀)` to `HasElementaryIntegral r₁`, refuted in `< 10` ms by `uDecideORX` (`Chebyshev` / `uDecideRN`). Combined with `a169RootExpText` + `a158ExpShiftText`, this decides the cube-root analogues of a169: `x (eˣ + e^{x/2 + 1})^{1/3}` (N in `1.31` s `--ref`) and `x (e^{2x} + 3 e^{x + 1})^{1/3}` (N in `1.33` s `--ref`).
+
+### 2. High-genus / multi-pole quartic biquadratic gate `a173BiquadHeavy` (`CLI/Parse.lean`)
+
+`a173BiquadHeavy pa pb cc z` triggers when either:
+1. `deg cc ≥ 9` (`10 ≤ (trim cc).length`, compositum genus `≥ 4`: `s0974` has `deg cc = 10`, `s1023` has `deg cc = 9`), or
+2. one of the active quadratic parts `(pa, z.n1)`, `(pb, z.n2)`, `(cc, z.n3)` has `deg P = 4` (elliptic curve `y² = P(x)`), `OneRad.ptsQ P` is non-empty with no rational branch root `P(s) = 0` (so `quartPtD` transforms via a non-Weierstrass point `P(s) = y₀² ≠ 0`, doubling pole degrees; when `P(s) = 0`, as in `v4679`–`v4733`, `x = s + 1/t` reduces directly to a cubic in `50–300` ms), and the non-branch squarefree part `d_nb` of `z.d` (after stripping `gcd(z.d, P)` factors) is reducible over `ℚ` (`!Kron.irredQ d_nb`) of degree `≥ 3` (`s1011` has `z.d = (2x + 1)(x³ + 2)` on rootless `pb`, `ri083` has `d_nb = x(x + 1)(x + 2)` on rootless `cc`).
+
+In `biquadUText`, when `a173BiquadHeavy` fires, `Uni.runBiquadU Uni.uDecideKA` is still tried first (preserving quick exact Kummer antiderivatives), and otherwise `biquadUText` returns a clear `"no answer: ... refused (a173BiquadHeavy)"` immediately; `biquadDecideG` likewise skips `torsOracle` when `a173BiquadHeavy` is `some`.
+
+| input | `--ref` before | `--ref` after | all 4 modes after |
+|---|---:|---:|---|
+| `s0974` | `> 40` s timeout | **`70` ms** (`no answer`) | `70–305` ms (`no answer`) |
+| `s1011` | `> 40` s timeout | **`60` ms** (`no answer`) | `60` ms (`--ref`/`--nocert`), `8.0` s (`default`/`--total`, `ms1` wait) |
+| `s1023` | `> 40` s timeout | **`55` ms** (`no answer`) | `55–305` ms (`no answer`) |
+| `ri083` | `> 40` s timeout | **`8.26` s (`elementary`!)** | **`8.3–9.4` s certified `E` in all 4 modes** (`mfRun` + `uDecideHL`) |
+| `s1086` | `33.4` s (`N`) | **`83` ms (`N`)** | **`83–220` ms certified `N` in all 4 modes** |
+
+Zero answers or certificates among the 5514 baseline vectors change.

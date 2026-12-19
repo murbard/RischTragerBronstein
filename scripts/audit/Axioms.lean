@@ -58,7 +58,9 @@ def schanuelModules : List Name :=
     -- (a168) uok_a158_real through uok_real
     `RischTragerBronstein.Mixed.ShiftRead,
     -- (a169) three constant logarithms: lam3Hyp_real / uokl3_real / lam3Read_real
-    `RischTragerBronstein.Mixed.LamTowerN]
+    `RischTragerBronstein.Mixed.LamTowerN,
+    -- (a172) tDecideSN_real / tDecideSA_real (cos h transcendental via mu_transc_of_algebraic)
+    `RischTragerBronstein.Mixed.TrigShiftReal]
 
 def nameEndsWith (n : Name) (s : String) : Bool :=
   let t := n.toString
