@@ -35,113 +35,13 @@ open Polynomial CPoly CPoly.Kron EllAlgo EllQuad Jac NFC
 
 namespace Sup
 
-/-! ### A kernel vector modulo `p` (untrusted) -/
+/-! ### The test modulo `p` with a checked relation
 
-namespace KerP
-
-/-- **A non-zero kernel vector modulo `p`** of the matrix whose columns are `cols` (entries
-reduced modulo `p`; untrusted): forward elimination on a flat array up to the first column that
-is not a pivot, then back substitution with that column's coordinate `1`. `none`: the columns are
-independent modulo `p` (or `p` is not prime and an inverse fails: the caller checks). -/
-def kerModP (p : ℕ) (cols : List (List ℕ)) : Option (List ℕ) := Id.run do
-  let c := cols.length
-  let r := cols.foldl (fun m v ↦ max m v.length) 0
-  let cA : Array (Array ℕ) := cols.toArray.map List.toArray
-  let mut A : Array ℕ := Array.replicate (r * c) 0
-  for j in [0:c] do
-    let v := cA[j]!
-    for i in [0:v.size] do
-      A := A.set! (i * c + j) (v[i]! % p)
-  let mut piv : Array ℕ := #[]
-  let mut row := 0
-  let mut free := c
-  for j in [0:c] do
-    let mut k := r
-    for i in [row:r] do
-      if A[i * c + j]! != 0 then
-        k := i
-        break
-    if k == r then
-      free := j
-      break
-    if k != row then
-      for t in [j:c] do
-        let a := A[k * c + t]!
-        A := A.set! (k * c + t) A[row * c + t]!
-        A := A.set! (row * c + t) a
-    let inv := Cantor.powMod p A[row * c + j]! (p - 2)
-    for t in [j:c] do
-      A := A.set! (row * c + t) (A[row * c + t]! * inv % p)
-    for i in [row + 1:r] do
-      let fct := A[i * c + j]!
-      if fct != 0 then
-        let g := p - fct
-        for t in [j:c] do
-          A := A.set! (i * c + t) ((A[i * c + t]! + g * A[row * c + t]!) % p)
-    piv := piv.push j
-    row := row + 1
-  if free == c then return none
-  let mut x : Array ℕ := Array.replicate c 0
-  x := x.set! free 1
-  for s in [0:row] do
-    let t := row - 1 - s
-    let pc := piv[t]!
-    let mut acc := 0
-    for u in [pc + 1:free + 1] do
-      acc := (acc + A[t * c + u]! * x[u]!) % p
-    x := x.set! pc ((p - acc) % p)
-  return some x.toList
-
-end KerP
-
-section Rel
-
-variable {F : Type*} [Field F] [DecidableEq F]
-
-/-- `∑ cᵢ vᵢ` in `CPoly`. -/
-def lcombL (cs : List F) (vs : List (CPoly F)) : CPoly F :=
-  (List.zipWith (fun c v ↦ smul c v) cs vs).foldr add []
-
-lemma toPoly_lcombL : ∀ (cs : List F) (vs : List (CPoly F)), toPoly (lcombL cs vs) = lcomb cs vs
-  | [], vs => by simp [lcombL, lcomb]
-  | x :: cs, [] => by simp [lcombL, lcomb]
-  | x :: cs, v :: vs => by
-    have ih := toPoly_lcombL cs vs
-    simp only [lcombL, lcomb, List.zipWith_cons_cons, List.foldr_cons, List.sum_cons] at ih ⊢
-    rw [toPoly_add, toPoly_smul, ih]
-
-/-- **A checked relation makes the search succeed.** -/
-theorem nullSearch_ne_none_of_rel (cols : List (CPoly F)) (cs : List F)
-    (hl : cs.length = cols.length) (hnz : cs.any (· != 0) = true)
-    (h0 : isZero (lcombL cs cols) = true) : nullSearch cols ≠ none := by
-  obtain ⟨c, hc, hc0⟩ := List.any_eq_true.mp hnz
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
-  refine nullSearch_complete (RingHom.id F) cols cs hl ⟨j, hl ▸ hj, ?_⟩ ?_
-  · rw [List.getD_eq_getElem _ _ hj]
-    simpa using hc0
-  · have e : lcombS (RingHom.id F) cs cols = lcomb cs cols := by simp [lcombS, lcomb]
-    rw [e, ← toPoly_lcombL]
-    exact (isZero_iff _).mp h0
-
-end Rel
+(a175) `KerP.kerModP`, `lcombL`, `kerTest`, `nullSearch_ne_none_of_kerTest` are in
+`Mixed/SupOrdHint.lean` (below the front ends of `SupMobFront.lean`, which use them through
+`torsOracleKH`). -/
 
 section Test
-
-/-- **The relation proposed by `kerModP`, checked.** -/
-def kerTest (p : ℕ) [Fact p.Prime] (cols : List (CPoly (ZMod p))) : Bool :=
-  match KerP.kerModP p (cols.map fun v ↦ v.map ZMod.val) with
-  | some cs0 =>
-    let cs : List (ZMod p) := cs0.map fun a ↦ (a : ZMod p)
-    cs.length == cols.length && cs.any (· != 0) && isZero (lcombL cs cols)
-  | none => false
-
-lemma nullSearch_ne_none_of_kerTest {p : ℕ} [Fact p.Prime] (cols : List (CPoly (ZMod p))) (h : kerTest p cols = true) :
-    nullSearch cols ≠ none := by
-  unfold kerTest at h
-  split at h
-  · simp only [Bool.and_eq_true, beq_iff_eq] at h
-    exact nullSearch_ne_none_of_rel cols _ h.1.1 h.1.2 h.2
-  · cases h
 
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K] [DecidableEq K]
 

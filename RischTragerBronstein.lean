@@ -2505,6 +2505,8 @@ import RischTragerBronstein.Algebraic.SupColsFast
 import RischTragerBronstein.Algebraic.SupKerNF
 import RischTragerBronstein.Algebraic.SupTorsRed
 import RischTragerBronstein.Algebraic.SupTorsRedO
+import RischTragerBronstein.Mixed.SupExactFast
+import RischTragerBronstein.Mixed.SupOrdHint
 import RischTragerBronstein.Mixed.SupWitFast
 import RischTragerBronstein.Mixed.LinRadMob
 import RischTragerBronstein.Mixed.UnifiedExactNZ
@@ -2513,5 +2515,13 @@ import RischTragerBronstein.Mixed.TanSubRad
 import RischTragerBronstein.Mixed.AcosRadSub
 import RischTragerBronstein.Mixed.GermSteps
 import RischTragerBronstein.Mixed.TrigShiftReal
+import RischTragerBronstein.Mixed.MobConRead
+import RischTragerBronstein.Mixed.AntiProdDen
 import RischTragerBronstein.Mixed.ExpNegField
 import RischTragerBronstein.Mixed.RadRatioCosh
+import RischTragerBronstein.Mixed.TrigSinMix
+import RischTragerBronstein.Mixed.UnifiedTrigEPAtan
+import RischTragerBronstein.Mixed.PrimTopMix
+import RischTragerBronstein.Mixed.TrigGenArg
+import RischTragerBronstein.Mixed.TrigGenArgRead
+import RischTragerBronstein.Mixed.CheapRead179

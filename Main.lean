@@ -19,7 +19,9 @@ antiderivative to wait for), a certified "elementary" from 4 s on (the full comp
 awaited only for an antiderivative). A third computation, a certified antiderivative alone
 (`towerText`: `trigAnti`, `atanAnti`, `towerAnti`), runs beside them: when the full answer is not
 ready after 1 s, its answer is taken as soon as there is one. `RTB_MSG`, `RTB_MSH`, `RTB_MSE`
-(milliseconds) change these three times. `--no-limit` removes the limit. The
+(milliseconds) change these three times. `RTB_EARLYE=1` (a179): a certified "elementary" of the
+decision routes is taken as soon as that third computation has ended without an antiderivative
+(the 4 s wait is then skipped; an antiderivative that only the full answer finds is lost). `--no-limit` removes the limit. The
 procedures are total functions; the limit is about patience, not termination.
 -/
 
@@ -90,7 +92,7 @@ started with the quick one: when the full answer is not ready, an answer of `h` 
 `ms0` milliseconds after the start, before the quick answer (`(answer, false)`: it is complete);
 a certified "elementary" of the quick one from `msE` on, after `h`. -/
 def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
-    (h : Unit → Option (List String)) :
+    (h : Unit → Option (List String)) (early : Bool := false) :
     IO (Option (List String × Bool) × Bool) := do
   let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
   let t0 ← IO.monoMsNow
@@ -119,6 +121,13 @@ def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
       if let some t := th then
         if ← IO.hasFinished t then
           if let some ls := t.get then return (some (ls, false), true)
+    -- (a179) a certified "elementary" of the quick computation, taken as soon as the certified
+    -- antiderivative alone (`h`) has ended without one: the wait until `msE` is for an
+    -- antiderivative, and the search made for it has none
+    if early then
+      if let (some t, some t') := (tg, th) then
+        if (← IO.hasFinished t) && (← IO.hasFinished t') then
+          if t'.get.isNone && isCertElem t.get then return (some (t.get, true), true)
     -- a certified "elementary" of the quick computation: taken from `msE` (only an
     -- antiderivative is awaited), when `h` has none to give at this time
     if dt > msE then
@@ -165,9 +174,18 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   IO.println ("∫ " ++ s ++ " dx")
   -- (a163) compositions with inverse functions read first (`a163Pre`: `atanh(tanh u) = u`,
   -- `cos(k atan L) = C_k(L)/√(1 + L²)ᵏ`, … identities of the real functions), in every mode
-  let (s, pre) := match a163Pre s with
+  -- (a179) a `where` curve with exponentials or logarithms read as a radical (`a179WherePre`),
+  -- in every mode
+  let (s, pre0) := match a179WherePre s with
     | some r => (r.1, [r.2])
     | none => (s, [])
+  let (s, pre) := match a163Pre s with
+    | some r => (r.1, pre0 ++ [r.2])
+    | none => (s, pre0)
+  -- (a179) the logarithm of a root beside another radical read as `log(a)/n` (`a179Pre`)
+  let (s, pre) := match a179Pre s with
+    | some r => (r.1, pre ++ [r.2])
+    | none => (s, pre)
   let t0 ← IO.monoMsNow
   let mut late := false
   -- (the reference decision was consulted within the time limit: it is not run again below)
@@ -182,9 +200,20 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let msG := ((← IO.getEnv "RTB_MSG").bind String.toNat?).getD 100
   let msH := ((← IO.getEnv "RTB_MSH").bind String.toNat?).getD 1000
   let msE := ((← IO.getEnv "RTB_MSE").bind String.toNat?).getD 4000
+  -- (a179) `RTB_EARLYE=1`: a certified "elementary" of the decision routes is taken as soon as
+  -- the certified antiderivative alone has ended without one (not the default: on the test
+  -- suite 59 answers lose the antiderivative that the full answer brings between then and `msE`)
+  let earlyE := (← IO.getEnv "RTB_EARLYE") == some "1"
+  -- (a175) the search budget of `rtb --ref` for a radical curve `… where yⁿ = p(x)` too
+  let noBC := (← IO.getEnv "RTB_NOBUDGET").isSome
+  let bcC := ((← IO.getEnv "RTB_BCAP").bind String.toNat?).getD A161Bud.dflt.bcap
+  let dcC := ((← IO.getEnv "RTB_DCAP").bind String.toNat?).getD A161Bud.dflt.dcap
+  let mcC := ((← IO.getEnv "RTB_MCAP").bind String.toNat?).getD A161Bud.dflt.mcap
+  let budC : Option A161Bud :=
+    if reference && !nocert && !noBC then some ⟨bcC, dcC, mcC⟩ else none
   let lines ←
     -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
-    if let some r := algTextR s anti srch (!nocert) then pure r
+    if let some r := algTextR s anti srch (!nocert) budC then pure r
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
     -- (`--nocert`: no certificate search and no data proposed by unverified code: the time of
     -- the total deciders alone)
@@ -209,6 +238,11 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else if let (false, some r) := (anti, constRefuseText s) then pure r
     -- (a92) a root over x, log x, exp(k x) in a denominator, by the degree lemma
     else if let (false, some r) := (anti, xlDegText s) then pure r
+    -- (a179) such a root refused by the gate below, an exact derivative plus logarithms: the
+    -- certified decision of `rtDecideE`, with the checked antiderivative of `towerText` in the
+    -- default mode
+    else if let (false, some r) := (anti, a179XlExactText s) then
+      pure (if total || reference || nocert then r else (towerText s).getD r)
     -- (a89) a root over x, log x, exp(k x) in a denominator, not light (`xlRefuseText`)
     else if let (false, some r) := (anti, xlRefuseText s) then pure r
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
@@ -236,7 +270,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       -- (a139) a long sum: its terms first (`CLI/LongSum.lean`), then the whole
       let (r, left) ← withThree msG msH msE 8000 16000
         (fun _ ↦ (longSumText s).getD (integrateText s))
-        (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s)
+        (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s) earlyE
       late := left
       refTried := true
       match r with

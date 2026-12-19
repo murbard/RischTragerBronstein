@@ -1,5 +1,6 @@
 import RischTragerBronstein.Algebraic.SupDecideAll
 import RischTragerBronstein.Algebraic.SupTorsRedO
+import RischTragerBronstein.Mixed.SupExactFast
 
 /-!
 # Fast logarithmic witness reconstruction and single-evaluation superelliptic front ends
@@ -18,7 +19,9 @@ Here:
   **`witWK_spec`** proves the exact same conclusion as `witW_spec`, and **`witWK_isSome`** shows
   `(witWK ker …).isSome = (witW …).isSome`.
 * `superLogDecideK ker`: evaluates `torsJ` once per component and memoizes the witness list `ls`
-  once per component before `logMT` and `exactTest`; **`superLogDecideK_spec`**.
+  once per component before `logMT` and `exactTest`; (a175) the exactness system by
+  `exactTestK ker` (`Mixed/SupExactFast.lean`: a proposed solution checked first,
+  `exactTestK_eq`); **`superLogDecideK_spec`**.
 * `superFrontFK`, `superFrontPtsK` (**`superFrontPtsK_spec`**), and `superFrontMobFK`
   (**`superFrontMobFK_spec`**): the single-evaluation front ends using `superLogDecideK`.
 -/
@@ -172,6 +175,55 @@ lemma logJTK_spec (ker : List (CPoly F) → Option (List F)) {m : ℕ} (f : CPol
     exact ⟨rfl, hW⟩
   · cases h
 
+/-! (a175) `mqJ` recomputes the common denominator `denJ` (the coordinates of all the residues)
+at every point and every root of unity; `mqJL` takes it as an argument, and `torsJL`, `logJTKL`
+compute it once per component. -/
+
+/-- `zJ` with the common denominator given. -/
+def zJL {m : ℕ} (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F) (j : Fin (dim F)) (L : ℕ)
+    (i : Fin m) (k : ℕ) : ℤ :=
+  (coord j (resK ζ a b G i k) * L).num
+
+/-- `negJ` with the common denominator given. -/
+def negJL {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F) (j : Fin (dim F))
+    (L : ℕ) (i : Fin m) : ℕ :=
+  ∑ k : Fin n, (-(zJL ζ a b G j L i k)).toNat
+
+/-- `mqJ` with the common denominator given. -/
+def mqJL {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F) (j : Fin (dim F))
+    (L : ℕ) (q : Fin (m * n)) : ℕ :=
+  (zJL ζ a b G j L (fibI q) (fibK q) + negJL n ζ a b G j L (fibI q)).toNat
+
+lemma mqJL_denJ {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F)
+    (j : Fin (dim F)) : mqJL n ζ a b G j (denJ n ζ a b G j) = mqJ n ζ a b G j := rfl
+
+/-- `torsJ` with the common denominator computed once. -/
+def torsJL {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F)
+    (tors : List (F × F × ℕ) → Option (Option ℕ)) (j : Fin (dim F)) : Option (Option ℕ) :=
+  let L := denJ n ζ a b G j
+  tors (gammaL (ptA n a) (ptB n ζ b) (mqJL n ζ a b G j L) 1)
+
+lemma torsJL_eq {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F)
+    (tors : List (F × F × ℕ) → Option (Option ℕ)) (j : Fin (dim F)) :
+    torsJL n ζ a b G tors j = torsJ n ζ a b G tors j := rfl
+
+/-- `logJTK` with the common denominator computed once. -/
+def logJTKL (ker : List (CPoly F) → Option (List F)) {m : ℕ} (f : CPoly F) (n : ℕ) (ζ : F)
+    (a b : Fin m → F) (G : Fin m → BPoly F) (t : Option (Option ℕ)) (j : Fin (dim F)) :
+    Option (ℕ × BPoly F) :=
+  match t with
+  | some (some N) =>
+    let L := denJ n ζ a b G j
+    (witWK ker f n (f.length - 1) (ptA n a) (ptB n ζ b) (mqJL n ζ a b G j L) N).map
+      fun W ↦ (N, W)
+  | _ => none
+
+lemma logJTKL_eq (ker : List (CPoly F) → Option (List F)) {m : ℕ} (f : CPoly F) (n : ℕ) (ζ : F)
+    (a b : Fin m → F) (G : Fin m → BPoly F) (t : Option (Option ℕ)) (j : Fin (dim F)) :
+    logJTKL ker f n ζ a b G t j = logJTK ker f n ζ a b G t j := by
+  unfold logJTKL logJTK
+  split <;> rfl
+
 private lemma getD_map_finRangeK {α : Type*} {d : ℕ} (g : Fin d → α) (z : α) (j : Fin d) :
     ((List.finRange d).map g).getD j z = g j := by
   rw [List.getD_eq_getElem _ _ (by simp)]
@@ -183,17 +235,18 @@ def superLogDecideK (ker : List (CPoly F) → Option (List F)) {m : ℕ} (f : CP
     (G : Fin m → BPoly F) : Option Bool :=
   if hn : 0 < n then
     let ts : List (Option (Option ℕ)) :=
-      (List.finRange (dim F)).map fun j ↦ torsJ n ζ a b G tors j
+      (List.finRange (dim F)).map fun j ↦ torsJL n ζ a b G tors j
     let tj : Fin (dim F) → Option (Option ℕ) := fun j ↦ ts.getD j none
     if (List.finRange (dim F)).any fun j ↦ (tj j).isNone then none
     else if (List.finRange (dim F)).any fun j ↦ tj j == some none then some false
     else
       let ls : List (Option (ℕ × BPoly F)) :=
-        (List.finRange (dim F)).map fun j ↦ logJTK ker f n ζ a b G (tj j) j
+        (List.finRange (dim F)).map fun j ↦ logJTKL ker f n ζ a b G (tj j) j
       if (List.finRange (dim F)).all fun j ↦ (ls.getD j none).isSome then
         let NW : Fin (dim F) → ℕ × BPoly F := fun j ↦ (ls.getD j none).getD (1, [[1]])
         let MT := logMT f n ζ a b G B B₁ NW
-        some (exactTest f n hn MT.1 MT.2 (basisN n (f.length - 1) (boundH f n B B₁ G + n))).isSome
+        -- (a175) a proposed solution of the exactness system checked first (`exactTestK_eq`)
+        some (exactTestK ker f n hn MT.1 MT.2 (basisN n (f.length - 1) (boundH f n B B₁ G + n)))
       else none
   else none
 
@@ -224,7 +277,7 @@ theorem superLogDecideK_spec (ker : List (CPoly F) → Option (List F))
   have hinjF := pt_injective hζ a b ha hb
   unfold superLogDecideK at h
   rw [dif_pos hn] at h
-  simp only [getD_map_finRangeK] at h
+  simp only [torsJL_eq, logJTKL_eq, getD_map_finRangeK, exactTestK_eq] at h
   split_ifs at h with hA hB hAll
   · simp only [Option.some.injEq] at h; subst h
     simp only [Bool.false_eq_true, false_iff]

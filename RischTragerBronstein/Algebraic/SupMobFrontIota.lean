@@ -50,7 +50,7 @@ theorem hypPtsFront_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ (by norm_num) 2)
-      (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
+      (torsOracleKH_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) (primesBelow B) B hsq hcop)) _ _ _ _ ans h
   rw [hspec]
   have hA : ∀ j, (toPoly ((A.map (liftK (K := NF M))).getD j [])).map ι =
@@ -84,7 +84,7 @@ theorem hypMobFront_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P (by norm_num) 2)
-      (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
+      (torsOracleKH_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) (primesBelow B) B hsq hcop)) _ _ (NFC.mk M e) _ _ ans h
   rw [hspec]
   have hA : ∀ j, (toPoly ((A.map (liftK (K := NF M))).getD j [])).map ι =
@@ -122,7 +122,7 @@ theorem supPtsFrontC_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     hgen (isPrimRoot_spec hn hζ) _
     (fun hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) _ hn 2)
-      (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
+      (torsOracleKH_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) (primesBelow B) B hsq hcop)) _ _ _ _ ans h
   rw [hspec]
   have hA : ∀ j, (toPoly ((A.map (liftK (K := NF M))).getD j [])).map ι =
@@ -160,7 +160,7 @@ theorem supMobFrontA_specI (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     hgen (isPrimRoot_spec hn hζ) _
     (fun P hsq hcop ↦ torsOr_spec (torsSearchK_spec (nfRedAt (M := M) (M.map Rat.num))
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) redPs (Sup.KerNF.kerNF M) P hn 2)
-      (torsOracleK_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
+      (torsOracleKH_spec (nfRedAt (M := M) (M.map Rat.num)) (Sup.KerNF.kerNF M)
         (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) (primesBelow B) B hsq hcop)) _ _
     (NFC.mk M e) _ _ ans h
   rw [hspec]
