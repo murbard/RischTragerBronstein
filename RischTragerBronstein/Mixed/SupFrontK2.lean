@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.TorsReduce
+import RischTragerBronstein.Mixed.SupLogProd
 
 /-!
 # Superelliptic front ends with checked proposals for the Hermite data and reduced divisors (a180)
@@ -233,7 +234,7 @@ section FrontK2
 
 universe u
 
-variable {F : Type*} [Field F] [DecidableEq F] [CharZero F] [EllQuad.QCoords F]
+variable {F : Type*} [Field F] [DecidableEq F] [CharZero F] [EllQuad.QCoords F] [RelProposer F]
 
 open EllQuad.QCoords
 
@@ -241,7 +242,7 @@ open EllQuad.QCoords
 def frontDatK (ker : List (CPoly F) → Option (List F)) (f : CPoly F) (n : ℕ)
     (A : List (CPoly F)) (D : CPoly F) {m : ℕ} (a : Fin m → F) (k : ℕ) :
     CPoly F × List F × CPoly F × CPoly F :=
-  (compDataK ker f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a).getD ([], [], [], [])
+  (compDataK (kerW ker) f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a).getD ([], [], [], [])
 
 /-- The divisors of the components, as `superLogDecideK` asks the oracle about them. -/
 def frontDivs {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F) :
@@ -249,14 +250,32 @@ def frontDivs {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BP
   (List.finRange (dim F)).map fun j ↦
     gammaL (ptA n a) (ptB n ζ b) (mqJL n ζ a b G j (denJ n ζ a b G j)) 1
 
-/-- **`superLogDecideK` on reduced divisors**: the oracle `torsRed tors` and the witnesses
-proposed from the reductions. -/
+/-- (a186) The largest degree of a residue divisor (reduced by the proposed relations, when
+there are some) on which the front ends go on: beyond, each principality test is a linear system
+with over a thousand unknowns over the number field, and the front end gives no answer (which is
+what lets the budgeted search of `rtb --ref` refuse). -/
+def divCap : ℕ := 1200
+
+/-- **The logarithmic part on reduced divisors.** (a186) The proposer `RelProposer.prop` (untrusted)
+gives principal divisors of small degree on the points and decompositions of the residue divisors;
+`superLogDecideP` (`Mixed/SupLogProd.lean`) checks them, asks the oracle about the reduced divisors
+and tests exactness in division form. Without a proposal this is (a180) the oracle `torsRed tors`
+on the divisor reduced to one point (genus 1) and the witnesses proposed from the reductions. -/
 def superLogDecideR (ker : List (CPoly F) → Option (List F)) {m : ℕ} (f : CPoly F) (n : ℕ)
     (ζ : F) (tors : List (F × F × ℕ) → Option (Option ℕ)) (B B₁ : BPoly F) (a b : Fin m → F)
     (G : Fin m → BPoly F) : Option Bool :=
-  let tbl := redTable ker f n tors (frontDivs n ζ a b G)
-  superLogDecideK (kerT ker tbl) f n ζ (torsRed (tblProp tbl (redPropose ker f n)) f n tors)
-    B B₁ a b G
+  let mqs : List (List ℕ) := (List.finRange (dim F)).map fun j : Fin (dim F) ↦
+    let L := denJ n ζ a b G j
+    List.ofFn (mqJL n ζ a b G j L)
+  let pr := RelProposer.prop f n (List.ofFn fun q ↦ (ptA n a q, ptB n ζ b q)) mqs
+  -- no answer on a residue divisor of degree over `divCap`, even reduced (a linear system with
+  -- that many unknowns over the number field)
+  if (if pr.1.isEmpty then mqs else pr.2.map fun c ↦ c.1).any fun v ↦ decide (divCap < v.sum)
+  then none
+  else
+    let tbl := redTable ker f n tors (if pr.1.isEmpty then frontDivs n ζ a b G else [])
+    superLogDecideP (kerT ker tbl) (fun _ _ _ _ ↦ pr) f n ζ
+      (torsRed (tblProp tbl (redPropose ker f n)) f n tors) B B₁ a b G
 
 variable {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
   [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
@@ -273,8 +292,11 @@ theorem superLogDecideR_spec (ker : List (CPoly F) → Option (List F))
     {m : ℕ} (a b : Fin m → F) (G : Fin m → BPoly F) (hGn : ∀ i, (G i).length ≤ n)
     (ha : Function.Injective a) (hb : ∀ i, b i ≠ 0) (hbf : ∀ i, b i ^ n = (toPoly f).eval (a i))
     (ans : Bool) (h : superLogDecideR ker f n ζ tors B B₁ a b G = some ans) :
-    ans = true ↔ HasElementaryIntegral (integrandE ι x y f B B₁ a G) :=
-  superLogDecideK_spec _ hC x y hx ι f hn hsq hdeg hpd hcop hy hgen hζ _
+    ans = true ↔ HasElementaryIntegral (integrandE ι x y f B B₁ a G) := by
+  unfold superLogDecideR at h
+  dsimp only at h
+  split_ifs at h <;>
+  exact superLogDecideP_spec _ _ hC x y hx ι f hn hsq hdeg hpd hcop hy hgen hζ _
     (torsRed_spec _ f hn hsq hcop tors htors) B B₁ hBn hB₁n hB₁0 a b G hGn ha hb hbf ans h
 
 /-- `superFrontK` with `compDataK` and `superLogDecideR`. -/
@@ -282,7 +304,7 @@ def superFrontK2 (ker : List (CPoly F) → Option (List F)) (f : CPoly F) (n : �
     (tors : List (F × F × ℕ) → Option (Option ℕ)) (A : List (CPoly F)) (D : CPoly F) {m : ℕ}
     (a b : Fin m → F) : Option Bool :=
   if (List.range (n - 1)).all fun k ↦
-      (compDataK ker f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a).isSome then
+      (compDataK (kerW ker) f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a).isSome then
     let dat := frontDatK ker f n A D a
     let B : BPoly F := [] :: (List.range (n - 1)).map fun k ↦ (dat k).2.2.1
     let B₁ : BPoly F := [] :: (List.range (n - 1)).map fun k ↦ (dat k).2.2.2
@@ -297,7 +319,7 @@ def superFrontFK2 (ker : List (CPoly F) → Option (List F)) (f : CPoly F) (n : 
     (tors : List (F × F × ℕ) → Option (Option ℕ)) (A : List (CPoly F)) (D : CPoly F) {m : ℕ}
     (a b : Fin m → F) : Option Bool :=
   let cd := (List.range (n - 1)).map fun k ↦
-    compDataK ker f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a
+    compDataK (kerW ker) f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a
   if cd.all Option.isSome then
     let dat := cd.map fun o ↦ o.getD ([], [], [], [])
     let B : BPoly F := [] :: dat.map fun d ↦ d.2.2.1
@@ -342,7 +364,7 @@ theorem superFrontK2_spec (ker : List (CPoly F) → Option (List F))
     B₁ hlenB.le hlenB₁.le (by simp [hB₁]) a b G (fun i ↦ (hlenG i).le) ha hb hbf ans h
   rw [hspec]
   have hcomp : ∀ k, k < n - 1 →
-      compDataK ker f D S n (k + 1) (A.getD (k + 1) []) a = some (dat k) := by
+      compDataK (kerW ker) f D S n (k + 1) (A.getD (k + 1) []) a = some (dat k) := by
     intro k hk
     have := List.all_eq_true.mp hall k (List.mem_range.mpr hk)
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp this
@@ -368,7 +390,7 @@ theorem superFrontK2_spec (ker : List (CPoly F) → Option (List F))
               (x - algebraMap Kc E (ι (a i)))) * y ^ (k + 1) := by
     intro k hkr
     obtain ⟨T, h1, Si, h2, h3⟩ :=
-      compDataK_spec ker f D S n (k + 1) _ a (hcomp k (Finset.mem_range.mp hkr))
+      compDataK_spec (kerW ker) f D S n (k + 1) _ a (hcomp k (Finset.mem_range.mp hkr))
     rw [toPoly_mul] at h1
     exact component_identity hC x y hx ι (toPoly f) hn hy0 hy (k + 1) _ _ _ _ _ _ _ a
       (fun i ↦ (dat k).2.1.getD i 0) Si hDx hSx hfx hxa h1 h2 h3
@@ -595,7 +617,7 @@ theorem superFrontMobFK2_spec (ker : List (CPoly F) → Option (List F))
   set as := (rootsF (nbPartK R.reverse (mul sD.reverse (monomial N 1)))).dedup
   have hinj : Function.Injective fun i : Fin as.length ↦ as.get i :=
     fun i j hij ↦ (List.Nodup.get_inj_iff (List.nodup_dedup _)).mp hij
-  have hspec := @superFrontK2_spec F _ _ _ _ Kc E _ _ _ _ D' hDA' _ _ ker hC t w hT' ι R.reverse n
+  have hspec := @superFrontK2_spec F _ _ _ _ _ Kc E _ _ _ _ D' hDA' _ _ ker hC t w hT' ι R.reverse n
     hn hsqP hdegP hPpd hPcop hwP hgen' ζ hζ (torsF R.reverse) (htors _ hsqP hPcop) _ _ hDne'
     as.length (fun i ↦ as.get i) (fun i ↦ (as.map fun α ↦ nthF (evalC R.reverse α)).getD i 0) hinj
     (fun i ↦ (hab i).1) (fun i ↦ by rw [← evalC_eq]; exact (hab i).2) ans h
@@ -660,13 +682,13 @@ section FrontK3
 
 universe u
 
-variable {F : Type*} [Field F] [DecidableEq F] [CharZero F]
+variable {F : Type*} [Field F] [DecidableEq F] [CharZero F] [RelProposer F]
 
 /-- The residues at the points over the `aᵢ`, from the Hermite data of the components. -/
 def frontRes (ker : List (CPoly F) → Option (List F)) (f : CPoly F) (n : ℕ) (ζ : F)
     (A : List (CPoly F)) (D : CPoly F) {m : ℕ} (a b : Fin m → F) : List F :=
   let cd := (List.range (n - 1)).map fun k ↦
-    compDataK ker f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a
+    compDataK (kerW ker) f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a
   let dat := cd.map fun o ↦ o.getD ([], [], [], [])
   let G : Fin m → BPoly F := fun i ↦ [] :: dat.map fun d ↦ [d.2.1.getD i 0]
   (List.finRange m).flatMap fun i ↦ (List.range n).map fun k ↦ resK ζ a b G i k
@@ -677,7 +699,7 @@ def superFrontFK3 {τ : Type*} (pre : List F → τ) (mkc : τ → EllQuad.QCoor
     (f : CPoly F) (n : ℕ) (ζ : F) (tors : List (F × F × ℕ) → Option (Option ℕ))
     (A : List (CPoly F)) (D : CPoly F) {m : ℕ} (a b : Fin m → F) : Option Bool :=
   let cd := (List.range (n - 1)).map fun k ↦
-    compDataK ker f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a
+    compDataK (kerW ker) f D (nbPartK f D) n (k + 1) (A.getD (k + 1) []) a
   if cd.all Option.isSome then
     let dat := cd.map fun o ↦ o.getD ([], [], [], [])
     let B : BPoly F := [] :: dat.map fun d ↦ d.2.2.1
@@ -694,7 +716,7 @@ theorem superFrontFK3_eq {τ : Type*} (pre : List F → τ) (mkc : τ → EllQua
     (tors : List (F × F × ℕ) → Option (Option ℕ)) (A : List (CPoly F)) (D : CPoly F) {m : ℕ}
     (a b : Fin m → F) :
     superFrontFK3 pre mkc ker f n ζ tors A D a b =
-      @superFrontFK2 F _ _ _ (mkc (pre (frontRes ker f n ζ A D a b))) ker f n ζ tors A D m a b :=
+      @superFrontFK2 F _ _ _ (mkc (pre (frontRes ker f n ζ A D a b))) _ ker f n ζ tors A D m a b :=
   rfl
 
 /-- **`superFrontPtsK2` in coordinates chosen from the residues.** -/
@@ -728,7 +750,7 @@ theorem superFrontPtsK3_eq {τ : Type*} (pre : List F → τ) (mkc : τ → EllQ
     (tors : List (F × F × ℕ) → Option (Option ℕ)) (rootsF : CPoly F → List F) (nthF : F → F)
     (A : List (CPoly F)) (D : CPoly F) :
     superFrontPtsK3 pre mkc ker f n ζ tors rootsF nthF A D =
-      @superFrontPtsK2 F _ _ _ (ptsCoords (fun r ↦ mkc (pre r)) ker f n ζ rootsF nthF A D) ker f n
+      @superFrontPtsK2 F _ _ _ (ptsCoords (fun r ↦ mkc (pre r)) ker f n ζ rootsF nthF A D) _ ker f n
         ζ tors rootsF
         nthF A D := rfl
 
@@ -769,7 +791,7 @@ theorem superFrontMobFK3_eq {τ : Type*} (pre : List F → τ) (mkc : τ → Ell
     (torsF : CPoly F → List (F × F × ℕ) → Option (Option ℕ)) (rootsF : CPoly F → List F)
     (nthF : F → F) (e : F) (A : List (CPoly F)) (D : CPoly F) :
     superFrontMobFK3 pre mkc ker f n ζ torsF rootsF nthF e A D =
-      @superFrontMobFK2 F _ _ _ (mobCoords (fun r ↦ mkc (pre r)) ker f n ζ rootsF nthF e A D) ker
+      @superFrontMobFK2 F _ _ _ (mobCoords (fun r ↦ mkc (pre r)) ker f n ζ rootsF nthF e A D) _ ker
         f n ζ torsF
         rootsF nthF e A D := by
   unfold superFrontMobFK3 superFrontMobFK2 mobCoords

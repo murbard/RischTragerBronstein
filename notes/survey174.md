@@ -400,3 +400,406 @@ no answer in 16–20 s. After: N in 0.08–0.82 s in every mode.
 * `n025` `√(eˣ + 1) √(log x + 1)`: N in 0.2 s once read as `√((eˣ + 1)(log x + 1))`
   (`uSearchAns`); a179's reading `root(a) root(b) = root(a b)` is applied only when the product
   is a radicand of the input. Not added (it changes the parser's route for two-radical inputs).
+
+<!-- Continues notes/survey174.md, after the section "a184 (2026-12-19): fractional powers of
+sines, cosines and hyperbolic functions" (its "Not covered" list names the three inputs of this
+section), and the a173 items on `Mixed/TrigExp2Sum.lean` and `Mixed/LaurentLogDecide.lean`. -->
+
+## a188 (2026-12-19): three stacked exponentials beside sines and cosines; the fifth root of a sine
+
+### What failed and why
+
+* `exp(exp(exp x)) cos x`, `exp(eˣ + exp eˣ) sin 2x`: read through `t = exp(i x)`, the top nodes
+  are `exp(exp(exp x) ± i x)`: exponents with a real part. a173's `topNodeInfo` accepts only
+  `exp(κ s)`, and `hom_exp2Base`, `kappa_zero_SQ3` are stated for the characters `κ s`.
+* `cos(x) tan(exp(exp x))`: four exponential nodes (`eˣ`, `exp eˣ`, `exp(i x)`, `exp(i exp eˣ)`);
+  `lauLogDecide` has codes for `ℚ(i)(x, T)` and `ℚ(i)(x, v, T)` only.
+* `(13 sin²x − 8) sin(x)^(3/5)` and siblings: sampled the running `rtb --ref` (macOS `sample`):
+  `refTextE` → `half` (`u = tan(x/2)`, `Uni.hDecideX`) → `uDecideX` → `uDecideS` → `uSearch` →
+  `ratSplitDecideG` → `linRadDecideG` → `kumCertsT` → `Prep.run` → `Sup.supMobFrontA` →
+  `Sup.nfZeta` → `NFC.rootsInZ` → `ZF.factorSqfree` → `ZF.edf` (`powModM`): equal-degree
+  factorization of a large polynomial for a root of unity in a number field. a184's route
+  (`a184FracPowText`, in `a184Late`) decides the three inputs at once but stands after the chain.
+
+### The sketch of the task that is false, and the statement proved instead
+
+The task proposed the admissible group `A = ℚ[x, v₁, v₂] + i·ℚ[x, v₁, v₂]` and the unchanged
+reduction of `y′ + χ y = A` to polynomials in `v₂`. Both fail:
+
+* `v₂′/v₂ = a₂′` and `v₁′/v₁ = a₁′` lie in `ℚ[x, v₁, v₂]`, and `e′ = μ e` has the solution
+  `v₂^m v₁^k` for `μ = m a₂′ + k a₁′`: `BaseOK.hom` is false for that group.
+* `eˣ exp(eˣ + exp eˣ) = (exp(exp eˣ))′`: here `χ = v₁ + v₁ v₂`, `A = v₁`, and the solution of
+  `y′ + χ y = A` is `y = 1/v₂`, not a polynomial.
+
+Proved (`Mixed/TrigExp2SumC.lean`):
+
+* `hom_exp2Base_gen`: for `q, s ∈ SQ{x, v₁, v₂}`, `κ² = −1`, if `q + κ s ≠ m·lv₂ + k·lv₁` for all
+  integers `m, k`, then `e′ = (q + κ s) e`, `e ∈ Fl x [v₂, v₁]` gives `e = 0`. Proof as for `hom_exp2Base`: `Fl x [v₂, v₁] = (Fl x [v₁])(v₂)` with
+  `v₂` transcendental (`transcendental_exp2Base`), comparison of degrees and of the top
+  coefficients in `v₂`, then `hom_expBase` one level down.
+* The decider uses `A = ℤ·q⋆ + κ·SQ{x, v₁, v₂}`, where `q⋆` is the one non-zero real part of the
+  logarithmic derivatives of the top nodes and `deg_{v₂} q⋆ ≥ 1` (gate `xe2ReGate`): then
+  `n q⋆ + κ s = m lv₂ + k lv₁` forces `n = 0` and `s = 0` by degrees and by `κ ∉` the real
+  subring (`ev3_inj`, `kappa_zero_SQ3`).
+* `xe2_no_rde_gen`: the polynomial reduction, under the extra gate that the coefficient
+  `q₀ + i s₀` of `v₂⁰` in `χ` has `s₀ ≠ 0` or `q₀ = 0` (a pole of `y` at `v₂ = 0` of order `m`
+  needs `c′ + (χ₀ − m lv₂) c = 0` with `c ∈ C(x, v₁)`, excluded by `hom_expBase` in these two
+  cases). `eˣ exp(eˣ + exp eˣ)` is refused (`none`), `eˣ exp(eˣ + exp eˣ) cos x` is decided (N).
+
+`Mixed/LaurentExp2Decide.lean`: `lauCheckWithη_sound` is `lauCheckWith_sound` with the base nodes
+as a list and `θ′/θ` given by a code (`no_liouville_exp_point` is already general in `η`);
+`lauStepη_sound` builds `F = K_B⟮T⟯` over an abstract base model with a subfield `S ⊇ F` in which
+`b′ = n η_θ b` has no non-zero solution; `lx2Try_spec` instantiates the base with
+`K₃ = K₂⟮v₂⟯` (`M₂.monomialIn w₃`), `S = Fl x [T, v₂, v₁]`, `BaseOK` for `κ·SQ{x, v₁, v₂}` from
+`hom_exp2Base`, and `hom_zero_b` with the one generator `T`: `n s_θ = k s_T` is excluded by the
+degrees in `v₂` (gate: the trimmed lengths of the two imaginary parts differ).
+
+### Kernel time
+
+`lx2Try_spec` first did not finish in 25 minutes: the elaborator accepted
+`⟨algebraMap K₂ K₃ b, hb⟩` with `hb : algebraMap K₂ K' b = z` for the goal
+`algebraMap K₃ K' (algebraMap K₂ K₃ b) = z` by unfolding, and the kernel did not terminate on
+the same definitional equality (found with `debug.skipKernelTC` and by truncating the proof with
+`sorry`). With `IsScalarTower.algebraMap_apply` the module builds in 42 s.
+
+### Results
+
+16 new vectors (`# a188`), all four modes agree; see the before/after table of the final
+report. Slowest new vector: 4.0 s (default mode, `(13 sin²x − 8) sin(x)^(3/5)`), 3.7 s for the
+residue route.
+
+### Not done
+
+* The gate `s₀ ≠ 0 ∨ q₀ = 0`: inputs where a solution has a pole at `v₂ = 0`
+  (`eˣ exp(eˣ + exp eˣ)` alone is decided E by other routes; with further factors there is no
+  decision).
+* Two different real parts; `s_θ`, `s_T` of equal degree in `v₂`; non-constant or irrational
+  poles in `θ`; the hyperbolic analogue of `gradV`; sums of terms of different degrees in the
+  root (item 4 of the task).
+
+<!-- continues notes/survey174.md (after the a183 section "theorems under the sample-point readings; sums whose parts share a node; non-Kummer curves from the CLI") for Part A, and notes/one-radical-speed-notes.md (after the a181 section "the eigenfunction decision on yⁿ = G, G not squarefree, products of radicals of any orders") for Part B -->
+
+## a189 (2026-12-19): non-Kummer `where` curves — denominators, the missed elementary case, speed; the eigenfunction decision for sums
+
+Files: `Mixed/NKFast189.lean`, `Mixed/FrontNKR189.lean`, `Mixed/EigSum189.lean`,
+`Mixed/EigSumDecide189.lean`, `Mixed/EigSumUni189.lean`, `CLI/NK189.lean` (new); `CLI/Parse.lean`
+(one import; the text of `a181EigText`; `a189EigSumText`, `a189EigEarly`, `a189Late`; the chain of
+`refText`), `Main.lean` (`a189NKText` in place of `a183NKText`; `isEigAnti`). Measured on the Mac
+mini, clone of main at 616a78f, load 6–10. All new theorems: `propext`, `Classical.choice`,
+`Quot.sound`.
+
+### Part A — `… where yⁿ + ∑ aᵢ yⁱ = 0` over a logarithm
+
+**The missed elementary case (a183 "not done" 5).** `y^2/x where y^3 + y = log(x)`
+(`∫ = 3y⁵/5 + y³/3`) got "no answer" in 2 s. Cause, found by running the pieces of `frontNKLogW`
+separately: the exact part answered (`some true`, candidate `(2/5)t + (4/15)y + (3/5)t y²`), the
+power sums were accepted, and the trace part `τ = −(2/3)/x`, an element of the base line, was
+handed to `elMW`, whose level-0 case is `decideTotal` with the bound `N = 3`: it answers for
+`1/x` and has no answer for `(−2/3)/x`. Nothing mathematical: the bound of an enumeration.
+The fix is not a larger bound: `frontNKLogR` decides the trace part with a166/a170's `elMWFR`,
+which over a line always answers (`elMWFR_isSome_line`); `nkRCore_isSome_line` states that over
+the line the trace part never blocks an answer, and `elMWFR_elM`, `elMWFR_valid` give the
+decision and the antiderivative as before. The same change makes every `τ` over the line
+decided (`(y^2 + 1)/x`, `y^2`, … were answered before only when `τ` happened to be inside the
+enumeration).
+
+**Denominators in `y` (survey174 n035).** `nk_iffTVR` (a110) is the theorem for
+`∑ (bⱼ(t)/D(t)) θʲ`, `D` squarefree, with the residue-free certificate `Bᵏ ≡ U D mod P`
+(`resCert`). The front end `frontNKLogR ps es ds N`:
+* reads the integrand `(∑ eⱼ θʲ)/(∑ dⱼ θʲ)` and the curve from the trees as typed (`nkE`, the
+  tower of `ps ++ es ++ ds`);
+* computes, **untrusted**, the inverse `V` of the denominator modulo the curve by the extended
+  Euclidean algorithm over `Fₘ(t)` (`invModU`), the reduced numerators `bⱼ` and the common
+  denominator `D` (`nkRedR`), and `k`, `U` with `Bᵏ ≡ U D` for the least `k ≤ n` (`nkResK`);
+* **checks** (`nkRChk`): the shape `nkShape`, `den · V ≡ 1` and `den · ∑ (bⱼ/D) Yʲ ≡ num` modulo
+  the curve (zero tests of the reduced operations), `squarefreeCheck D`, `resCert`, the power
+  sums `traceCF`;
+* decides the exact part on the candidate basis of the shape (`nkCandV`, `exactTLSWF`) and the
+  trace part by `elMWFR`.
+`nkR_eq`: the denominator does not vanish at `θ` and `num(θ)/den(θ) = ∑ (bⱼ/D) θʲ`; `nkR_iff`:
+the decision; `nkR_valid`: `num/den = τ + (∑ Yᵢ θⁱ)′`; `frontNKLogR_sound/_valid` and
+`frontNKLineR_sound/_valid` (the line of the CLI). **n035 is in the proved class and is
+elementary**: `1/(x (y² − 1))` on `y³ − 3y = log x` reduces to `B/(t² − 4)`, the poles `y = ±1`
+lie over `t = ∓2` where the curve is ramified (`3y² − 3 = 0`), `B² ≡ U·(t² − 4)`, and the
+answer is `∫ = 3y` (indeed `y′ = 1/(3x(y² − 1))`). `1/(y² − 1)` on the same curve: not elementary
+(with `x = exp(y³ − 3y)` it is `∫ 3 exp(y³ − 3y) dy`). What stays outside, with the reason
+printed: a pole with a residue (`1/(x (y − 1))` on `y³ + y = log x`: `D = t − 2`, no certificate
+— and the integral *is* elementary, `3y²/2 + 3y + 4 log(y − 1)`: the class of `nk_iffTVR` has
+no logarithms at finite poles), a reduced denominator that is not squarefree in `t`
+(`(y⁴ + 1)/(x y² (3y² + 1))`: `D = t⁴ + (4/27) t²`).
+
+**Speed.** Profile of the README example `y where y^3 + y = x*log(x)` (4.2 s; `sample`, and a
+scratch executable timing the pieces): 3.8 s in the prelude of the exact part, 0.5 s in the
+check of the power sums, the tower and the trace part negligible. `exactTG`/`exactTLSW` take
+the derivation matrix of the power basis as the *function*
+`fun i j ↦ (dPowC O1 P dθ i).getD j 0`: each entry recomputes the row `(θⁱ)′ mod P`, a product
+and a remainder over `Fₘ(t)`; the matrix `(T′ + T M) T⁻¹` asks for `N⁴` entries, and recomputes
+the rows of `T′ + T M` for each column of `T⁻¹`. `exactTLSWF` and `traceCF` (`NKFast189.lean`)
+build the table of the rows once and the matrix `T′ + T M` once; `exactTLSWF_eq`, `traceCF_eq`
+are equalities of functions (`getD_map_range`), so every theorem about `exactTLSW`/`traceC`
+applies unchanged. Exact part 3.8 s → 1.0 s (degree 4: 7.2 s → 1.4 s). What is left (0.8–1.3 s
+for degree 3) is the exact part itself, `exactTG` on a 3 × 3 system over `Fₘ(t)`, and the
+reduction/certificate for the inputs with a denominator (0.4 s).
+
+**An exponential top level: not done.** `y where y^3 + y = exp(x)` is outside every `nk_*`
+theorem over an exponential (`nk_iffTEV`, `nk_iffTRE`, `nk_decidesTEV`, `nk_decidesTRE`): they
+require a single place above `t = 0` (`nkShape0`: `d₀ (n − i) < n ord₀ aᵢ`), and here `a₀ = −t`,
+`a₁ = 1` (`1·2 < 3·0` fails: above `t = 0` the curve `y³ + y = 0` has three places). A curve in
+that class would be `y³ + exp(x) y = exp(x)`; a front end for it needs the certificate data of
+`exactTEV` (`dg, r, C, Ci, dg0, Tc, Ti`, found by `searchTEV`) wired as a183 did for
+`exactTLSW` — not attempted. The refusal names the reason.
+
+### Part B — the eigenfunction decision beyond one term
+
+**What is proved.** a181's theorem is for one term `B y/Pᵏ`. For a term `B yʲ/Pᵏ` the residue
+argument needs more than `Hyp`: the rotation of a branch at a zero of `G` of multiplicity `aᵢ`
+multiplies `yʲ` by a root of unity that is `≠ 1` iff `n ∤ j aᵢ`, and at infinity iff
+`n ∤ j deg G`. `Hyp` gives this for `j = 1` only at *one* factor for each `δ` (the faithful
+character) and `n ∤ deg G`; for a general `j` the conditions are the structure
+`EigCurve.HJ n G fs j` (`0 < j < n`, `n ∤ j aᵢ` for all `i`, `n ∤ j deg G`). Under `Hyp` and
+`HJ j` for every `j ∈ J`:
+* `res_finite_pow`, `res_infinite_pow`: no residue of `B yʲ/Pᵏ dx` at any branch
+  (`res_twist_zero` with the root `rʲ` at the roots of `P` and at infinity, `res_regular_zero`
+  elsewhere);
+* `eig_second_kind_sum`: a Liouville form of `∑_{j∈J} Bⱼ yʲ/P^{kⱼ}` is exact
+  (`CurveData.curve_second_kind`, the residue of a sum);
+* `exists_Q_sum`: the coordinates of the antiderivative on `1, y, …, yⁿ⁻¹` (`EigCurve.li`,
+  `deriv_term`) solve `Q′ + j (Θ/P) Q = Bⱼ/P^{kⱼ}` for each `j ∈ J`;
+* `exists_poly_sol_gen`: a181's `exists_poly_sol` for any `Θ′` that is not an integer multiple
+  of `P′` at the roots of `P` (`nonint_pow` for `Θ′ = jΘ`);
+* **`eig_sum_decides`**: for `Hyp` over `ℚ` and `TermOK` for each `j ∈ J` (the conditions of
+  a181's reduction with `jΘ` in place of `Θ`),
+  `HEI (A/D + ∑_{j∈J} Bⱼ yʲ/P^{kⱼ}) ↔ ∀ j ∈ J, Remⱼ = 0` in every `E = Kc⟮x⟯⟮y⟯`;
+  `eig_term_decides` (one term), `eig_sum_iff_terms` (the sum is elementary iff each term is),
+  `eig_term_anti` (`(S yʲ/Pᵏ)′ = B yʲ/Pᵏ⁺¹`).
+The sketch of the task ("under `Hyp`, for each `j`") is true only with `HJ` added for each `j`
+present: without it a term can have residues and the statement proved here does not apply (the
+equivalence "sum elementary iff each component is" is still true in general, by averaging over
+the rotations, but that is not what is formalised: the route here is the vanishing of the
+residues).
+
+**The function.** `EigU.eigSumDec n G ts` (`ts` a list of `(j, Rn, Rd)`, `j < n`, `j = 0` the
+rational part): the coefficients are gathered by exponent (`coef`, `sum_coef`), `hypOK` and, for
+every `j ≠ 0` with a nonzero coefficient, `termOK` (`hjOK`, a181's `decOK` with `jΘ`, the
+identity `Rn Pᵏ = B Rd`) are checked; `eigSumDec_spec`. `Uni.uDecideEigSum`: the top-level
+summands of an expression whose only node is `root(n, G)`, each `R(x) · root(n, G)^e` with
+`e ∈ ℤ` (a167's `MF.fl`; `y^e = G^q yʲ`, `normT`); `uDecideEigSum_ok : UOK uDecideEigSum`.
+In `refText`: `a189EigEarly` (before the chain, when `G` is not squarefree — the chain decides
+most sums over a squarefree radicand and prints its own antiderivatives) and `a189Late`.
+
+**Examples** (`G = x²(x + 1)³(x + 2)`, `n = 5`; before → after, default / `--ref`):
+`G^(2/5)` no answer 16 s / 2.2 s → N 0.17 / 0.04 s; `x G^(4/5)` no answer → N; `G^(1/5) +
+G^(2/5)` no answer 16 s / 1.9 s → N 0.17 / 0.04 s; `G^(1/5) + 1/x` no answer 16.4 s / 7.5 s → N;
+`(x y + y³)′` E 4.09 s / 2.0 s → E with the antiderivative 0.18 / 0.04 s; the same `+ 1/(x² +
+1)` E 4.09 / 2.2 s → E 4.06 / 0.04 s (the rational part's integral is not printed, so the
+default mode still waits for the full computation).
+
+**Antiderivative display.** `a181EigText` and `a189EigSumText` print `antiderivative = …` and a
+`[certified: decision and antiderivative, the eigenfunction decision …]` line for an elementary
+answer; `Main.isEigAnti` makes the default and `--total` modes take such an answer of the
+decision routes at once (as "not elementary" is), instead of at `msE` = 4 s:
+`(121x² + 251x + 90)/30 · √x (x + 1)^{1/3} (x + 2)^{1/5}` 4.06 s → 0.19 s.
+
+**Not done.** Poles outside the zeros of `G` with zero residue, `n ∣ deg G` with zero residue at
+infinity, rational radicands (task B6); a character `j` failing `HJ` (e.g. `n = 4`, `j = 2`:
+`y²` is a square root, with its own residues); products of different radicals inside a sum (a
+single product is a181's `mfRun`; the sum reading needs one common radical node, so
+`(x⁵ + x³)^(2/4)`, which the parser reduces to a square root, is not read); the antiderivative
+of the rational part of an elementary sum.
+
+## a187 (2026-12-19): one root over an exp/log tower — numerators of any degree, poles of order 2, and where the 40 s really go
+
+Continues `notes/survey174.md` (a182's section "a root of any order over a tower, in a
+denominator", its list "not done"). Files: `Mixed/KumRdeRed.lean`, `Mixed/KumPeel.lean`,
+`Mixed/KumTowerK.lean` (new), `CLI/Parse.lean` (`PE.a187Kum?`, `a187KumText`, one import line,
+one line in `xlS`), `Main.lean` (one branch). Measured on the Mac mini, load 14–17.
+
+### 1. Profile of the solver: a correction to a182's diagnosis
+
+a182 wrote that "the parametric Risch-equation solver at the top level takes 40 s" and treated
+the solver as the obstacle. Instrumented copies of `prdeExpC`/`prdePrimC` in a diagnostic
+executable (gate lifted) say otherwise: the degree bounds and the number of equations are small
+(a loop of 2–5 coefficient equations one level down); the time goes elsewhere.
+
+* **Without an `n`-th root of `A(0)`** (`krZ = none`; `e^{2x}/(eˣ + log x)^{2/3}`): the
+  coefficient loop of `prdeExpC` hands every right-hand side to the solver one level down as an
+  unreduced fraction (`residE`, `O.mul (rk b) (O.inv lcA)`). The second equation,
+  `y₀′ + y₀/3 = −(3/4) log x − 1/(4x)`, arrives with a numerator of degree 77 and a denominator
+  of degree 38 in `log x`: 57 s. The same equation on a reduced code: a few ms.
+  With `redL` on the right-hand sides and on the solutions (`prdeRedC`, `prdeTopN`,
+  `Mixed/KumRdeRed.lean`, proved equivalent: `rdeOKFr_eq_rdeOKN`) the whole decision takes
+  0.5 s on `e^{2x}/(eˣ + log x)^{2/3}` and 1.1 s on `1/(eˣ + log x)^{4/3}`. It is still not a
+  safe route: 21 s on `(x e^{2x} + log x)/(x + log x + eˣ)^{1/4}`, more than 40 s on
+  `1/(log x + eˣ + e^{2x})^{1/3}`, `e^{2x}/(log log x + eˣ)^{2/3}`,
+  `x e^{4x}/(eˣ + log x)^{5/3}` (the loop ends; the final residual check `peOutC` works on
+  unreduced codes again). `krPlain` (`krPlain_correct`) is therefore proved but not wired into
+  `rtb`.
+* **With an `n`-th root of `A(0)`** (the kernel branch; `1/√(eˣ + log²x)`): `krDecide`
+  answers `some false` in 40 s, of which `krTorsC` ≈ 12 s, `krWit` ≈ 10 s, `krCol` ≈ 13.5 s,
+  the last `peOutC` ≈ 5.5 s, and the loop of Risch equations itself 0.1 s. So the kernel branch
+  is slow in the torsion oracle, the witness and the column, all three on unreduced codes, not
+  in the Risch equation. Not repaired here (see "not done").
+* A lesson measured twice while writing the checker below: *reducing more is not faster*. A
+  `redL` is a Euclidean algorithm over a coefficient field whose own operations do not reduce;
+  after every operation it costs more than the growth it prevents
+  (`1/(eˣ + log x)^{7/3}`: 13 s with no reduction in the checker, 37 s with a reduction after
+  each product, more than 60 s with one after each operation). Straight-line polynomial
+  arithmetic needs no reduction for a zero test; only the inputs of a solver must be reduced.
+
+### 2. The top coefficient (`Differential.kumRde_top`)
+
+`K = F(t)`, `t′ = η t`, no `e ≠ 0` in `F` with `e′ = r η e` (`r > 0`); `0 < j < n`; `A ∈ F[t]`
+squarefree, `deg A = d > 0`, `A(0) ≠ 0`, leading coefficient `a`; `B ≠ 0` with leading
+coefficient `b`. If `y ∈ K` solves `y′ + (j/n)(A′/A) y = B/A`, then `deg A ≤ deg B` and there is
+`u ∈ F` with
+
+    n a (u′ + (deg B − d) η u) + j (a′ + d η a) u = n b.
+
+Proof. As in a182's `kumRde_no_sol`: `y` has no pole at a normal prime other than `t`
+(`j/n ∉ ℤ`, `kumRde_regularAt`), so `y = N/t^k` with `N ∈ F[t]`, `N ≠ 0`, and
+`n A (N′ − kηN) + j A′ N = n B t^k` in `F[t]`. Let `i₀` be the trailing degree of `N`, `c` its
+trailing coefficient and `b = deg N`, `u` its leading coefficient.
+*Bottom*: if `i₀ < k`, the coefficient of `t^{i₀}` on the right is `0`, so
+`n A(0)(c′ + (i₀ − k) η c) + j A(0)′ c = 0`, and `w = A(0)ʲ cⁿ ≠ 0` satisfies
+`w′ = n (k − i₀) η w`: excluded. Hence `k ≤ i₀`: `y` is a polynomial of degree `b − k`. (This
+uses `A(0) ≠ 0` only; the kernel condition of the degree lemma is not needed, because nothing is
+asked of `B(0)`.)
+*Top*: the left side has degree `≤ d + b`; if `deg B + k < d + b`, the coefficient of `t^{d+b}`
+gives `n a (u′ + (b − k) η u) + j (a′ + d η a) u = 0`, and `w = aʲ uⁿ` satisfies
+`w′ = −(n (b − k) + j d) η w`, so `1/w` is excluded (`n (b − k) + j d > 0`). Hence
+`deg B = d + b − k`, that is `deg y = deg B − d ≥ 0`, and the coefficient of `t^{d+b}` is the
+displayed equation.
+
+In the tower: `MTower.kumRde_topT`, and `MTower.rdeOKFr_kum_top_false`: if the equation of the
+top coefficient, `rdeOKFr` one level down on the potential `topFr`
+(`((deg B − d) + j d/n) g′ + (j/n) a′/a`) and the reduced right-hand side `b/a`, has no
+solution, then the equation at the top has none.
+
+### 3. The certificate (`krCert`, `MTower.krCert_correct`)
+
+For `w = B/(tᵏ Aˡ)` and any polynomial `Y`, put `y₀ = Y/(tᵏ Aˡ⁻¹)`. The equation
+`y′ + f y = w` has a solution iff `y′ + f y = w − (y₀′ + f y₀)` has one (linearity). By
+`Differential.kum_cert_resid`,
+
+    y₀′ + c (a′/a) y₀ = ((Y′ τ − Y τ′) a + (c − s) a′ Y τ)/(τ² a^{s+1}),   τ = tᵏ, s = l − 1,
+
+so the residual is `krNum/(t^{2k} A^{s+1})` with
+`krNum = B τ A^{s+1−l} − ((Y′ τ − Y τ′) A + (j/n − s) A′ Y τ)`, a polynomial computed by
+straight-line arithmetic (`evP_krNum`; the derivative of a polynomial code is `GPoly.derivT`,
+`deriv_evP`). The checker answers
+
+* `some true` when `krNum = 0` (`y₀` is a solution);
+* `some false` when `krNum = B₁ τ² A^s` (so the residual is `B₁/A`), `B₁ ≠ 0`, and either the
+  hypotheses of a182's degree lemma hold for `B₁` (`rdeOKFr_kum_false`), or the equation of the
+  top coefficient of `B₁/A` has no solution one level down (`rdeOKFr_kum_top_false`);
+* `none` otherwise.
+
+Every answer, for every `Y` and `B₁`, is the decision of `∫ B θʲ/(tᵏ Aˡ)` (through
+`krDecideC_correct`, under its hypotheses: exponential on top, `gcd(n, deg A) = 1`,
+`gcd(j, n) = 1`, `A(0) ≠ 0`, `krZ = none`). The proposer (`krPropose`, untrusted): for `l = 2`
+and `deg A = 1` one Hermite step (`N = R(ρ)/((j/n − 1) A′(ρ))` at the root `ρ` of `A`), then the
+polynomial part from the top coefficient down, each coefficient by `rdeSolFr` one level down on
+reduced codes, until the residual has degree `< deg A` or a coefficient equation has no
+solution. It proposes nothing for `l ≥ 3`, for `l = 2` with `deg A ≥ 2`, and for `l = 2` over
+three or more levels (13 s to minutes: those inputs keep their old answer), nor a polynomial
+part when `k > 0`.
+
+Front end: `frontRootEK`/`frontRoot0K`/`frontRootSumK`/`frontRootAutoK` (`Mixed/KumTowerK.lean`):
+a182's reading of the expression, every component decided (a zero component is `true`; `e₀` by
+`elM`, either answer), the answer their conjunction. `Uni.uDecideKumK_spec`,
+`Uni.uDecideKumKR_spec`.
+
+### 4. In `rtb`
+
+`PE.a187Kum?` after `PE.a182Kum?`, with the same untrusted gate (`Uni.xlRefuse` or
+`Uni.kumGate`, also with `exp(k b)` read as the `k`-th power of `exp(b)`; `Uni.kumGateR` after
+`w = x^(1/k)`), in `xlS` and in `Main.answer`. "Elementary" is answered only where
+`Uni.xlRefuse` would refuse (then with the antiderivative of `towerText` in the default mode
+when that route finds one): a first version answered every elementary input of the gate and
+took two existing vectors (`(1/x + eˣ)/(2√(log x + eˣ))` and one more) away from the routes
+that print their antiderivative in `--total` (seen by comparing the outputs of the two binaries
+on the 190 vectors with a root, an exponential and a logarithm; the benchmark statuses did not
+show it). With the restriction the outputs of those 190 vectors are unchanged in the four modes (first 160 characters of each
+line; apart from the 13 new vectors, only the seconds in "the search for a certified antiderivative was
+abandoned after … s" differ, on two inputs; `work/cmpout_final.txt`). None of the 989
+N vectors with an exponential and a root but no logarithm is answered by the new route
+(`work/cmpout3.txt`, default mode). Cost of the route where it gives up: about 0.9 s on
+`1/√(e^{5x} − x e^{3x} + (x−1)eˣ + x²)` (3.4 s → 4.3 s, measured alternately on the two
+binaries); on the 177 older vectors with a root, an exponential and a logarithm the total time
+moves like that of the other vectors (ratio 1.12 against 1.11 between the two benchmark runs).
+
+Targets of the task and other inputs, before (binary of `~/src/rtb`, 616a78f) and after, answer and
+seconds in the modes default / `--total` / `--ref` / `--nocert` (`-` no answer, `T` cut at 20 s):
+
+| input | before | after | |
+|---|---|---|---|
+| `sqrt(exp(x) + log(x)**2)` | - 1.18 / - 1.00 / - 0.64 / - 0.62 | - 0.88 / - 0.86 / - 0.54 / - 0.50 | target 1 (kernel): unchanged |
+| `1/sqrt(exp(x) + log(x)**2)` | - 0.25 / - 0.26 / - 0.29 / - 0.23 | - 0.30 / - 0.29 / - 0.31 / - 0.32 | target 1 (kernel): unchanged |
+| `1/(exp(x) + log(x)**3)**(1/3)` | - 0.28 / - 0.28 / - 0.29 / - 0.26 | - 0.31 / - 0.35 / - 0.36 / - 0.33 | target 1 (kernel): unchanged |
+| `exp(2*x)/(exp(x)+log(x))**(2/3)` | - 0.18 / - 0.23 / - 0.25 / - 0.23 | N 0.41 / N 0.43 / N 0.49 / N 0.45 | target 2: decided |
+| `1/(exp(x)+log(x))**(4/3)` | - 0.29 / - 0.28 / - 0.25 / - 0.30 | N 0.45 / N 0.44 / N 0.46 / N 0.45 | target 2: decided |
+| `1/sqrt(exp(2*x)+exp(x)+log(x))` | - 0.33 / - 0.33 / - 0.36 / - 0.32 | - 0.33 / - 0.35 / - 0.35 / - 0.34 | target 3 (gcd ≠ 1): unchanged |
+| `sqrt(exp(x)+1)*sqrt(log(x)+1)` | - 0.93 / - 0.67 / - 0.18 / - 0.24 | - 0.80 / - 0.75 / - 0.17 / - 0.17 | target 5: unchanged |
+| `1/(exp(x)+log(x))**(7/3)` | - 0.36 / - 0.24 / - 0.30 / - 0.33 | - 0.38 / - 0.37 / - 0.40 / - 0.43 | l = 3: no proposal, unchanged (N in 13 s with one) |
+| `1/(exp(x)+log(log(x)))**(4/3)` | - 19.70 / T 20.03 / T 20.02 / T 20.03 | T 20.02 / T 20.02 / T 20.02 / T 20.02 | l = 2, three levels: no proposal; both binaries stop at the tool's own 16 s limit, after 19.3 s before and 22.9 s now (the new route repeats about 3 s of a182's front work before giving up): slower, no answer either way |
+| `(exp(3*x)+x)/(exp(2*x)+exp(x)+log(x))**(5/3)` | - 0.64 / - 0.81 / - 0.72 / - 0.64 | - 1.11 / - 1.10 / - 1.02 / - 1.14 | l = 2, deg A = 2: no proposal, unchanged |
+| `exp(2*x)/(exp(x)+log(log(x)))**(2/3)` | - 19.05 / - 19.62 / T 20.02 / T 20.02 | N 5.48 / N 5.67 / N 5.47 / N 5.42 | three levels, l = 1: decided |
+| `exp(x)/(exp(x)+log(x))**(3/2)` | - 16.26 / - 16.31 / T 20.03 / T 20.02 | N 0.38 / N 0.44 / N 0.42 / N 0.43 | decided |
+| `(2*exp(2*x)*(exp(x)+log(x)) + exp(2*x)*(exp(x)+1/x)/2)/sqrt(exp(x)+log(x))` | E 4.34 / E 4.37 / E 0.36 / E 0.35 | E 4.44 / E 4.48 / E 0.50 / E 0.42 | E (d/dx of e^{2x} √(eˣ + log x)), already answered: unchanged |
+| `exp(x)*log(x)+exp(x)/x + (exp(x)+1/x)/(exp(x)+log(x))**(2/3)` | E 0.30 / E 0.07 / E 0.14 / E 0.11 | E 0.19 / E 0.07 / E 0.07 / E 0.07 | E, already answered (a179): unchanged |
+
+The 13 new vectors (`newvectors.txt`, all N): 0.33–0.76 s in the four modes; before, 11 refused at once
+and two (`1/(eˣ + log x)^{3/2}`, `e^{2x}/√(eˣ + log x)`) without an answer after 16 s (cut at 20 s
+in `--ref` and `--nocert`). Each is checked independently with sympy (`checks/check_vectors.py`:
+Hermite step, forced coefficients, the coefficient equations decided by `risch_integrate`).
+
+Benchmarks on the final binary (5808 vectors; the Mac shared with four other agents, load 6–10), against
+the baseline `merge180-184/b_*.out` (5795 vectors): no status and no answer letter changed in any mode,
+`checks/cmpbase.py`.
+
+* `python3 scripts/bench.py 20 tests/integrals.txt`:
+  `ok 5808, wrong 0, timeout(20s) 0, no answer/rejected 0`  
+  `complete certified answers: 4556; elementary certified without its antiderivative: 1105; certified after a change of variable made by the tool: 86`  
+  `total time of the correct answers 2673.8s, slowest 9.06s (root(2x^6+1, 6))`  
+  (baseline: 2401.5 s, slowest 7.31 s)
+* `python3 scripts/bench.py 20 tests/integrals.txt --total`:
+  `ok 5808, wrong 0, timeout(20s) 0, no answer/rejected 0, outside the class 0`  
+  `complete certified answers: 4579; elementary certified without its antiderivative: 1229; certified after a change of variable made by the tool: 0`  
+  `total time of the correct answers 2850.0s, slowest 8.53s (root(2x^6+1, 6))`  
+  (baseline: 2574.2 s, slowest 7.36 s)
+* `python3 scripts/bench.py 20 tests/integrals.txt --ref`:
+  `ok 5808, wrong 0, timeout(20s) 0, no answer/rejected 0, outside the class 0`  
+  `complete certified answers: 3171; elementary certified without its antiderivative: 2637; certified after a change of variable made by the tool: 0`  
+  `total time of the correct answers 1455.9s, slowest 6.73s (root(2x^6+1, 6))`  
+  (baseline: 1438.4 s, slowest 7.03 s)
+* `python3 scripts/bench.py 60 tests/integrals.txt --nocert`:
+  `ok 5808, wrong 0, timeout(60s) 0, no answer/rejected 0, outside the class 0`  
+  `complete certified answers: 3176; elementary certified without its antiderivative: 2632; certified after a change of variable made by the tool: 0`  
+  `total time of the correct answers 1387.3s, slowest 6.71s (root(2x^6+1, 6))`  
+  (baseline: 1374.1 s, slowest 7.40 s)
+
+Slowest new vector: 0.67 s (default), 0.64 s (`--total`), 0.60 s (`--ref`), 0.63 s (`--nocert`).
+The totals in the default and `--total` modes are 11 % above the baseline on the older vectors, uniformly
+over the file (machine load: the ratio is 1.12 on the 177 older vectors with a root, an exponential and a
+logarithm and 1.11 on the 5618 others; `--ref` and `--nocert`, run later under less load, are within 1 %).
+
+### 5. Not done
+
+* **The kernel branch** (`A(0)` a constant times an `n`-th power: `√(eˣ + log²x)`,
+  `1/√(eˣ + log²x)`, `1/(eˣ + log³x)^{1/3}`): profiled (section 1), not repaired. A certificate
+  route needs the logarithmic part with a `θʲ`-component (the kernel element `ⁿ√A(0)`): a
+  checker for "the residual is `c · (kernel column)` plus a solvable part" and a degree lemma
+  with a nonempty kernel. An idea not pursued: the specialisation `t = 0` (the integrand
+  `e(0) θ₀ʲ` one level down must be elementary) would give N at once for the two denominators,
+  but needs the theory of places of `Fₘ(t, θ)` above `t = 0`.
+* **`gcd(n, deg A) ≠ 1`** (`1/√(e^{2x} + eˣ + log x)`): `krDecideC_correct` assumes it
+  (the place at infinity is then not totally ramified and a logarithm can have a `θʲ`-part);
+  nothing here removes that hypothesis. `kumRde_top` itself does not need it.
+* **A logarithm on top** (the analogue of `kumRde_no_sol`/`kumRde_top` for `t′ = η`): not
+  started.
+* **`g017`, `n025`** (`√(eˣ + 1) √(log x + 1)`): not started.
+* **Positive answers**: the checker answers `some true` and the decider is proved for both
+  answers, but every elementary input tried was already answered by a179's exact-derivative
+  route before the gate; no new E vector. No printer for the certificate `y₀` (the antiderivative
+  is `y₀ θʲ`): the default mode borrows `towerText`.
+* `l ≥ 3`, `l = 2` with `deg A ≥ 2` or over three levels, `k > 0`: no proposal (time).

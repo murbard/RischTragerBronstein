@@ -220,3 +220,333 @@ the residues of orders 4 and 14 modulo primes above 37 and 73).
   and `f002` still run past the limit in `--ref`.
 * **`c020`, `g062`** (genus ≥ 2): `redPropose` proposes nothing outside `(n, deg f) = (2, 3)`,
   `(3, 2)`; a181's subject.
+
+<!-- a185: continues notes/speed-gates-notes.md (append after the a180 section) -->
+## a185 — order certificates in genus ≥ 2 on superelliptic curves: chains of small principal divisors
+
+Targets: five undecided inputs of survey174 on `yⁿ = f(x)` in genus ≥ 2 (`c002`, `g040`, `g018`,
+`c020`, `g062`). All measurements on the Mac mini, one `rtb` process of mine at a time beside
+the other agents' builds and benchmarks (load 9–20).
+
+### Where the time went
+
+`c002` `(−2x² + x + 3)(−x⁴ − 2x² − 3x)^{1/3}/(3x + 1)`: genus 3, three poles above `x = −1/3`
+over a field of degree 6, residues `b ζᵏ` up to a rational factor, so the two coordinate
+divisors are `2P₀ + P₁` and `P₀ + 2P₂` (degree 3) and the answer is "is `P₀ − P₂` torsion?".
+It is not, and all four modes spent their time in the order search (`torsSearchK`), which
+cannot end: there is no bound on the order. The route that ends it (two reductions, a175) needs
+a multiple of the order of the reduced class at two primes. In genus 1 that is the point count
+(`ptCount`, checked by Hasse's bound). In genus ≥ 2 `torsDecideH` accepts any hinted `N_p` for
+which `prinTestR` holds: a function of `L((N_p deg Γ)∞)` vanishes on `N_p Γ̄`. The orders here
+are 4826 (at 43) and 6843 (at 61): the matrix would have 14478 columns and jets of that depth.
+So no hint was ever produced in genus ≥ 2 (`ordHint` is gated to genus 1).
+
+### The certificate: a chain
+
+`Mixed/TorsChain.lean`. A certificate at `p` is
+
+* a list `V` of points of the reduced curve with `y ≠ 0`, pairwise distinct, in which the
+  points of `Γ̄` come first, in the order of `Γ` (the check compares lists);
+* effective divisors `R_k` on `V` (vectors of multiplicities) with, for each, the coefficients
+  `cs` of a function of `L((deg R_k)∞)` vanishing on `R_k` — checked by `relOK` on `colsNH`,
+  the same matrix as `prinTestR`, but of degree at most `4g`;
+* integers `z_k` with `∑ z_k R_k(P) = N · Γ̄(P)` for every `P ∈ V`.
+
+`PrincipalMulN.zcomb`: on one family of points with `y ≠ 0`, if every `e.1` of a list is
+principal (`PrincipalMulN … e.1 1`) and `∑ e.2 · e.1 q = N · m q` in `ℤ` for every `q`, then
+`PrincipalMulN … m N`. Proof: the product `∏ W_k^{z_k}` in the function field (the witnesses are
+non-zero, `zpow`), its orders at the points by `S.ordAt` multiplicativity, at infinity by
+`zsum_swap`, elsewhere `0`; then `S.divisor_of_vanish` as in `principalMulN_transfer_iff`.
+`chainOK_sound` turns the Boolean check into `PrincipalMulN`, and `prinTestR_of_chain` into the
+old test (`principalMulN_iff_test` backwards), so nothing downstream changes:
+`torsDecideCh_spec` has the statement of `torsDecideH_spec`, `torsOracleCh_spec` and
+`torsOracleKC_spec` are `TorsSpecN` for every proposal, `torsOracleKP_spec` is the statement of
+`torsOracleKH_spec` and replaces it in the front ends (`SupMobFront`, `SupMobFrontIota`,
+`SupFrontOracleFirst`: 23 occurrences renamed, one import).
+
+The cost of the check is negligible (0–2 ms in every case measured): at most a few hundred
+relations with at most `4g + 1` columns.
+
+### The proposal: smooth residual divisors and a walk on labels
+
+`Mixed/TorsChainProp.lean`, namespace `Sup.ChainProp`, untrusted (no theorem; everything it
+returns is checked by `chainOK`). All arithmetic on `ℕ` modulo `p`.
+
+* `V`: all `𝔽_p`-points with `y ≠ 0`. Jets of the monomials `xᵃ yʲ` at each point by Hensel
+  lifting of `y` (`yjet`).
+* `residual A`: the function of least pole order in `L((deg A + g)∞)` vanishing on `A`
+  (`KerP.kerModP`); its other zeros `D′` (degree ≤ `g`) are computed by orders at the points of
+  `V`; accepted when the orders add up to the pole order, i.e. all zeros are in `V` ("smooth").
+  Then `R = A + D′` is principal and `D′ ∼ −A`.
+* nodes `(c, D, z)`: `D ∼ cΓ̄`, with `z` the integer vector expressing `D − cΓ̄` on the
+  relations. Seeds `A = jΓ̄ + D_c` (label `−(j + c)`, `j ∈ {1,…,8,10,12,15,19,24,30,38,48}` —
+  consecutive `j` give labels whose sums coincide, the walk then has nothing new to try), walk
+  `A = D_a + D_b (+ D_c)` (label `−(a + b + c)`), half of the draws among the last 16 nodes so
+  that the labels grow past the order. A divisor met again with another label, or an empty
+  `D′`, gives a multiple of the order; five multiples are combined by Bézout on the `z`.
+* three mistakes cost a rebuild each and are worth recording: (i) closing a label after a
+  *failed* attempt forbids the other divisors of the same class (`D_a + D_b` and `D_c + D_d`
+  with the same sum are different divisors with independent chances) — labels are closed by
+  successes only, attempts are remembered by divisor; (ii) dense seeds `j = 1..40` produce
+  nodes whose pairwise sums collide, and the walk stalls with 5 nodes; (iii) the certificate
+  must list the points of `Γ̄` in the order of `Γ`, since `chainOK` compares
+  `chNZ (chDiv V m)` with the reduced `Γ` as lists.
+* cost caps (`chainHint`): genus 2 to 5, `gcd(n, deg f) = 1`, `p^g ≤ chainCap = 2·10⁶`, the
+  first three checked good primes only, at most `500 + 16√(p^g)` residual divisors per prime,
+  at most six rounds of seeds; two certificates, a third when `t > 2`, the pair of smallest `t`.
+
+Measured (standalone harness, Mac): genus 2 `y² = x⁵ − x + 1` at `p ≤ 211`: orders 71–48229 in
+2–100 ms; genus 3 (twelve curves/primes below 110): orders up to 389047 in 20–430 ms, 68
+certificates out of 74 attempts in the last sweep; genus 4 `y³ = x⁵ + x + 1`: 42 at 19 (30 ms),
+147889 at 31 (260 ms), nothing at 37 and 43 (too few smooth divisors: the walk has 2–10 nodes;
+failures cost 80–320 ms); genus 6: nothing (hence the gate `g ≤ 5`).
+
+### Results
+
+| input | before (default / --total / --ref / --nocert) | after |
+|---|---|---|
+| `c002` | no answer 16 s / no answer 16 s / budget refusal 0.5 s / > 25 s | N 1.2–1.3 s in all four (hint 43: 4826, 61: 6843, `t = 1`) |
+| `g062` `−1/((x − 2)(2x⁵ − …)^{1/3})` | no answer / no answer / refusal / > 25 s | unchanged |
+| `c020` | no answer / no answer / > 25 s / > 25 s | unchanged |
+| `g018` | no answer / no answer / refusal / > 25 s | unchanged |
+| `g040` | no answer / no answer / > 25 s / > 25 s | unchanged |
+| eleven genus-3 siblings (`1/((x − 1)(x⁴ + x + 1)^{1/3})`, …) | no answer / no answer / refusal or > 22 s / > 22 s | N 0.5–3.6 s |
+| `1/(x (x⁵ + x + 1)^{1/3})` (genus 4) | no answer / no answer / refusal 18.5 s / > 22 s | N 1.4–3.4 s (19: 42, 31: 147889, `t = 7`) |
+
+### What does not work, and why
+
+* `g062`, `c020` (after the Möbius change of variable), `(x⁵ + x + 1)^{1/3}/(x − 1)`,
+  `1/((x − 1)(x⁵ + 2)^{1/3})`: genus 4 over a field of degree 6. A prime is usable only if it
+  splits completely in that field *and* passes `goodPrime` (the non-speciality certificate
+  needs `g` base points away from `Γ`): for `g062` the only good prime below 160 is 139, for
+  the two others 61, 67, 73, …; `p⁴` is then `1.4·10⁷` to `3.7·10⁸`, the walk needs about
+  `√(p^g)` smooth divisors with a smoothness probability near `1/g!`, and 61 alone took 1.6–3.2 s
+  in the harness with one success out of two. Raising `chainCap` would decide some of them
+  and make every failure in genus 4 cost seconds; I kept the cap.
+* `1/((x − 1)(x³ + x + 1)^{1/4})`, `(x³ + x + 1)^{1/4}/(x − 1)`: genus 3 but the field
+  `ℚ(i, 3^{1/4})` has degree 8 and no good prime below 160 has `p³ ≤ 2·10⁶`.
+* `g018` `(2x² + 2x − 1)(3x⁴ − x³ − x² − 3x + 1)^{1/4}`: `n = 4 = deg f`, four places at
+  infinity, and the quartic has no rational root, so no Möbius change brings it to the coprime
+  model over ℚ; over the field of a root (degree 4, what route 6 uses) the places at infinity
+  need `i` and a fourth root, a field of degree 32. Nothing in `SupPrincipalMul` (one place at
+  infinity throughout: `PrincipalMulN` is "`sΓ − (s deg Γ)∞` principal") applies.
+* `g040`: `(n, deg f) = (4, 6)`, gcd 2, genus 7, and the sextic has no rational root: outside
+  the coprime framework as well, and beyond the genus gate.
+* The principality witness over the field when the class *is* torsion (part 2 of the task) was
+  not touched: no input of the targets reaches it (every class met is non-torsion, `t ≤ 13`,
+  and `prinTestKK` on `tΓ` answers at once). A torsion class of large order in genus ≥ 2 would
+  still meet the size of `prinTestKK` at `t · deg Γ` columns.
+
+<!-- a186: continues notes/speed-gates-notes.md (append after the a180 section) -->
+## a186 — the superelliptic front ends over number fields, second pass: checked relations among the points, logarithms as a sum, the exactness test in division form, roots and Hermite systems by wider proposals
+
+Targets: the "not done" list of a180 (`ri104` 15–17 s, `ri087`/`ri089` 4.4–4.9 s, `f021` 6 s,
+`f470`, `f002`, `f480` undecided). All measurements on the Mac mini, one `rtb` process of mine at
+a time, four other agents building and benchmarking beside (load 6–28; the machine was 10–20 %
+slower during the final measurements than during a180's, so "before" is measured again, back to
+back, on the binary of commit 616a78f).
+
+### Two sketches of the task that do not hold as stated
+
+* **"`redPropose` modulo primes, lift only the relation" (item 1) does not decide `f470`.** The
+  cost is not in the proposal. On `f470` (`x y/(y + x)`, `y³ = −x³ + 2x² + 3x + 1`; certificate
+  on the quotient `n′ = 2`, points over `ℚ[θ]/(θ² − 18θ + 84)`) the residue divisors are
+  `[160,0,0,160,1130,0,864,0]` and `[2,0,2,0,0,0,0,0]`. A reduction of the first to one point
+  needs a function of `L(2315 ∞)`: the *relation itself* has two thousand coefficients in the
+  number field, whose heights grow like the square of the degree, and `relOK` must check it
+  exactly; the reduced point `P′` has a height of the same order. Lifting only the relation
+  does not make it smaller. What does work is the opposite direction — many relations of very
+  small degree, see below — and on `f470` these reduce the divisor only to
+  `[0,0,0,0,1130,0,1024,0]`: the two points left are independent of the small relations, and
+  "is `1130 P + 1024 Q − 2154 ∞` torsion" on a curve of genus 1 is a question about one point
+  `[1130]P + [1024]Q` of astronomical height. Deciding it needs the group law modulo primes
+  *with a proof* (injectivity of the reduction on torsion, for points outside the family the
+  front end carries); that is a different theorem, not done here.
+* **"Do not multiply out the witness of `N Γ`; accept a product form in the completeness of
+  `superLogDecide`" (item 2)**: correct, but the *product form of the exactness test* is not
+  the fast one. `logMTG` (proved here: `logMTG_eval`, `superLog_soundG`) takes the family
+  `W₁, …, W_J` and builds `M = ∏ Wₜ`, `T = … − Σ cₜ Wₜ′ ∏_{s≠t} W_s` with shared prefix and
+  suffix products; on `ri104` with 18 relations the product has degree over 60 anyway and the
+  test took 13.6 s. The fast form divides instead of multiplying: see "division form" below
+  (6 s at that stage, 1.3 s with the relations found modulo primes).
+
+### What changed
+
+1. **The torsion question along integer combinations of principal divisors**
+   (`Mixed/SupPrinCongr.lean`). `PrincipalMulN.congrSum`: on one family of points
+   `(α_q, β_q)` of `yⁿ = f`, if `λ₁, …, λ_K` are principal (`PrincipalMulN … (λₖ) 1`) and
+   `m₃ = m₁ + Σ eₖ λₖ` with `eₖ ∈ ℤ`, then `PrincipalMulN … m₁ N → PrincipalMulN … m₃ N`;
+   `principalMulN_congrSum_iff` (both directions, by `−e`); `principalMulN_zero`. Proof: the
+   function `W₁ ∏ₖ Wₖ^{N eₖ}` in the function field (negative exponents allowed there) and
+   a180's passage from a function with the right orders back to a polynomial witness.
+   a180's `PrincipalMulN.transfer` is the case `K = 2`, `e = (−1, 1)`.
+2. **Checked relations and decompositions** (`Mixed/SupLogProd.lean`).
+   * `relWit f n d α β (λ, cs)` keeps a proposed relation when `relOK (colsNH …) cs` holds and
+     returns `(λ, W)`, `W = lsumB cs basis`; `relWit_spec`: `W ≠ 0`, of `y`-degree `< n`, with
+     the support bound and the orders `λ` at the points (`RelSpec`), by a166's `relOK_sound_W`.
+   * `cmpChk R len mq (r, e)` keeps a proposed decomposition `mq = r + Σ eₖ λₖ` when it holds
+     coefficient by coefficient over `ℤ` (lengths included), and is `(mq, [])` otherwise;
+     `cmpChk_spec`.
+   * `superLogDecideC ker f n ζ tors B B₁ a b G R cd` / `superLogDecideC_spec`: for every list
+     `R` of relations with `RelSpec` and every decomposition `cd` of the `mqJ`, the answer is
+     correct. The oracle `tors` is asked about the reduced divisors `cdR cd j` only (`torsZ`:
+     the zero divisor has order 1 without asking); a `some none` (not torsion) on a reduced
+     divisor is `not elementary` by `congrSum` backwards and a175's criterion; when all are
+     torsion of orders `Nⱼ`, the witnesses `Wⱼ` of `Nⱼ Γ′ⱼ` (`witJ`, as before but on the
+     small divisor) and the relation functions `Wₖ` enter the exactness test with constants
+     `cⱼ = bⱼ/(Nⱼ Lⱼ)` and `dₖ = Σⱼ cⱼ Nⱼ eⱼₖ` (`pfC`).
+   * `superLogDecideP ker prop …` composes the three with an arbitrary
+     `prop : CPoly F → ℕ → List (F × F) → List (List ℕ) → relations × decompositions`;
+     **`superLogDecideP_spec`**: the statement of `superLogDecideK_spec`
+     (`ans = true ↔ HasElementaryIntegral (integrandE …)` under `TorsSpecN f n tors`), for every
+     `prop`.
+3. **The exactness test in division form** (`Mixed/SupLogProdMT.lean`,
+   `Mixed/SupLogProdComplete.lean`). With `P = ∏ᵢ (x − aᵢ)` (the abscissae of the points), for a
+   function `W` whose zeros lie over the `aᵢ` (and at infinity), `D = P f W′/W` is a polynomial
+   in `x, y` (`f W′` is the derivation `derivB`, which stays polynomial). `dlogB` proposes it
+   (multiply by the conjugates `W(x, ζᵏ y)`, divide by the norm, which is a polynomial in `x`),
+   `divOK f n P W D` checks `W D − P · derivB W = 0` after `reduceB`; `divOK_eval`: then
+   `P f W′ = D W` in the field. `logMTD f n a G B B₁ c Dv e = ([P], f h_P + P B₁ − Σₜ cₜ Dₜ + …)`
+   and `logMTD_eval` identify the right side of the test with `P f` times
+   (integrand `− Σ cₜ (Wₜ′/Wₜ − Σᵢ eₜᵢ/(x − aᵢ))`): no product of the `Wₜ` anywhere, the
+   unknown `v` is found in the same space `basisN` as before.
+   **`superLog_soundD`**: a solution of `exactTest` on `logMTD`, all `divOK` true, every `Wₜ`
+   non-zero of `y`-degree `< n` ⇒ `HasElementaryIntegral`. **`exact_completeG`**: for every
+   family `c, W, Dv, e, λ` over `Fin J` with `Wₜ` vanishing to order `λₜ` at the points within
+   the support bound, `divOK` true, and `resK = Σₜ cₜ (λₜ(q) − eₜ(fibre q))` at every point, if
+   the integrand is a Liouville form then `exactTest … (logMTD …) ≠ none`. The proof is the port
+   of `exact_complete` (a175) to a family: the difference is a function without residues, the
+   pole orders are bounded as before, only the bookkeeping of the logarithmic derivative changes
+   (a sum over `t` instead of one factor per coordinate). The decider returns `none` when a
+   `divOK` fails (it never does when `dlogB` works; the fall-back keeps the proof independent of
+   `dlogB`).
+4. **The proposer** (`Mixed/SupRelPropose.lean`, untrusted, `relProposeNF`). Nothing when every
+   divisor already has degree at most `2 (deg f + n)`. Otherwise: candidates `λ ≥ 0` of degree
+   at most 4 without a full fibre (`enumV`), a quick necessary test modulo the first two primes
+   of `redPs` with good reduction (`relQuickNF`: the columns modulo `p`, computed once — the
+   first version rebuilt the reduction at every candidate and took 6 s), `ker` and `relOK` on
+   the survivors (exact, but at degree ≤ 4); the fibres are relations too. The divisors are
+   then reduced greedily (`descend`: subtract or add the relation that lowers a convex cost,
+   normalize modulo fibres), and a second phase tries multiples `k v` (`k deg v ≤ 24`) of the
+   primitive part of what is left. A class `RelProposer F` (low-priority default: no proposal)
+   carries the proposer to `superLogDecideR` without changing the signature of any front end.
+   On `ri104` (`supMob`, field of degree 6, 14 points after the Möbius change, components of
+   degree 64, 2, 64): 18 relations — collinear triples, `2P + 2Q`, `3P₃`, `6P₅`, `6P₆`, `6P₉`,
+   fibres — reduce the components to `0`, one point of order 3, `0`; `superLogDecideP` takes
+   1.3 s where `superLogDecideR` took 12 s.
+   **Three guards, added after the first benchmark run.** That run (default and `--total`,
+   5800 vectors) had no wrong answer but lost a180's three vectors
+   `g/((x³ − 2)^{1/3}(x² − 2x + 4))`, `g = x + 1, 2x − 1, x² + 1` (N in 2.5–3.4 s before; 16 s,
+   two of them without answer): on their divisors (degree 24 on 12 points) the proposer tested
+   hundreds of candidates exactly, to gain a reduction from degree 24 to 20. Now (a) no
+   proposal without a test modulo a prime, (b) at most 80 exact tests, (c) the relations are
+   used only when they make *every* divisor small (degree at most `2 (deg f + n)`); otherwise
+   `superLogDecideR` is a180's path unchanged. The three vectors are back at 2.9–3.6 s.
+5. **`superLogDecideR`** (`Mixed/SupFrontK2.lean`): `superLogDecideP` with the proposer of the
+   class, a180's `torsRed`/`redTable`/`kerT` on what is left (the table only when there is no
+   proposal); `superLogDecideR_spec` has the same statement and is proved from
+   `superLogDecideP_spec` and `torsRed_spec`. **Gate `divCap = 1200`**: no answer when a divisor
+   to hand to the oracle (reduced, if there are relations) has degree above 1200 — every
+   principality test would then be a linear system with over a thousand unknowns over the
+   field. This is the only place where an input could lose an answer; none of the 5800 vectors
+   does (benchmarks below).
+6. **The Hermite systems on all the primes** (`Mixed/KerNFWide.lean`, untrusted). `kerNF` lifts
+   a relation from at most 32 primes of 31 bits. After a quotient and a Möbius change the
+   Hermite system of `compDataK` can have a solution beyond 990 bits (`f470`, certificate
+   `hypMob` over a field of degree 4: 49 columns, 36 rows, coefficients of 40 digits): the
+   proposal failed in 0.3 s and the exact elimination `compData → linSolve` took 20 s.
+   `kerNFn np` is the same loop on `np` primes, `kerNFw` on all 98; `kerW ker` (the first
+   proposal, then `RelProposer.kerW`) feeds `compDataK` in `superFrontK2`, `superFrontFK2`,
+   `superFrontFK3` and in the untrusted residue and display functions: 0.4 s on that system.
+   The statements (`compDataK_spec` holds for every kernel) do not change.
+7. **Roots over the number field** (`Mixed/NFRootsKer.lean`, untrusted; `Sup.nfRoots`,
+   `nfSqrt`, `nfNth` in `Algebraic/SupMobFront.lean` call it). `NFC.rootsInZ` reads the root
+   belonging to a factor `Mz` of the norm from `gcd(g, Mz(X − sθ))`, a Euclidean algorithm over
+   `ℚ[θ]/(M)` with rational coefficient growth: 65 % of `ri087` (profile of the first build of
+   this pass: 1306 of 3452 samples in `supMobFrontA`, 926 in `KS.extFieldP`, both under
+   `rootsFromNZ → egcdAux`). `rootsFromNK` reads `X − α` from the first relation among
+   `g Xⁱ, h Xʲ` truncated below degree 2 (one call of `kerNF`), keeps `α` when
+   `g(α) = 0 = h(α)`, and uses the gcd for that factor otherwise. **A first version without the
+   fall-back lost a root** when the kernel gave no proposal (seven roots found as six on
+   `(2x² − x + 5)/((x³ − 2)^{1/3}(x² − 2x + 4))`: a decided input, 2.8 s, went undecided); it
+   was caught on the candidate inputs before any benchmark, and the fall-back makes the list
+   contain every root of `rootsInZ`. Measured on 14 inputs: the same sets of roots, 160–570 ms
+   instead of 280–1240 ms where the field has degree 6 and the polynomial 6–9 roots, no gain
+   where the roots are few and the norm is the cost.
+8. **Display** (`ptsShowCore`): when there are relations, the logarithms printed are those of
+   the decision, `cₜ log(Wₜ/∏(x − aᵢ)^{eₜᵢ})`, with `v` from `exactSolK` on `logMTD`. On
+   `ri104` the antiderivative is printed for the first time (twelve logarithms, constants in
+   `ℚ(g)`, `g⁶ + 3g⁵ + 6g⁴ + 3g³ + 9g + 9 = 0`), but only by `--no-limit`: the display
+   recomputes the roots, the Hermite data and the proposal (about 5 s) and the default mode
+   allows 4 s after the decision.
+
+### Measurements (seconds, Mac mini, 40 s limit; before = binary of 616a78f, after = the build before the proposer guards; back to back, load 6–12)
+
+| input | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|
+| `ri104` `(5x²+3x+2)/((1−x³)^{1/3}(x²−x+1))` | no answer at the 16 s limit → **E 4.07** | no answer (16 s) → **E 4.07** | E 17.90 → **3.56** | E 15.80 → **3.21** |
+| `ri087` `1/((x³−1)(x³+2)^{1/3})` | E 5.49 → 4.15 | E 5.72 → 4.14 | E 5.01 → 4.04 | E 4.62 → 3.28 |
+| `ri089` `1/((x³+3x²+3x)(x³+3x²+3x+3)^{1/3})` | E 6.06 → 4.35 | E 6.17 → 4.47 | E 5.74 → 3.97 | E 4.81 → 3.34 |
+| `f021` `1/(x y)`, `y³ = −x³+2x²−2x+2` | N 7.67 → 7.17 | N 7.36 → 7.75 | N 7.69 → 7.58 | N 6.37 → 6.33 |
+| `f470` | timeout, unchanged | timeout | timeout → **budget refusal 26.5** | timeout |
+| `f480` | timeout | timeout | budget refusal 1.41 → 1.52 | timeout |
+| `f002` | timeout | timeout | timeout | timeout |
+
+The final build (with the three guards of the proposer; load 5, not back to back — the main copy
+had been rebuilt from a later commit by then): `ri104` 4.06/4.06/2.89/3.14, `ri087`
+4.07/4.06/3.01/3.24, `ri089` 4.06/4.06/3.24/3.53, `f021` 6.54/6.41/6.14/6.16 in the four modes
+(default, `--total`, `--ref`, `--nocert`), `f470 --ref` budget refusal in 22.9 s, `f480 --ref`
+refusal in 1.25 s, the other entries timeouts as above.
+
+(On the quieter machine of the first measurements the binary of 616a78f gave `ri104` E in
+15.0/16.1/14.7/15.3 s, `ri087` 4.45/4.55/4.44/4.40, `ri089` 4.61/4.81/4.53/4.60, `f021`
+6.03/6.11/6.48/6.11: the "before" column above is 10–20 % slower than that, and so is the
+"after" column.) In the default and `--total` modes the answers `E` of `ri104`, `ri087`, `ri089`
+are printed at 4.06–4.5 s because the search for a displayed antiderivative is abandoned 4 s
+after the start; the decision itself is the `--ref`/`--nocert` time (2.9–3.5 s).
+
+Further inputs of the same families (default mode, before → after): `1/((x³+1)(x³+3)^{1/3})`
+E 4.97 → 4.07, `1/((x³−8)(x³+1)^{1/3})` E 5.12 → 4.09, `1/((x³+8)(x³−1)^{1/3})` E 5.57 → 4.14
+(`--nocert`: 4.15 → 2.97, 4.42 → 2.98, 4.47 → 3.10); `1/((x³−3)(x³+5)^{1/3})` E 5.6 → 5.4;
+`g/((x³−2)^{1/3}(x²−2x+4))` for `g = x, 1, 2x²−x+5`: N 1.9, 1.9, 2.9 → 1.9, 1.5, 2.3;
+`g/((1−x³)^{1/3}(x²−x+1))` for `g = 1, x`: E 4.1, 3.8 → 3.0, 3.2. Still without answer in 16 s,
+before and after: `1/((x³−2)(x³+1)^{1/3})`, `1/((x³−2)(x³+3)^{1/3})` (10–12 s in the root
+finder alone: the norm has one factor of high degree), `(2x+3)/…`, `(3x+7)/((x³−2)^{1/3}(x²−2x+4))`.
+
+### What it does not do, and where the time goes now
+
+* **`ri087`/`ri089`: 3.0–3.5 s for the decision, at the 3 s goal but not under it; 4.06 s in the
+  default mode.**
+  Profile of `ri087` (`--nocert`, 2465 samples): `supMobFrontA` 1656 — `nfRoots → rootsInK`
+  765 (`kerNF` 297, `normPoly → lagr` 272), `superFrontFK3` 715 (`superLogDecideR` 505) — and
+  `KS.frontStages → extFieldP → nfRoots` 528 on the same polynomial. **The roots are still
+  computed twice** (item 3 of the task): sharing them means that `extFieldP` hands its roots to
+  the front end through the certificate, i.e. a new constructor argument in
+  `Mixed/KumCert.lean`/`KumSearch.lean` and `…A2` variants of the front ends with checked-roots
+  hypotheses; those files are outside the set this pass could edit (a185 works beside them),
+  so only the root finder itself was made cheaper. In the default mode the floor is the 4 s
+  allowed to the display.
+* **`f021` unchanged (6.3–7.8 s).** Profile (`--nocert`, 5688 samples): the time is spread over
+  the certificates of the quotient curves — `KumCert.run → quotCheckT → zeroE → comp0` about
+  1000, `KumCert.innerOK` 574, `kumData/kumRaw` 310, two `hypMobFront` (1001 and 845, of which
+  `compData → linSolveF` 690: the Hermite proposal fails there even on 98 primes),
+  `supPtsFrontC` 452 (`superLogDecideR` 302). Nothing in it is the logarithmic part.
+* **`f470` undecided** (see the first section). `--ref`: 46.7 s after the gate alone, 26.5 s
+  with the wide kernel (22.9 s on the quieter machine at the end); profile of the remaining time (18861 samples): `hypMobFront` 3320, the
+  rest in the certificate search itself (`kumData`, `PE.canon`, `sqrtRootField → irredQF`,
+  `quotCheckT`, and a second `uSearch` of 2091 samples that `a161Decide` runs to find the front
+  end to name in the refusal) — over the 20 s of the benchmark limit, but `f470` is not a
+  vector.
+* **`f002` undecided and outside the budget** (item 4): its route is `Uni.orD → uDecideQ4E →
+  certRNPE → kumSupPtsE → supPtsE → superFrontPtsG → superLogDecideG → torsSearch → colsNH`
+  (`Mixed/ConstPieceE.lean`, `Mixed/OneRad.lean`; all 8580 samples of a 10 s profile are in
+  `colsNH → rowsAuxTR → mulXa → NFC.norm`). That decider runs before the certificate search and
+  does not go through `a161Run`; budgeting it means a capped copy of `kumSupPtsE` and of its
+  callers in files this pass did not edit.
+* **`f480` undecided** (default; `--ref` refuses at once: field of degree 12 > `dcap`). Its
+  divisors are small (`[0,0,0,0,0,0,1,1,4]`, `[0,3,3,0,…]`, `[0,0,0,4,1,1,0,0,0]`, no relation
+  proposed); the time is the order search of `torsRed → torsSearchK → prinK → colsNH` over the
+  field of degree 12, and in `superLogDecideP` the multiplicities `mqJL` are recomputed at
+  every use (1400 of 8600 samples; a `List.ofFn` at the top would remove that part).
+* **The display of `ri104` in the default mode** (5 s, limit 4 s).
+* **`divCap`** is a constant, not a cost estimate: a divisor of degree 1100 is still tried.

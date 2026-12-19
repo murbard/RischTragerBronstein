@@ -1,6 +1,7 @@
 import RischTragerBronstein.CLI.Parse
 import RischTragerBronstein.CLI.RadSign
 import RischTragerBronstein.CLI.LongSum
+import RischTragerBronstein.CLI.NK189
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -52,6 +53,13 @@ def isCertElem (ls : List String) : Bool :=
   ls.any (fun (l : String) ↦ l.trimLeft.startsWith "elementary") &&
     ls.any (fun (l : String) ↦ l.trimLeft.startsWith "[certified")
 
+/-- (a189) Is the answer a certified "elementary" of the eigenfunction decisions with its
+antiderivative (`a181EigText`, `a189EigSumText`)? Such an answer of the decision routes is
+complete: it is taken at once, as "not elementary" is. -/
+def isEigAnti (ls : List String) : Bool :=
+  ls.any fun (l : String) ↦
+    l.trimLeft.startsWith "[certified: decision and antiderivative, the eigenfunction decision"
+
 /-- The full answer `f` if it is ready within `ms1` milliseconds; otherwise the quick answer `g`
 (started at the same time, in its own thread) if it is ready within `ms2` milliseconds of the
 start — or the full one, if it finishes first after all. A certified "elementary" of `g` is
@@ -75,7 +83,7 @@ def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String) :
     -- "not elementary" from the quick computation: taken at once (not after `ms1`)
     if let some t := tg then
       if ← IO.hasFinished t then
-        if isNotElem t.get then return (some (t.get, false), true)
+        if isNotElem t.get || isEigAnti t.get then return (some (t.get, false), true)
         -- a certified "elementary": taken from `msE` (only an antiderivative is awaited)
         if dt > msE && isCertElem t.get then return (some (t.get, true), true)
     if dt > ms1 then
@@ -116,7 +124,7 @@ def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
     -- "not elementary" from the quick computation: taken at once (not after `ms1`)
     if let some t := tg then
       if ← IO.hasFinished t then
-        if isNotElem t.get then return (some (t.get, false), true)
+        if isNotElem t.get || isEigAnti t.get then return (some (t.get, false), true)
     if dt > ms0 then
       if let some t := th then
         if ← IO.hasFinished t then
@@ -213,8 +221,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     if reference && !nocert && !noBC then some ⟨bcC, dcC, mcC⟩ else none
   let lines ←
     -- (a183) a non-Kummer curve over a logarithm (`… where y^3 + y = x*log(x)`): the verified
-    -- front end `frontNKLogW`, the same in every mode (`a183NKText`)
-    if let some r := a183NKText s then pure r
+    -- front end `frontNKLogW`, the same in every mode (`a183NKText`); (a189) `frontNKLogR`:
+    -- denominators in `y`, the trace part decided on every input (`a189NKText`)
+    if let some r := a189NKText s then pure r
     -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
     else if let some r := algTextR s anti srch (!nocert) budC then pure r
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
@@ -249,6 +258,12 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     -- (a182) one root of any order in a denominator over a tower of exponentials and
     -- logarithms, not elementary by one component (`a182KumText`: the degree lemma, or `elM`)
     else if let (false, some r) := (anti, a182KumText s) then pure r
+    -- (a187) such a root, every component decided by its Risch equation from a certificate
+    -- (`a187KumText`: "not elementary", or "elementary" where the gate below would refuse); an
+    -- elementary answer with the antiderivative of `towerText` in the default mode
+    else if let (false, some r) := (anti, a187KumText s) then
+      pure (if total || reference || nocert || r.getD 1 "" != "elementary" then r
+        else (towerText s).getD r)
     -- (a89) a root over x, log x, exp(k x) in a denominator, not light (`xlRefuseText`)
     else if let (false, some r) := (anti, xlRefuseText s) then pure r
     else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
