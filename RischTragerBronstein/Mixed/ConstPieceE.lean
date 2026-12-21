@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.TowerField
+import RischTragerBronstein.Mixed.TorsNegProp
 
 /-!
 # Constant curves with irrational poles: both answers (a101)
@@ -121,12 +122,15 @@ def supPtsE (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (rts ods : 
     haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
     let TU := (adaptBasis (Kron.degC M) (PF.residuesR M f A D rts ods)).getD ([], [])
     letI : QCoords (NF M) := coordsOf M TU.1 TU.2
+    -- (a192) first the non-torsion oracle by the group law modulo primes (`Mixed/TorsNeg.lean`):
+    -- the search `torsSearch` does not end on a residue divisor of large degree
     superFrontPtsG (liftK (K := NF M) f) 2 (-1)
-      (torsOr (torsSearch (liftK (K := NF M) f) 2 2)
-        (torsOracleF (nfRedAt (M := M) (M.map Rat.num)) (searchCert (liftK (K := NF M) f) 2)
-          (PF.hintT (nfRedAt (M := M) (M.map Rat.num)) (searchCert (liftK (K := NF M) f) 2)
-            (primesBelow B) np maxOrd (liftK (K := NF M) f) 2)
-          (liftK (K := NF M) f) 2))
+      (torsOr (torsNegNF M (liftK (K := NF M) f) 2)
+        (torsOr (torsSearch (liftK (K := NF M) f) 2 2)
+          (torsOracleF (nfRedAt (M := M) (M.map Rat.num)) (searchCert (liftK (K := NF M) f) 2)
+            (PF.hintT (nfRedAt (M := M) (M.map Rat.num)) (searchCert (liftK (K := NF M) f) 2)
+              (primesBelow B) np maxOrd (liftK (K := NF M) f) 2)
+            (liftK (K := NF M) f) 2)))
       (fun _ ↦ rts.map (NFC.mk M)) (PF.nthL M ods) (A.map (liftK (K := NF M)))
       (liftK (K := NF M) D)
   else none
@@ -161,9 +165,10 @@ theorem supPtsE_spec (hC : ∀ c : Kc, c′ = 0) (x y : E) (hx : x′ = 1)
     (Kron.polyZ_map M (int_of_irredQ hM)).symm
   have hspec := superFrontPts_spec hC x y hx ι (liftK (K := NF M) f) (by norm_num) hyK hgen
     (IsPrimitiveRoot.neg_one 0 (by norm_num)) _
-    (fun hsq hcop ↦ torsOr_spec (torsSearch_spec _ (by norm_num) 2)
-      (torsOracleF_spec (nfRedAt (M := M) (M.map Rat.num)) _
-        (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) _ hsq hcop)) _ _ _ _ ans h
+    (fun hsq hcop ↦ torsOr_spec (torsNegNF_spec M _ 2 hsq hcop)
+      (torsOr_spec (torsSearch_spec _ (by norm_num) 2)
+        (torsOracleF_spec (nfRedAt (M := M) (M.map Rat.num)) _
+          (fun p _ R hR ↦ nfRedAt_valid _ hmZ p R hR) _ hsq hcop))) _ _ _ _ ans h
   have hA : ∀ j, (toPoly ((A.map (liftK (K := NF M))).getD j [])).map ι =
       (toPoly (A.getD j [])).map (algebraMap ℚ Kc) := fun j ↦ by
     rw [show ([] : CPoly (NF M)) = liftK (K := NF M) [] from rfl, List.getD_map, map_liftK_comp]

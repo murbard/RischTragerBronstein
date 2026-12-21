@@ -316,9 +316,12 @@ import RischTragerBronstein.Mixed.FrontNK183
 import RischTragerBronstein.Mixed.EigSumUni189
 import RischTragerBronstein.Mixed.KumTower
 import RischTragerBronstein.Mixed.KumTowerK
+import RischTragerBronstein.Mixed.KumTowerS
 import RischTragerBronstein.Mixed.TrigExp2SumC
 import RischTragerBronstein.Mixed.LaurentExp2Decide
+import RischTragerBronstein.Mixed.TrigExp2SumL
 
+import RischTragerBronstein.Mixed.KumTwist191
 /-!
 # Text input for the integrator
 
@@ -9725,6 +9728,47 @@ def a179XlExactText (s : String) : Option (List String) :=
 /-- `PE.xlRefuse?` on a string (for `rtb`'s default and strict modes). -/
 def xlRefuseText (s : String) : Option (List String) := (parse s).toOption.bind PE.xlRefuse?
 
+/-- (a196) The factors of a product (`mul` and `neg` looked through). -/
+def a196Factors : Uni.UE → List Uni.UE
+  | .mul a b => a196Factors a ++ a196Factors b
+  | .neg a => a196Factors a
+  | e => [e]
+
+/-- (a196) **The gate of `PE.a182Kum?` and `PE.a187Kum?`** (untrusted; their deciders are correct
+without it): at most one distinct factor of the denominators contains a root (`1/θᵏ`,
+`B/(θ + c)ᵏ`, not `B/((θ + 1)² θ)`). With two such factors `elM` on the component without the
+root (sampled: its Hermite reduction and residue check over the tower) does not end in a
+reasonable time: survey174 n007, the derivative of `eˣ/(√(eˣ + log x) + 1)`, ran 150 s and more in
+every mode (synchronously in `rtb`'s default mode, before `towerText`, which answers it in 1 s). -/
+def a196KumOK (e : Uni.UE) : Bool :=
+  (((Uni.invArgs e).flatMap a196Factors).filter fun (f : Uni.UE) ↦
+    f.nodes.any fun (s : Uni.UE) ↦ s matches .root _ _).eraseDups.length ≤ 1
+
+/-- (a196) **A root over a tower with two factors of the denominators containing it** (n007, the
+derivative of `eˣ/(√(eˣ + log x) + 1)`), which `a196KumOK` keeps from `PE.a182Kum?` and
+`PE.a187Kum?`: the candidate of the tool's search in the tower of the integrand (`towerProp`,
+untrusted; `twP` of `refTextE`) checked on the parsed expression by `Uni.RTX.rtDecidePR`
+(elementary only; `msg` the certificate line of that route). Not with `--nocert` (`cert`). -/
+def a196TwText (p : PE) (cert : Bool) (twP : Thunk (Option (Uni.UE × List (ℚ × Uni.UE))))
+    (msg : String) : Option (List String) := do
+  if !cert || !p.trigArgs.isEmpty || p.radicands.length != 1 then none
+  let ue ← p.toUE
+  if a196KumOK ue || !(Uni.xlRefuse ue || Uni.kumGate ue) then none
+  let (F, Ls) ← twP.get
+  let b ← Uni.RTX.rtDecidePR F Ls ue
+  pure ["integrand = " ++ p.str, if b then "elementary" else "not elementary", msg]
+
+/-- (a196) `a196TwText` on a string, for `rtb`'s default and strict modes (in the clocked
+computation of `Main.answer`, before the refusal `xlRefuseText`). -/
+def a196TwStr (s : String) : Option (List String) := do
+  let p ← (parse s).toOption
+  a196TwText p true (Thunk.mk fun _ ↦ towerPropU p 470)
+    ("[certified decision: the value of rtDecidePR on the parsed expression, the proposal F, " ++
+      "c log D being the candidate of the tool's search in the tower of the integrand " ++
+      "(towerProp, untrusted): e - L = q F' checked in normal forms reduced by the relations " ++
+      "of the radicals, polynomials known nonzero by their derivatives (nzE_ne), L the sum of " ++
+      "the c D'/D (lgUE_hei) (rtCheckE_hei, rtDecideP_spec, rtDecidePR_spec: elementary only)]")
+
 /-- (a182) **A root of any order over a tower of exponentials and logarithms, in a denominator:
 the negative side** (`Uni.uDecideKumX`, `Mixed/KumTower.lean`): `1/∛(eˣ + log x)`,
 `x/(eˣ + log x)^{2/3}`, `1/∛(e^{eˣ} + log x)`. The Risch equation over the tower is not solved
@@ -9736,6 +9780,7 @@ exponentials or logarithms), also after the reading `w = x^(1/k)` (`Uni.uDecideK
 def PE.a182Kum? (p : PE) : Option (List String) := do
   if !p.trigArgs.isEmpty ∨ p.radicands.isEmpty ∨ 2 < p.radicands.length then none
   let ue ← p.toUE
+  if !a196KumOK ue then none
   let r : Option (Bool × String) :=
     if Uni.xlRefuse ue || Uni.kumGate ue then
       -- the parsed expression, else (several multiples of one argument) with `exp(k b)` the
@@ -9785,6 +9830,7 @@ other elementary inputs keep their routes, which print an antiderivative). -/
 def PE.a187Kum? (p : PE) : Option (List String) := do
   if !p.trigArgs.isEmpty ∨ p.radicands.isEmpty ∨ 2 < p.radicands.length then none
   let ue ← p.toUE
+  if !a196KumOK ue then none
   let r : Option (Bool × String) :=
     if Uni.xlRefuse ue || Uni.kumGate ue then
       match Uni.uDecideKumK 3 ue with
@@ -9823,6 +9869,68 @@ def PE.a187Kum? (p : PE) : Option (List String) := do
 
 /-- (a187) `PE.a187Kum?` on a string, for `rtb`'s default and strict modes. -/
 def a187KumText (s : String) : Option (List String) := (parse s).toOption.bind PE.a187Kum?
+
+/-- (a190) **One root of any order over a tower of exponentials and logarithms: the coefficient
+criterion** (`Uni.uDecideKumSX`, `Mixed/KumTowerS.lean`, `Mixed/KumSeries.lean`):
+`1/√(eˣ + log²x)`, `√(eˣ + log²x)`, `1/∛(eˣ + log³x)` (`A(0)` a constant times an `n`-th power
+one level down: the kernel branch of `krDecideC`, where `PE.a182Kum?` and `PE.a187Kum?` do not
+answer). A component `B θʲ/(tᵏ Aˡ)` is expanded along a branch rational over the level below the
+top exponential `t`; there the derivation is diagonal on the coefficients, and an elementary
+integral forces every coefficient equation `V′ + q g′ V = R_q` (`q ≠ 0`) to have a solution one
+level down; the truncated expansion is proposed and checked exactly, and one equation without
+solution answers "not elementary". Gated (untrusted) as `PE.a187Kum?`, after it; with `late`
+(no decision reached by the chain) only for a root in a numerator (`Uni.kumGateK`), the other
+inputs of the gate having been tried in the chain. -/
+def PE.a190Kum? (p : PE) (late : Bool := false) : Option (List String) := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.isEmpty ∨ 2 < p.radicands.length then none
+  -- no logarithm and no exponential of an exponential: left to the routes of the exponentials
+  -- of the multiples of x (`uKEq`, `uDecideKFME`), which answered such inputs before
+  if p.logArgs.isEmpty && p.expArgs.all (fun (e : PE) ↦ e.expArgs.isEmpty) then none
+  let ue ← p.toUE
+  let r : Option (Bool × String) :=
+    let g := Uni.xlRefuse ue || Uni.kumGate ue
+    -- `late`: only the inputs of the late gate, the others were tried in the chain before
+    if (!late && g) || (late && !g && Uni.kumGateK ue) then
+      match Uni.uDecideKumSX 3 ue with
+      | some b => some (b, "uDecideKumSX on the parsed expression")
+      | none => do
+        let es ← p.expArgs.mapM PE.polyArg?
+        if es.dedup.length < 2 then none
+        let bE ← polyBase es
+        let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+        let bU ← (PE.ofPoly bE).toUE
+        let up ← p.toUP kE
+        let b ← Uni.uDecideKumSX 3 (up.read bU)
+        pure (b, "uDecideKumSX on the expression with exp(k*b) the k-th power of exp(b)")
+    else if !late && Uni.kumGateR ue then
+      (Uni.uDecideKumSR 3 ue).map fun (b : Bool) ↦
+        (b, "uDecideKumSR on the parsed expression (w = x^(1/k) the variable, the derivation " ++
+          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumSR_spec)")
+    else none
+  let (b, rd) ← r
+  if b then none
+  pure [s!"integrand = {p.str}", "not elementary",
+    "[certified decision: the value of " ++ rd ++ ": one root " ++
+      "theta^n = A over a tower of exponentials and logarithms of any height (in the parsed " ++
+      "order, or with the exponentials of the radicand last: swapRun_ok), A squarefree of " ++
+      "positive degree in the top t, an exponential t' = g' t; the components e_j theta^j " ++
+      "decouple (kl_componentsW) and one of them, B theta^j/(t^k A^l), j >= 1, is not " ++
+      "elementary by the coefficient criterion: along a branch over t = 0 (A(0) = kappa " ++
+      "beta^n one level down, kappa a nonzero rational: theta in F((t)), krSer_correct) or " ++
+      "over t = infinity (n divides deg A = n e and the leading coefficient of A is " ++
+      "kappa beta^n: s = 1/t, theta s^e in F((s)), the reflected polynomial: " ++
+      "krSerInf_correct), where the derivation is diagonal on the coefficients; an elementary " ++
+      "integral forces, for every exponent q different from 0, a solution V one level down " ++
+      "of V' + q g' V = R_q, R_q the coefficient of t^q of the expansion (a logarithmic " ++
+      "derivative has only coefficients of that form outside index 0: coeff_logDeriv_tw, " ++
+      "coeff_liouville_zero, coeff_criterion); " ++
+      "the truncated branch and expansion are proposed and checked exactly, and one " ++
+      "coefficient equation has no solution (no condition on gcd(n, deg A) or gcd(j, n), no " ++
+      "torsion test; frontRootAutoSer_sound, uDecideKumSX_spec)]"]
+
+/-- (a190) `PE.a190Kum?` on a string, for `rtb`'s default and strict modes. -/
+def a190KumText (s : String) : Option (List String) :=
+  (parse s).toOption.bind fun (p : PE) ↦ p.a190Kum?
 
 /-- (a92) **A root over `x`, `log x`, `exp(k x)` in a denominator, by the degree lemma**
 (`Uni.uDecideXLD`, gated by `Uni.xlFamily`): `∫ B √A / A` with `A` of odd degree in the
@@ -12636,6 +12744,38 @@ def a188TrigXE2CText (p : PE) : Option (List String) := do
       "C(x, v1)[v2] (xe2_no_rde_gen, rde_denominator_exp_poly) where GPoly.rdeNC is sound and " ++
       "complete (rdeNC_sound, rdeNC_complete, xe2DecideC_ok, xe2DecideC_spec)]"]
 
+/-- (a195) **The same with solutions `Y / v₂ᴷ` and several real parts**
+(`Mixed/TrigExp2SumL.lean`, `exp(exp x + exp(exp x)) cos(exp(exp x))`,
+`exp(exp(exp x)) cos x + exp(eˣ exp(eˣ)) sin x`): `Uni.xe2DecideL` on `p.trigNestUE`
+(`xe2DecideL_ok`). Each term `A θ` is decided on the shifted equation
+`Y′ + (χ − K lv₂) Y = v₂ᴷ A`; the real parts of the logarithmic derivatives of the top nodes are
+`0` or one common `q⋆`, or have no term of degree `0` in `v₂`. -/
+def a195TrigXE2LText (p : PE) : Option (List String) := do
+  if p.trigArgsAll.isEmpty then none
+  if !((p.trigArgsAll ++ p.expArgsAll).all PE.a133NoDiv) then none
+  let ue ← p.trigNestUE
+  let b ← Uni.xe2DecideL ue
+  pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
+      "t = exp(i*a) at every depth, i = root(-1, 2)",
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of xe2DecideL on the read expression: over the two-level " ++
+      "exponential base Q(i)(x, v1, v2) (v1 = exp(a1(x)), v2 = exp(a2(x, v1)) transcendental " ++
+      "over C(x, v1)), the top exponentials exp(re_j + i im_j) (re_j, im_j in Q[x, v1, v2]) " ++
+      "have logarithmic derivatives q_j + i s_j with the q_j in an additive group G that " ++
+      "meets Z v2'/v2 + Z v1'/v1 in 0 (G = Z q*, deg_{v2} q* >= 1, or G = Z c + the polynomials " ++
+      "without a term of degree 0 in v2, c in C(x, v1) with the Wronskian of c, v2'/v2, " ++
+      "v1'/v1 not 0: xe2ReGateM_spec); no exponential of g + i s (g in G, not g = 0 = s) " ++
+      "lies in C(x, v1, v2) (hom_exp2Base_gen), so the Laurent polynomial in them splits by " ++
+      "distinct characters (liou_split_dep); each term's RDE y' + chi y = A in C(x, v1)(v2) " ++
+      "has a solution iff Y' + (chi - K v2'/v2) Y = v2^K A has one (Y = v2^K y), and with " ++
+      "the coefficient q0 + i s0 of v2^0 in chi such that s0 != 0, or q0 = K v2'/v2, or the " ++
+      "Wronskian of q0, v2'/v2, v1'/v1 is not 0 (then no r v2'/v2 - q0, r >= 1, lies in " ++
+      "Z v1'/v1: wr3_indep, xe2WrGate_spec), the shifted equation reduces to a polynomial Y " ++
+      "in C(x, v1)[v2] (xe2_no_rde_lau, xe2_no_rde_genW, rde_denominator_exp_poly) where " ++
+      "GPoly.rdeNC is sound and complete; " ++
+      "the antiderivative is the sum of the Y_j v2^(-K_j) theta_j (xe2_elem_sumL, " ++
+      "rdeNC_sound, rdeNC_complete, xe2DecideL_ok, xe2DecideL_spec)]"]
+
 /-- (a188) **Constant-point residue obstruction for a rational function of `θ = exp(i s_θ)` over
 `ℚ(i)(x, v₁, v₂, T)`** (`Mixed/LaurentExp2Decide.lean`, `cos(x) tan(exp(exp x))`): `v₁ = exp(a₁(x))`,
 `v₂ = exp(a₂(x, v₁))`, `T = exp(i s_T)`, `s_T, s_θ ∈ ℚ[x, v₁, v₂]` of different degrees in `v₂`.
@@ -12652,18 +12792,21 @@ def a188LauExp2Text (p : PE) : Option (List String) := do
     "[certified decision: the value of lx2Decide on the read expression: over F = " ++
       "Q(i)(x, v1, v2, T) (v1 = exp(a1(x)), v2 = exp(a2(x, v1)), T = exp(i s_T), " ++
       "s_T in Q[x, v1, v2]; T transcendental over C(x, v1, v2) by hom_exp2Base), " ++
-      "theta = exp(i s_theta) with deg_{v2} s_theta != deg_{v2} s_T is transcendental over F " ++
+      "theta = exp(i s_theta) with deg_{v2} s_theta != deg_{v2} s_T, or (a195) " ++
+      "s_theta c_T - s_T c_theta != 0 (c the coefficients at the top index of s_T: then " ++
+      "n s_theta != k s_T, lxCross_ne), is transcendental over F " ++
       "(hom_zero_b, transcendental_exponential); at a constant pole theta = alpha in Q(i)* " ++
       "(m = 1 or 2), Hermite reduction (hermite_exp_point_gen) leaves a simple-pole residue r " ++
       "in F with r' != 0, which no logarithmic derivative over the algebraic closure of F can " ++
       "cancel (no_liouville_exp_point, lauCheckWithη_sound, lx2Decide_ok, lx2Decide_spec)]"]
 
 /-- (a173) The four new late routes of `refTextE` (`a173TrigEPLogText`, `a173LauLogText`,
-`a173TrigXE2Text`, `a173PrimTopAlgLate`); (a188) then `a188TrigXE2CText`, `a188LauExp2Text`. -/
+`a173TrigXE2Text`, `a173PrimTopAlgLate`); (a188) then `a188TrigXE2CText`, `a188LauExp2Text`;
+(a195) `a195TrigXE2LText` between the two. -/
 def a173RefLateText (p : PE) : Option (List String) :=
-  (((((a173TrigEPLogText p).orElse fun _ ↦ a173LauLogText p).orElse fun _ ↦
+  ((((((a173TrigEPLogText p).orElse fun _ ↦ a173LauLogText p).orElse fun _ ↦
     a173TrigXE2Text p).orElse fun _ ↦ a173PrimTopAlgLate p).orElse fun _ ↦
-    a188TrigXE2CText p).orElse fun _ ↦ a188LauExp2Text p
+    a188TrigXE2CText p).orElse fun _ ↦ a195TrigXE2LText p).orElse fun _ ↦ a188LauExp2Text p
 
 /-- (a177) **Sums of both parities in `sin(a x + b)`, `cos(a x + b)`** (`Mixed/TrigSinMix.lean`,
 `cos x/√(1 + sin³ x) + 1/√(4 − sin² x)`): the terms odd in the complementary function and the
@@ -13163,6 +13306,12 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       if let some ls := p.a182Kum? then return ls
       -- (a187) the Risch equations of the components from certificates, both answers
       if let some ls := p.a187Kum? then return ls
+      -- (a190) the coefficient criterion along a rational branch, where the two above give none
+      if let some ls := p.a190Kum? then return ls
+      -- (a196) such a root with two factors of the denominators containing it, refused by the
+      -- gate of the two routes above (n007): the candidate of `towerProp` checked
+      -- (`rtDecidePR`, elementary only), not with `--nocert`
+      if let some ls := a196TwText p cert twP twMsg then return ls
       if let some ls := p.xlRefuse? then return ls
       if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
       let ue ← p.toUE
@@ -19367,6 +19516,20 @@ def PE.a179RootQuot (p : PE) : Option (PE × PE × String) :=
         | _ => none
     | _ => none
 
+/-- (a190) `root(a, n) root(b, n) = root(a b, n)` for a product of two radicals of the same order
+with different radicands, whatever the radicands (survey174 n025 `√(eˣ + 1) √(log x + 1)`:
+neither radicand is a polynomial and the product is not a radicand of the input, so
+`PE.a179RootMerge` does not apply; `Uni.CR179.rootMul_rv`). -/
+def PE.a190RootMerge (p : PE) : Option (PE × PE × String) :=
+  let nm := "root(a, n) root(b, n) = root(a b, n) where a, b >= 0 (rootMul_rv)"
+  p.a163Subs.findSome? fun (e : PE) ↦
+    match e with
+    | .mul (.root n a) (.root m b) =>
+      if n = m && n ≠ 0 && a != b then some (e, .root n (.mul a b), nm) else none
+    | .mul (.mul u (.root n a)) (.root m b) =>
+      if n = m && n ≠ 0 && a != b then some (e, .mul u (.root n (.mul a b)), nm) else none
+    | _ => none
+
 /-- (a179) **The cheap readings** applied in turn (at most six; a split of a radical is not
 followed by a merge, nor a merge by a split; the same for the radical of a quotient and the
 quotient of radicals): the read tree and the identities used. -/
@@ -19375,7 +19538,7 @@ def PE.a179Rd (p : PE) : PE × List String :=
       let q := st.1.1
       let (noSplit, noMerge, noDiv, noQuot) := st.2
       let step : Option ((PE × PE × String) × Bool × Bool × Bool × Bool) :=
-        (((((q.a179LogRoot.map fun r ↦ (r, st.2)).orElse fun _ ↦
+        ((((((q.a179LogRoot.map fun r ↦ (r, st.2)).orElse fun _ ↦
           q.a179LogProd.map fun r ↦ (r, st.2)).orElse fun _ ↦
           if noDiv then none
           else q.a179RootDiv.map fun r ↦ (r, noSplit, noMerge, noDiv, true)).orElse fun _ ↦
@@ -19384,7 +19547,10 @@ def PE.a179Rd (p : PE) : PE × List String :=
           if noMerge then none
           else q.a179RootMerge.map fun r ↦ (r, true, noMerge, noDiv, noQuot)).orElse fun _ ↦
           if noQuot then none
-          else q.a179RootQuot.map fun r ↦ (r, noSplit, noMerge, true, noQuot)
+          else q.a179RootQuot.map fun r ↦ (r, noSplit, noMerge, true, noQuot)).orElse fun _ ↦
+          -- (a190) two radicals of the same order merged into one, last
+          if noMerge then none
+          else q.a190RootMerge.map fun r ↦ (r, true, noMerge, noDiv, noQuot)
       match step with
       | some ((o, n, nm), fl) => ((PE.a163Repl o n q, st.1.2 ++ [nm]), fl)
       | none => st) ((p, []), false, false, false, false) |>.1
@@ -19537,7 +19703,8 @@ def a179SplitText (p : PE) (dec : PE → List String) : Option (List String) := 
 expression and the parts decided by the chain before it. No answer of the chain changes. -/
 def a179Late (p : PE) (dec : PE → List String) (r : List String) : List String :=
   if a155Decided r then r
-  else ((a179ReadText p dec).orElse fun _ ↦ a179SplitText p dec).getD r
+  else (((p.a190Kum? true).orElse fun _ ↦ a179ReadText p dec).orElse fun _ ↦
+    a179SplitText p dec).getD r
 
 /-- (a184) **Fractional powers of `sin(a x + b)`, `cos(a x + b)`** (`Mixed/TrigFracPow.lean`,
 `Uni.trigFracPow_spec`): the graded reading in `u = cos(a x + b)` or `u = sin(a x + b)`, with
@@ -19975,6 +20142,40 @@ def a189EigEarly (p : PE) : Option (List String) :=
   (a189EigSumText p).bind fun (r : List String × Bool × Bool) ↦
     if r.2.2 then some r.1 else none
 
+/-- (a191) **One radical `root(n, p)` with `n ∣ deg p` and a leading coefficient that is not an
+`n`-th power** (`Mixed/KumTwist191.lean`; `(2x² + 2x − 1)(3x⁴ − x³ − x² − 3x + 1)^{1/4}`, survey174
+g018): the integrand, homogeneous in the radical, is a constant multiple of the same expression on
+the twisted curve `y₁ⁿ = lcⁿ⁻¹ p(x)`, whose places at infinity are defined over `ℚ(ζₙ)`; the
+Möbius front end over the field of `ζₙ` and a root of `p` decides it (`Uni.uDecideTw191_ok`).
+`none` outside this class. Only for `n ∈ {3, 4}` (with `n = 5` the field of `ζ₅` and a root
+has degree 20 and the search for it alone exceeds 20 s), and with `early` (before the chain) only
+when the radicand has at least three terms (the chain decides the binomials `a xᵈ + b` by a
+substitution in about `0.1 s`); both gates before `Uni.twInfo`, which searches the field. -/
+def a191TwText (p : PE) (early : Bool) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let (n0, P0) ← match ue.nodes.eraseDups with
+    | [.root n a] => (Uni.UE.polyOf a).map fun (q : CPoly ℚ) ↦ (n, CPoly.trim q)
+    | _ => none
+  if n0 ≠ 3 && n0 ≠ 4 then none
+  if early && (P0.filter fun (c : ℚ) ↦ c ≠ 0).length < 3 then none
+  let (n, P, lam, Mk, M, _) ← Uni.twInfo ue
+  let b ← Uni.uDecideTw191 ue
+  pure [s!"integrand = {(ueToPE ue).str}", if b then "elementary" else "not elementary",
+    s!"[certified decision: the value of Uni.uDecideTw191 on the parsed expression " ++
+      s!"(Uni.uDecideTw191_ok): one radical y, y^{n} = {polyStr P}, {n} divides the degree and " ++
+      s!"the leading coefficient is not a {n}-th power; with k^{n} = {lam} (k a root of the " ++
+      s!"irreducible {polyStr Mk}, checked), y1 = k y satisfies y1^{n} = {lam} * ({polyStr P}), " ++
+      "whose places at infinity are rational over the cyclotomic field, and the integrand, " ++
+      "homogeneous in y, is a constant multiple of the same expression in y1 " ++
+      "(Curves.MT.Front.rawSoundN_twist); the twisted curve decided by the Moebius front end " ++
+      s!"over a number field of degree {M.length - 1} containing a root of the radicand " ++
+      "(Curves.MT.Front.rawSoundN_certTw)]"]
+
+/-- (a191) `a191TwText`, tried only when no decision was reached. -/
+def a191Late (p : PE) (r : List String) : List String :=
+  if a155Decided r then r else (a191TwText p false).getD r
+
 /-- (a189) `a189EigSumText`, tried only when no decision was reached. -/
 def a189Late (p : PE) (r : List String) : List String :=
   if a155Decided r then r
@@ -20073,10 +20274,10 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true)
   match parse s with
   | .ok p =>
     let dec : PE → List String := fun (q : PE) ↦
-      match ((a181EigText q true).orElse fun _ ↦ a189EigEarly q).orElse
-          fun _ ↦ a188FracPowEarly q search cert bud with
+      match (((a191TwText q true).orElse fun _ ↦ a181EigText q true).orElse
+          fun _ ↦ a189EigEarly q).orElse fun _ ↦ a188FracPowEarly q search cert bud with
       | some r => r
-      | none => a189Late q <| a181Late q <|
+      | none => a191Late q <| a189Late q <| a181Late q <|
         a179Late q (fun (q' : PE) ↦ a179Chain q' search cert bud) (a179Chain q search cert bud)
     let dec4 : PE → List String := fun (q : PE) ↦ a184Late q search cert bud dec (dec q)
     -- (a183) last: a sum with an elementary part sharing nodes with the rest

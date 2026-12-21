@@ -6694,3 +6694,135 @@ E | 1/((x^3 - 1)*(x^3 + 2)^(1/3))
 E | 1/((x^3 + 1)*(x^3 + 3)^(1/3))
 E | 1/((x^3 - 8)*(x^3 + 1)^(1/3))
 E | 1/((x^3 + 8)*(x^3 - 1)^(1/3))
+# a195
+E | exp(x)*exp(2*exp(x)+exp(exp(x)))*cos(exp(exp(x)))
+N | exp(2*x)*exp(2*exp(x)+exp(exp(x)))*cos(exp(exp(x)))
+E | exp(x)*exp(exp(x)+exp(exp(x)))*sin(exp(exp(x)))
+N | exp(x*exp(x))*cos(exp(exp(x)))
+N | exp(x*exp(x))*sin(exp(exp(x)))
+N | exp(x*exp(x))*exp(exp(exp(x)))*cos(x)
+N | exp(x*exp(x))*exp(exp(exp(x)))*cos(exp(exp(x)))
+N | exp(x*exp(x))*exp(x)*((1+x)*cos(exp(exp(x))) - exp(exp(x))*cos(exp(exp(x))))
+N | exp(x*exp(x))*exp(x)*exp(exp(x))*((1+x)*cos(exp(exp(x))) - exp(exp(x))*sin(exp(exp(x))))
+E | exp(x*exp(x))*exp(x)*((1+x)*cos(exp(exp(x))) - exp(exp(x))*sin(exp(exp(x))))
+N | exp(exp(exp(x)))*cos(x) + exp(exp(x)*exp(exp(x)))*sin(x)
+N | cos(exp(exp(x)) + x)*tan(exp(exp(x)))
+N | cos(x + exp(exp(x)))/cos(exp(exp(x)))
+N | sin(exp(exp(x)) + exp(x))*tan(exp(exp(x)))
+N | cos(2*exp(exp(x)))*tan(exp(exp(x)) + x)
+N | exp(x)*exp(exp(x))*cos(x + exp(exp(x)))*tan(exp(exp(x)))
+N | cos(x)^(1/3)*(sin(x)^2 + 8*sin(x) + 4)/(sin(x) + 2)^2
+N | cos(x)^(1/3)/(2 + cos(x))
+# a192
+N | x*y/(y + x) where y**3 = -x**3 + 2*x**2 + 3*x + 1
+N | 1/(x + 2)/(y + 1) where y**2 = 3*x**4 + 2*x**2 - x + 3
+# a193
+E | 1/(x*(y - 1)) where y^3 + y = log(x)
+E | 1/(x*(y - 1)*(y - 2)) where y^3 + y = log(x)
+E | (y + 1)/(x*y) where y^3 + y = log(x)
+E | 1/(x*(y + 1)) where y^3 - y = log(x)
+E | y/(x*(y - 1)) where y^3 + y = log(x)
+E | 1/(x*(y - 2)) where y^3 + y = log(x)
+E | 1/(x*(y - 1)) where y^3 + 2*y = 2*log(x)
+N | 1/(y - 1) where y^3 + y = log(x)
+N | 1/(x^2*(y - 1)) where y^3 + y = log(x)
+N | 1/((y - 1)^2) where y^3 + y = log(x)
+N | x/(y - 1) where y^3 + y = log(x)
+N | (y + x)/(x*(y - 1)) where y^3 + y = log(x)
+E | root(x^2*(x+1)^3, 6)^3
+E | root(x^2*(x+1)^3, 6)^2
+E | root(x^2*(x+1)^3, 6)^2 + root(x^2*(x+1)^3, 6)^4
+E | root(x^2*(x+1)^3, 6)^3 + root(x^2*(x+1)^3, 6)^2
+N | root(x^2*(x+1)^3, 6) + root(x^2*(x+1)^3, 6)^3
+N | root(x^2*(x+1)^3, 6) + root(x^2*(x+1)^3, 6)^2
+N | root(x^2*(x^3+1)^3, 6)^3
+E | root(x^2*(x^3+1)^3, 6)^2
+E | x*root(x^2*(x^3+1)^3, 6)^3
+E | root(x*(x^2+1)^2, 4)^2
+# a196
+E | exp(x)/(sqrt(exp(2*x) + log(x)) + 1) - (exp(2*x) + 1/(2*x))*exp(x)/((sqrt(exp(2*x) + log(x)) + 1)**2*sqrt(exp(2*x) + log(x)))
+E | exp(x)/(sqrt(x*log(x) + exp(x)) + 1) - (exp(x)/2 + log(x)/2 + 1/2)*exp(x)/(sqrt(x*log(x) + exp(x))*(sqrt(x*log(x) + exp(x)) + 1)**2)
+E | sinh(x/2)**(-3/4)*cosh(x/2)**(-5/4)
+E | (tanh(15*x + 10)^2)^(3/2)*exp(15*x + 10)
+E | (4*x + (x**2 + 1)*(3*x**2 + 2))*sqrt(exp(x*(x**2 + 2)))/(2*((x**2 + 1)**2*exp(x*(x**2 + 2)) + 1))
+N | (4*x + (x**2 + 1)*(3*x**2 + 2))*sqrt(exp(x*(x**2 + 2)))/(2*((x**2 + 1)**2*exp(x*(x**2 + 2)) + 1)) + x**2*exp(-x**2)
+E | x*sqrt(exp(x**2))
+N | sqrt(exp(x**2))
+E | sqrt(exp(2*x + 1))/(exp(x) + 1)
+E | sinh(x)**(-1/2)*cosh(x)**(-3/2)
+E | (tanh(x)**2)**(1/2)*exp(x)
+# a194
+E | 2*(exp(x) + 1)/(3*y) where y**3 = x + exp(x)
+E | (3*x**3 + 2*y**2 + 1)/(2*y) where y**2 = x**3 + log(x)
+E | 1/(y*(3*y**2 + 1)) where y**3 + y = x
+E | -(3*x**2 - y)/((x + 2*y)*(y + 1)**2) where x*y + y**2 = x**3 + 1
+E | (x*exp(x) - y*(2*y + 1))/(x**2*(2*y + 1)) where y**2 + y = exp(x)
+E | 1/(x + y) where -x*y + y**3 = x
+N | 1/(2*y + x) where y^2 + x*y = x^3 + 1
+N | 1/y^3 where y^5 = x^2 + 1
+E | 1/(y + 1) where y**3 = exp(x)
+N | x*y where y**2 + y = exp(x)
+E | (exp(x) + 1)**(1/3)/(exp(x) + 2)**2
+E | log(x)**(1/3)/(x*(log(x) - 1))
+N | 1/(x*(log(x)**3 + 1)**(2/3))
+N | (x*log(x) - 3*x - 3*log(log(x)) + 1)/(3*x*(x + log(log(x)))**(2/3)*log(x)**2) + 1/sqrt(log(x))
+E | (exp(x)/3 + 1/(3*x))/((x - 1)**2*(exp(x) + log(x))**(2/3)) - 2*(exp(x) + log(x))**(1/3)/(x - 1)**3
+N | (x + 1)**(5/6)*(x)**(1/4)
+N | (x + 1)**(-1/4)*(x - 2)**(-1/5) + x/(x + 3)
+E | ((x - 2)*(x**3 - 2*x - 1)**2)**(1/3) + ((x - 2)*(x**3 - 2*x - 1)**2)**(1/3)*(x - 1)*((x - 2)*(6*x**2 - 4)*(x**3 - 2*x - 1)/3 + (x**3 - 2*x - 1)**2/3)/((x - 2)*(x**3 - 2*x - 1)**2)
+E | (x**2 + 1)**(1/3)*(x**2 + 1)**(1/2)/x
+E | sqrt(x)/(x**3 + 1)**(1/2)
+E | 1/(x*sqrt(x**7 + 4))
+E | 1/(x*sqrt(x**5 + 1))
+E | (5*x - 2)/((x + 1)*sqrt(4*x**7 + 28*x**6 + 84*x**5 + 140*x**4 + 140*x**3 + 85*x**2 + 28*x + 4))
+N | 1/((x + 1)*sqrt(4*x**7 + 28*x**6 + 84*x**5 + 140*x**4 + 140*x**3 + 85*x**2 + 28*x + 4))
+N | 1/((x + 1)*sqrt(x**7 - x**6 - x**5 + x**4 - x**3 + x + 1))
+E | ((4*x**3 + 24*x**2 + 48*x + 24)/(3*(x**4 + 8*x**3 + 24*x**2 + 24*x + 8)**(2/3)) - 2)/(-2*x + (x**4 + 8*x**3 + 24*x**2 + 24*x + 8)**(1/3) - 2)
+N | sin(2*x)**(1/2)*cos(2*x)**(1/3)
+E | sin(x)**(-1/2)*cos(x)**(1/2)
+E | (8*cosh(x)**2/3 - 5/3)*cosh(x)**(2/3)
+N | (13/5 - 13*sin(x)**2/5)*sin(x)**(3/5)
+E | exp(x)*exp(exp(x))*sin(exp(exp(x)))
+N | exp(exp(x))*sin(exp(x))
+E | exp(x)*exp(exp(x))*tan(exp(exp(x)))
+N | exp(x)/(x + 1) + exp(x)/x
+E | log(log(x)) + 1/log(x)
+E | sqrt(x)/(2*sqrt(x + 1)*(x + 2)) + atan(sqrt(x + 1))/(2*sqrt(x))
+E | exp(sqrt(x))*sqrt(x)
+E | asin(x)/sqrt(1 + x)
+N | exp(-1/x**2)
+N | x/(exp(x) - 1)
+# a191
+N | (2*x**2 + 2*x - 1)*(3*x**4 - x**3 - x**2 - 3*x + 1)**(1/4)
+N | (x**2 + 1)*(2*x**4 + x + 1)**(1/4)
+N | (x - 1)*(3*x**4 + x**2 + 1)**(1/4)
+N | x*(5*x**3 - x + 1)**(1/3)
+N | -1/((x - 2)*(2*x**5 - x**4 - x**3 + x**2 - 3*x - 2)**(1/3))
+N | (-x**2 - 2*x - 3)*(-x**6 - x**5 + 3*x**4 + x**3 + 3*x**2 + 3*x - 2)**(1/3)/(3*x - 1)
+E | (2*x**4 + 1)**(-1/4)
+E | x**2/(2*x**4 + 1)**(3/4)
+E | x**2/(3*x**4 - 1)**(3/4)
+E | x/(2*x**3 + 1)**(2/3)
+E | 1/(2*x**3 + 1)**(1/3)
+N | (2*x**4 + 1)**(1/4)
+N | x*(3*x**4 + 1)**(1/4)
+N | (2*x**3 + 1)**(1/3)
+# a190
+N | sqrt(exp(x)+log(x)^2)
+N | 1/sqrt(exp(x)+log(x)^2)
+N | 1/(exp(x)+log(x)^3)^(1/3)
+N | 1/sqrt(exp(2*x)+exp(x)+log(x))
+N | x/sqrt(exp(x)+log(x)^2)
+N | exp(x)/sqrt(exp(x)+log(x)^2)
+N | 1/(exp(x)+log(x)^2)^(3/2)
+N | 1/(exp(x)+x^3*log(x)^3)^(2/3)
+N | log(x)/sqrt(exp(2*x)+2*exp(x)*log(x)+log(x)^2+exp(x))
+N | 1/sqrt(exp(x)*log(x)+4)
+N | x/sqrt(exp(2*x)+log(x)*exp(x)+log(x))
+N | 1/sqrt(x^2*exp(4*x)+exp(x)+log(x))
+N | 1/(exp(x)*sqrt(exp(x)+log(x)^2))
+N | 1/sqrt(exp(2*x)+x*exp(x)+log(x))
+N | 1/sqrt(exp(x)+log(log(x))^2)
+N | sqrt(exp(x)+1)*sqrt(log(x)+1)
+N | 1/(sqrt(exp(x)+1)*sqrt(log(x)+1))
+N | (exp(x)+1)^(1/3)*(log(x)+1)^(1/3)

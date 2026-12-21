@@ -803,3 +803,201 @@ logarithm and 1.11 on the 5618 others; `--ref` and `--nocert`, run later under l
   route before the gate; no new E vector. No printer for the certificate `y₀` (the antiderivative
   is `y₀ θʲ`): the default mode borrows `towerText`.
 * `l ≥ 3`, `l = 2` with `deg A ≥ 2` or over three levels, `k > 0`: no proposal (time).
+
+<!-- Continues notes/survey174.md, after the section "a188 (2026-12-19): three stacked
+exponentials beside sines and cosines; the fifth root of a sine" (its "not done" items 1, 2 and
+a184's two unvouched N answers are the subject of this section). -->
+
+## a195 (2026-12-21): the gates of `xe2DecideC`, the cost and the degree gate of `lx2Decide`
+
+* **Laurent solutions** (`Mixed/TrigExp2SumL.lean`). a188's counterexample
+  `eˣ exp(eˣ + exp eˣ) = (exp(exp eˣ))′` (solution `1/v₂`) is handled by shifting: `Y = v₂ᴷ y`
+  turns `y′ + χ y = A` into `Y′ + (χ − K lv₂) Y = v₂ᴷ A`, and with `K` such that the real part of
+  the `v₂⁰`-coefficient of the shifted character is `0` the polynomial reduction applies. What the
+  reduction really needs is `r lv₂ − q₀ ∉ ℤ lv₁` (`r ≥ 1`); a Wronskian test covers the
+  remaining `q₀` (`exp(x eˣ) cos(exp eˣ)`: `q₀ = (1 + x) eˣ`). The shift `K ≤ 6` is a proposal;
+  `xe2_no_rde_lau` is proved for every `K`.
+* **Several real parts.** `G = ℤ c + {P(v₂) | P(0) = 0}` meets `ℤ lv₂ + ℤ lv₁` in `0` when the
+  Wronskian of `c, lv₂, lv₁` is not `0` (or `c = 0`); this admits `exp(exp eˣ)` beside
+  `exp(eˣ exp eˣ)` and `exp(x eˣ)` beside `exp(exp eˣ)`.
+* **`lx2Decide` speed.** The search over the choices of the four exponentials (4⁴ ordered tuples) is
+  unchanged; the time was in `COps.monomial` arithmetic on unnormalized fractions three levels
+  deep (every sum cross-multiplies, every derivative squares the denominator, also when all
+  denominators are `1`). `COps.monomialF` (`Mixed/CFracFast.lean`) adds the polynomial fast path
+  with a proof that it models the same field, and `lauResCodeChkF` tests `r′ ≠ 0` without
+  inverses: 0.4 s on the three a188 vectors (they ran 3.6–5.9 s), so the assignment was not
+  picked from the tower structure (not needed for the target).
+* **Equal degrees.** `n s_θ = k s_T` is excluded by a cross product of coefficients at one index
+  (`lxCross_ne`), so `s_θ = v₂ + x`, `s_T = v₂` pass.
+* **a184's unvouched answers.** Both reduce, with `u = sin x`, to curves of genus 1
+  (after an eigenspace split for `cos(x)^(1/3)/(2 + cos x)`), and the residue divisors are
+  points of `y² = x³ ± 1` over `ℚ(3^(1/3))` and `ℚ(2^(1/3), √−3)`; non-torsion is shown by two
+  reductions of incompatible orders (`work/torsion_check.py`). The other eigencomponent of the
+  second input, `2 du/((3 + u²)(1 − u²)^(1/3))`, *is* elementary (sum of logarithms of the flex
+  tangents; remainder 0 to 40 digits, `work/omega2.py`) — a classical example.
+* **Not covered.** Poles of `r(θ)` outside `ℚ(i)` (`cos 2x/(2 + sin(exp eˣ))`: poles
+  `θ = i(−2 ± √3)`, needs the residue test over `NF M` with `i` mapped into `M`) and of order
+  above 2; `s_θ = λ s_T` with `λ ∈ C(x, v₁) \ ℚ` (the cross product vanishes); a hyperbolic
+  `gradV` (`u = cosh`, root of `u² − 1`; `sinh(x)^(1/3)/(2 + cosh x)` still runs 16 s to no
+  answer), sums of terms of different degrees in the root, two roots of one complementary
+  function; `exp(exp eˣ) cos x + exp(exp(2eˣ)) sin x` (`exp(2eˣ)` is not read as `v₂²` there).
+
+## a193 (2026-12-21): residues at the finite places of a where-curve; characters failing `HJ`
+
+Files: `Mixed/NKProp193.lean` (unverified proposals), `Mixed/FrontNKP193.lean`, `Mixed/EigRed193.lean`,
+`CLI/NK193.lean`, `CLI/Eig193.lean`; hooks in `Main.lean` (`a193NKText` in place of `a189NKText`,
+then `a193EigRedText`).
+
+**Part A — what was proved, and what was not.** The task asked for a Rothstein–Trager residue
+criterion on the curve (residues at the finite places must be constants; subtract the logarithmic
+part; fall back on the residue-free decision). What is formalised is the *constructive half plus a
+necessary condition*, not the criterion itself:
+* `nkSubC_spec`: for any proposed `(c, U)` and `(Wn, Wd)`, `f − ∑ c U′/U − ∑ (Wn/Wd)′` is computed
+  exactly (with `θ′` from the Bezout identity), and `∫ f` is elementary iff `∫` of the rest is
+  (the subtracted part is elementary whatever was proposed). So every answer after a successful
+  subtraction is certified in both directions (`nkTry_sound`, `nkTry_valid`).
+* the proposals come from local Laurent expansions at places `(t₀, a)` with `a ∈ ℚ` a root of the
+  denominator and `P(t, a)` of degree one in `t` (unverified, `P193.propRoot`): rational
+  residues and polar parts only.
+* when no proposal passes, the only "not elementary" route is the trace test `nk_trace_nec`
+  (if `∫ Tr(f)/n` is not elementary then `∫ f` is not). A non-constant residue is *not* by itself
+  turned into "not elementary": there is no formal statement "a residue at a finite place of the
+  curve that is not constant ⇒ not elementary". An N answer comes either from a189's checked
+  route after a subtraction, or from the trace test; the text printed does not say which.
+* not done: number-field places (`NF M`: `1/(x (y² − 2))` is refused), places where `P(t, a)`
+  is not linear in `t`, non-squarefree reduced denominators beyond what the polar-part proposal
+  removes (`1/(x (y − 1)²)` works: its polar part `−4/(y − 1)` is subtracted), the exponential
+  top level (Part A.2), and the speed of the quartic (A.3: 2.1–2.5 s, unchanged).
+* speed: the proposals cost time: `1/(x (y − 1)²)` takes 6.6–7.2 s, `1/(x (y − 1)(y − 2))`
+  4.1–4.6 s (not among the vectors for the first; the series expansion `P193.cSer`/`evS` with
+  `K` terms and the second `nkRun` on the larger denominator are the suspects, not profiled).
+
+**Part B.** On `yⁿ = G`, a sum of eigen-terms whose exponents share `d = gcd(n, j₁, …) > 1` is
+a sum on `v = y^d/ρ`, `v^{n/d} = G₁`, `G = ρ^{n/d} G₁` (`EigU.redProp` proposes `ρ` from the
+squarefree chain, the identity is checked); `Kc(x, y)` is algebraic over `Kc(x, v)`, so
+`hasElementaryIntegral_isAlgebraic_iff` transfers the decision (`EigU.eigRedDec_spec`). This
+replaces the "averaging over rotations" argument a189 had in mind: no root of unity is used. The
+reduced curve must satisfy a189's `EigCurve.Hyp`/`HJ`; when it does not (`n′ ∣ deg G₁`:
+`root(x²(x + 1)³(x + 2), 6)³ = x(x + 1)√((x + 1)(x + 2))`; a pole outside the zeros of `G`:
+`root(x²(x + 1)³, 6)³/(x + 2)`) the input stays undecided. Mixed classes: `uDecideEigMix k`
+splits off a class decided elementary (a183's `ES.exactSplit_ok`) up to `k` times; a sum with two
+non-elementary classes is not decided (it needs "elementary ⇒ every class elementary", a trace to
+`Kc(x, y^d)`).
+
+Observed, not fixed: `y^3 where y^6 = x^2*(x+1)^3` runs for over 60 s in the default and `--ref`
+modes on both the main binary and the clone (the default time limit of 16 s does not fire), while
+`root(x^2*(x+1)^3, 6)^3` answers in 0.07 s; the hang is before the timed part (the reading of the
+curve), not investigated.
+
+## a190 (2026-12-21): one root over an exp/log tower — the coefficient criterion along a rational branch (kernel branch, `gcd(n, deg A) ≠ 1`), `n025`
+
+Continues `notes/survey174.md`, after the section "a187 (2026-12-19): one root over an exp/log
+tower — numerators of any degree, poles of order 2, and where the 40 s really go" (its list "Not
+done", items 1–4). Files: `Mixed/KumSeries.lean`, `Mixed/KumSeriesInf.lean`,
+`Mixed/KumTowerS.lean` (new); `CLI/Parse.lean` (`PE.a190Kum?`, `a190KumText`,
+`PE.a190RootMerge`, one import line, three chain edits), `Main.lean` (one `else if`).
+
+### 1. What replaced the kernel branch: a necessary condition, not the Risch equation
+
+a187 measured `krDecide` on `1/√(eˣ + log²x)`: 40 s, of which the torsion oracle, the witness and
+the kernel column take 35 s. The task proposed a certified checker for "a residual that is a
+kernel-column multiple plus a solvable part". I did not build that. In the kernel branch
+(`A(0) = κ βⁿ`, `β` one level down, `κ` a rational) `θ` has a branch **rational** over
+`Fₘ` at `t = 0`, and there a much cheaper argument works:
+
+* `Fₘ(t, θ)` embeds in `Fₘ((t))` (`t ↦ X`, `θ ↦ κ^{1/n} β (A/A(0))^{1/n}`), the derivation
+  becomes `δ + g′ X d/dX`, **diagonal on the coefficients**: `(z′)_q = z_q′ + q g′ z_q`
+  (`Curves.coeff_dS_single_one`).
+* A logarithmic derivative `u′/u`, `u = X^r w (1 + E)` (`E` of positive order), is
+  `r g′ + w′/w + (1 + E)′/(1 + E)`; for `q ≠ 0` its coefficient of index `q` is that of the
+  derivative of a truncated `log(1 + E)`, again `V′ + q g′ V` (`LaurentSeries.coeff_logDeriv_tw`).
+* Liouville: if `∫ f` is elementary, every coefficient `f_q`, `q ≠ 0`, of the expansion of `f` is
+  `V′ + q g′ V` for some `V` one level down (`SuperData.coeff_liouville_zero`; the data lifted
+  to a realization over all the constants by `kr_lift`, which also supplies `κ^{1/n}`).
+* From a truncated expansion (`SuperData.coeff_criterion`): `A ≡ κ Pⁿ` and `R Aˡ ≡ B Pʲ` modulo
+  `t^{K+1}` give the coefficients `R_i`, `i ≤ K`, of `B θʲ/(tᵏ Aˡ)` up to the constant `σʲ`.
+
+The checker `krSer` (`MTower.krSer_correct`) checks the two congruences on untrusted `P`, `R`,
+`κ` and calls the tower's Risch solver `rdeOKFr` one level down on the reduced coefficient
+`R_i`; `false` from the solver proves N. The proposer (`krSerPropose`) uses a182's `krZ` for
+`z` with `zⁿ A(0)` rational, the binomial series on reduced codes, and the first index without
+solution, `K = k + 4`.
+
+**Consequences.** No torsion oracle, no witness, no kernel column; no condition on
+`gcd(n, deg A)`, `gcd(j, n)`; the right-hand sides are reduced before the solver (a187's 57 s vs
+milliseconds). But the criterion is **necessary, not sufficient**: it never proves E. On the
+three targets it refutes at `q = 1` (`1/√(eˣ + log²x)`: `f₁ = −1/(2 log³x)`, `V′ + V = f₁` has
+no solution in `ℚ(x, log x)`).
+
+### 2. `gcd(n, deg A) ≠ 1`: the branch at infinity
+
+`Mixed/KumSeriesInf.lean`: with `τ = 1/t` (an exponential, `τ′ = −g′ τ`) and
+`θ₁ = θ τ^{N/n}` (`n ∣ N`, `deg A ≤ N`), `θ₁ⁿ = A*(τ)` (the reflected polynomial) and
+`B θʲ/(tᵏ Aˡ) = B* θ₁ʲ/(τ^{k'} A*ˡ)` over the same field; `krSerInf`/`krSerInf_correct` reduce to
+`krSer`. `1/√(e^{2x} + eˣ + log x)` (`A(0) = log x` is not a square, the leading coefficient
+`1` is) is refuted at the coefficient of `τ³`
+(`V′ − 3V = 3/8 − (log x)/2` has no solution in `ℚ(x, log x)`; sympy check), N in 0.5–0.8 s. What replaces `krDecideC`'s hypothesis `gcd(n, deg A) = 1`:
+nothing on the degree — a rational branch over `t = 0` or `t = ∞`. The "no logarithm with a
+`θʲ`-part" side is not needed: the criterion bounds every logarithmic derivative at once.
+`krDecideC_correct` itself is unchanged, and the E side for `gcd ≠ 1` is not done.
+
+### 3. The decider and the route
+
+`Curves.MT.Front.frontRootESer` (a182's `frontRootENeg` with `krSerAuto2` = `t = 0` then
+`t = ∞`), `frontRootSumSer_sound` (`kl_componentsW`: one refuted component `j ≥ 1` refutes the
+sum), `Uni.uDecideKumSX_spec` (parsed order, then exponentials of the radicand last: `swapE`),
+`Uni.uDecideKumSR_spec` (after `w = x^(1/k)`). The component `j = 0` is **not** tried
+(`frontRootCSer` answers `none`): it is a182's (`frontRoot0Neg`), run under the same gate just
+before; running it again cost 5 s on the elementary input
+`((eˣ + 2 log x/x)/(2√(eˣ + log²x)) − 1/x)(√(eˣ + log²x) + log x)/eˣ`, which then lost its answer
+in `--total` (16 s limit). In `rtb`: `PE.a190Kum?` after `PE.a187Kum?` in the `xlS` chain (same
+gate: `Uni.xlRefuse`, `Uni.kumGate`; `Uni.kumGateR` for `uDecideKumSR`), and in `a179Late`
+only for the late gate (`Uni.kumGateK` and not the first gate: no route runs twice). N only.
+The route is skipped when the input has no logarithm and no exponential of an exponential: on
+13 existing vectors of that kind (`1/√(2e^{2x} − 2eˣ + x²)`, `eˣ/√(x² e^{4x} + e^{2x} + 1)`, …)
+the first version answered N before `uKEq`/`uDecideKEK`, which had answered them; same answer,
+another certificate (found by diffing the printed outputs of the two binaries in `--ref` on the
+1032 N vectors with an exponential or a logarithm and a root). With the restriction those 13
+print exactly as before.
+
+### 4. `n025`: merging two radicals
+
+`PE.a190RootMerge`: `root(a, n) root(b, n) → root(a b, n)` (`a ≠ b`, also `u root(a, n)
+root(b, n)`), the last of a179's cheap readings (theorem `Uni.CR179.rootMul_rv`, a179). a179's
+`PE.a179RootMerge` only merged when the product is a radicand of the input. `√(eˣ + 1) √(log x + 1)`
+is then N in 0.2–0.7 s (by the existing chain on `√((eˣ + 1)(log x + 1))`), with
+`1/(√(eˣ + 1) √(log x + 1))`, `∛(eˣ + 1) ∛(log x + 1)`, `√(eˣ + x) √(log x)`.
+
+### 5. Measures
+
+Default / `--total` / `--ref` / `--nocert`, seconds (`-`: no answer), old binary (bbbcca3) →
+new (agent scratch `work/all_old.out`, `work/all_new.out`; the final report has the table).
+
+* `√(eˣ + log²x)`: `-` 0.7/0.7/0.4/0.4 → N 2.2/0.8/0.6/0.6; `1/√(eˣ + log²x)`: `-` → N 0.4;
+  `1/∛(eˣ + log³x)`: `-` → N 0.6; `1/√(e^{2x} + eˣ + log x)`: `-` → N 0.5;
+  `n025`: `-` 0.6/0.6/0.1/0.1 → N 0.3/0.3/0.2/0.2.
+* Unchanged, no answer: `1/(eˣ + log x)^{7/3}`, `1/(eˣ + log log x)^{4/3}` (both binaries at the
+  tool's 16 s limit), `(e^{3x} + x)/(e^{2x} + eˣ + log x)^{5/3}`, `g017` (14.2 s → 16.0 s in
+  the default mode, the route tries `uDecideKumSR` before giving up), `1/(e^{2x} + eˣ + 1/x⁴)^{1/4}`,
+  `1/(e^{3x} + eˣ log x + x)^{1/3}`, `e^{−x}/√(eˣ + log²x)`, `1/(e^{4x} + eˣ + log x)^{1/4}`.
+* Benchmarks (5882 vectors): `wrong 0`, `timeout 0`, no status changed, certified counts =
+  baseline + 18 in the four modes; the touchable class 2–3 % slower in the default and `--total`
+  modes; the elementary vector `-(exp(x)/3 + 1/3)/((x + exp(x))**(2/3)…` 5.4 → 6.4 s.
+
+### 6. Not done
+
+* **`g017`** and every input with `A(0)` a constant and coefficients over `ℚ(x)` or with
+  logarithms whose equations are solvable (`log x/∛(eˣ + 1)`, `x/∛(e^{x²} + 1)`): the criterion
+  is vacuous (`V′ + q V = c log x` has `V = c(log x/q − 1/q²)`). `g017` needs the exponential
+  case over a curve whose base field is itself a tower (`kyDecide` over a tower, survey161 §3).
+* **`1/(eˣ + log x)^{7/3}`**, three levels with `l = 2`, `deg A = 2` with `l = 2`: no rational
+  branch (`A(0) = log x` not a cube, `3 ∤ deg A`): a187's `krCert` route, whose proposer does
+  not cover them (task item 2, not started).
+* **Positive answers in the kernel branch**: the criterion is one-sided; no E vector.
+* **A logarithm on top** (radicand of positive degree in a top `log`): not started. (The
+  coefficient criterion has an analogue at `L = ∞` — the derivation is triangular there, not
+  diagonal — used only in the written check of the `n025` family.)
+* **Item 5 (sharing a182's and a187's front work)**: only the `j = 0` duplication and the second
+  call in `a179Late` were removed, and exp-only inputs skip the route
+  (`1/√(e^{5x} − x e^{3x} + (x − 1)eˣ + x²)` is back to its old route and time). The components
+  are still compiled again after a182/a187: one shared compilation would remove the remaining cost.

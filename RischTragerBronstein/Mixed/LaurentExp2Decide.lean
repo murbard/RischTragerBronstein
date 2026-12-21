@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.LaurentLogDecide
 import RischTragerBronstein.Mixed.TrigExp2SumC
+import RischTragerBronstein.Mixed.CFracFast
 
 /-!
 # Residue criterion at a constant point of `θ = exp(i s)` over `ℚ(i)(x, v₁, v₂, T)` (a188)
@@ -9,10 +10,14 @@ exponential base of `Mixed/TrigExp2Sum.lean`), `T = exp(i s_T)` and `θ = exp(i 
 (`s_T, s_θ ∈ ℚ[x, v₁, v₂]`), the integrand is `g(x, v₁, v₂, T) · r(i, θ)`.
 
 * The tower `F = ℚ(i)(x)(v₁)(v₂)(T)` has computable codes (`GFrac` nested four times), with the
-  model `M₂.monomialIn` twice above `XE2BaseModel`.
+  model `M₂.monomialInF` twice above `XE2BaseModel` (a195: the operations with the fast path for
+  polynomial codes, `Mixed/CFracFast.lean`; the residue test in the fraction-free form
+  `lauResCodeChkF`).
 * `T` is transcendental over `C(x, v₁, v₂)` (`hom_exp2Base`: no exponential of `i s`, `s ≠ 0`),
   and `θ` is transcendental over `C(x, v₁, v₂, T)` (`Differential.XB.hom_zero_b`: `n s_θ′` is not
-  an integer multiple of `s_T′`; the decider tests that their degrees in `v₂` differ).
+  an integer multiple of `s_T′`; the decider tests that their degrees in `v₂` differ, or (a195)
+  that the cross product `s_θ c_T − s_T c_θ` with the coefficients at the top index of `s_T` is
+  not `0`: `lxCross_ne`, `cos(exp(eˣ) + x) tan(exp(eˣ))`).
 * `Differential.no_liouville_exp_point` (general `η`) at a constant pole `θ = α` of order `≤ 2`:
   a non-constant residue excludes an elementary integral (`lauCheckWithη_sound`).
 
@@ -97,12 +102,103 @@ lemma lauCompL_sem {F L : Type*} [Field F] [Differential F] [Field L] [CharZero 
   | .log _, _, h => by cases h
   | .atan _, _, h => by cases h
 
+/-- (a195) **Fraction-free form of `lauResCodeChk`.** With `g = P / Q` (`gC`, `pC`, `qC`; the
+equality `g Q = P` and `Q ≠ 0` are tested here, so `pC`, `qC` may come from anywhere) and
+`R = Q η`, the residue `r = (a₁ g + (a₂/α) ((g/η)′ − g)) / (η α)` is `V / (α R² η)` with
+`V = (a₁ − a₂/α) P R η + (a₂/α) (P′ R − P R′)`, and `r′ ≠ 0` iff
+`V′ R η − V (2 R′ η + R η′) ≠ 0`: no inverse and one derivative of a product, where
+`lauResCodeChk` differentiates a quotient twice (in codes without normalization the denominators
+are squared each time: 3.4 s on `cos(x) tan(exp(exp x))`). -/
+def lauResCodeChkF (O : COps Code) (cC : R → Code) (gC pC qC ηC : Code) (α a₁ a₂ : R) : Bool :=
+  let r := O.mul qC ηC
+  let rη := O.mul r ηC
+  let dr := O.deriv r
+  let V := O.add (O.mul (cC (a₁ - a₂ / α)) (O.mul pC rη))
+    (O.mul (cC (a₂ / α)) (O.add (O.mul (O.deriv pC) r) (O.neg (O.mul pC dr))))
+  let N := O.add (O.mul (O.deriv V) rη)
+    (O.neg (O.mul V (O.add (O.mul (O.natCast 2) (O.mul dr ηC)) (O.mul r (O.deriv ηC)))))
+  !O.isZero qC && O.isZero (O.add (O.mul gC qC) (O.neg pC)) && !O.isZero N
+
+lemma lauResCodeChkF_sound {F : Type*} [Field F] [Differential F] {O : COps Code}
+    (M : CField Code F O) (ιF : R →+* F) (hι0 : ∀ r, (ιF r)′ = 0)
+    (cC : R → Code) (hcC : ∀ r, M.sem (cC r) = ιF r)
+    (gC pC qC ηC : Code) (α a₁ a₂ : R) (hα : α ≠ 0) (hη : M.sem ηC ≠ 0)
+    (h : lauResCodeChkF O cC gC pC qC ηC α a₁ a₂ = true) :
+    ((ιF a₁ * M.sem gC + (ιF a₂ / ιF α) * ((M.sem gC / M.sem ηC)′ - M.sem gC)) /
+      (M.sem ηC * ιF α))′ ≠ 0 := by
+  unfold lauResCodeChkF at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨⟨hq, hg⟩, hN⟩ := h
+  have hQ : M.sem qC ≠ 0 := fun h0 ↦ by
+    rw [(M.isZero_iff _).mpr h0] at hq; exact Bool.noConfusion hq
+  have hgPQ : M.sem gC = M.sem pC / M.sem qC := by
+    have h1 := (M.isZero_iff _).mp hg
+    rw [M.sem_add, M.sem_mul, M.sem_neg] at h1
+    rw [eq_div_iff hQ]; linear_combination h1
+  have hA : ιF α ≠ 0 := (map_ne_zero ιF).mpr hα
+  intro h0
+  apply Bool.noConfusion (Eq.trans hN.symm ((M.isZero_iff _).mpr ?_))
+  simp only [M.sem_deriv, M.sem_mul, M.sem_add, M.sem_neg, M.sem_natCast, hcC, map_div₀, map_sub]
+  set P := M.sem pC
+  set Q := M.sem qC
+  set η := M.sem ηC
+  set a := ιF a₁
+  set c := ιF a₂ / ιF α
+  set A := ιF α
+  have hA' : A′ = 0 := hι0 α
+  obtain ⟨R, hRdef⟩ : ∃ R : F, R = Q * η := ⟨_, rfl⟩
+  have hR : R ≠ 0 := by rw [hRdef]; exact mul_ne_zero hQ hη
+  rw [← hRdef]
+  obtain ⟨V, hV⟩ : ∃ V : F, V = (a - c) * (P * (R * η)) + c * (P′ * R + -(P * R′)) := ⟨_, rfl⟩
+  rw [← hV]
+  have hgη : M.sem gC / η = P / R := by rw [hgPQ, hRdef, div_div]
+  have hr : (a * M.sem gC + c * ((M.sem gC / η)′ - M.sem gC)) / (η * A) =
+      V / (A * R ^ 2 * η) := by
+    rw [hgη, Derivation.leibniz_div, hV]
+    simp only [smul_eq_mul]
+    have hg2 : M.sem gC = P * η / R := by rw [hgPQ, hRdef]; field_simp
+    rw [hg2]
+    field_simp
+    ring
+  rw [hr, Derivation.leibniz_div] at h0
+  have hD : A * R ^ 2 * η ≠ 0 :=
+    mul_ne_zero (mul_ne_zero hA (pow_ne_zero _ hR)) hη
+  rw [smul_eq_mul] at h0
+  have h1 := (mul_eq_zero.mp h0).resolve_left (pow_ne_zero _ (inv_ne_zero hD))
+  have hD' : (A * R ^ 2 * η)′ = A * (2 * R * R′ * η + R ^ 2 * η′) := by
+    simp only [Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul, hA', nsmul_eq_mul]
+    push_cast
+    ring
+  rw [hD'] at h1
+  simp only [smul_eq_mul] at h1
+  have h2 : A * R * (V′ * (R * η) + -(V * (2 * (R′ * η) + R * η′))) = 0 := by
+    linear_combination h1
+  exact (mul_eq_zero.mp h2).resolve_left (mul_ne_zero hA hR)
+
+/-- Numerator and denominator of an expression, as expressions (an untrusted proposal for
+`lauResCodeChkF`, which tests `g Q = P`). -/
+def ueND : UE → UE × UE
+  | .add a b => (.add (.mul (ueND a).1 (ueND b).2) (.mul (ueND b).1 (ueND a).2),
+      .mul (ueND a).2 (ueND b).2)
+  | .mul a b => (.mul (ueND a).1 (ueND b).1, .mul (ueND a).2 (ueND b).2)
+  | .neg a => (.neg (ueND a).1, (ueND a).2)
+  | .inv a => ((ueND a).2, (ueND a).1)
+  | e => (e, .cst 1)
+
+/-- The pair `(P, Q)` given to `lauResCodeChkF`: the proposal when both codes exist, `(g, 1)`
+otherwise. -/
+def lauPQ (O : COps Code) (gC : Code) : Option Code → Option Code → Code × Code
+  | some p, some q => (p, q)
+  | _, _ => (gC, O.one)
+
 /-- Run the constant-point residue check at `(α, two)` with the code `ηC` of `θ′/θ`. -/
 def lauAtPointη (O : COps Code) (cC : R → Code) [DecidableEq R]
-    (ηC gC : Code) (ND : CPoly R × CPoly R) (α : R) (two : Bool) : Option Bool :=
+    (ηC gC : Code) (pq : Code × Code) (ND : CPoly R × CPoly R) (α : R) (two : Bool) :
+    Option Bool :=
   let d := resPoleData ND.1 ND.2 α two
   if resPoleChk ND.1 ND.2 α d.1 d.2.1 d.2.2.1 d.2.2.2 &&
-      lauResCodeChk O cC gC ηC α d.1 d.2.1 then
+      (lauResCodeChkF O cC gC pq.1 pq.2 ηC α d.1 d.2.1 ||
+        lauResCodeChkF O cC gC gC O.one ηC α d.1 d.2.1) then
     some false
   else none
 
@@ -180,9 +276,12 @@ def lauCheckWithη {Code : Type*} (O : COps Code) (cC : NFC.NF f → Code) (xC :
   (lauSplitL f O cC xC nodes rθ e).bind fun gr ↦
     (lauCompL O cC UT.kap (NFC.mk f [0, 1]) xC nodes gr.1).bind fun gC ↦
       (UE.resToFr f UT.kap rθ gr.2).bind fun ND ↦
+        let pq := lauPQ O gC
+          (lauCompL O cC UT.kap (NFC.mk f [0, 1]) xC nodes (ueND gr.1).1)
+          (lauCompL O cC UT.kap (NFC.mk f [0, 1]) xC nodes (ueND gr.1).2)
         (lauCandPoles f ND.2).findSome? fun α ↦
-          (lauAtPointη O cC ηC gC ND α true).orElse fun _ ↦
-            lauAtPointη O cC ηC gC ND α false
+          (lauAtPointη O cC ηC gC pq ND α true).orElse fun _ ↦
+            lauAtPointη O cC ηC gC pq ND α false
 
 end SplitL
 
@@ -229,7 +328,9 @@ lemma lauCheckWithη_sound {Code K' F : Type}
   obtain ⟨ND, hND, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨α, -, hpt⟩ := findSome_orElse_point _ _ _ _ h
   have runPt : ∀ two : Bool,
-      lauAtPointη O cC ηC gC ND α two = some ans →
+      lauAtPointη O cC ηC gC (lauPQ O gC
+          (lauCompL O cC UT.kap (NFC.mk f [0, 1]) xC nodes (ueND gr.1).1)
+          (lauCompL O cC UT.kap (NFC.mk f [0, 1]) xC nodes (ueND gr.1).2)) ND α two = some ans →
       UE.val xK ρK e ≠ ∑ i ∈ s, cc i * logDeriv (u i) + v′ := by
     intro two hp
     unfold lauAtPointη at hp
@@ -253,7 +354,11 @@ lemma lauCheckWithη_sound {Code K' F : Type}
     have hgval : φ (M.sem gC) = UE.val xK ρK gr.1 :=
       lauCompL_sem M φ ιK cC (fun r ↦ by rw [hcC]; rfl) xK ρK UT.kap (NFC.mk f [0, 1]) hκ
         xC hxC nodes hnodes gr.1 gC hgC
-    have hw0 := lauResCodeChk_sound M ιF cC hcC gC ηC α d.1 d.2.1 hcode
+    have hw0 : ((ιF d.1 * M.sem gC + (ιF d.2.1 / ιF α) * ((M.sem gC / M.sem ηC)′ - M.sem gC)) /
+        (M.sem ηC * ιF α))′ ≠ 0 := by
+      rcases Bool.or_eq_true_iff.mp hcode with hc | hc
+      · exact lauResCodeChkF_sound M ιF hιF0 cC hcC gC _ _ ηC α d.1 d.2.1 hα0 hη0 hc
+      · exact lauResCodeChkF_sound M ιF hιF0 cC hcC gC _ _ ηC α d.1 d.2.1 hα0 hη0 hc
     have hsplit := lauSplitL_val f xK ρK O cC xC nodes rθ e gr hgr
     rw [hsplit, ← hgval, hrval, hfrac]
     have hevP : ∀ R : (NFC.NF f)[X], eval₂ ιK (ρK rθ) R = aeval (ρK rθ) (R.map ιF) :=
@@ -289,7 +394,7 @@ lemma lauStepη_core {CodeB E K' KB : Type}
     (nodesB : List (UE × CodeB))
     (hnodesB : ∀ p ∈ nodesB, algebraMap KB K' (MB.sem p.2) = algebraMap E K' (ρ p.1))
     (rT : UE) (ηTC : CodeB)
-    (rθ : UE) (ηθC : CodeB)
+    (rθ : UE) (ηθC : CodeB) (OF : COps (GFrac CodeB))
     (hθd : (algebraMap E K' (ρ rθ))′ =
       algebraMap KB K' (MB.sem ηθC) * algebraMap E K' (ρ rθ))
     (hθ0 : algebraMap E K' (ρ rθ) ≠ 0) (hηθ0 : MB.sem ηθC ≠ 0)
@@ -297,7 +402,7 @@ lemma lauStepη_core {CodeB E K' KB : Type}
     (hShom : ∀ n : ℕ, n ≠ 0 → ∀ b ∈ S,
       b′ = (n : K') * algebraMap KB K' (MB.sem ηθC) * b → b = 0)
     (e : UE) (ans : Bool)
-    (h : lauCheckWithη fIae (OB.monomial [OB.zero, ηTC]) (fun r ↦ liftC OB (cCB r))
+    (h : lauCheckWithη fIae OF (fun r ↦ liftC OB (cCB r))
       (liftC OB xCB) ((rT, tC OB) :: nodesB.map fun p ↦ (p.1, liftC OB p.2))
       rθ (liftC OB ηθC) e = some ans)
     (hconst_sub : ∀ S : Subfield K', (∀ z : K', z′ = 0 → z ∈ S) →
@@ -308,7 +413,7 @@ lemma lauStepη_core {CodeB E K' KB : Type}
     (F : Type) [Field F] [CharZero F] [Differential F] [Algebra KB F] [Algebra F K']
     [IsScalarTower KB F K'] [DifferentialAlgebra F K']
     [Differential KB[X]] [Algebra KB[X] F] [IsFractionRing KB[X] F] [DifferentialAlgebra KB[X] F]
-    (MF : CField (GFrac CodeB) F (OB.monomial [OB.zero, ηTC]))
+    (MF : CField (GFrac CodeB) F OF)
     (hsem_lift : ∀ c : CodeB, MF.sem (liftC OB c) = algebraMap KB[X] F (C (MB.sem c)))
     (hsem_t : MF.sem (tC OB) = algebraMap KB[X] F X)
     (hcoeF : ∀ P : KB[X],
@@ -385,7 +490,7 @@ lemma lauStepη_core {CodeB E K' KB : Type}
   have hval_eq : UE.val (algebraMap E K' x) (fun n ↦ algebraMap E K' (ρ n)) e =
       ∑ i ∈ s, cc i * logDeriv (u i) + v′ := by
     rw [← val_map_hom (algebraMap E K') x ρ e, heq]
-  exact lauCheckWithη_sound fIae (OB.monomial [OB.zero, ηTC]) MF hFc ιF hιF0
+  exact lauCheckWithη_sound fIae OF MF hFc ιF hιF0
     (fun r ↦ liftC OB (cCB r)) hcCF (algebraMap E K' x) (fun n ↦ algebraMap E K' (ρ n)) hκF
     (liftC OB xCB) hxCF ((rT, tC OB) :: nodesB.map fun p ↦ (p.1, liftC OB p.2)) hnodesF
     rθ htrθ (liftC OB ηθC) hη0 hθKd e ans h s cc u v
@@ -396,7 +501,7 @@ lemma lauStepη_sound {CodeB E K' KB : Type}
     [Field E] [CharZero E] [Differential E]
     [Field K'] [CharZero K'] [Differential K'] [Algebra E K'] [DifferentialAlgebra E K']
     [Field KB] [CharZero KB] [Differential KB] [Algebra KB K'] [DifferentialAlgebra KB K']
-    [Fact (Irreducible (toPoly fIae))]
+    [Fact (Irreducible (toPoly fIae))] [DecidableEq CodeB]
     (OB : COps CodeB) (MB : CField CodeB KB OB)
     (hKBc : ∀ z : K', z′ = 0 → ∃ c : KB, algebraMap KB K' c = z)
     (x : E) (ρ : UE → E) (hκ' : (ρ UT.kap)′ = 0)
@@ -421,7 +526,7 @@ lemma lauStepη_sound {CodeB E K' KB : Type}
     (hShom : ∀ n : ℕ, n ≠ 0 → ∀ b ∈ S,
       b′ = (n : K') * algebraMap KB K' (MB.sem ηθC) * b → b = 0)
     (e : UE) (ans : Bool)
-    (h : lauCheckWithη fIae (OB.monomial [OB.zero, ηTC]) (fun r ↦ liftC OB (cCB r))
+    (h : lauCheckWithη fIae (OB.monomialF [OB.zero, ηTC]) (fun r ↦ liftC OB (cCB r))
       (liftC OB xCB) ((rT, tC OB) :: nodesB.map fun p ↦ (p.1, liftC OB p.2))
       rθ (liftC OB ηθC) e = some ans)
     (hconst_sub : ∀ S : Subfield K', (∀ z : K', z′ = 0 → z ∈ S) →
@@ -461,9 +566,9 @@ lemma lauStepη_sound {CodeB E K' KB : Type}
     have hle : KB⟮algebraMap E K' (ρ rT)⟯ ≤ N := adjoin_simple_le_iff.mpr hST
     exact fun b ↦ hle b.2
   exact lauStepη_core OB MB hKBc x ρ hκ' ι hιg hιc ιKB hιKB cCB hcCB xCB hxCB nodesB hnodesB
-    rT ηTC rθ ηθC hθd hθ0 hηθ0 S hShom e ans h hconst_sub hnodes_KB
+    rT ηTC rθ ηθC (OB.monomialF [OB.zero, ηTC]) hθd hθ0 hηθ0 S hShom e ans h hconst_sub hnodes_KB
     (KB⟮algebraMap E K' (ρ rT)⟯)
-    (MB.monomialIn [OB.zero, ηTC] (KB⟮algebraMap E K' (ρ rT)⟯) hDT)
+    (MB.monomialInF [OB.zero, ηTC] (KB⟮algebraMap E K' (ρ rT)⟯) hDT)
     (fun c ↦ sem_liftC_monomialIn MB _ hDT c)
     (sem_tC_monomialIn MB _ hDT)
     (fun P ↦ algebraMap_adjoinSimple (algebraMap E K' (ρ rT)) P)
@@ -472,6 +577,54 @@ lemma lauStepη_sound {CodeB E K' KB : Type}
 end SoundnessL
 
 /-! ### The decider over the height-two exponential base -/
+
+/-- Equality of the codes of `ℚ(i)(x)(v₁)` is decidable (for the fast path of
+`COps.monomialF`); stated in two steps, the instance search does not find the second alone. -/
+instance instDecEqXE2C2 (f : CPoly ℚ) [Fact (Irreducible (toPoly f))] :
+    DecidableEq (XE2C2 f) := fun a b ↦ instDecidableEqProd a b
+
+instance instDecEqGFracXE2C2 (f : CPoly ℚ) [Fact (Irreducible (toPoly f))] :
+    DecidableEq (GFrac (XE2C2 f)) := fun a b ↦ instDecidableEqProd a b
+
+/-- (a195) The cross product `s_θ c_T − s_T c_θ`, `c_T`, `c_θ` the coefficients of `s_T`, `s_θ`
+at the top index of `s_T`. When it is not `0`, `s_θ` is not a rational multiple of `s_T`
+(`lxCross_ne`), also when their degrees in `v₂` are equal. -/
+def lxCross {α : Type*} (O : COps α) (PT Pθ : GPoly α) : GPoly α :=
+  let j := (GPoly.trim O PT).length - 1
+  GPoly.sub O (GPoly.mul O Pθ [PT.getD j O.zero]) (GPoly.mul O PT [Pθ.getD j O.zero])
+
+lemma gpoly_coeff_sem {α K : Type*} [Field K] [Differential K] {O : COps α} (M : CField α K O) :
+    ∀ (p : GPoly α) (j : ℕ), (GPoly.toPoly M p).coeff j = M.sem (p.getD j O.zero)
+  | [], j => by simp [GPoly.toPoly_nil, M.sem_zero]
+  | a :: p, 0 => by simp [GPoly.toPoly_cons]
+  | a :: p, j + 1 => by
+    simp only [GPoly.toPoly_cons, coeff_add, coeff_C_succ, coeff_X_mul, zero_add,
+      List.getD_cons_succ]
+    exact gpoly_coeff_sem M p j
+
+lemma lxCross_ne {α K : Type*} [Field K] [Differential K] [CharZero K] {O : COps α}
+    (M : CField α K O) (PT Pθ : GPoly α) (h : GPoly.isZero O (lxCross O PT Pθ) = false)
+    (n : ℕ) (hn : n ≠ 0) (k : ℤ)
+    (heq : C (n : K) * GPoly.toPoly M Pθ = C (k : K) * GPoly.toPoly M PT) : False := by
+  set j := (GPoly.trim O PT).length - 1
+  have hc := congrArg (fun P : K[X] ↦ P.coeff j) heq
+  simp only [coeff_C_mul, gpoly_coeff_sem M] at hc
+  have hz : GPoly.toPoly M (lxCross O PT Pθ) = 0 := by
+    have hnK : (n : K) ≠ 0 := Nat.cast_ne_zero.mpr hn
+    have h1 : C (n : K) * GPoly.toPoly M (lxCross O PT Pθ) = 0 := by
+      simp only [lxCross, GPoly.toPoly_sub, GPoly.toPoly_mul, GPoly.toPoly_cons,
+        GPoly.toPoly_nil, mul_zero, add_zero]
+      have e1 : C (n : K) * (GPoly.toPoly M Pθ * C (M.sem (PT.getD j O.zero)) -
+          GPoly.toPoly M PT * C (M.sem (Pθ.getD j O.zero))) =
+          (C (n : K) * GPoly.toPoly M Pθ) * C (M.sem (PT.getD j O.zero)) -
+          GPoly.toPoly M PT * C ((n : K) * M.sem (Pθ.getD j O.zero)) := by
+        rw [C_mul]; ring
+      rw [e1, heq, hc, C_mul]; ring
+    rcases mul_eq_zero.mp h1 with h2 | h2
+    · exact absurd (C_eq_zero.mp h2) hnK
+    · exact h2
+  rw [(GPoly.isZero_iff M _).mpr hz] at h
+  exact Bool.noConfusion h
 
 /-- Try `v₁ = exp a₁`, `v₂ = exp a₂`, `T = exp aT`, `θ = exp aθ`. -/
 def lx2Try (a₁ a₂ aT aθ e : UE) : Option Bool :=
@@ -494,18 +647,19 @@ def lx2Try (a₁ a₂ aT aθ e : UE) : Option Bool :=
                 (topNodeInfoC fIae p₁ w₃ rv₁ rv₂ rθ).bind fun iθ ↦
                   if GPoly.isZero O₂ iT.2.2.1 && GPoly.isZero O₂ iθ.2.2.1 &&
                       !GPoly.isZero O₂ iT.2.2.2 && !GPoly.isZero O₂ iθ.2.2.2 &&
-                      decide ((GPoly.trim O₂ iT.2.2.2).length ≠
-                        (GPoly.trim O₂ iθ.2.2.2).length) then
+                      (decide ((GPoly.trim O₂ iT.2.2.2).length ≠
+                        (GPoly.trim O₂ iθ.2.2.2).length) ||
+                        !GPoly.isZero O₂ (lxCross O₂ iT.2.2.2 iθ.2.2.2)) then
                     lauCheckWithη fIae
-                      ((O₂.monomial w₃).monomial [(O₂.monomial w₃).zero,
+                      ((O₂.monomialF w₃).monomialF [(O₂.monomialF w₃).zero,
                         (GPoly.mul O₂ [xe2Cst2 fIae (NFC.mk fIae [0, 1])] iT.2.2.2, [O₂.one])])
-                      (fun r ↦ liftC (O₂.monomial w₃) (liftC O₂ (xe2Cst2 fIae r)))
-                      (liftC (O₂.monomial w₃) (liftC O₂ (xe2X2 fIae)))
-                      ((rT, tC (O₂.monomial w₃)) ::
+                      (fun r ↦ liftC (O₂.monomialF w₃) (liftC O₂ (xe2Cst2 fIae r)))
+                      (liftC (O₂.monomialF w₃) (liftC O₂ (xe2X2 fIae)))
+                      ((rT, tC (O₂.monomialF w₃)) ::
                         [(rv₁, liftC O₂ (xe2V1 fIae)), (rv₂, tC O₂)].map
-                          fun p ↦ (p.1, liftC (O₂.monomial w₃) p.2))
+                          fun p ↦ (p.1, liftC (O₂.monomialF w₃) p.2))
                       rθ
-                      (liftC (O₂.monomial w₃)
+                      (liftC (O₂.monomialF w₃)
                         (GPoly.mul O₂ [xe2Cst2 fIae (NFC.mk fIae [0, 1])] iθ.2.2.2, [O₂.one]))
                       e
                   else none
@@ -569,7 +723,7 @@ theorem lx2Try_spec (a₁ a₂ aT aθ e : UE) (ans : Bool)
   obtain ⟨iT, hiT, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨iθ, hiθ, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨hchk, h⟩ := Option.ite_none_right_eq_some.mp h
-  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at hchk
+  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq, Bool.or_eq_true] at hchk
   obtain ⟨⟨⟨⟨hTre, hθre⟩, hTim⟩, hθim⟩, hlen⟩ := hchk
   have hans : ans = false := lauCheckWithη_ans fIae _ _ _ _ _ _ _ _ h
   rw [hans]
@@ -776,27 +930,6 @@ theorem lx2Try_spec (a₁ a₂ aT aθ e : UE) (ans : Bool)
     rw [hTd, hTl, hTre0, zero_add, ← hTIm1]
   have hθd' : (ρK rθ)′ = (ρK UT.kap * sθ) * ρK rθ := by
     rw [hθd, hθl, hθre0, zero_add, ← hθIm1]
-  -- the degrees of `s_T` and `s_θ` in `v₂` differ
-  have hnatT : (GPoly.toPoly BM.M₂ iT.2.2.2).natDegree =
-      (GPoly.trim (xe2O2 fIae p₁) iT.2.2.2).length - 1 := by
-    have htr : GPoly.trim (xe2O2 fIae p₁) iT.2.2.2 ≠ [] := fun h0 ↦ by
-      apply hPT0
-      rw [← GPoly.toPoly_trim BM.M₂, h0, GPoly.toPoly_nil]
-    exact (GPoly.natDegree_toPoly_of_trim_ne_nil BM.M₂ htr).1
-  have htrθne : GPoly.trim (xe2O2 fIae p₁) iθ.2.2.2 ≠ [] := fun h0 ↦ by
-    apply hPθ0
-    rw [← GPoly.toPoly_trim BM.M₂, h0, GPoly.toPoly_nil]
-  have htrTne : GPoly.trim (xe2O2 fIae p₁) iT.2.2.2 ≠ [] := fun h0 ↦ by
-    apply hPT0
-    rw [← GPoly.toPoly_trim BM.M₂, h0, GPoly.toPoly_nil]
-  have hnatθ : (GPoly.toPoly BM.M₂ iθ.2.2.2).natDegree =
-      (GPoly.trim (xe2O2 fIae p₁) iθ.2.2.2).length - 1 :=
-    (GPoly.natDegree_toPoly_of_trim_ne_nil BM.M₂ htrθne).1
-  have hdegne : (GPoly.toPoly BM.M₂ iT.2.2.2).natDegree ≠
-      (GPoly.toPoly BM.M₂ iθ.2.2.2).natDegree := by
-    have h1 := List.length_pos_of_ne_nil htrTne
-    have h2 := List.length_pos_of_ne_nil htrθne
-    omega
   have hout : ∀ (n : ℕ), n ≠ 0 → ∀ k : ℤ, (n : K') * sθ ≠ (k : K') * sT := by
     intro n hn k hk
     have h1 : aeval v₂K (C (n : BM.K₂) * GPoly.toPoly BM.M₂ iθ.2.2.2) =
@@ -804,6 +937,30 @@ theorem lx2Try_spec (a₁ a₂ aT aθ e : UE) (ans : Bool)
       rw [map_mul, map_mul, aeval_C, aeval_C, map_natCast, map_intCast]
       exact hk
     have h2 := hinj_v₂ h1
+    rcases hlen with hlen | hcross
+    swap
+    · exact lxCross_ne BM.M₂ _ _ hcross n hn k h2
+    -- the degrees of `s_T` and `s_θ` in `v₂` differ
+    have hnatT : (GPoly.toPoly BM.M₂ iT.2.2.2).natDegree =
+        (GPoly.trim (xe2O2 fIae p₁) iT.2.2.2).length - 1 := by
+      have htr : GPoly.trim (xe2O2 fIae p₁) iT.2.2.2 ≠ [] := fun h0 ↦ by
+        apply hPT0
+        rw [← GPoly.toPoly_trim BM.M₂, h0, GPoly.toPoly_nil]
+      exact (GPoly.natDegree_toPoly_of_trim_ne_nil BM.M₂ htr).1
+    have htrθne : GPoly.trim (xe2O2 fIae p₁) iθ.2.2.2 ≠ [] := fun h0 ↦ by
+      apply hPθ0
+      rw [← GPoly.toPoly_trim BM.M₂, h0, GPoly.toPoly_nil]
+    have htrTne : GPoly.trim (xe2O2 fIae p₁) iT.2.2.2 ≠ [] := fun h0 ↦ by
+      apply hPT0
+      rw [← GPoly.toPoly_trim BM.M₂, h0, GPoly.toPoly_nil]
+    have hnatθ : (GPoly.toPoly BM.M₂ iθ.2.2.2).natDegree =
+        (GPoly.trim (xe2O2 fIae p₁) iθ.2.2.2).length - 1 :=
+      (GPoly.natDegree_toPoly_of_trim_ne_nil BM.M₂ htrθne).1
+    have hdegne : (GPoly.toPoly BM.M₂ iT.2.2.2).natDegree ≠
+        (GPoly.toPoly BM.M₂ iθ.2.2.2).natDegree := by
+      have h1 := List.length_pos_of_ne_nil htrTne
+      have h2 := List.length_pos_of_ne_nil htrθne
+      omega
     have hnK : (n : BM.K₂) ≠ 0 := Nat.cast_ne_zero.mpr hn
     by_cases hk0 : k = 0
     · rw [hk0, Int.cast_zero, C_0, zero_mul] at h2
@@ -841,13 +998,13 @@ theorem lx2Try_spec (a₁ a₂ aT aθ e : UE) (ans : Bool)
       algebraMap ((BM.K₂)⟮v₂K⟯) K' (algebraMap BM.K₂[X] ((BM.K₂)⟮v₂K⟯) P) = aeval v₂K P :=
     fun P ↦ algebraMap_adjoinSimple v₂K P
   obtain ⟨M₃, hM₃⟩ : ∃ M₃ : CField (GFrac (XE2C2 fIae)) ((BM.K₂)⟮v₂K⟯)
-      ((xe2O2 fIae p₁).monomial w₃), M₃ = BM.M₂.monomialIn w₃ ((BM.K₂)⟮v₂K⟯) hDW₃ := ⟨_, rfl⟩
+      ((xe2O2 fIae p₁).monomialF w₃), M₃ = BM.M₂.monomialInF w₃ ((BM.K₂)⟮v₂K⟯) hDW₃ := ⟨_, rfl⟩
   have hM₃lift : ∀ c : XE2C2 fIae, algebraMap ((BM.K₂)⟮v₂K⟯) K'
       (M₃.sem (liftC (xe2O2 fIae p₁) c)) = sem2 BM c := fun c ↦ by
-    rw [hM₃, sem_liftC_monomialIn, hcoe₃, aeval_C]
+    rw [hM₃, CField.sem_monomialInF, sem_liftC_monomialIn, hcoe₃, aeval_C]
     rfl
   have hM₃t : algebraMap ((BM.K₂)⟮v₂K⟯) K' (M₃.sem (tC (xe2O2 fIae p₁))) = v₂K := by
-    rw [hM₃, sem_tC_monomialIn, hcoe₃, aeval_X]
+    rw [hM₃, CField.sem_monomialInF, sem_tC_monomialIn, hcoe₃, aeval_X]
   have hone : GPoly.toPoly BM.M₂ [(xe2O2 fIae p₁).one] = 1 := by simp [hO₂1]
   have hM₃frac : ∀ P : XE2P2 fIae, algebraMap ((BM.K₂)⟮v₂K⟯) K'
       (M₃.sem (P, [(xe2O2 fIae p₁).one])) = xe2Ev2 BM v₂K P := fun P ↦ by
@@ -976,20 +1133,20 @@ theorem lx2Try_spec (a₁ a₂ aT aθ e : UE) (ans : Bool)
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr (Or.inl rfl))
   have h' : lauCheckWithη fIae
-      (((xe2O2 fIae p₁).monomial w₃).monomial [((xe2O2 fIae p₁).monomial w₃).zero,
+      (((xe2O2 fIae p₁).monomialF w₃).monomialF [((xe2O2 fIae p₁).monomialF w₃).zero,
         (GPoly.mul (xe2O2 fIae p₁) [xe2Cst2 fIae (NFC.mk fIae [0, 1])] iT.2.2.2,
           [(xe2O2 fIae p₁).one])])
-      (fun r ↦ liftC ((xe2O2 fIae p₁).monomial w₃) (liftC (xe2O2 fIae p₁) (xe2Cst2 fIae r)))
-      (liftC ((xe2O2 fIae p₁).monomial w₃) (liftC (xe2O2 fIae p₁) (xe2X2 fIae)))
-      ((rT, tC ((xe2O2 fIae p₁).monomial w₃)) ::
+      (fun r ↦ liftC ((xe2O2 fIae p₁).monomialF w₃) (liftC (xe2O2 fIae p₁) (xe2Cst2 fIae r)))
+      (liftC ((xe2O2 fIae p₁).monomialF w₃) (liftC (xe2O2 fIae p₁) (xe2X2 fIae)))
+      ((rT, tC ((xe2O2 fIae p₁).monomialF w₃)) ::
         [(rv₁, liftC (xe2O2 fIae p₁) (xe2V1 fIae)), (rv₂, tC (xe2O2 fIae p₁))].map
-          fun p ↦ (p.1, liftC ((xe2O2 fIae p₁).monomial w₃) p.2))
+          fun p ↦ (p.1, liftC ((xe2O2 fIae p₁).monomialF w₃) p.2))
       rθ
-      (liftC ((xe2O2 fIae p₁).monomial w₃)
+      (liftC ((xe2O2 fIae p₁).monomialF w₃)
         (GPoly.mul (xe2O2 fIae p₁) [xe2Cst2 fIae (NFC.mk fIae [0, 1])] iθ.2.2.2,
           [(xe2O2 fIae p₁).one]))
       e = some ans := h
-  exact lauStepη_sound (KB := (BM.K₂)⟮v₂K⟯) ((xe2O2 fIae p₁).monomial w₃) M₃ hKBc
+  exact lauStepη_sound (KB := (BM.K₂)⟮v₂K⟯) ((xe2O2 fIae p₁).monomialF w₃) M₃ hKBc
     x ρ hκ' ι hιg hιc ιKB hιKB
     (fun r ↦ liftC (xe2O2 fIae p₁) (xe2Cst2 fIae r)) hcCB
     (liftC (xe2O2 fIae p₁) (xe2X2 fIae)) hxCB

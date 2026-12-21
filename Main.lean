@@ -2,6 +2,9 @@ import RischTragerBronstein.CLI.Parse
 import RischTragerBronstein.CLI.RadSign
 import RischTragerBronstein.CLI.LongSum
 import RischTragerBronstein.CLI.NK189
+import RischTragerBronstein.CLI.NK193
+import RischTragerBronstein.CLI.Eig193
+import RischTragerBronstein.CLI.Read196
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -31,6 +34,19 @@ open RTB.CLI
 /-- Evaluate `f ()` in a dedicated thread for at most `ms` milliseconds: `none` if it has not
 finished (the thread is not interrupted; `rtb` exits after printing). -/
 def withLimit (ms : Nat) (f : Unit → List String) : IO (Option (List String)) := do
+  let task := Task.spawn (prio := .dedicated) fun _ ↦ f ()
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  repeat
+    if ← IO.hasFinished task then return some task.get
+    if (← IO.monoMsNow) - t0 > ms then return none
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return none
+
+/-- (a196) `f ()` in a dedicated thread for at most `ms` milliseconds: `some` of its value if it
+has finished, `none` otherwise (the thread is not interrupted). -/
+def withLimitA {α : Type} (ms : Nat) (f : Unit → α) : IO (Option α) := do
   let task := Task.spawn (prio := .dedicated) fun _ ↦ f ()
   let t0 ← IO.monoMsNow
   let mut step : UInt32 := 1
@@ -194,6 +210,11 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let (s, pre) := match a179Pre s with
     | some r => (r.1, pre ++ [r.2])
     | none => (s, pre)
+  -- (a196) `root(A^(n j), n) = A^j`, `root(exp u, n) = exp(u/n)`, two radicals of one order
+  -- merged (`sinh(u)^a cosh(u)^b = tanh(u)^a cosh(u)^(a+b)`), in every mode (`a196Pre`)
+  let (s, pre) := match a196Pre s with
+    | some r => (r.1, pre ++ [r.2])
+    | none => (s, pre)
   let t0 ← IO.monoMsNow
   let mut late := false
   -- (the reference decision was consulted within the time limit: it is not run again below)
@@ -208,6 +229,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let msG := ((← IO.getEnv "RTB_MSG").bind String.toNat?).getD 100
   let msH := ((← IO.getEnv "RTB_MSH").bind String.toNat?).getD 1000
   let msE := ((← IO.getEnv "RTB_MSE").bind String.toNat?).getD 4000
+  -- (a196) the time given to the routes of a182 and a187 before the others (milliseconds)
+  let msK := ((← IO.getEnv "RTB_MSK").bind String.toNat?).getD 3000
   -- (a179) `RTB_EARLYE=1`: a certified "elementary" of the decision routes is taken as soon as
   -- the certified antiderivative alone has ended without one (not the default: on the test
   -- suite 59 answers lose the antiderivative that the full answer brings between then and `msE`)
@@ -222,8 +245,13 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let lines ←
     -- (a183) a non-Kummer curve over a logarithm (`… where y^3 + y = x*log(x)`): the verified
     -- front end `frontNKLogW`, the same in every mode (`a183NKText`); (a189) `frontNKLogR`:
-    -- denominators in `y`, the trace part decided on every input (`a189NKText`)
-    if let some r := a189NKText s then pure r
+    -- denominators in `y`, the trace part decided on every input (`a189NKText`); (a193)
+    -- `frontNKLogP`: logarithmic and polar parts at the rational poles, the trace test
+    -- (`a193NKText`)
+    if let some r := a193NKText s then pure r
+    -- (a193) a sum of eigen-terms on `yⁿ = G` that `Uni.uDecideEigSum` refuses, read on the
+    -- radical of lower order (`a193EigRedText`, `Uni.uDecideEigRed_ok`)
+    else if let some r := a193EigRedText s then pure r
     -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
     else if let some r := algTextR s anti srch (!nocert) budC then pure r
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
@@ -255,55 +283,94 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     -- default mode
     else if let (false, some r) := (anti, a179XlExactText s) then
       pure (if total || reference || nocert then r else (towerText s).getD r)
-    -- (a182) one root of any order in a denominator over a tower of exponentials and
-    -- logarithms, not elementary by one component (`a182KumText`: the degree lemma, or `elM`)
-    else if let (false, some r) := (anti, a182KumText s) then pure r
-    -- (a187) such a root, every component decided by its Risch equation from a certificate
-    -- (`a187KumText`: "not elementary", or "elementary" where the gate below would refuse); an
-    -- elementary answer with the antiderivative of `towerText` in the default mode
-    else if let (false, some r) := (anti, a187KumText s) then
-      pure (if total || reference || nocert || r.getD 1 "" != "elementary" then r
-        else (towerText s).getD r)
-    -- (a89) a root over x, log x, exp(k x) in a denominator, not light (`xlRefuseText`)
-    else if let (false, some r) := (anti, xlRefuseText s) then pure r
-    else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
-    else if anti || (total && !limit) then
-      -- (a139) a long sum: its terms first (`CLI/LongSum.lean`)
-      pure (if anti then totalText s anti else (longSumTotal s).getD (totalText s))
-    else if total then
-      -- strict mode: the full answer and the decision by certificates, side by side
-      let (r, left) ← withTwo msG msE 8000 16000 (fun _ ↦ (longSumTotal s).getD (totalText s))
-        (fun _ ↦ refOr s fun _ ↦ totalText s false true)
-      late := left
-      refTried := true
-      match r with
-      | some (ls, false) =>
-        -- the full answer without a decision: the reference decision in the time left
-        let (ls', l2) ← orRefLate s t0 16000 ls
-        late := late || l2
-        pure ls'
-      | some (ls, true) =>
-        pure (ls ++ [s!"(the search for a certified antiderivative was abandoned after " ++
-          s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
-      | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
-    else if !limit then pure ((longSumText s).getD (integrateText s))
     else
-      -- (a139) a long sum: its terms first (`CLI/LongSum.lean`), then the whole
-      let (r, left) ← withThree msG msH msE 8000 16000
-        (fun _ ↦ (longSumText s).getD (integrateText s))
-        (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s) earlyE
-      late := left
-      refTried := true
-      match r with
-      | some (ls, false) =>
-        -- the full answer without a decision: the reference decision in the time left
-        let (ls', l2) ← orRefLate s t0 16000 ls
-        late := late || l2
-        pure ls'
-      | some (ls, true) =>
-        pure (ls ++ [s!"(the search for a certified antiderivative was abandoned after " ++
-          s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
-      | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
+      -- (a196) (a182) one root of any order in a denominator over a tower of exponentials and
+      -- logarithms, not elementary by one component (`a182KumText`: the degree lemma, or `elM`);
+      -- (a187) such a root, every component decided by its Risch equation from a certificate
+      -- (`a187KumText`: "not elementary", or "elementary" where the gate below would refuse); an
+      -- elementary answer with the antiderivative of `towerText` in the default mode; (a196) such
+      -- a root with two factors of the denominators containing it, which the gate of these two
+      -- routes refuses (n007): the candidate of `towerProp` checked (`a196TwStr`, elementary
+      -- only). (a196) The three in their own thread, for at most `msK` milliseconds (`RTB_MSK`,
+      -- 3000; `--no-limit`: no limit): when they have not ended then, the refusal below is
+      -- skipped, the time spent is taken from the 16 s of the default and strict modes, and
+      -- their computation is left running (`towerText` and the reference decision beside the
+      -- full answer still run)
+      let kumF : Unit → Option (List String) := fun _ ↦
+        match a182KumText s with
+        | some r => some r
+        | none =>
+          match a187KumText s with
+          | some r => some (if total || reference || nocert || r.getD 1 "" != "elementary" then r
+              else (towerText s).getD r)
+          | none =>
+            -- (a190) such a root, one component refuted by the coefficient criterion along a
+            -- rational branch (`a190KumText`: "not elementary" only), where the two above give
+            -- none
+            match a190KumText s with
+            | some r => some r
+            | none => (a196TwStr s).map fun (r : List String) ↦ r ++ ["a196"]
+      let tK ← IO.monoMsNow
+      let kum ← if anti then pure (some none)
+        else if limit then withLimitA msK kumF else pure (some (kumF ()))
+      let tK2 ← IO.monoMsNow
+      let spentK := if kum.isNone then tK2 - tK else 0
+      if kum.isNone then late := true
+      if let some (some r) := kum then
+        if r.getLast? != some "a196" then pure r
+        else
+          -- (a196) the decision of `a196TwStr`; in the default mode the antiderivative of
+          -- `towerText`, in its own thread for at most `msK` milliseconds
+          let r := r.dropLast
+          if total || !limit then pure (if total then r else (towerText s).getD r)
+          else match ← withLimitA msK (fun _ ↦ towerText s) with
+            | some (some r') => pure r'
+            | some none => pure r
+            | none =>
+              late := true
+              pure (r ++ [s!"(the search for a certified antiderivative was abandoned after " ++
+                s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
+      -- (a89) a root over x, log x, exp(k x) in a denominator, not light (`xlRefuseText`)
+      else if let (false, some r, true) := (anti, xlRefuseText s, kum.isSome) then pure r
+      else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
+      else if anti || (total && !limit) then
+        -- (a139) a long sum: its terms first (`CLI/LongSum.lean`)
+        pure (if anti then totalText s anti else (longSumTotal s).getD (totalText s))
+      else if total then
+        -- strict mode: the full answer and the decision by certificates, side by side
+        let (r, left) ← withTwo msG msE 8000 (16000 - spentK)
+          (fun _ ↦ (longSumTotal s).getD (totalText s))
+          (fun _ ↦ refOr s fun _ ↦ totalText s false true)
+        late := left
+        refTried := true
+        match r with
+        | some (ls, false) =>
+          -- the full answer without a decision: the reference decision in the time left
+          let (ls', l2) ← orRefLate s t0 16000 ls
+          late := late || l2
+          pure ls'
+        | some (ls, true) =>
+          pure (ls ++ [s!"(the search for a certified antiderivative was abandoned after " ++
+            s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
+        | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
+      else if !limit then pure ((longSumText s).getD (integrateText s))
+      else
+        -- (a139) a long sum: its terms first (`CLI/LongSum.lean`), then the whole
+        let (r, left) ← withThree msG msH msE 8000 (16000 - spentK)
+          (fun _ ↦ (longSumText s).getD (integrateText s))
+          (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s) earlyE
+        late := left
+        refTried := true
+        match r with
+        | some (ls, false) =>
+          -- the full answer without a decision: the reference decision in the time left
+          let (ls', l2) ← orRefLate s t0 16000 ls
+          late := late || l2
+          pure ls'
+        | some (ls, true) =>
+          pure (ls ++ [s!"(the search for a certified antiderivative was abandoned after " ++
+            s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
+        | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
   -- an input that these routes do not answer: the value of the one function `uDecideS`
   -- (`uDecide0` with algebraic constants), as `--ref` prints it; not under the time limit,
   -- where the reference decision ran beside the answer or after it (`refOr`, `orRefLate`) and

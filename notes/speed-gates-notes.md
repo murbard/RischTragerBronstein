@@ -550,3 +550,173 @@ finder alone: the norm has one factor of high degree), `(2x+3)/…`, `(3x+7)/((x
   every use (1400 of 8600 samples; a `List.ofFn` at the top would remove that part).
 * **The display of `ri104` in the default mode** (5 s, limit 4 s).
 * **`divCap`** is a constant, not a cost estimate: a divisor of degree 1100 is still tried.
+
+## a192 — genus-1 superelliptic integrals over number fields, third pass: non-torsion by the group law modulo primes, with a proof
+
+Targets: a186's "not done" (`f470`, `f480`, `f002` undecided; `ri104`, `ri087`/`ri089`, `f021`,
+four inputs without answer in 16 s). Mac mini, load 15–18 during all measurements (five other
+agents benchmarking); single measurements vary by ±1.5 s, so the small targets were measured
+back to back against the main binary.
+
+### Why the genus-1 oracle did not finish on `f470`
+
+a186 reduced the residue divisor of `f470` (`x y/(y + x)`, `y³ = −x³ + 2x² + 3x + 1`) to
+`1130 P + 1024 Q` by small relations. The chain oracle (`torsDecideCh`/`torsOracleKH`) bounds a
+torsion order by `t = gcd(N_p p^e, N_q q^e)` correctly and cheaply, but then *decides* with one
+exact test `prinTestKK` of `t Γ` over the number field: `t · deg Γ` unknowns, i.e. a column
+space of `L(2314 t ∞)` that is never even written down. The missing piece is not a better
+order, it is a last test that never leaves the finite field.
+
+### The certificate (`Mixed/TorsNeg.lean`, proved)
+
+* `chainNegOK` / `chainNegOK_sound`: on a family `V` of points, relations `R_k` checked
+  principal (small columns), `Σ z_k R_k + D = N m` pointwise, and `D` (one point, in practice)
+  not principal by the exact test on `D` alone ⇒ `N m` not principal (`PrincipalMulN.congrSum`
+  backwards).
+* `NegRed.principal_reduce`: over `ℤ_p`, a principal `N`-multiple with integral points reduces
+  to a principal multiple modulo `p` (normalising the function: `exists_lift_bivar`,
+  `exists_normalize`); with `RedValid` this is `not_principal_of_chainNeg`.
+* `torsDecideNT_spec`: chains at `p ≠ q` (a185's `chainTestR`) and a negative chain at `ℓ` for
+  `t = gcd(N_p p^(N_p+N_q), N_q q^(N_p+N_q))` ⇒ no multiple of `Γ` is principal (`some none`).
+  `torsOracleNT_spec`: `TorsSpecN` for every hint.
+
+### The proposal (`Mixed/TorsNegProp.lean`, untrusted)
+
+Genus 1 only (`(n, deg f) = (2, 3)` or `(3, 2)`): on the reduced curve every class is a point
+or `0`; `addNeg` finds the third zero of the function of least pole order through two points
+(`ChainProp.residual`), one relation of degree ≤ 3 per step; `smul` doubles and adds;
+`certPos` gives the order from `#E(𝔽_p)` (`OrdHint.ptCount`) divided by its prime factors;
+`certNeg` the point `t Γ̄ ≠ 0`. `negHint` takes the first four good primes below 1000, the pair
+with smallest `t`, and the first prime where `t Γ̄ ≠ 0`. `torsBigNF`: instance of the new
+class `TorsBig` (`Mixed/TorsBig.lean`) over `NF M`.
+
+### Wiring
+
+* `superLogDecideR` (`Mixed/SupFrontK2.lean`): `TorsBig.tors` is asked first about the residue
+  divisors (reduced when relations are proposed), stopping at the first non-torsion one
+  (`bigTblUntil`); if one is not torsion, `superLogDecidePM` with that table decides
+  (`tblOnly_spec`); otherwise the old path, with `torsSel divCap` (the big oracle above
+  `divCap`, the old one below; `torsSel_spec'`). `superLogDecideC` (`Mixed/SupLogProd.lean`)
+  now returns `some false` when one component is not torsion even if another has no answer
+  (the two `if`s swapped; proof unchanged up to the names of the cases).
+* Memoisation (`f480`): `mqJL` recomputed every residue `resK` and its coordinate for every
+  component, point and term of `negJL`, twice (in `superLogDecideR` and again in
+  `superLogDecideP`). `coordTbl` (one table `i, k, j`), `denT`/`mqT` (the same formulas on a
+  table), `mqsM`, **`mqsM_eq`** (equal to the old list), `superLogDecidePM` (multiplicities
+  given), **`superLogDecidePM_eq`**. `f480` default 7.7–9.9 s → 4.8 s.
+* `supPtsE` (`Mixed/ConstPieceE.lean`, the cubic model over the field of the poles, route of
+  `f002`): `torsOr (torsNegNF …)` before `torsSearch`; `supPtsE_spec` unchanged.
+
+### Results (s; before = main binary bbbcca3, after = clone, same load)
+
+| target | default | --total | --ref | --nocert |
+|---|---|---|---|---|
+| f470 | >30 → 7.3–7.5 N | >30 → 9.0 N | 22.5 refusal → 7.1–8.8 N | >30 → 7.2–8.6 N |
+| f480 | >30 → 4.8 N | >30 → 4.5 N | 1.2 refusal → 1.5–2.2 refusal | >30 → 5.5 N |
+| f002 | >30 → 6.7–7.7 N | >30 → 6.8 N | >30 → 6.7 N | >30 → 6.8 N |
+| ri104 | 4.1–4.3 → 4.1–5.8 (noise) | 4.1 → 5.2 | 3.1 → 4.2 | 3.0 → 4.4 |
+| ri087/ri089 | 4.1–5.8 both, unchanged | | | |
+| f021 | 6.0–8.6 both, unchanged | | | |
+| x1–x4 | no answer in 16 s, unchanged | | | |
+
+(ri/f021 rows: the "before" column of the first back-to-back pair at load 16 was 4.34/4.60/4.56/8.64,
+"after" 4.14/6.81/5.19/9.27, second pair 4.10/5.09/5.83/8.57 vs 5.84/5.00/4.99/8.25: no
+systematic difference.)
+
+### What remains (profiles, sampling)
+
+* `f470` (7 s): two thirds in `KS.kumCertsT` / `comp0` / `KumCert.innerOK` (the quotient-curve
+  certificates of the Kummer front end, `PE_canon`, `quotCheckT`), not in the torsion part
+  (`torsOracleNT` < 5 %). This is item 3 (shared `nfRoots`) territory.
+* `f002` (7 s): the largest share in `DegCert.powModAux` (degree certificates of the factor
+  search of `PF.buildField`/`rootsAll`), then `nullSearch`/`linSolve` of `superFrontNF`
+  (another route run first), then `superLogDecideG` with `torsNegNF` (`firstGood` ~ 1/6).
+* `f480 --ref`: the budgeted search refuses ("order search not run: degree over 10") before the
+  front end in which `TorsBig` is used; the default mode decides.
+
+(Merge note: the f480 vector `1/(x + 1)/(y + x) where y**3 = -3*x**3 - 2*x**2 - 1` is kept out of tests/integrals.txt because `--ref` refuses it before the deciding code; it is N in the other three modes.)
+
+## a191 — orders of Jacobians from character sums (directed chains in genus 4); radical curves twisted by their leading coefficient
+
+Targets (survey174, no answer in any mode at bbbcca3): `g018`
+`(2x² + 2x − 1)(3x⁴ − x³ − x² − 3x + 1)^{1/4}`, `g040`
+`(3 − 2x)/((−2x² − 2x + 1)(3x⁶ − 2x⁵ + 3x⁴ − 3x² + 3x − 2)^{1/4})`, `g062`
+`−1/((x − 2)(2x⁵ − x⁴ − x³ + x² − 3x − 2)^{1/3})`, `c020`
+`(−x² − 2x − 3)(−x⁶ − x⁵ + 3x⁴ + x³ + 3x² + 3x − 2)^{1/3}/(3x − 1)`. Measurements on the Mac
+mini beside five other agents (load 10–28).
+
+### Genus 4: the order first, then a directed chain (`g062`, `c020`)
+
+a185's walk finds a multiple of the order of `[Γ̄]` in `Jac(𝔽_p)` by a collision among labelled
+smooth divisors: `√(p^g)` of them. In genus 4 over the field of the points (`ℚ(∛36, ζ₃)` for
+`g062`) the first primes where the points are rational are 139 and 163, `p⁴ ≈ 4·10⁸`: out of the
+cap, and the hint was never produced. What `chainTestR` needs is only *some* multiple `N` and an
+integer combination of small checked relations equal to `NΓ̄`; the group order is such a multiple
+and costs almost nothing on a superelliptic curve:
+
+* `L(T) = ∏_χ L_χ(T)` over the non-trivial characters of order dividing `n`; each `L_χ` has
+  degree `D = deg f − 1`, its first two coefficients come from the character
+  sums `S₁ = ∑_{𝔽_p} χ(f(x))`, `S₂ = ∑_{𝔽_{p²}} χ(N f(x))` (`p²/2` evaluations, conjugates
+  together; `c₂ = (S₁² + S₂)/2`), and the others from the functional equation `c_{D−k} = c_D conj(c_k)/pᵏ` with `c_D`
+  an element of norm `p^D` of `ℤ[ω]` or `ℤ[i]` (all `D + 1` factorizations times units tried;
+  only those making every `c_{D−k}` integral and consistent with `c₁, c₂` survive). For `D ≤ 5`
+  three coefficients determine the rest; usually one candidate for `#Jac = ∏ L_χ(1)` survives,
+  a few dozen when `S₁ = 0`. Nothing here is trusted: a wrong candidate only fails the test.
+* The chain: the fibres of `x` through the points of `Γ̄` are rational (`n` points each, their
+  sum is the divisor of `x − x_φ` plus `n∞`), so any integer vector on these points is a
+  divisor of known class after adding fibres. Node `i` is a smooth divisor
+  `D_i ∼ c_iΓ̄ + δ_i + (fibres)`, `δ_i` small; a step looks for a smooth residual of `2D_i + E`,
+  `E` the normalization of `jΓ̄ − 2δ_i − δ` over small `δ` and `j ≤ 5`: `c_{i+1} = −(2c_i + j)`.
+  `log₂ N` steps of about `g!` attempts. For a target `T` the digits `m_i ≥ 0` of a greedy
+  expansion give a divisor `A_T` of class `TΓ̄`: one kernel decides `TΓ̄ ∼ 0`. Each candidate `N`
+  is tested, then divided by its prime factors while the test holds.
+* Measured (harness, Mac, loaded): `g062` at 139/163: `N = 16120933`, `4732686`, `t = 1`,
+  proposal 316 ms for two primes; `y³ = x⁵ + x + 1`: 320 ms; `c002`: 59 ms (the walk took
+  similar times there). Worst case when the chain cannot advance: `zetaAtt = 20000` residuals per
+  prime, at most 4 primes plus a third certificate; at `p = 409` (genus 4) 3000 residuals take
+  0.44 s, so the bound is about 3 s per prime. Not tightened (successful runs at `p ≈ 400` need
+  more than 3000).
+* `t = gcd(N_p p^e, N_q q^e)` with `e = N_p + N_q` and `N ≈ 10⁷` has `10⁸`-bit powers:
+  `gcd_mul_pow_trunc` (`p ∤ N_q` beyond `p^k > N_q`) proves the exponent can be cut at
+  `⌊log₂ max⌋ + 1`; `torsDecideChF_eq`: the decision with `tFast` is `torsDecideCh`.
+
+Results: `g062` N in 1.2–1.6 s, `c020` N in 4–5 s, all four modes (before: no answer in 16 s /
+refused by the budget in `--ref` / > 25 s in `--nocert`). `c020` has `gcd(3, 6) = 3` but a
+cube leading coefficient: the Möbius front end moves a root of `f` to infinity (quintic model,
+one place at infinity) and the new oracle decides on that model.
+
+Placement: `torsOracleKP` (the oracle `SupMobFront` imports) moved from `TorsChainProp` to
+`TorsChainZeta` (it needs `chainHintZ`), the import of `SupMobFront` changed accordingly; the
+statement of `torsOracleKP_spec` is unchanged.
+
+### Several places at infinity: the twist (`g018`)
+
+Sketch (b) of the task, moving a root `a` of `p` to infinity, works for `n = deg p`
+(`deg p̃ = deg p − 1` prime to `n`) — that is what `supMobFrontA` already does — but the poles
+of `g018` are the four places at infinity, which become the points above `u = 0` with ordinates
+`lc^{1/n} iᵏ`: the field must contain `3^{1/4}`, `i` and `a` (degree 32 per a185). The fix is
+not in the curve machinery: `y₁ = κy`, `κⁿ = lcⁿ⁻¹`, satisfies `y₁ⁿ = lcⁿ⁻¹ p(x)`, leading
+coefficient `lcⁿ`, ordinates `lc · ζᵏ`; an integrand homogeneous of weight `w` in `y` becomes
+`κ^{−w}` times the same expression in `y₁`. Proof (`rawSoundN_twist`, for any decider `R`): the
+realization is pushed into a finite extension whose constants contain a root `κ` of the checked
+irreducible factor of `Xⁿ − lam` (`MTower.exists_nf`, same integrability), `(x, κy)` generates the
+same field and realizes the twisted curve, and a nonzero constant factor does not change
+elementary integrability (`hei_const_mul_iff`). With the field of `i` and a root of `p` (degree
+8) the existing Möbius front end decides `g018` ("not elementary": `∞₀ − ∞₂` is not torsion;
+independently, orders 22298 at 109 and 18793 at 193, `t = 1`). Gate (in `rtb`, checked before the field search of `twInfo`): `n ∈ {3, 4}` (for `n = 5`,
+`1/x³ (2x⁵ − 1)^{1/5}` spent over 20 s in the search for the field of `ζ₅` and a root, degree
+20, when the gate was after it); before the chain only when
+the radicand has at least three terms (the binomials `a xᵈ + b` are read by a substitution in
+0.1 s and kept that way; the twist runs after the chain for them).
+
+### `g040`: not done
+
+`y⁴ = f`, `deg f = 6`: two places at infinity, ramified (`e = 2`), ordinates `±√3` up to the
+twist; `f(−1) = 0`, but `x = −1 + 1/u` gives `(y u²)⁴ = u² f̃(u)`, a radicand with a double
+factor at `u = 0` (the two places at infinity are the two points of the normalization there).
+Everything in `PrincipalMulN`/`chainOK_sound` assumes a squarefree radicand with
+`gcd(n, deg) = 1`; with a multiplicity the functions `L(m∞)` have another basis (`yʲ/uᵏ` with
+`k ≤ ⌊2j/4⌋`) and the jets at `u = 0` need the Puiseux branch `v ~ u^{1/2}`. Sketch (a)
+(valuations at the places from the expansion in `1/x`, the predicate generalized to supports at
+infinity) is the right statement but a new divisor calculus. The genus is 7, beyond the
+character-sum proposal too (`deg f ≤ 6`, `gcd = 1`).

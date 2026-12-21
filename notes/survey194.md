@@ -454,3 +454,79 @@ classical non-elementary summand, sympy's `risch_integrate`.
 * The cause of n007's regression is not located (which stage now runs before `towerText` without
   polling the clock); it needs a bisection over a175–a189, which is a build, not a survey.
 * Rubi sections 5.4–5.6, 7.4–7.6 and 8 are still filtered out by the extractor.
+
+## a196 (2026-12-21): the n007 regression; `root(exp u, n) = exp(u/n)`; two radicals of one order merged
+
+Continues `notes/survey194.md` (the lost answer n007; causes 3 and 4, the normalizations r6000,
+r6002, w289, w470, w496). Files: `Mixed/Read196.lean`, `CLI/Read196.lean` (new), `CLI/Parse.lean`
+(`a196Factors`, `a196KumOK`, `a196TwText`, `a196TwStr`; one guard line in each of `PE.a182Kum?`,
+`PE.a187Kum?`; one line in `refTextE`'s `xlS`), `Main.lean` (`withLimitA`, `RTB_MSK`, the clocked
+block of a182/a187/a196, `a196Pre`), `RischTragerBronstein.lean` (two imports). Standard axioms.
+
+**The cause of n007.** `rtb`'s default and strict modes call `a182KumText` and `a187KumText`
+synchronously in `Main.answer`, before the computations that have a clock (`withThree`,
+`withTwo`). On n007 = `eˣ/(θ + 1) − (eˣ/2 + 1/(2x)) eˣ/((θ + 1)² θ)`, `θ = √(eˣ + log x)`,
+`PE.a182Kum?` passes its gate (`Uni.kumGate`: one root in a denominator over two transcendentals)
+and runs `Uni.uDecideKumX 3`, whose `frontRootSumNeg` checks the component `e₀` (without `θ`)
+first, by `elM` (`frontRoot0Neg`); `sample` on the running process: `a182Kum? → uDecideKumX →
+frontRootSumNeg → frontRoot0Neg → elM → hermiteLoop → solveBezout → egcdAux → GPoly.mul` (and
+`residueCheck` with algebraic extensions on `1/((θ + 1) θ)`), the coefficients growing without
+end. Here `e₀ = −eˣ/(A − 1) + A′ eˣ/(A − 1)²` (`A = eˣ + log x`) is an exact derivative, so the
+route could never answer (it answers only "not elementary"). Every suite input that a182 or a187
+decides (31 of the 484 inputs that pass their gates) has at most one distinct factor of the
+denominators containing the root (`θᵏ`, `θ + 1`, `θ + 2`); the inputs that hang have two
+(`(θ + 1)² θ`, `(θ + 1) θ`, `(x + θ)² θ`). Measured with the main binary (bbbcca3), 25 s cap: the
+derivatives of `x/(θ+1)`, `1/(θ+2)`, `log x/(θ−1)`, `eˣ/(x+θ)`, `θ/(θ+1)`, `eˣ/(θ+1)²`,
+`(eˣ+1)/(∛A+1)`, `1/((θ+1)θ)` all time out in the default mode.
+
+**The fix.** (i) `a196KumOK` (untrusted gate, in `PE.a182Kum?` and `PE.a187Kum?`): at most one
+distinct factor of the denominators (`invArgs`, through products) contains a root. (ii) In
+`Main.answer` the three routes (a182, a187, and (iii)) run in their own thread for at most
+`RTB_MSK` = 3000 ms (`withLimitA`); when they overrun, the refusal `xlRefuseText` is skipped, the
+time spent is taken from the 16 s of `withThree`/`withTwo`, and the thread is left running (as the
+other abandoned computations). (iii) `a196TwText`: the inputs the gate turns away (`kumGate` or
+`xlRefuse`, not `a196KumOK`) get the candidate of `towerProp` (untrusted) checked on the parsed
+expression by `Uni.RTX.rtDecidePR` (elementary only), in `refTextE`'s `xlS` after a187 (not with
+`--nocert`) and in the clocked block of `Main.answer` (in the default mode then `towerText`'s antiderivative,
+in its own thread for at most `RTB_MSK` ms: without that bound the suite vector
+`-x((x + 1)e⁻ˣ − …)/√(…)`, which a196TwText now decides first, went from 4.1 s to 7.1 s; with it
+3.6–4.6 s, with an antiderivative). n007: default E 0.9–2.5 s (antiderivative `1/D + √(eˣ + log x) − log x/D`), `--total`
+E 0.5 s, `--ref` E 1.7 s; `--nocert` still no answer (`uDecideS → towerSearch → frontSqrtSum →
+elM`, the same `elM`; as at eb9fae4). So n007 and four siblings (the derivatives of `eˣ/(x+θ)`, `θ/(θ+1)`,
+`(eˣ+1)/(∛A+1)`, `x eˣ/(θ+1) + log x`) went to `tests/proposal-only.txt`; two more (`eˣ/(√(e²ˣ+log x)+1)`,
+`eˣ/(√(eˣ+x log x)+1)`, decided in all four modes, the second in 0.2–0.9 s where it took 13–16 s or
+timed out) and 9 vectors of the readings went to `tests/integrals.txt`.
+Still no answer (16 s default/strict, timeout `--ref`/`--nocert`): the derivatives of `x/(θ+1)`,
+`1/(θ+2)`, `log x/(θ−1)`, `eˣ/(θ+1)²`, `1/((θ+1)θ)` — `towerProp` has no candidate for them and
+the chain reaches the same `elM`; the default mode now stops at 16.4–16.7 s instead of running on.
+
+**`root(exp u, n) = exp(u/n)`** (`Uni.GE.rootExp_fv`): near `z₀` with `u` continuous and
+`Im u(z₀) = 0` (`log(exp w) = w` for `|Im w| < π`); `realChk t u` (the interval checker `gk` of
+a159 gives a real enclosure, `realChk_spec`). `hei_rootExp`: the subterm replaced
+(`hei_replU`). Applied only when every root of the expression is of this form: on the suite
+vector `2x eˣ/(√(eˣ + 2) √(eˣ)) + acosh(eˣ + 1)` (N) the first version of the step removed
+`√(eˣ)` and with it the product reading under `ProdBranch` that decides it (N became "several
+different radicals"); found by comparing the printed outputs, fixed before the benchmarks. w470 E, w496 N in all four modes (0.1–0.3 s; before: no answer at this bound).
+
+**Two radicals of one order merged** (`Uni.GE.mrg`, `mrg_fv`, `hei_mrg`): `fl e` lists the
+factors of a product with integer exponents (`fv_fl`: the function is `lprod (fl e)`); with
+`p`, `q` the exponents of `root(A, n)`, `root(B, n)` and `n | p + q`, the reading is the other
+factors times `root(A/B, n)^p B^((p+q)/n)` (`mkProd`), the same function near a point where `A`,
+`B` are positive reals (a183's `rootProd_fv`, `rootPow_fv`). **The root of a product of `n`-th
+powers** (`rootProdRad`, `rootProdRad_fv`, `hei_rootProdRad`; `grp` groups the factors,
+`lprodC_grp`): `root(∏ aᵢ^{n jᵢ}, n) = ∏ aᵢ^{jᵢ}` near a point where the `aᵢ` are positive reals
+(`(tanh² u)^{3/2} = tanh³ u`). `a196Pre` (every mode, after a179's readings): the three steps where
+they apply (radicands with exponentials only, for the first and third: `sinh`, `cosh`, `tanh`),
+at one rational point where all the checks pass; the read expression printed, parsed back and
+compared at sample points (`peGuard`, as `a179Pre`: the printed `1/2` parses to another tree, so
+the round trip cannot be checked syntactically). w289 E, r6002 E in all four modes; r6000 E in
+the default (2.9 s) and strict modes, `--ref`/`--nocert` outside the class (the merged radical
+`root(tanh, 3)^5` is outside `uClass`, as the typed `tanh(3x+2)^(5/3)` is); r6001 (`^(5/2)`) no
+answer at this bound (as typed in `tanh`). The 9 other inputs of survey194's cause 3 have
+exponents with a non-integer sum (w279, w280, w282, w284, w281: two radicals remain), trigonometric
+functions (w312, r4000–r4002: `PE.toUE` has no sine; the trigonometric analogue
+`sin^a cos^b = tan^a cos^(a+b)` is not done).
+
+Suite inputs touched by `a196Pre`: 10 in its first version (7 with `√(eˣ)`, 3 of `sinh^a/cosh^b`), 5 in the final one (`x√(eˣ)`, `√(eˣ)/x`, the 3 of `sinh^a/cosh^b`; all 5 answered as before, faster); by the gate and the
+clock: the 484 that pass the gates of a182/a187. Their printed outputs, old and new binary, in
+the four modes: see the final report.

@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.TorsReduce
 import RischTragerBronstein.Mixed.SupLogProd
+import RischTragerBronstein.Mixed.TorsBig
 
 /-!
 # Superelliptic front ends with checked proposals for the Hermite data and reduced divisors (a180)
@@ -235,6 +236,7 @@ section FrontK2
 universe u
 
 variable {F : Type*} [Field F] [DecidableEq F] [CharZero F] [EllQuad.QCoords F] [RelProposer F]
+  [TorsBig F]
 
 open EllQuad.QCoords
 
@@ -251,10 +253,95 @@ def frontDivs {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BP
     gammaL (ptA n a) (ptB n ζ b) (mqJL n ζ a b G j (denJ n ζ a b G j)) 1
 
 /-- (a186) The largest degree of a residue divisor (reduced by the proposed relations, when
-there are some) on which the front ends go on: beyond, each principality test is a linear system
-with over a thousand unknowns over the number field, and the front end gives no answer (which is
-what lets the budgeted search of `rtb --ref` refuse). -/
+there are some) on which the front ends go on with the ordinary oracles: beyond, each
+principality test is a linear system with over a thousand unknowns over the number field.
+(a192) Those divisors are answered by `TorsBig.tors` or not at all (which is what lets the
+budgeted search of `rtb --ref` refuse). -/
 def divCap : ℕ := 1200
+
+/-! (a192) The multiplicities of all the components from one table of coordinates of the
+residues: `mqJL` evaluates the residue `resK` and its coordinate again for every component, every
+point and every term of `negJL`, and `superLogDecideP` computes them all again. -/
+
+/-- `denJ` on a table of coordinates. -/
+def denT {m : ℕ} (n : ℕ) (c : Fin m → ℕ → ℚ) : ℕ :=
+  EllQuad.denL ((List.finRange m).flatMap fun i ↦ (List.range n).map fun k ↦ c i k)
+
+/-- `mqJL` on a table of coordinates. -/
+def mqT {m : ℕ} (n : ℕ) (c : Fin m → ℕ → ℚ) (L : ℕ) (q : Fin (m * n)) : ℕ :=
+  ((c (fibI q) (fibK q) * L).num + ∑ k : Fin n, (-((c (fibI q) k * L).num)).toNat).toNat
+
+lemma denT_congr {m n : ℕ} {c c' : Fin m → ℕ → ℚ} (h : ∀ i (k : ℕ), k < n → c i k = c' i k) :
+    denT n c = denT n c' := by
+  unfold denT
+  congr 1
+  refine List.flatMap_congr fun i _ ↦ List.map_congr_left fun k hk ↦ h i k ?_
+  simpa using hk
+
+lemma mqT_congr {m n : ℕ} {c c' : Fin m → ℕ → ℚ} (h : ∀ i (k : ℕ), k < n → c i k = c' i k)
+    (L : ℕ) (q : Fin (m * n)) : mqT n c L q = mqT n c' L q := by
+  unfold mqT
+  rw [h _ _ (fibK q).2, Finset.sum_congr rfl fun k _ ↦ by rw [h _ _ k.2]]
+
+/-- The coordinates of the residues, computed once. -/
+def coordTbl {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F) :
+    Array (Array (Array ℚ)) :=
+  Array.ofFn fun i : Fin m ↦ Array.ofFn fun k : Fin n ↦
+    let r := resK ζ a b G i k
+    Array.ofFn fun j : Fin (dim F) ↦ coord j r
+
+/-- The entry `(i, k, j)` of a table. -/
+def tget (T : Array (Array (Array ℚ))) (i k j : ℕ) : ℚ := ((T[i]!)[k]!)[j]!
+
+lemma coordTbl_get {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F)
+    (j : Fin (dim F)) (i : Fin m) (k : ℕ) (hk : k < n) :
+    tget (coordTbl n ζ a b G) i.1 k j.1 = coord j (resK ζ a b G i k) := by
+  unfold tget coordTbl
+  rw [getElem!_pos _ i.1 (by simp)]
+  simp only [Array.getElem_ofFn]
+  rw [getElem!_pos _ k (by simp [hk])]
+  simp only [Array.getElem_ofFn]
+  rw [getElem!_pos _ j.1 (by simp)]
+  simp
+
+/-- **The multiplicities of all the components**, from `coordTbl`. -/
+def mqsM {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F) : List (List ℕ) :=
+  let T := coordTbl n ζ a b G
+  (List.finRange (dim F)).map fun j : Fin (dim F) ↦
+    let c : Fin m → ℕ → ℚ := fun i k ↦ tget T i.1 k j.1
+    List.ofFn (mqT n c (denT n c))
+
+theorem mqsM_eq {m : ℕ} (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F) :
+    mqsM n ζ a b G = (List.finRange (dim F)).map fun j : Fin (dim F) ↦
+      List.ofFn (mqJL n ζ a b G j (denJ n ζ a b G j)) := by
+  unfold mqsM
+  refine List.map_congr_left fun j _ ↦ ?_
+  have h : ∀ (i : Fin m) (k : ℕ), k < n → tget (coordTbl n ζ a b G) i.1 k j.1 =
+      coord j (resK ζ a b G i k) := fun i k hk ↦ coordTbl_get n ζ a b G j i k hk
+  dsimp only
+  rw [denT_congr h]
+  exact congrArg List.ofFn (funext fun q ↦ mqT_congr h _ q)
+
+/-- `superLogDecideP` with the multiplicities given. -/
+def superLogDecidePM (ker : List (CPoly F) → Option (List F))
+    (prop : CPoly F → ℕ → List (F × F) → List (List ℕ) →
+      List (List ℕ × List F) × List (List ℕ × List ℤ)) {m : ℕ} (f : CPoly F) (n : ℕ)
+    (ζ : F) (tors : List (F × F × ℕ) → Option (Option ℕ)) (B B₁ : BPoly F) (a b : Fin m → F)
+    (G : Fin m → BPoly F) (mqs : List (List ℕ)) : Option Bool :=
+  let pr := prop f n (List.ofFn fun q ↦ (ptA n a q, ptB n ζ b q)) mqs
+  let R := pr.1.filterMap (relWit f n (f.length - 1) (ptA n a) (ptB n ζ b))
+  let cd := (List.finRange (dim F)).map fun j : Fin (dim F) ↦
+    cmpChk R (m * n) (mqs.getD j.1 []) (pr.2.getD j.1 ([], []))
+  superLogDecideC ker f n ζ tors B B₁ a b G R cd
+
+theorem superLogDecidePM_eq (ker : List (CPoly F) → Option (List F))
+    (prop : CPoly F → ℕ → List (F × F) → List (List ℕ) →
+      List (List ℕ × List F) × List (List ℕ × List ℤ)) {m : ℕ} (f : CPoly F) (n : ℕ)
+    (ζ : F) (tors : List (F × F × ℕ) → Option (Option ℕ)) (B B₁ : BPoly F) (a b : Fin m → F)
+    (G : Fin m → BPoly F) :
+    superLogDecidePM ker prop f n ζ tors B B₁ a b G (mqsM n ζ a b G) =
+      superLogDecideP ker prop f n ζ tors B B₁ a b G := by
+  rw [mqsM_eq]; rfl
 
 /-- **The logarithmic part on reduced divisors.** (a186) The proposer `RelProposer.prop` (untrusted)
 gives principal divisors of small degree on the points and decompositions of the residue divisors;
@@ -264,18 +351,30 @@ on the divisor reduced to one point (genus 1) and the witnesses proposed from th
 def superLogDecideR (ker : List (CPoly F) → Option (List F)) {m : ℕ} (f : CPoly F) (n : ℕ)
     (ζ : F) (tors : List (F × F × ℕ) → Option (Option ℕ)) (B B₁ : BPoly F) (a b : Fin m → F)
     (G : Fin m → BPoly F) : Option Bool :=
-  let mqs : List (List ℕ) := (List.finRange (dim F)).map fun j : Fin (dim F) ↦
-    let L := denJ n ζ a b G j
-    List.ofFn (mqJL n ζ a b G j L)
+  -- (a192) the multiplicities computed once (`mqsM_eq`)
+  let mqs : List (List ℕ) := mqsM n ζ a b G
   let pr := RelProposer.prop f n (List.ofFn fun q ↦ (ptA n a q, ptB n ζ b q)) mqs
-  -- no answer on a residue divisor of degree over `divCap`, even reduced (a linear system with
-  -- that many unknowns over the number field)
-  if (if pr.1.isEmpty then mqs else pr.2.map fun c ↦ c.1).any fun v ↦ decide (divCap < v.sum)
-  then none
-  else
-    let tbl := redTable ker f n tors (if pr.1.isEmpty then frontDivs n ζ a b G else [])
-    superLogDecideP (kerT ker tbl) (fun _ _ _ _ ↦ pr) f n ζ
-      (torsRed (tblProp tbl (redPropose ker f n)) f n tors) B B₁ a b G
+  -- (a192) the oracle `TorsBig.tors` (non-torsion by the group law modulo primes,
+  -- `Mixed/TorsNeg.lean`) is asked first about the residue divisors (reduced, if there are
+  -- relations), up to the first that is not torsion: that one decides (`superLogDecideC`)
+  let bt := bigTblUntil (TorsBig.tors f n)
+    (((if pr.1.isEmpty then mqs else pr.2.map fun c ↦ c.1).filter fun v ↦ decide (v.sum ≠ 0)).map
+      fun v ↦ gammaL (ptA n a) (ptB n ζ b) (fun q ↦ v.getD q.1 0) 1)
+  match (if bt.any fun e ↦ e.2 == some none then
+      superLogDecidePM ker (fun _ _ _ _ ↦ pr) f n ζ (tblOnly bt) B B₁ a b G mqs else none) with
+  | some r => some r
+  | none =>
+    -- a residue divisor of degree over `divCap`, even reduced, is a linear system with that many
+    -- unknowns over the number field for the ordinary oracles: no answer when `TorsBig.tors` has
+    -- none
+    if bt.any fun e ↦ decide (divCap < (e.1.map fun q ↦ q.2.2).sum) && e.2.isNone then none
+    else
+      let tbl := redTable ker f n tors (if pr.1.isEmpty then
+        (mqs.map fun v ↦ gammaL (ptA n a) (ptB n ζ b) (fun q ↦ v.getD q.1 0) 1).filter
+          fun l ↦ decide ((l.map fun q ↦ q.2.2).sum ≤ divCap) else [])
+      superLogDecidePM (kerT ker tbl) (fun _ _ _ _ ↦ pr) f n ζ
+        (torsSel divCap bt (TorsBig.tors f n)
+          (torsRed (tblProp tbl (redPropose ker f n)) f n tors)) B B₁ a b G mqs
 
 variable {Kc E : Type u} [Field Kc] [Field E] [Algebra Kc E] [Differential Kc] [Differential E]
   [DifferentialAlgebra Kc E] [CharZero Kc] [CharZero E]
@@ -293,11 +392,20 @@ theorem superLogDecideR_spec (ker : List (CPoly F) → Option (List F))
     (ha : Function.Injective a) (hb : ∀ i, b i ≠ 0) (hbf : ∀ i, b i ^ n = (toPoly f).eval (a i))
     (ans : Bool) (h : superLogDecideR ker f n ζ tors B B₁ a b G = some ans) :
     ans = true ↔ HasElementaryIntegral (integrandE ι x y f B B₁ a G) := by
+  have hbig := TorsBig.spec f n hsq hcop
   unfold superLogDecideR at h
-  dsimp only at h
-  split_ifs at h <;>
-  exact superLogDecideP_spec _ _ hC x y hx ι f hn hsq hdeg hpd hcop hy hgen hζ _
-    (torsRed_spec _ f hn hsq hcop tors htors) B B₁ hBn hB₁n hB₁0 a b G hGn ha hb hbf ans h
+  simp only [superLogDecidePM_eq] at h
+  split at h
+  · rename_i r hr
+    simp only [Option.some.injEq] at h
+    subst h
+    split_ifs at hr <;>
+    exact superLogDecideP_spec _ _ hC x y hx ι f hn hsq hdeg hpd hcop hy hgen hζ _
+      (tblOnly_spec hbig _ (bigTblUntil_mem _ _)) B B₁ hBn hB₁n hB₁0 a b G hGn ha hb hbf _ hr
+  · split_ifs at h <;>
+    exact superLogDecideP_spec _ _ hC x y hx ι f hn hsq hdeg hpd hcop hy hgen hζ _
+      (torsSel_spec' divCap hbig (torsRed_spec _ f hn hsq hcop tors htors) _
+        (bigTblUntil_mem _ _)) B B₁ hBn hB₁n hB₁0 a b G hGn ha hb hbf ans h
 
 /-- `superFrontK` with `compDataK` and `superLogDecideR`. -/
 def superFrontK2 (ker : List (CPoly F) → Option (List F)) (f : CPoly F) (n : ℕ) (ζ : F)
@@ -617,7 +725,7 @@ theorem superFrontMobFK2_spec (ker : List (CPoly F) → Option (List F))
   set as := (rootsF (nbPartK R.reverse (mul sD.reverse (monomial N 1)))).dedup
   have hinj : Function.Injective fun i : Fin as.length ↦ as.get i :=
     fun i j hij ↦ (List.Nodup.get_inj_iff (List.nodup_dedup _)).mp hij
-  have hspec := @superFrontK2_spec F _ _ _ _ _ Kc E _ _ _ _ D' hDA' _ _ ker hC t w hT' ι R.reverse n
+  have hspec := @superFrontK2_spec F _ _ _ _ _ _ Kc E _ _ _ _ D' hDA' _ _ ker hC t w hT' ι R.reverse n
     hn hsqP hdegP hPpd hPcop hwP hgen' ζ hζ (torsF R.reverse) (htors _ hsqP hPcop) _ _ hDne'
     as.length (fun i ↦ as.get i) (fun i ↦ (as.map fun α ↦ nthF (evalC R.reverse α)).getD i 0) hinj
     (fun i ↦ (hab i).1) (fun i ↦ by rw [← evalC_eq]; exact (hab i).2) ans h
@@ -682,7 +790,7 @@ section FrontK3
 
 universe u
 
-variable {F : Type*} [Field F] [DecidableEq F] [CharZero F] [RelProposer F]
+variable {F : Type*} [Field F] [DecidableEq F] [CharZero F] [RelProposer F] [TorsBig F]
 
 /-- The residues at the points over the `aᵢ`, from the Hermite data of the components. -/
 def frontRes (ker : List (CPoly F) → Option (List F)) (f : CPoly F) (n : ℕ) (ζ : F)
@@ -716,7 +824,7 @@ theorem superFrontFK3_eq {τ : Type*} (pre : List F → τ) (mkc : τ → EllQua
     (tors : List (F × F × ℕ) → Option (Option ℕ)) (A : List (CPoly F)) (D : CPoly F) {m : ℕ}
     (a b : Fin m → F) :
     superFrontFK3 pre mkc ker f n ζ tors A D a b =
-      @superFrontFK2 F _ _ _ (mkc (pre (frontRes ker f n ζ A D a b))) _ ker f n ζ tors A D m a b :=
+      @superFrontFK2 F _ _ _ (mkc (pre (frontRes ker f n ζ A D a b))) _ _ ker f n ζ tors A D m a b :=
   rfl
 
 /-- **`superFrontPtsK2` in coordinates chosen from the residues.** -/
@@ -750,7 +858,7 @@ theorem superFrontPtsK3_eq {τ : Type*} (pre : List F → τ) (mkc : τ → EllQ
     (tors : List (F × F × ℕ) → Option (Option ℕ)) (rootsF : CPoly F → List F) (nthF : F → F)
     (A : List (CPoly F)) (D : CPoly F) :
     superFrontPtsK3 pre mkc ker f n ζ tors rootsF nthF A D =
-      @superFrontPtsK2 F _ _ _ (ptsCoords (fun r ↦ mkc (pre r)) ker f n ζ rootsF nthF A D) _ ker f n
+      @superFrontPtsK2 F _ _ _ (ptsCoords (fun r ↦ mkc (pre r)) ker f n ζ rootsF nthF A D) _ _ ker f n
         ζ tors rootsF
         nthF A D := rfl
 
@@ -791,7 +899,7 @@ theorem superFrontMobFK3_eq {τ : Type*} (pre : List F → τ) (mkc : τ → Ell
     (torsF : CPoly F → List (F × F × ℕ) → Option (Option ℕ)) (rootsF : CPoly F → List F)
     (nthF : F → F) (e : F) (A : List (CPoly F)) (D : CPoly F) :
     superFrontMobFK3 pre mkc ker f n ζ torsF rootsF nthF e A D =
-      @superFrontMobFK2 F _ _ _ (mobCoords (fun r ↦ mkc (pre r)) ker f n ζ rootsF nthF e A D) _ ker
+      @superFrontMobFK2 F _ _ _ (mobCoords (fun r ↦ mkc (pre r)) ker f n ζ rootsF nthF e A D) _ _ ker
         f n ζ torsF
         rootsF nthF e A D := by
   unfold superFrontMobFK3 superFrontMobFK2 mobCoords

@@ -23,8 +23,8 @@ with integer vectors `z` (`D_c = c Γ̄ + ∑ z_k R_k` as divisors):
 
 `chainHint`: the certificates at the first primes of good reduction with `p^g` below a cap (at
 most three primes are tried, `500 + 16 √(p^g)` residual divisors at each), and the pair of primes
-of smallest `t` (`OrdHint.tOf`). `torsOracleKP`: the oracle of the front ends
-with this proposal, **`torsOracleKP_spec`**.
+of smallest `t` (`OrdHint.tOf`). (a191) The oracle of the front ends `torsOracleKP` with this
+proposal and its specification are in `Mixed/TorsChainZeta.lean`.
 -/
 
 open Polynomial CPoly CPoly.Kron
@@ -420,23 +420,6 @@ def chainCap : ℕ := 2000000
 
 /-- The chain proposal computes at most `500 + chainMul · √(p^g)` residual divisors at `p`. -/
 def chainMul : ℕ := 16
-
-/-- **The torsion oracle of the front ends**: the chain proposal in genus `≥ 2`, then
-`torsOracleKH`. -/
-def torsOracleKP (ps : List ℕ) (bound : ℕ) (fK : CPoly K) (n : ℕ) (l : List (K × K × ℕ)) :
-    Option (Option ℕ) :=
-  torsOracleKC redAt ker
-    (ChainProp.chainHint redAt (searchCert fK n) (hintPs bound) chainCap chainMul fK n)
-    ps bound fK n l
-
-/-- **`torsOracleKP` is correct** (the statement of `torsOracleKH_spec`). -/
-theorem torsOracleKP_spec [CharZero K]
-    (hred : ∀ (p : ℕ) [Fact p.Prime] (R : RedFns p K), redAt p = some R →
-      ∃ φ : K →+* ℚ_[p], RedValid p R φ)
-    (ps : List ℕ) (bound : ℕ) {fK : CPoly K} {n : ℕ} (hsq : Squarefree (CPoly.toPoly fK))
-    (hcop : Nat.Coprime n (fK.length - 1)) :
-    TorsSpecN fK n (torsOracleKP redAt ker ps bound fK n) :=
-  torsOracleKC_spec redAt ker hred _ ps bound hsq hcop
 
 end Front
 

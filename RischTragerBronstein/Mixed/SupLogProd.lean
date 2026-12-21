@@ -153,8 +153,9 @@ def superLogDecideC (ker : List (CPoly F) → Option (List F)) {m : ℕ} (f : CP
     let ts : List (Option (Option ℕ)) := (List.finRange (dim F)).map fun j : Fin (dim F) ↦
       torsZ tors (ptA n a) (ptB n ζ b) (fun q ↦ cdR cd j q)
     let tj : Fin (dim F) → Option (Option ℕ) := fun j ↦ ts.getD j none
-    if (List.finRange (dim F)).any fun j ↦ (tj j).isNone then none
-    else if (List.finRange (dim F)).any fun j ↦ tj j == some none then some false
+    -- (a192) one component that is not torsion decides, whatever the oracle says of the others
+    if (List.finRange (dim F)).any fun j ↦ tj j == some none then some false
+    else if (List.finRange (dim F)).any fun j ↦ (tj j).isNone then none
     else
       let ls : List (Option (ℕ × BPoly F)) :=
         (List.finRange (dim F)).map fun j : Fin (dim F) ↦
@@ -219,7 +220,7 @@ theorem superLogDecideC_spec (ker : List (CPoly F) → Option (List F))
   unfold superLogDecideC at h
   rw [dif_pos hn] at h
   simp only [getD_map_finRangeP, exactTestK_eq] at h
-  split_ifs at h with hA hB hAll hDiv
+  split_ifs at h with hB hA hAll hDiv
   · simp only [Option.some.injEq] at h; subst h
     simp only [Bool.false_eq_true, false_iff]
     intro hel

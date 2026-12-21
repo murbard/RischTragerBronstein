@@ -219,3 +219,7 @@ Jacobian arithmetic beyond the modular principality test of the genus 1 hint); s
 `∑ Rⱼ yʲ` (each eigen-component separately: the projection onto eigenspaces of a Liouville form
 with residues is not proved); rational radicands are reached only through `mfRun` (polynomial
 radicands with integer exponents).
+
+## a193 (2026-12-21): characters failing `HJ` on yⁿ = G
+
+Part B of a193 (the reduction `v = y^d/ρ`, `v^{n/d} = G₁`, modules `Mixed/EigRed193.lean` and `CLI/Eig193.lean`) is written up in `notes/survey174.md`, section "a193".

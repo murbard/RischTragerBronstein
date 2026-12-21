@@ -6,9 +6,10 @@ import RischTragerBronstein.Algebraic.SupTorsRedO
 import RischTragerBronstein.Mixed.SupWitFast
 import RischTragerBronstein.Mixed.SupOrdHint
 import RischTragerBronstein.Mixed.SupFrontK2
-import RischTragerBronstein.Mixed.TorsChainProp
+import RischTragerBronstein.Mixed.TorsChainZeta
 import RischTragerBronstein.Mixed.SupRelPropose
 import RischTragerBronstein.Mixed.NFRootsKer
+import RischTragerBronstein.Mixed.TorsNegProp
 
 /-!
 # Even-degree hyperelliptic curves over the field of one branch point
