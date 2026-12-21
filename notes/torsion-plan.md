@@ -5983,3 +5983,129 @@ constant curves, `√(e⁴ˣ + e²ˣ + eˣ + 1)/(e⁴ˣ + 3)` went from 1.2 to 2
 4. The elementary side on curves of even degree tries `m ≤ 6` (no `orderOf` for two points at
    infinity), and needs every residue rational after one twist; residues in a number field and
    double poles are not read (a108's `relPropM`/a109's `relPropMN` remain for those).
+
+## a200 — non-torsion certificates in genus ≥ 2 over ℚ by Cantor chains, before the order search
+
+Targets: survey194 cause 5 — w235, w236, w239, w245, w249 (`1/((x − a)√f)`,
+`(x + 2)/((x − 2)√f)`, `deg f` = 9, 11, genus 4 and 5), no answer in 16 s by default and an
+`--ref` budget refusal ("supPts over a number field of degree 1, with an order search of bound
+80"); o015 and r1300–r1302 (see "Left"). Mac mini, load 14–25 during all measurements (five
+other agents building and benchmarking).
+
+### What already existed
+
+a109/a111's `Uni.uDecideSHMu` (`Mixed/ConstMumRoute.lean`, `uDecideSHMu_spec`) decides all five
+targets *not elementary* in 0.3–1.4 s (compiled): the residues lie on one line `γ ℚ(α)`, the
+divisor of the trace functional is a sum of Mumford pairs over `ℚ`, and its infinite order is
+certified by Cantor chains at two primes (`mumCheckC_sound`). It was proved but reached only
+through `uDecideCMu6` (exponential inputs); for `x`-inputs nothing called it. Over all of
+`tests/integrals.txt` (one square root of odd degree ≥ 3, 57 vectors) it answers `some false`
+only on `N` vectors and `none` otherwise.
+
+Its limit: one line of residues over `ℚ`. `1/(x(x − 1)√(x⁹ + 2x + 5))` (residues `−1/√5`,
+`1/√8`, `ℚ`-independent; the front end works over a field of degree 4) still ran out of budget.
+
+### The oracle (`Mixed/TorsCantor.lean`, proved)
+
+* `chainAt R fK α β mu V0 steps`: the reduced points (distinct), `U₀ = ∏ (x − ᾱ)^μ`, `V₀`
+  checked (`U₀ ∣ V₀² − f̄`, `V₀(ᾱ) = β̄`, `gcd(U₀, f̄) = 1`), then `MC.chainEnd`.
+* `prinTestR_of_cantor`: `MC.chain_pos` on `stdSuper (ZMod p) f̄ 2` plus
+  `principalMulN_iff_test` — `prinTestR` holds for `N`.
+* `not_principal_of_cantor`: if `PrincipalMulN f 2 … mq t` over `K`, then (through
+  `RedValid`, `NegRed.principal_reduce`, `principal_zmod_of_res`) it holds modulo `ℓ`, against
+  `MC.chain_neg`.
+* `decideMC` / `decideMC_spec`: two positive ends at `p ≠ q`, a negative end at `ℓ` for
+  `t = tFast p q N_p N_q`; `torsDecideH_spec` then gives "no multiple is principal".
+* `torsOracleMC` / `torsOracleMC_spec : TorsSpecN fK n (torsOracleMC …)`: the oracle never gives
+  an order (`torsOracleMC_ne`); a `some none` answer is checked at three `goodPrime` primes.
+  The front end passes `gammaL α β mq 1` with the conjugate points at multiplicity 0; they are
+  dropped (`nzPts`, `prinL_filter`, `prinL_map_iff`), otherwise `U₀` would not be squarefree in
+  `x` (two points over one `x`).
+* `supPtsFrontMC`, `supPtsFrontMC_specI`, `kumSupPtsCC_spec`, `rawSoundN_certMC`,
+  `Uni.uDecideMC_spec`, `Uni.uDecideMC_ok`: the cyclotomic front end over `ℚ[θ]/(M)`, the
+  field from `KS.cycField 2 vals₀ f D [0, 1]` as `KS.frontStages` builds it.
+
+All with `[propext, Classical.choice, Quot.sound]` (`axioms.txt`).
+
+### The proposal (untrusted) and what made it work
+
+* Orders by baby-step giant-step over the whole Hasse–Weil interval (a111's `MCP.orderOf`), the
+  chains by `MCP.chainFor`. Widths grow as `p^g`: with genus 5 and a width cap of `1.1 · 10⁹`
+  only primes below 49 qualify, and `goodPrime` needs `g` base points with distinct `x`, so
+  `p ≥ 11` in practice: few candidates.
+* **The checker takes only reduced divisors prime to `f̄`** (`validC`): a chain through a
+  multiple of the class containing a Weierstrass point fails. With a root of `f̄` modulo `p` this
+  happens on a good fraction of 30-step chains at `p ≈ 20` (first trace: w235, w239, w245 had
+  `chainAt none` on the positive chains at 11, 13). Fixes: the primes modulo which `f̄` has no
+  root come first, and every proposed triple is run through the checker (`withMC`) before it is
+  returned; a failing pair moves on to the next candidate.
+* The search stops at the first prime past the width cap (it went through all primes below 2000
+  before, each with a `goodPrime` base-point search of cost `p²`: w235 ran past 200 s).
+* `fieldMC` only when the poles outside the branch points are rational (`KS.ptCands`): with the
+  poles at the roots of `x² − x + 2`, the field search of the front end did not end in 40 s.
+
+### The route (`CLI/Parse.lean`)
+
+`a200MuText`: one square root (`nodes = [root 2 a]`), `a` a polynomial of odd degree ≥ 5, no
+trigonometric arguments; `uDecideSHMu` first, then `uDecideMC`; only *not elementary* is
+printed. First in the early `dec` chain of `refText`, which every mode reaches.
+
+### Measurements (`rtb`, seconds; before = main binary, after = clone `rtb-a200`)
+
+| input | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|
+| w235 before | 16.1 no answer | 16.1 | 5.5 budget refusal | > 25 |
+| w235 after | 2.5 N | 1.3 N | 1.4 N | 0.9 N |
+| w236 before | 16.1 | 16.1 | 5.0 refusal | > 25 |
+| w236 after | 1.0 N | 0.8 N | 0.6 N | 0.5 N |
+| w239 before | 16.1 | 16.1 | 4.1 refusal | > 25 |
+| w239 after | 0.9 N | 1.2 N | 1.0 N | 0.8 N |
+| w245 before | 16.1 | 16.1 | 4.1 refusal | > 25 |
+| w245 after | 0.8 N | 0.6 N | 0.7 N | 0.7 N |
+| w249 before | 16.1 | 16.1 | 4.5 refusal | > 25 |
+| w249 after | 1.0 N | 1.1 N | 1.0 N | 1.0 N |
+| `1/(x(x−1)√(x⁹+2x+5))` before | 16 no answer | — | 8 refusal | — |
+| `1/(x(x−1)√(x⁹+2x+5))` after | 0.9 N | 0.9 N | 0.8 N | 0.8 N |
+
+Compiled `uDecideMC` alone (Diag): w235 1.4 s, w236 1.0, w239 0.5, w245 0.7, w249 0.7;
+`1/(x(x − 1)√(x⁹ + 2x + 5))` 0.7, `1/((x − 1)(x − 2)√(x⁹ + x + 3))` 0.5,
+`(x + 3)/(x(x + 2)√(x⁹ − x + 2))` 0.8. Over the gated vectors of `tests/integrals.txt` it adds at
+most 1.6 s before the route that answers (on elementary inputs with a torsion divisor it gives
+`none`).
+
+### Benchmark (clone `rtb-a200`, `tests/integrals.txt` plus the 8 new vectors, `b_*.out`)
+
+| mode | result | 5980 common vectors: after / baseline | slowest | the 8 new |
+|---|---|---|---|---|
+| default (`bench.py 20`) | ok 5997, wrong 0, timeout 0 | 3553.6 / 2485.8 s | 9.10 s | 0.51–1.23 s |
+| `--total` | ok 5997, wrong 0, timeout 0, outside 0 | 2932.3 / 2635.4 s | 8.75 s | 0.44–0.98 s |
+| `--ref` | ok 5997, wrong 0, timeout 0, outside 0 | 1877.9 / 1531.5 s | 8.58 s | 0.35–0.91 s |
+| `--nocert` (`bench.py 60`) | ok 5997, wrong 0, timeout 0, outside 0 | 1441.4 / 1467.7 s | 6.98 s | 0.30–0.79 s |
+
+No answer changed against `tests/baseline*.txt`. The default run went at Mac load 15–18, the
+others at 8–12 (two at a time); the default slowdown is spread evenly (on the 269 plain
+one-square-root vectors, most of which never pass the gate, it is the same 40 % as on tower and
+trigonometric vectors that never reach the new code), and `--nocert` at low load is at baseline.
+
+### Left
+
+1. **o015** `x^(1/3)/(1 − 3x^(3/2))^(1/6)`: the tool already reads `root(x, 3) = root(x, 6)²`,
+   `root(x, 2) = root(x, 6)³`, but then has `root(1 − 3 root(x, 6)⁹, 6)` over `root(x, 6)`, a
+   tower of two radicals. With `x = t⁶` it is `6 t⁷ (1 − 3t⁹)^(−1/6) dt`, decided N in 8 ms by
+   `uDecideSG`/`uDecideCG`. Missing: a reading "the variable `t = root(x, L)`, `x = t^L`" for any
+   decider (the reverse of `chebDecide`'s `u = xⁿ`: same field, derivation scaled by
+   `L t^(L−1)`, the node `root(x, L)` becoming the variable). Not cheap: a new `UE`
+   transformation with its realization proof (`subG_spec`-like).
+2. **r1300–r1302**: constant radicals (`3^(1/3)`, `2^(1/3)`, `√3`, `2^(2/3)`) beside
+   `√(±3x³ − 2)`, `√(x³ + 1)`: genus-1 curves over `ℚ(2^(1/3), …)` with poles at constant cube
+   roots. The parser counts the constants as radicals ("several different radicals");
+   `cfDecideG` only takes constant *factors* out. Needed: the constant field `ℚ(c)` as the base
+   of the reading (the curve over a number field and the elliptic deciders over it). Not cheap.
+3. `uDecideMC` gives `none` on `x/((x + 1)(x − 2)√(x¹¹ + 3))` and
+   `1/((x + 1)(x − 3)√(x¹¹ + x² + 2))` (genus 5: within the width cap only primes up to 47, and
+   the chains at the few good ones pass through Weierstrass points); `1/((x² − 3)√(x⁹ + x + 1))`
+   is excluded by the rational-pole gate (it is decided in 2 s without the gate, but irrational
+   poles can make the field search run for minutes). A chain checker that takes divisors
+   meeting the branch points (Cantor's composition with `gcd(u, f) ≠ 1`), or other addition
+   chains (multiples `k N` for small `k`), would lift both.
+4. Superelliptic `yⁿ = f`, `n ≥ 3`: not attempted (a111's checker is for `n = 2`).

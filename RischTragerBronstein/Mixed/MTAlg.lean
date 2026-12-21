@@ -1,6 +1,7 @@
 import RischTragerBronstein.Mixed.MTBasics
 import RischTragerBronstein.Mixed.MTRed
 import RischTragerBronstein.Mixed.CurveRdeL
+import RischTragerBronstein.Mixed.CurveRdeCs
 import RischTragerBronstein.Computable.NestXAlg
 
 /-!

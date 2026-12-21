@@ -309,6 +309,7 @@ import RischTragerBronstein.Mixed.AntiProdDen
 import RischTragerBronstein.Mixed.EigUni
 import RischTragerBronstein.Mixed.TrigFracPow
 import RischTragerBronstein.Mixed.CstFactorRead
+import RischTragerBronstein.Mixed.FracPowGen
 import RischTragerBronstein.Mixed.GermEq183
 import RischTragerBronstein.Mixed.ExactSplit183
 import RischTragerBronstein.Mixed.WhereCurve183
@@ -322,6 +323,7 @@ import RischTragerBronstein.Mixed.LaurentExp2Decide
 import RischTragerBronstein.Mixed.TrigExp2SumL
 
 import RischTragerBronstein.Mixed.KumTwist191
+import RischTragerBronstein.Mixed.TorsCantor
 /-!
 # Text input for the integrator
 
@@ -19831,6 +19833,306 @@ def a184Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (dec : PE → 
     ((a184FracPowText p search cert bud).orElse fun _ ↦
       (a184AffText p dec).orElse fun _ ↦ a184CstText p dec1).getD r
 
+/-! ### (a199) Fractional powers of hyperbolic and scaled trigonometric pairs -/
+
+/-- (a199) `(sinh(k θ), cosh(k θ))` from `S = sinh θ`, `C = cosh θ` (the atoms `sin`, `cos` of
+`Uni.TE`), by the addition formulas. -/
+def a199HypK : ℕ → Uni.TE × Uni.TE
+  | 0 => (.cst 0, .cst 1)
+  | 1 => (.sin, .cos)
+  | k + 2 =>
+    let p := a199HypK (k + 1)
+    (.add (.mul p.1 .cos) (.mul p.2 .sin), .add (.mul p.2 .cos) (.mul p.1 .sin))
+
+/-- (a199) `t ^ k` as a product. -/
+def a199PowTE (t : Uni.TE) : ℕ → Uni.TE
+  | 0 => .cst 1
+  | k + 1 => .mul t (a199PowTE t k)
+
+/-- (a199) `t ^ k` for an integer `k`. -/
+def a199ZPowTE (t : Uni.TE) (k : ℤ) : Uni.TE :=
+  if 0 ≤ k then a199PowTE t k.toNat else .inv (a199PowTE t (-k).toNat)
+
+/-- (a199) A monomial `c S^i C^j` (products, inverses, negations of constants and the atoms). -/
+def a199Mono : Uni.TE → Option (ℚ × ℤ × ℤ)
+  | .cst q => some (q, 0, 0)
+  | .sin => some (1, 1, 0)
+  | .cos => some (1, 0, 1)
+  | .mul a b => do
+    let (c₁, i₁, j₁) ← a199Mono a
+    let (c₂, i₂, j₂) ← a199Mono b
+    pure (c₁ * c₂, i₁ + i₂, j₁ + j₂)
+  | .inv a => do
+    let (c, i, j) ← a199Mono a
+    if c = 0 then none else pure (c⁻¹, -i, -j)
+  | .neg a => do
+    let (c, i, j) ← a199Mono a
+    pure (-c, i, j)
+  | _ => none
+
+/-- (a199) `root(n, t)`, a monomial radicand `c S^i C^j` (`c > 0`) written
+`root(n, c) root(n, S)^i root(n, C)^j` (the same function near a real point where `S`, `C` are
+positive; the field of the expression with `root(n, S)` or `root(n, C)` adjoined). -/
+def a199RootSplit (n : ℕ) (t : Uni.TE) : Uni.TE :=
+  match a199Mono t with
+  | some (c, i, j) =>
+    if 0 < c ∧ (i ≠ 0 ∨ j ≠ 0) then
+      let m : Uni.TE := .mul (a199ZPowTE (.root n .sin) i) (a199ZPowTE (.root n .cos) j)
+      if c = 1 then
+        (if i = 1 ∧ j = 0 then .root n .sin else if i = 0 ∧ j = 1 then .root n .cos else m)
+      else .mul (.root n (.cst c)) m
+    else .root n t
+  | none => .root n t
+
+/-- (a199) The multiple `k` of `θ = bT` in a pair `exp(e)`, `exp(f)` with `f = −e` (as the
+parser writes `sinh`, `cosh`, `tanh`, …). -/
+def a199Pair (bT : CPoly ℚ) (e f : PE) : Option ℤ :=
+  if f = .neg e then e.a171Mult? bT else none
+
+/-- (a199) **A hyperbolic expression over `θ = bT` as an expression of `Uni.TE`**, its atoms
+`sin`, `cos` standing for `S = sinh θ`, `C = cosh θ`: `exp(k θ) − exp(−k θ) = 2 sinh(k θ)`,
+`exp(k θ) + exp(−k θ) = 2 cosh(k θ)`, another `exp(k θ)` is `(C + S)ᵏ`; the roots of monomials
+split (`a199RootSplit`). -/
+def PE.a199HypTE (bT : CPoly ℚ) : PE → Option Uni.TE
+  | .add (.exp e) (.neg (.exp f)) => do
+    let k ← a199Pair bT e f
+    let s := (a199HypK k.natAbs).1
+    pure (.mul (.cst 2) (if 0 ≤ k then s else .neg s))
+  | .add (.exp e) (.exp f) => do
+    let k ← a199Pair bT e f
+    pure (.mul (.cst 2) (a199HypK k.natAbs).2)
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.a199HypTE bT) (← b.a199HypTE bT))
+  | .mul a b => do pure (.mul (← a.a199HypTE bT) (← b.a199HypTE bT))
+  | .neg a => do pure (.neg (← a.a199HypTE bT))
+  | .inv a => do pure (.inv (← a.a199HypTE bT))
+  | .exp a => do
+    let k ← a.a171Mult? bT
+    pure (a199ZPowTE (.add .cos .sin) k)
+  | .root n a => do pure (a199RootSplit n (← a.a199HypTE bT))
+  | .log _ | .atan _ | .sin _ | .cos _ => none
+
+/-- (a199) `α sin θ + β cos θ` (`θ = bT`): the pair `(α, β)`. -/
+def PE.a199Lin (bT : CPoly ℚ) : PE → Option (ℚ × ℚ)
+  | .sin a => if a.a171Mult? bT = some 1 then some (1, 0) else none
+  | .cos a => if a.a171Mult? bT = some 1 then some (0, 1) else none
+  | .add a b => do
+    let (α₁, β₁) ← a.a199Lin bT
+    let (α₂, β₂) ← b.a199Lin bT
+    pure (α₁ + α₂, β₁ + β₂)
+  | .neg a => do
+    let (α, β) ← a.a199Lin bT
+    pure (-α, -β)
+  | .mul (.num q) a => do
+    let (α, β) ← a.a199Lin bT
+    pure (q * α, q * β)
+  | .mul a (.num q) => do
+    let (α, β) ← a.a199Lin bT
+    pure (q * α, q * β)
+  | _ => none
+
+/-- (a199) **A trigonometric expression over `θ = bT` read in the pair `S = α sin θ + β cos θ`,
+`C = α cos θ − β sin θ`** (`S′ = a C`, `C′ = −a S`, `S² + C² = α² + β²`): a linear combination
+`α′ sin θ + β′ cos θ` is `((α′α + β′β) S + (β′α − α′β) C)/(α² + β²)`; the roots of monomials
+split (`a199RootSplit`). -/
+def PE.a199ScTE (bT : CPoly ℚ) (α β : ℚ) (e : PE) : Option Uni.TE :=
+  match e.a199Lin bT with
+  | some (α', β') =>
+    let c := α * α + β * β
+    let s := (α' * α + β' * β) / c
+    let k := (β' * α - α' * β) / c
+    if k = 0 then some (.mul (.cst s) .sin)
+    else if s = 0 then some (.mul (.cst k) .cos)
+    else some (.add (.mul (.cst s) .sin) (.mul (.cst k) .cos))
+  | none =>
+    match e with
+    | .x => some .x
+    | .num q => some (.cst q)
+    | .add a b => do pure (.add (← a.a199ScTE bT α β) (← b.a199ScTE bT α β))
+    | .mul a b => do pure (.mul (← a.a199ScTE bT α β) (← b.a199ScTE bT α β))
+    | .neg a => do pure (.neg (← a.a199ScTE bT α β))
+    | .inv a => do pure (.inv (← a.a199ScTE bT α β))
+    | .root n a => do pure (a199RootSplit n (← a.a199ScTE bT α β))
+    | _ => none
+
+/-- (a199) The expression of `Uni.TE` written back as a tree, `S` and `C` given (the guard). -/
+def a199TEtoPE (sP cP : PE) : Uni.TE → PE
+  | .x => .x
+  | .cst q => .num q
+  | .add a b => .add (a199TEtoPE sP cP a) (a199TEtoPE sP cP b)
+  | .mul a b => .mul (a199TEtoPE sP cP a) (a199TEtoPE sP cP b)
+  | .neg a => .neg (a199TEtoPE sP cP a)
+  | .inv a => .inv (a199TEtoPE sP cP a)
+  | .sin => sP
+  | .cos => cP
+  | .root n a => .root n (a199TEtoPE sP cP a)
+  | .exp a => .exp (a199TEtoPE sP cP a)
+  | .log a => .log (a199TEtoPE sP cP a)
+  | .atan a => .atan (a199TEtoPE sP cP a)
+
+/-- (a199) The orders of the roots `root(n, S)` (`b = true`) or `root(n, C)` of an expression. -/
+def a199RootOrds (b : Bool) (t : Uni.TE) : List ℕ :=
+  t.nodes.filterMap fun (n : Uni.TE) ↦
+    match n with
+    | .root k m => if 2 ≤ k && m == (if b then Uni.TE.sin else Uni.TE.cos) then some k else none
+    | _ => none
+
+/-- (a199) Every `root(n, S)` written `root(L, S)^(L/n)` and every `root(n, C)` written
+`root(M, C)^(M/n)` (`L`, `M` the least common multiples of the orders): one root of each atom. -/
+def a199Unify (L M : ℕ) : Uni.TE → Uni.TE
+  | .root n .sin => if 2 ≤ n ∧ n ∣ L ∧ n ≠ L then a199PowTE (.root L .sin) (L / n) else .root n .sin
+  | .root n .cos => if 2 ≤ n ∧ n ∣ M ∧ n ≠ M then a199PowTE (.root M .cos) (M / n) else .root n .cos
+  | .add a b => .add (a199Unify L M a) (a199Unify L M b)
+  | .mul a b => .mul (a199Unify L M a) (a199Unify L M b)
+  | .neg a => .neg (a199Unify L M a)
+  | .inv a => .inv (a199Unify L M a)
+  | .root n a => .root n (a199Unify L M a)
+  | .exp a => .exp (a199Unify L M a)
+  | .log a => .log (a199Unify L M a)
+  | .atan a => .atan (a199Unify L M a)
+  | t => t
+
+/-- (a199) `a199Unify` with the orders of the expression. -/
+def a199UnifyTE (t : Uni.TE) : Uni.TE :=
+  a199Unify ((a199RootOrds true t).foldl Nat.lcm 1) ((a199RootOrds false t).foldl Nat.lcm 1) t
+
+/-- (a199) The data of a reading: the expression of `Uni.TE`, `c`, `μ`, `a`, the names of `θ`,
+`S`, `C`, and the trees of `S`, `C` (for the guard). -/
+structure A199Read where
+  te : Uni.TE
+  c : ℚ
+  μ : ℚ
+  a : ℚ
+  θs : String
+  sName : String
+  cName : String
+  sP : PE
+  cP : PE
+
+/-- (a199) The hyperbolic reading: exponentials of integer multiples of one linear `θ`, one of
+them under a radical, no trigonometric function, logarithm or arctangent. -/
+def a199HypRead (p : PE) : Option A199Read := do
+  if !p.trigArgsAll.isEmpty || !p.logArgs.isEmpty || !p.atanArgs.isEmpty then none
+  if !p.radicands.any (fun (r : ℕ × PE) ↦ !r.2.expArgsAll.isEmpty) then none
+  let ts ← p.expArgsAll.mapM PE.polyArgC?
+  let bT0 ← polyBase ts
+  let bT := CPoly.trim bT0
+  if bT.length != 2 then none
+  let a := bT.getD 1 0
+  if a == 0 then none
+  let te := a199UnifyTE (← p.a199HypTE bT)
+  let θP : PE := .add (.num (bT.getD 0 0)) (.mul (.num a) .x)
+  let bS := polyStr bT
+  pure ⟨te, 1, -1, a, bS, s!"sinh({bS})", s!"cosh({bS})",
+    .mul (.num (1 / 2)) (.add (.exp θP) (.neg (.exp (.neg θP)))),
+    .mul (.num (1 / 2)) (.add (.exp θP) (.exp (.neg θP)))⟩
+
+/-- (a199) `α s + β c` printed (`s`, `c` the names of the atoms). -/
+def a199LinStr (α β : ℚ) (s c : String) : String :=
+  let term : ℚ → String → String := fun (k : ℚ) (n : String) ↦
+    if k = 1 then n else if k = -1 then "-" ++ n else qStr k ++ "*" ++ n
+  if β = 0 then term α s else if α = 0 then term β c
+  else term α s ++ (if β < 0 then " - " ++ term (-β) c else " + " ++ term β c)
+
+/-- (a199) The reading in a scaled pair: sines and cosines of one linear `θ`, a radicand
+`α sin θ + β cos θ` with `α β ≠ 0`, no exponential, logarithm or arctangent. -/
+def a199ScRead (p : PE) : Option A199Read := do
+  if p.trigArgs.isEmpty || !p.expArgsAll.isEmpty || !p.logArgs.isEmpty ||
+      !p.atanArgs.isEmpty then none
+  let ts ← p.trigArgsAll.mapM PE.polyArgC?
+  let bT0 ← polyBase ts
+  let bT := CPoly.trim bT0
+  if bT.length != 2 then none
+  let a := bT.getD 1 0
+  if a == 0 then none
+  if !p.radicands.any (fun (r : ℕ × PE) ↦ !r.2.trigArgs.isEmpty) then none
+  -- a radicand `α sin θ + β cos θ` with `α β ≠ 0`, else the pair `sin θ`, `cos θ` itself
+  -- (`root(n, tan θ) = root(n, sin θ)/root(n, cos θ)`, split by `a199RootSplit`)
+  let (α, β) := (p.radicands.findSome? fun (r : ℕ × PE) ↦
+    match r.2.a199Lin bT with
+    | some (α, β) => if α ≠ 0 ∧ β ≠ 0 then some (α, β) else none
+    | none => none).getD (1, 0)
+  let te := a199UnifyTE (← p.a199ScTE bT α β)
+  let θP : PE := .add (.num (bT.getD 0 0)) (.mul (.num a) .x)
+  let bS := polyStr bT
+  pure ⟨te, α * α + β * β, 1, a, bS,
+    a199LinStr α β s!"sin({bS})" s!"cos({bS})", a199LinStr α (-β) s!"cos({bS})" s!"sin({bS})",
+    .add (.mul (.num α) (.sin θP)) (.mul (.num β) (.cos θP)),
+    .add (.mul (.num α) (.cos θP)) (.neg (.mul (.num β) (.sin θP)))⟩
+
+/-- (a199) **The guard of a reading**: at the candidate points where `S` and `C` have positive
+real values (where the roots of monomials are split, `a199RootSplit`, and the orders unified,
+`a199UnifyTE`), the input and the expression written back have the same value; at least three
+such points where the input has a value. -/
+def a199Guard (p q sP cP : PE) : Bool :=
+  let pos : Float → Bool := fun (t : Float) ↦
+    match sP.evR t, cP.evR t with
+    | some s, some c => s.isReal && s.re > 1e-6 && c.isReal && c.re > 1e-6
+    | _, _ => false
+  let lhs : Float → Option CF := fun (t : Float) ↦ if pos t then p.evR t else none
+  (RTB.NumEval.candPts.filter fun (t : Float) ↦ (lhs t).isSome).length ≥ 3 &&
+    agree lhs (fun (t : Float) ↦ q.evR t)
+
+/-- (a199) **Fractional powers of `sinh`, `cosh` and of `α sin θ + β cos θ`**
+(`Mixed/FracPowGen.lean`, `Uni.fracPowGen_spec`): the expression read in a pair `S`, `C` with
+`S′ = a C`, `C′ = −μ a S`, `μ S² + C² = c` (`sinh`, `cosh`: `μ = −1`, `c = 1`; `α sin θ + β cos θ`,
+`α cos θ − β sin θ`: `μ = 1`, `c = α² + β²`), checked against the input at sample points, then
+the graded reading in `u = S` or `u = C` with `r` a root of order `q` of the complementary
+function: `sinh(2x)^(1/4) cosh(2x)^(-4/3)` is `u^(1/4) (1 + u²)^(-11/6)/2` in `u = sinh(2x)`. -/
+def a199FracPowText (p : PE) (search : Bool := true) (cert : Bool := true)
+    (bud : Option A161Bud := none) : Option (List String) := do
+  let R ← (a199HypRead p).orElse fun _ ↦ a199ScRead p
+  if !a199Guard p (a199TEtoPE R.sP R.cP R.te) R.sP R.cP then none
+  let srch := a171Search search bud
+  let radC := if cert then a171RadCert else fun _ ↦ none
+  let qs : Bool → List ℕ := fun (b : Bool) ↦
+    (1 :: R.te.nodes.filterMap fun (n : Uni.TE) ↦
+      match n with
+      | .root k m => if 2 ≤ k && m == Uni.TE.vAtom b then some k else none
+      | _ => none).eraseDups
+  let cands : List (Bool × ℕ) :=
+    ((qs true).map fun (q : ℕ) ↦ (true, q)) ++ (qs false).map fun (q : ℕ) ↦ (false, q)
+  let (b, q, ans) ← cands.findSome? fun (bq : Bool × ℕ) ↦
+    (Uni.fracPowGen srch radC R.c R.μ bq.1 bq.2 R.a R.te).map fun (ans : Bool) ↦
+      (bq.1, bq.2, ans)
+  let e0 ← Uni.fracReadG R.c R.μ b q R.a R.te
+  let uName := if b then R.sName else R.cName
+  let vName := if b then R.cName else R.sName
+  let cb : ℚ := if b then R.c else R.μ * R.c
+  let σ : ℚ := if b then R.a else -(R.μ * R.a)
+  pure [s!"integrand = {p.str}, read in u = {uName} with r^{q} = {vName}, " ++
+      s!"r^{2 * q} = {qStr cb} {if R.μ = 1 then "-" else "+"} u^2: g(u) = " ++
+      s!"{(a155ToPE e0).str} (u written x)",
+    if ans then "elementary" else "not elementary",
+    "[certified decision: the value of Uni.fracPowGen on the expression read over " ++
+      s!"θ = {R.θs} with S = {R.sName}, C = {R.cName} (S' = {qStr R.a} C, " ++
+      s!"C' = {qStr (-(R.μ * R.a))} S, {qStr R.μ} S^2 + C^2 = {qStr R.c}; a root of a " ++
+      "monomial c S^i C^j written root(c) root(S)^i root(C)^j, the same function near a real " ++
+      "point where c, S, C are positive, the field of the reading a finite algebraic extension " ++
+      "of that of the input; the reading checked against the input at sample points where S and C are positive, a199Guard): " ++
+      s!"the expression is r^j g(u) (graded reading gradG), dx = du/({qStr σ} {vName}), the " ++
+      s!"integrand g(u) r^(j - {q})/{qStr σ} in u decided by fracPowUD (linRadMobDecide, " ++
+      "trigSubUD, the constant nodes taken out by cfRun) in the field of the reading, r a root " ++
+      "of the radicand and σ x an arctangent (μ = 1) or a logarithm (μ = -1) over it, under " ++
+      "the rescaled derivation (Uni.fracPowGen_spec: Uni.fracPowGG_spec, Uni.fracPowUD_ok)]"]
+
+/-- (a199) **Before the chain**: `a199FracPowText` for the hyperbolic reading with a radical of
+order at least `3` of an exponential radicand (`sinh(x/2)² cosh(x/2)^(3/5)`: the chain spends
+more than 16 s on it, `rtb --ref` more than 25 s; the graded reading decides at once). -/
+def a199FracPowEarly (p : PE) (search : Bool := true) (cert : Bool := true)
+    (bud : Option A161Bud := none) : Option (List String) :=
+  if p.radicands.any (fun (r : ℕ × PE) ↦ 3 ≤ r.1 && !r.2.expArgsAll.isEmpty) &&
+      (a199HypRead p).isSome then
+    a199FracPowText p search cert bud
+  else none
+
+/-- (a199) **Late route**, tried only when no decision was reached: `a199FracPowText`. No answer
+of the chain changes. -/
+def a199Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List String) :
+    List String :=
+  if a155Decided r then r else (a199FracPowText p search cert bud).getD r
+
 
 /-- (a167) **Before the chain**: a purely algebraic product of at least three square roots of
 polynomials read as one fresh radical (`a167MonoText` with `early`; the chain spends more than
@@ -20172,6 +20474,48 @@ def a191TwText (p : PE) (early : Bool) : Option (List String) := do
       s!"over a number field of degree {M.length - 1} containing a root of the radicand " ++
       "(Curves.MT.Front.rawSoundN_certTw)]"]
 
+/-- (a200) **One square root of a polynomial of odd degree at least `5` over `ℚ(x)`, with poles,
+not elementary by a residue divisor of infinite order** (survey194 cause 5: `1/((x − a)√f)`,
+`(x + 2)/((x − 2)√f)`, `deg f` = 9, 11, where the order search of the front end does not end):
+first a109/a111's `Uni.uDecideSHMu` (residues on one line `γ ℚ(α)`: the divisor of the trace
+functional, Mumford pairs over `ℚ`, certified of infinite order by Cantor chains at two primes,
+`mumCheckC_sound`); then `Uni.uDecideMC` (`Mixed/TorsCantor.lean`: the front end over the field
+of the poles, each residue divisor certified of infinite order by Cantor chains modulo three
+primes, `Sup.TC.torsOracleMC_spec`). The cost of both does not grow with the order of the class
+modulo the primes (`O(log N)` checked steps). Only *not elementary*; `none` otherwise (and the
+chain runs as before). -/
+def a200MuText (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let P0 ← match ue.nodes.eraseDups with
+    | [.root n a] => if n = 2 then (Uni.UE.polyOf a).map CPoly.trim else none
+    | _ => none
+  if P0.length < 6 || P0.length % 2 == 1 then none
+  match Uni.uDecideSHMu ue with
+  | some false =>
+    pure [s!"integrand = {p.str}", "not elementary",
+      s!"[certified decision: the value of Uni.uDecideSHMu on the parsed expression " ++
+        s!"(uDecideSHMu_spec): one square root of {polyStr P0}, of odd degree; the Hermite " ++
+        "reduction over Q, the residues gamma g_k(alpha) on one line (checked over Q); Abel's " ++
+        "theorem for the trace functional (abel_componentL, superLogP_sound); its divisor, " ++
+        "a sum of Mumford pairs over Q, certified of infinite order at two primes by Cantor " ++
+        "chains of checked steps, the order and a non-principal multiple (rep_step, " ++
+        "rep_final_pos, rep_final_neg, mumCheckC_sound, supPtsMuC_soundF, kum_transferMu)]"]
+  | _ =>
+    match Uni.uDecideMC ue with
+    | some false =>
+      pure [s!"integrand = {p.str}", "not elementary",
+        s!"[certified decision: the value of Uni.uDecideMC on the parsed expression " ++
+          s!"(Uni.uDecideMC_spec): one square root of {polyStr P0}, of odd degree; the front " ++
+          "end over the number field of the poles and their ordinates (supPtsFrontMC_specI, " ++
+          "superFrontPtsK2_spec), every residue divisor that needs the torsion test certified " ++
+          "of infinite order modulo three primes of checked good reduction: Cantor chains for " ++
+          "multiples N_p, N_q of the orders of the reduced class, and a chain for " ++
+          "t = gcd(N_p p^e, N_q q^e) ending in a non-zero reduced divisor at a third prime " ++
+          "(MC.chain_pos, MC.chain_neg, NegRed.principal_reduce, torsDecideH_spec, " ++
+          "Sup.TC.decideMC_spec, Sup.TC.torsOracleMC_spec)]"]
+    | _ => none
+
 /-- (a191) `a191TwText`, tried only when no decision was reached. -/
 def a191Late (p : PE) (r : List String) : List String :=
   if a155Decided r then r else (a191TwText p false).getD r
@@ -20274,14 +20618,17 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true)
   match parse s with
   | .ok p =>
     let dec : PE → List String := fun (q : PE) ↦
-      match (((a191TwText q true).orElse fun _ ↦ a181EigText q true).orElse
-          fun _ ↦ a189EigEarly q).orElse fun _ ↦ a188FracPowEarly q search cert bud with
+      match ((((a200MuText q).orElse fun _ ↦ a191TwText q true).orElse fun _ ↦
+          a181EigText q true).orElse
+          fun _ ↦ a189EigEarly q).orElse fun _ ↦ (a188FracPowEarly q search cert bud).orElse
+            fun _ ↦ a199FracPowEarly q search cert bud with
       | some r => r
       | none => a191Late q <| a189Late q <| a181Late q <|
         a179Late q (fun (q' : PE) ↦ a179Chain q' search cert bud) (a179Chain q search cert bud)
     let dec4 : PE → List String := fun (q : PE) ↦ a184Late q search cert bud dec (dec q)
-    -- (a183) last: a sum with an elementary part sharing nodes with the rest
-    a183Late p dec4 (dec4 p)
+    -- (a183) last: a sum with an elementary part sharing nodes with the rest; (a199) then
+    -- fractional powers of sinh, cosh and of α sin θ + β cos θ (`a199Late`)
+    a199Late p search cert bud (a183Late p dec4 (dec4 p))
   | .error m => refTextE (.error m) search cert bud
 
 /-- The parts of `<integrand> where <F> = <G>`: the integrand, the curve (monic in `y`), the

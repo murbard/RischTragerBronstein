@@ -102,8 +102,7 @@ def a193NKText (s : String) : Option (List String) :=
                 "reduction modulo the curve by unverified code, checked exactly, nkRChk, " ++
                 "nkR_eq)" ++ rd ++ "]"])
             | _ => some (refuse (frontNKRWhy nkLine psE nuE deE ++
-                "; and the trace test (nk_trace_nec) does not prove that the integral is " ++
-                "not elementary"))
+                "; and the trace test (nk_trace_nec) does not settle the question either"))
           | _, _, _ => none
       | _, _, _ => none
     | _ => none

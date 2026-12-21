@@ -5,6 +5,9 @@ import RischTragerBronstein.CLI.NK189
 import RischTragerBronstein.CLI.NK193
 import RischTragerBronstein.CLI.Eig193
 import RischTragerBronstein.CLI.Read196
+import RischTragerBronstein.CLI.Where202
+import RischTragerBronstein.CLI.EC197
+import RischTragerBronstein.CLI.Trig198
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -56,6 +59,20 @@ def withLimitA {α : Type} (ms : Nat) (f : Unit → α) : IO (Option α) := do
     IO.sleep step
     if step < 20 then step := step + 1
   return none
+
+/-- (a202) `f ()`; on one root over a tower of at least two exponentials and logarithms
+(`a202TowerGate`) with `lim`, in its own thread for at most `ms` milliseconds: then the refusal
+`no answer within the budget` (the thread is not interrupted). `true` if a computation is left
+running. -/
+def a202Bud (s : String) (ms : Nat) (lim : Bool) (f : Unit → List String) :
+    IO (List String × Bool) := do
+  if lim && a202TowerGate s then
+    match ← withLimitA ms f with
+    | some r => pure (r, false)
+    | none => pure ([s!"no answer within the budget of the reference function for one root " ++
+        s!"over a tower of several exponentials and logarithms ({ms / 1000} s, RTB_MSR; " ++
+        "--no-limit removes it)"], true)
+  else pure (f (), false)
 
 /-- Is the answer "not elementary"? Such an answer of the decision routes is final: the full
 computation has no antiderivative to add to it. -/
@@ -202,7 +219,12 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- in every mode
   let (s, pre0) := match a179WherePre s with
     | some r => (r.1, [r.2])
-    | none => (s, [])
+    | none =>
+      -- (a197) a curve `P(y) = c eˣ` over `ℚ` read in the variable `u = y` (`a197ExpCurvePre`,
+      -- `Uni.EC197.ecSpec`), in every mode
+      match a197ExpCurvePre s with
+      | some r => (r.1, [r.2])
+      | none => (s, [])
   let (s, pre) := match a163Pre s with
     | some r => (r.1, pre0 ++ [r.2])
     | none => (s, pre0)
@@ -231,6 +253,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let msE := ((← IO.getEnv "RTB_MSE").bind String.toNat?).getD 4000
   -- (a196) the time given to the routes of a182 and a187 before the others (milliseconds)
   let msK := ((← IO.getEnv "RTB_MSK").bind String.toNat?).getD 3000
+  -- (a202) the budget of `--ref` and `--nocert` for one root over a tower of at least two
+  -- exponentials and logarithms (milliseconds; `a202Bud`)
+  let msR := ((← IO.getEnv "RTB_MSR").bind String.toNat?).getD 15000
   -- (a179) `RTB_EARLYE=1`: a certified "elementary" of the decision routes is taken as soon as
   -- the certified antiderivative alone has ended without one (not the default: on the test
   -- suite 59 answers lose the antiderivative that the full answer brings between then and `msE`)
@@ -242,23 +267,64 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let mcC := ((← IO.getEnv "RTB_MCAP").bind String.toNat?).getD A161Bud.dflt.mcap
   let budC : Option A161Bud :=
     if reference && !nocert && !noBC then some ⟨bcC, dcC, mcC⟩ else none
+  -- (a198) the route of `a198LogTrigText`, in its own thread for at most 4 s (`--no-limit`: no
+  -- limit); when it has not ended then, the other routes follow
+  let a198E ← if limit then withLimitA 4000 (fun _ ↦ a198LogTrigText s)
+    else pure (some (a198LogTrigText s))
+  if a198E.isNone then late := true
+  -- (a202) the `where` routes and the curve front end (`whereF`, in the order of the chain
+  -- below); in the default and strict modes, on a `where` input, in their own thread for at
+  -- most 16 s: the general curve integrator `algText` has no clock (`y^3 where y^6 =
+  -- x^2*(x+1)^3` ran for minutes); with `--ref`/`--nocert`, for at most `msR` on a radical curve
+  -- `yⁿ = G(x)` with `G` not squarefree (`a202RadWhereGate`)
+  let whereF : Unit → Option (List String) := fun _ ↦
+    match a202NKText s srch (!nocert) budC with
+    | some r => some r
+    | none =>
+      match a193EigRedText s with
+      | some r => some r
+      | none =>
+        match a202RadEigText s with
+        | some r => some r
+        | none => algTextR s anti srch (!nocert) budC
+  let whereMs : Option Nat :=
+    if !limit || anti || (s.splitOn " where ").length != 2 then none
+    else if !reference && !nocert then some 16000
+    else if a202RadWhereGate s then some msR else none
+  let whereR ← match whereMs with
+    | some ms => withLimitA ms whereF
+    | none => pure (some (whereF ()))
+  if whereR.isNone then late := true
   let lines ←
     -- (a183) a non-Kummer curve over a logarithm (`… where y^3 + y = x*log(x)`): the verified
     -- front end `frontNKLogW`, the same in every mode (`a183NKText`); (a189) `frontNKLogR`:
     -- denominators in `y`, the trace part decided on every input (`a189NKText`); (a193)
     -- `frontNKLogP`: logarithmic and polar parts at the rational poles, the trace test
     -- (`a193NKText`)
-    if let some r := a193NKText s then pure r
+    -- (a202) when a193 refuses, the curve `log(x) = Q(y)` read in `y` (`a202NKText`)
+    -- (a198) sines and cosines of polynomials in the one logarithm `log(c x^k)`, over `x`:
+    -- the variable `u = log(c x^k)/k`, in every mode (`a198LogTrigText`, `tDecideLXt_spec`)
+    if let some (some r) := a198E then pure r
+    else if let some (some r) := whereR then pure r
+    else if whereR.isNone then
+      pure [s!"no answer within the time limit ({whereMs.getD 0 / 1000} s; --no-limit removes " ++
+        "it): the curve front end"]
     -- (a193) a sum of eigen-terms on `yⁿ = G` that `Uni.uDecideEigSum` refuses, read on the
     -- radical of lower order (`a193EigRedText`, `Uni.uDecideEigRed_ok`)
-    else if let some r := a193EigRedText s then pure r
+    -- (a202) a radical `where` curve with such a sum: `a202RadEigText` (in `whereF`)
     -- an algebraic function given by its curve: `<integrand in x, y> where <F(x, y)> = 0`
-    else if let some r := algTextR s anti srch (!nocert) budC then pure r
+    -- (in `whereF` above)
     -- (`RTB_NOSEARCH=1`: without the certificate search, the function `uDecide` alone)
     -- (`--nocert`: no certificate search and no data proposed by unverified code: the time of
     -- the total deciders alone)
     -- (a139) a long sum: its terms first, each by the reference function (`CLI/LongSum.lean`)
-    else if nocert then pure ((longSumRef s false false).getD (refText s false false))
+    -- (a202) one root over a tower of several exponentials and logarithms: under the budget
+    -- `msR` (`a202Bud`)
+    else if nocert then do
+      let (r, l) ← a202Bud s msR limit fun _ ↦
+        (longSumRef s false false).getD (refText s false false)
+      if l then late := true
+      pure r
     else if reference then
       let srch := (← IO.getEnv "RTB_NOSEARCH").isNone
       -- (a161) the search budget of the reference function (`RTB_BCAP`, `RTB_DCAP`;
@@ -268,7 +334,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       let dc := ((← IO.getEnv "RTB_DCAP").bind String.toNat?).getD A161Bud.dflt.dcap
       let mc := ((← IO.getEnv "RTB_MCAP").bind String.toNat?).getD A161Bud.dflt.mcap
       let bud : Option A161Bud := if noB then none else some ⟨bc, dc, mc⟩
-      pure ((longSumRef s srch).getD (refText s srch true bud))
+      let (r, l) ← a202Bud s msR limit fun _ ↦ (longSumRef s srch).getD (refText s srch true bud)
+      if l then late := true
+      pure r
     -- (a95) a pseudo-elliptic integrand: a checked antiderivative (`pseudoText`), at once
     else if let (false, some r) := (anti, pseudoText s) then pure r
     -- the relation case (`relText`: the poles in a class of finite order on the curve of the
@@ -383,6 +451,13 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       let r := refText s
       if r.any (fun (l : String) ↦ l.startsWith "outside the class" ||
           l.startsWith "parse error") then lines else r
+    else lines
+  -- (a198) an input left undecided: a188's residue criterion with a real exponential `T`
+  -- (`exp(exp(exp x)) tan x`; `a198LauExp2RText`, `lx2DecideR_ok`), in every mode
+  let lines :=
+    if lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+        l.startsWith "outside the class" || l.startsWith "no answer") then
+      (a198LauExp2RText s).getD lines
     else lines
   -- (a139) the radicals of the input in the printed antiderivative (`CLI/RadSign.lean`): `y`
   -- defined from the radical of the input; a radical read up to a sign that disappears or is
