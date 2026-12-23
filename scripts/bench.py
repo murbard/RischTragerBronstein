@@ -6,7 +6,17 @@ Runs every vector of the test file through the `rtb` executable and reports the 
 it is the expected one, the wall time, and the counts of certified answers. `--total`: the
 strict mode; `--ref`: the value of the verified function `Uni.uDecide`, without certificates
 (the vectors outside its class are counted apart); `--nocert`: the same without any certificate
-search or certificate data, the total deciders alone (`refText s false false`)."""
+search or certificate data, the total deciders alone (`refText s false false`).
+
+(a203) The answer is read from the answer line alone (`verdict`): `rtb` prints the head
+`∫ <input> dx`, then the lines of the answer, each indented by two spaces (`Main.lean`, `answer`):
+readings and the integrand (`read as …`, `integrand = …`), then one line that starts with a fixed
+word — `elementary`, `not elementary`, `outside the class`, `no answer`, `unsupported`,
+`parse error` — then the antiderivative, the certificate tags `[…]` and the notes; the sub-answers
+(terms of a sum, the branch of the other sign of a radical) are indented further. The first such
+line of the answer block is the verdict; no other text counts. The classification of the
+harness before a203 (any line not bracketed containing the words, `old_verdict`) is still
+computed: the vectors whose class changes are listed before the summary (`changed …`)."""
 import subprocess, sys, time, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 flags = [a for a in sys.argv[1:] if a.startswith("--")]
@@ -14,10 +24,52 @@ args = [a for a in sys.argv[1:] if not a.startswith("--")]
 total = bool(flags)
 lim = float(args[0]) if args else 20.0
 path = args[1] if len(args) > 1 else "tests/integrals.txt"
-R = ".lake/build/bin/rtb"
+# (a203) `RTB_BIN`: another executable (e.g. a copy kept while the tool is rebuilt)
+R = os.environ.get("RTB_BIN", ".lake/build/bin/rtb")
+
+# the fixed words of the answer line, in the order they are tested ("not elementary" before
+# "elementary"); each must end the line or be followed by a character that is not a letter
+VERDICTS = (("not elementary", "N"), ("elementary", "E"), ("outside the class", "OUTSIDE"),
+            ("no answer", "NOANS"), ("unsupported", "REJECT"), ("parse error", "REJECT"))
+
+
+def verdict(out):
+    """The class of the answer: the first line of the answer block (indented by exactly two
+    spaces) that starts with one of the fixed words; REJECT when there is none."""
+    for l in out.splitlines():
+        if not l.startswith("  ") or l.startswith("   "):
+            continue
+        t = l[2:]
+        for w, v in VERDICTS:
+            if t.startswith(w) and (len(t) == len(w) or not t[len(w)].isalpha()):
+                return v
+    return "REJECT"
+
+
+def old_verdict(out):
+    """The classification of the harness before a203 (any line not bracketed containing the
+    words), kept to report the vectors whose class changes."""
+    ans = "\n".join(l for l in out.splitlines() if not l.strip().startswith("["))
+    if "outside the class" in ans: return "OUTSIDE"
+    if "not elementary" in ans: return "N"
+    if "elementary" in ans: return "E"
+    if "no answer" in ans: return "NOANS"
+    return "REJECT"
+
+
+def answer_line(out):
+    """The answer line itself, shortened (for the list of changed classifications)."""
+    for l in out.splitlines():
+        if l.startswith("  ") and not l.startswith("   ") and not l.startswith("  integrand") \
+                and not l.startswith("  read as") and not l.startswith("  ["):
+            return l[2:][:160]
+    return "(no answer line)"
+
+
 ok = bad = slow = unk = full = eonly = chg = outside = 0
 tsum = 0.0
 worst = (0.0, "")
+changed = []
 for line in open(path, encoding="utf-8"):
     line = line.rstrip("\n")
     if not line or line.startswith("#"):
@@ -33,14 +85,10 @@ for line in open(path, encoding="utf-8"):
         out, got = "", "TIMEOUT"
     dt = time.time() - t0
     if got is None:
-        # the answer lines, without the bracketed certificate tags (whose text may quote either
-        # answer, e.g. "non-constant gives N, constant gives E")
-        ans = "\n".join(l for l in out.splitlines() if not l.strip().startswith("["))
-        if "outside the class" in ans: got = "OUTSIDE"
-        elif "not elementary" in ans: got = "N"
-        elif "elementary" in ans: got = "E"
-        elif "no answer" in ans: got = "NOANS"
-        else: got = "REJECT"
+        got = verdict(out)
+        old = old_verdict(out)
+        if old != got:
+            changed.append((want, old, got, f, answer_line(out)))
     if "[certified" in out:
         if got == "N" or "[certified: decision and antiderivative" in out \
                 or "[certified antiderivative:" in out:
@@ -56,9 +104,17 @@ for line in open(path, encoding="utf-8"):
     elif got == "OUTSIDE": st = "outside"; outside += 1
     elif got in ("NOANS", "REJECT"): st = got; unk += 1
     else: st = "WRONG"; bad += 1
-    print(f"{st:8} {want:5} {dt:8.3f}s  {f}")
+    print(f"{st:8} {want:5} {dt:8.3f}s  {f}", flush=True)
+# (a203) the vectors whose class differs from the one of the harness before a203, listed before
+# the summary (whose three lines stay the last ones)
+for want, old, new, f, al in changed:
+    print(f"changed  {want:5} old {old:7} -> {new:7} {f}   | {al}")
+print(f"classification changed against the harness before a203 (any line with the words): "
+      f"{len(changed)}; of them counted correct before and not now: "
+      f"{sum(1 for c in changed if c[1] == c[0])}, now and not before: "
+      f"{sum(1 for c in changed if c[2] == c[0])}")
 print(f"ok {ok}, wrong {bad}, timeout({lim:g}s) {slow}, no answer/rejected {unk}"
-      + (f", outside the class {outside}" if total else ""))
+      + (f", outside the class {outside}" if total or outside else ""))
 print(f"complete certified answers: {full}; elementary certified without its antiderivative: "
       f"{eonly}; certified after a change of variable made by the tool: {chg}")
 print(f"total time of the correct answers {tsum:.1f}s, slowest {worst[0]:.2f}s ({worst[1]})")

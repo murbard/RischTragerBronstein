@@ -324,6 +324,8 @@ import RischTragerBronstein.Mixed.TrigExp2SumL
 
 import RischTragerBronstein.Mixed.KumTwist191
 import RischTragerBronstein.Mixed.TorsCantor
+import RischTragerBronstein.Mixed.AtanKum
+import RischTragerBronstein.Mixed.TorsIndex
 /-!
 # Text input for the integrator
 
@@ -8869,7 +8871,7 @@ def algText (s : String) (anti : Bool := false) : Option (List String) :=
                   (if b && anti then (algAnti Fq byWt c e).getD [] else []) ++
                   [s!"[certified decision on the curve (degree {Fq.length - 1} in y, " ++
                     s!"geometrically irreducible: {why}): algDecide_spec]"]
-              | none => ["unsupported: the integrand is outside the class of the curve front end"]
+              | none => ["unsupported: the integrand is beyond the class of the curve front end"]
             | none =>
               -- Eisenstein's criterion at the roots of a separable factor (`eisSepChk`); only
               -- with `--witness`: the general integrator `algTotal` can take minutes on such
@@ -8883,7 +8885,7 @@ def algText (s : String) (anti : Bool := false) : Option (List String) :=
                       "geometrically irreducible: Eisenstein's criterion at the roots of the " ++
                       s!"separable factor {polyStr c.1}): algDecideE_spec]"]
                 | none =>
-                  ["unsupported: the integrand is outside the class of the curve front end"]
+                  ["unsupported: the integrand is beyond the class of the curve front end"]
               | none =>
                 ["unsupported: the curve is not certified geometrically irreducible " ++
                   "(Eisenstein's criterion at an integer point, or one place at infinity; at " ++
@@ -19579,9 +19581,9 @@ def a179Pre (s : String) : Option (String × String) :=
           if peGuard p q && peGuard q q' then
             some (s', "read as " ++ s' ++ " with log(root(a, n)) = log(a)/n " ++
               "(an identity of the principal complex branches at every point, " ++
-              "Uni.GE.logRoot_fv, and of the real functions where a > 0, logRoot_rv; the " ++
-              "input and the reading have an elementary integral together, each over the " ++
-              "differential field of its own node functions, at every point good for both: " ++
+              "Uni.GE.logRoot_fv, and of the real functions where a > 0, logRoot_rv; " ++
+              "HasElementaryIntegral holds for the input and the reading together, each over " ++
+              "the differential field of its own node functions, at every point good for both: " ++
               "Uni.GE.hei_germ_eq, Mixed/GermEq183.lean; the decision below is the decision " ++
               "for the read expression)")
           else none
@@ -20516,6 +20518,40 @@ def a200MuText (p : PE) : Option (List String) := do
           "Sup.TC.decideMC_spec, Sup.TC.torsOracleMC_spec)]"]
     | _ => none
 
+/-- (a207) **One radical `ⁿ√f` over `ℚ(x)` (`n ∈ {2, 3, 4}`, `gcd(n, deg f) = 1`, genus at
+least `2`), with poles, not elementary by a residue divisor of infinite order certified by
+relations among rational points modulo primes** (`Mixed/TorsIndex.lean`): the cyclotomic front
+end over the field of the poles (for `n = 2` also a quadratic pair of irrational poles), each
+residue divisor that needs the torsion test certified of infinite order by a192's non-torsion
+decision (`torsOracleNT`, with `t` by `tFast`): chain certificates for multiples of the orders
+modulo two primes, the relations found by index calculus (functions `a(x) + b(x) y` whose zeros
+are all rational) and the multiples by exact elimination over `ℤ`, and `t Γ̄` not principal
+modulo a third prime. Superelliptic curves of genus up to 7 (`1/((x − 1)∛(x⁷ + x + 3))`), and
+square roots where the Cantor chains of `a200MuText` meet the Weierstrass points. Only *not
+elementary*; `none` otherwise (and the chain runs as before). -/
+def a207IdxText (p : PE) : Option (List String) := do
+  if !p.trigArgs.isEmpty then none
+  let ue ← p.toUE
+  let (n, P0) ← match ue.nodes.eraseDups with
+    | [.root n a] => (Uni.UE.polyOf a).map fun (q : CPoly ℚ) ↦ (n, CPoly.trim q)
+    | _ => none
+  let d := P0.length - 1
+  if n < 2 || n > 4 || Nat.gcd n d != 1 || Curves.MT.Front.genusND n d < 2 then none
+  match Uni.uDecideIdx ue with
+  | some false =>
+    pure [s!"integrand = {p.str}", "not elementary",
+      s!"[certified decision: the value of Uni.uDecideIdx on the parsed expression " ++
+        s!"(Uni.uDecideIdx_spec): one radical y, y^{n} = {polyStr P0}, of genus " ++
+        s!"{Curves.MT.Front.genusND n d}; the front end over the number field of the poles and " ++
+        "their ordinates (supPtsFrontI_specI, superFrontPtsK2_spec), every residue divisor " ++
+        "that needs the torsion test certified of infinite order modulo three primes of " ++
+        "checked good reduction: chains of relations among rational points of the reduced " ++
+        "curve (each relation checked principal) for multiples N_p, N_q of the orders, and " ++
+        "t Gamma not principal for t = gcd(N_p p^e, N_q q^e) at a third prime " ++
+        "(chainOK_sound, chainNegOK_sound, NegRed.principal_reduce, torsDecideNT_spec, " ++
+        "Sup.torsDecideNTF_spec, Sup.torsOracleNTF_spec, Sup.torsIdxNF_spec)]"]
+  | _ => none
+
 /-- (a191) `a191TwText`, tried only when no decision was reached. -/
 def a191Late (p : PE) (r : List String) : List String :=
   if a155Decided r then r else (a191TwText p false).getD r
@@ -20609,6 +20645,57 @@ late readings. -/
 def a179Chain (p : PE) (search cert : Bool) (bud : Option A161Bud) : List String :=
   a178Late p search cert bud (a178Chain p search cert bud)
 
+/-- (a205) The size gate of `a205AtanText` (time only; the decision is `Uni.atanKumA`, correct for
+every expression): one root `ⁿ√a` of a polynomial `a` of degree at most `4`, `n ≤ 3`, beside
+roots of `x` only when `n = 2`, `deg a ≤ 3` and every such root is `√x` or `∛x` (the curve after
+`w = root(x, k)` is then `y² = a(wᵏ)`); measured: beyond these sizes the curve Risch solver
+(`paramLimC`) runs past 40 s on `atan(√x)/∛(x³ + 1)`, `atan(∛x)/∛(x + 1)`. -/
+def a205Gate (e : Uni.UE) : Bool :=
+  let ns := e.nodes.eraseDups
+  let rx := ns.filterMap fun s ↦ match s with | .root k .x => some k | _ => none
+  let ra := ns.filterMap fun s ↦ match s with
+    | .root n a => if decide (a = .x) then none else some (n, a) | _ => none
+  match ra with
+  | [(n, a)] =>
+    match Uni.UE.polyOf a with
+    | some q =>
+      let d := (List.dropWhile (· == (0 : ℚ)) q.reverse).length - 1
+      decide (n ≤ 3) && decide (d ≤ 4) &&
+        (rx.isEmpty || (n == 2 && decide (d ≤ 3) && rx.all (· ≤ 3)))
+    | none => false
+  | _ => false
+
+/-- (a205) **An arctangent or an arcsine over one radical curve `yⁿ = p(x)`** (`Mixed/AtanKum.lean`,
+`Mixed/MTAtan.lean`): `atan(x)/∛(x³ + 1)`, the derivative of `atan(x) ∛(x³ + 1)`. The expression has
+one root node `ⁿ√p` and one arctangent node `atan u` (an arcsine is parsed as `atan(u/√(1 − u²))`),
+directly or after `w = root(x, k)`; the field is the tower `C(x, y)(atan u)` over the curve, decided by
+`elM` with the arctangent as a primitive on top (`certAtan`: `η (1 + u²) = u′` and `η` not a
+derivative on the curve; `L` elementary over the curve through `(2ι atan u)′ = logDeriv((1 + ιu)/(1 − ιu))`
+over constants containing `ι = √−1`): `Uni.atanKumA_ok`. `none` outside the class or without an
+answer at the bounds tried. -/
+def a205AtanText (p : PE) : Option (List String) := do
+  if p.atanArgs.isEmpty || p.radicands.isEmpty then none
+  if !p.trigArgsAll.isEmpty || !p.expArgsAll.isEmpty || !p.logArgs.isEmpty then none
+  let ue ← p.toUE
+  if !a205Gate ue then none
+  let (k, b) ← Uni.atanKumA [0, 2] ue
+  let rd := if k = 0 then "" else s!" after w = root(x, {k}) as the variable (uDecideRtG_spec)"
+  pure ["integrand = " ++ p.str ++ ", an arctangent over one radical curve" ++ rd,
+    if b then "elementary" else "not elementary",
+    "[certified decision: the value of Uni.atanKumA on the parsed expression: the tower " ++
+      "C(x, y)(t), y^n = p(x), t = atan u a primitive on top (t' = u'/(1 + u^2)), decided by elM " ++
+      "under the certificate certAtan (the curve and t' = u'/(1 + u^2) checked on codes, t' not a " ++
+      "derivative on the curve by paramLimC): elMA_sound (the step of elM at a primitive level, " ++
+      "L elementary over the curve through (2 i t)' = logDeriv((1 + i u)/(1 - i u)) over the " ++
+      "algebraic closure), atanKumRun_ok" ++ (if k = 0 then "" else ", uDecideRtG_spec") ++
+      ", atanKumA_ok]"]
+
+/-- (a205) `a205AtanText` on a string; `none` on a parse error. -/
+def a205AtanStr (s : String) : Option (List String) :=
+  match parse s with
+  | .ok p => a205AtanText p
+  | .error _ => none
+
 /-- **The reference decision** on a string (`refTextE` on its parse; (a127) a sum whose parts
 have no common node also part by part, `refTextP`; (a179) the late readings `a179Late`; (a181)
 the eigenfunction decision `a181EigText`, before the chain for a product of radicals of order
@@ -20618,7 +20705,8 @@ def refText (s : String) (search : Bool := true) (cert : Bool := true)
   match parse s with
   | .ok p =>
     let dec : PE → List String := fun (q : PE) ↦
-      match ((((a200MuText q).orElse fun _ ↦ a191TwText q true).orElse fun _ ↦
+      match (((((a200MuText q).orElse fun _ ↦ a207IdxText q).orElse fun _ ↦
+          a191TwText q true).orElse fun _ ↦
           a181EigText q true).orElse
           fun _ ↦ a189EigEarly q).orElse fun _ ↦ (a188FracPowEarly q search cert bud).orElse
             fun _ ↦ a199FracPowEarly q search cert bud with

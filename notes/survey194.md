@@ -843,3 +843,259 @@ Benchmarks on the clone with the 17 vectors appended (6006 vectors): default ok 
 from `tests/baseline*.txt`, slowest 10.2 s (default, an older vector), new vectors at most 1.5 s.
 Of the 169 E suite vectors with a logarithm and a sine, cosine or tangent, 4 now take
 `a198LogTrigText` in the default mode; none of them lost an antiderivative (each compared with the main binary's output).
+
+
+## a203 (2026-12-21): the benchmark's answer classification, audited
+
+**The trap.** Before a203, `scripts/bench.py` classified an answer by searching every line not in
+brackets. It took the first match in this order: "outside the class", then "not elementary", then
+"elementary", then "no answer". Any refusal, reading note or sub-answer that contained those words
+could therefore decide the class. a202 found one case: a193's non-Kummer refusal ended with "does
+not prove that the integral is not elementary" and was read as N. a202 reworded it to "does not
+settle the question either".
+
+**The strict reading.** `rtb` prints `∫ <input> dx`, then the answer lines, each indented by two
+spaces (`Main.lean`, `answer`: `pre ++ lines`). The readings and the integrand come first
+(`read as …`, `integrand = …`, `substitution: …`). Then one line starts with a fixed word:
+`elementary`, `not elementary`, `outside the class`, `no answer`, `unsupported` or `parse error`.
+The antiderivative, the tags and the notes follow. Sub-answers are indented by four spaces: the
+terms of a long sum (`CLI/LongSum.lean`) and the other branch of a radical's sign (`Main.lean`,
+`lsB`). `bench.py`'s `verdict` takes the first two-space line that starts with a fixed word,
+followed by a non-letter or the end of the line. No other text counts, and a line that has none of
+these words gives REJECT. The old classifier (`old_verdict`) is still computed. Each vector whose
+class differs is printed (`changed  <want> old X -> Y <input> | <answer line>`), with a count line
+placed before the three summary lines, so `tail -3` still gives the summary. In the default mode
+the *outside the class* count is now printed whenever it is non-zero; before, it was counted but
+not shown. `RTB_BIN` selects another executable.
+
+**Audit of the CLI texts** (`tools/scan_strings.py` in a203's scratch dir). The script groups
+string literals joined by `++` and skips comments. In `CLI/*.lean` and `Main.lean` it found 728
+chains that contain "elementary": 575 verdict lines or their continuations, 110 bracketed tags and
+43 other chains. Each of the 43 was read by hand. Most are continuations of tags (`…]`), or reading
+notes printed only together with a decision (`a173ExpAddText`, `a169ExpNegText`,
+`a169RootExpText`, `a179ReadText`, `a162ExpConstText`, `a163TanText`, `a160SinhText`: all gated by
+`a155Decided` or built around a decision). Others are long-sum and branch lines indented below the
+verdict. The library outside `CLI/` has two such chains (`Torsion/Emit.lean`: Lean source emitted
+to a file; `Mixed/FrontIntegrate.lean`: a line of an elementary answer). Three texts could be
+misread:
+
+| text | where | old harness | after a203 |
+|---|---|---|---|
+| "… have an elementary integral together …" (the `log(root(a, n)) = log(a)/n` reading, printed before any answer) | `CLI/Parse.lean`, `a179Pre` | E when the answer is `no answer`/`unsupported` | "HasElementaryIntegral holds for the input and the reading together" |
+| the same (the `root(exp u, n) = exp(u/n)`, `root(A^(nj), n)`, merge reading) | `CLI/Read196.lean`, `a196Pre` | E, likewise | the same rewording |
+| "unsupported: the integrand is outside the class of the curve front end" (twice) | `CLI/Parse.lean`, the `where` curve front end | OUTSIDE (not REJECT); in the default mode not even printed in the summary | "… beyond the class …" |
+
+Shown on a real input: `log(sqrt(x^2+1))*root(x^5+x+1,3)/sqrt(x)` gets the a179 note followed by
+`no answer within the time limit (16 s)`. The main binary under the old classifier counts it as
+**E** (`changed E old E -> NOANS`). With the reworded text, the old and the strict classifier
+agree (NOANS). Synthetic outputs (a193's old refusal, the note followed by no answer, the curve
+front end's refusal, a long sum with an N verdict and E sub-answers, an E with a branch, a word
+like `elementaryish`) are classified as intended (`checks/verdict-unit.out`).
+
+The CLI also reads its own answers loosely in two places (behaviour, not text, so left
+unchanged). `hasAntiLines` (`CLI/RadSign.lean`) looks for "not elementary" in any unbracketed
+line. `Parse.lean` (`integrateText`, about line 8358) tests `(l.splitOn "elementary").length > 1`
+on the core's lines.
+
+**Result on the whole suite** (6082 vectors, main binary, strict harness, four modes): the
+classification changed for **0** vectors in every mode. No suite vector was counted correct
+through a misread, and none was counted wrong or outside the class through one. The four modes with the reworded binary and a203's 4 vectors appended (6086 vectors, load 12–17,
+two modes at a time): default ok 6086 (3952 s, slowest 10.5 s), `--total` ok 6086 (4125 s, slowest
+12.6 s), `--ref` ok 6086 (2060 s, slowest 7.9 s), `--nocert` ok 6086 (1966 s, slowest 7.8 s); wrong 0,
+timeout 0, 0 classification changes, no status changed from `tests/baseline*.txt`; the new vectors
+take 0.04–0.35 s.
+
+4 new vectors (`# a203`) whose answers carry the reworded reading notes:
+`log(root(x,3))*sqrt(x)` (E), `root(exp(2*x),4)*x^2` (E), `log(sqrt(x+1))*sqrt(x^3+x+1)` (N),
+`root(exp(x),2)/x` (N). The checks are in `newvectors-checks.tsv`.
+
+**Not done:** `scripts/bench.sh` and `scripts/bench-total.sh` still use the loose reading
+(`grep "not elementary"` over all lines, bracketed ones included). They need GNU `timeout`, and
+`bench.py` replaces them on the Mac.
+
+## a204 (2026-12-21): the curve Risch solvers by an incremental `nullBasis` and a low lcm `@[csimp]`
+
+Continues `notes/survey194.md` (after the a201 section "Cause 6: a curve over ℚ with one logarithm or
+exponential on top").
+
+**What a201 left.** After `curveRdeG = curveRdeFastG` (lcm scaling), w395/w397 still spent about 70 % of
+their time in `CPoly.nullBasis`: `nsStep` calls `linSolve` on all independent columns found so far for every
+new column, so the elimination is redone from scratch for each column (cubic in the number of columns,
+times the column length). The curve solvers compiled before `Mixed/MTAlg.lean` (`LogCurveDecide`,
+`LTExact`, `ExpCurveDecide`, the curve lifts) still ran `curveRde` with product scaling.
+
+**What is new (two files, one import line in `Mixed/CurveRdeComplete.lean`).**
+
+* `Mixed/NullBasisInc.lean` (imports only `Computable/NullSpace.lean`). `CPoly.nullBasisInc` keeps,
+  next to the `nsStep` state, an echelon form of the independent columns: rows `(r, d, κ)` with
+  `r[d] ≠ 0`, later rows vanishing at `d`, and `κ` the combination of the independent columns giving `r`.
+  A new column is reduced once by the rows (`Inc.incRed`). If the rest is zero, the accumulated
+  combination, padded to the number of independent columns, is the solution, and the relation
+  `sub x.2 (lcombL a ρ)` is recorded exactly as `nsStep` records it. Otherwise the rest becomes a new row.
+  * Proof (`Inc.incStep_spec`): the invariant `IncInv` says the rows are the stated combinations, are
+    in echelon form, and **a combination of the independent columns that vanishes at every pivot
+    position is zero**.
+  * With it, a zero rest gives a solution. `linSolve` then returns some solution
+    (`linSolve_complete_map`), and it is the same one because the columns are independent
+    (`NsInv.1`, the argument of `nullBasis_congr`).
+  * A non-zero rest means there is no solution, since a solution would make the rest a combination
+    vanishing at all pivots.
+  * The invariant survives a new row: split the new coefficient off, the old part vanishes at the old
+    pivots, then the new coefficient times `rest[d]` is zero.
+  * So `incStep` performs `nsStep` exactly (`Inc.incFold_spec`), **`CPoly.nullBasis_eq_inc`**, and
+    `@[csimp] CPoly.nullBasis_eq_nullBasisInc : @nullBasis = @nullBasisInc`.
+* `Mixed/CurveRdeLow.lean` (imports `Mixed/CurveRdeSound.lean` and `NullBasisInc`). It repeats a201's
+  lcm argument directly on `curveRde`, under the new namespaces `CPoly.Low` / `Curves.Low` so that it
+  does not clash with `Mixed/CurveRdeCs.lean`, which is imported beside it from `MTAlg` on.
+  * It contains `scaledWsLcm` with its exact divisibility check, `nullBasis_congr`, `flat_rel` and
+    `sameRel_rdeCols`.
+  * It proves **`Curves.Low.curveRde_eq_lcm : curveRde Fc h ws = curveRdeLcm Fc h ws`** and
+    `@[csimp] curveRde_eq_curveRdeLcm`.
+* `Mixed/CurveRdeComplete.lean` imports `CurveRdeLow`. It is the lowest common ancestor of
+  `CurveRdeG`, `CurveRdeFast`, `LogCurveDecide`, `LTExact`, `ExpCurveDecide` and the curve lifts. So
+  every one of them is compiled with the incremental `nullBasis`, and the callers of `curveRde` among them
+  run the lcm solver.
+  * `MTAlg` and above see two `@[csimp]` targets for `curveRde`, a201's `curveRdeF` and `curveRdeLcm`;
+    both are proved equal to it and both are fast.
+  * Rebuild: 1022 of the 2221 `rtb` modules, 52 min on the Mac (one build).
+
+**Times** (answer and seconds, default / `--total` / `--ref` / `--nocert`, main binary → a204 binary, Mac load
+12–16, `work/before.out`, `work/after.out`, `work/cands_old.out`, `work/cands_new.out`):
+
+| input | before | after |
+|---|---|---|
+| w395 `log(x)*(x**3 + 1)**(1/3)` | N 3.6 / 3.6 / 3.6 / 3.8 | N 1.0 / 0.7 / 0.8 / 0.6 |
+| w397 `log(x**3 + 1)/(x**3 + 1)**(1/3)` | N 6.5 / 6.6 / 6.4 / 6.4 | N 1.5 / 1.4 / 1.1 / 1.3 |
+| w398 `exp((x**3 + 1)**(1/3))` | N 2.0 / 1.9 / 1.9 / 1.9 | N 0.4 / 0.4 / 0.3 / 0.3 |
+| `log(x)/(x**3 + 1)**(1/3)` | N 4.9 / 4.6 / 4.7 / 4.5 | N 1.2 / 0.8 / 0.8 / 0.8 |
+| `log(x)*(x**3 + 1)**(2/3)` | N 4.7 / 4.9 / 4.7 / 4.6 | N 0.8 / 0.8 / 0.8 / 0.7 |
+| `exp((x**3 + 1)**(1/3))/x` | N 2.2 / 2.2 / 2.0 / 2.2 | N 0.3 / 0.3 / 0.3 / 0.3 |
+| `log(x)/(x**3 + 1)**(2/3)` | N 5.0 / 4.5 / 5.1 / 4.7 | N 0.7 / 0.8 / 0.8 / 0.7 |
+| `log(x**2 + 1)*(x**3 + 1)**(1/3)` | N 7.0 / 7.0 / 7.1 / 6.7 | N 1.8 / 1.7 / 1.7 / 1.6 |
+| `log(x)*(x**3 + 2)**(1/3)` | N 4.9 / 5.3 / 4.8 / 5.5 | N 0.7 / 0.7 / 0.7 / 0.7 |
+| `log(x)*(x**3 - x)**(1/3)` | N 5.2 / 5.0 / 4.5 / 4.7 | N 0.6 / 0.6 / 0.7 / 0.6 |
+| `exp((x**3 + 2)**(1/3))`, `exp((x**3 - x)**(1/3))` | N 2.1–3.0 | N 0.3 |
+| w379 `log(x + sqrt(x**2 + 1))/sqrt(x**3 + 1)` | N 3.3–4.7 (three alternating runs) | N 2.3–3.6 |
+| `x**2*exp((x**3 + 1)**(1/3))/(x**3 + 1)**(2/3)` (E) | E 1.1 / – 16 / – 30 / – 30 | unchanged |
+
+w379 is now dominated by building the columns, not by solving them. Sampled (`--ref`), 75 % of the time is in
+`mchainW → curveRdeF → rdeColsFastG → rdeOpF`, that is, the derivation of the basis codes in `GPoly`
+rational-function arithmetic (`COps.algExt`, `redFrac`, `egcd`). The next speed-up there would cache
+`rdeOpF` on the basis `bcodes`, which is the same for every call with the same denominator and bound.
+
+**Where the elementary `x² e^{∛(x³+1)}/(x³+1)^{2/3}` (`= (e^{∛(x³+1)})′`) spends its time.** This is not the
+curve Risch solver. Sampled on the new binary (`--ref`), 100 % of the time is in the same place:
+
+* the call chain is `runRadTower → frontIntegrate → elMW → decideTotal → decideCurveQ → decideLoop →
+  stageNF → autoGlobal → certAtAuto`;
+* the work there is `puiseuxAt` / `npRec` (Puiseux expansions at the places) and `NFC.rootsInZ`;
+* in other words, the algebraic integration of a coefficient on the curve over a number field.
+
+It still has no answer in `--total` (16 s), `--ref` and `--nocert` (30 s). The default mode answers it in
+1 s through `towerText`. The same holds for `x² e^{∛(x³+2)}/(x³+2)^{2/3}`. The next step would be to read
+`e^{y}` with `y′ = x²/y²` as the tower `ℚ(x, y, θ)` and recognise `x²/y² · θ = θ′` directly, or to speed up
+`certAtAuto`'s Puiseux expansions. Neither is a `@[csimp]` replacement of a solver.
+
+**Not done.** Other `nullBasis` callers compiled below `CurveRdeComplete` (the hyperelliptic and torsion
+deciders, `Algebraic/Ell*`, `Torsion/*`, `Computable/Nest*`) keep the old elimination. Moving the import
+into `Computable/NullSpace.lean`'s first dependents would rebuild 1607 `rtb` modules, and no measured
+target needed it. Specialised copies (`nullBasis___at___…`) compiled in those modules still appear in
+profiles of other inputs.
+
+## a205 (2026-12-21): an arctangent as the primitive level on top of a curve (w375, r5000, r5002)
+
+Continues `notes/survey194.md`, the paragraph "w375, r5000, r5002" of a201's cause-6 section.
+
+**Which of (a)/(b).** Neither in full: (b) — a primitive level `η = c v′/v` with `c ∉ ℚ` carried
+through `certC` and `prdePrimC` — changes `MixHyp.log`, which is used by `mix_structure`, the balanced
+case of `prdePrimC`, `MTStepP`'s `hE` and `MTElemTower`; every one of the many users of `mspecs`
+would have to be re-proved, inside low files. Instead the arctangent is admitted only as the **top**
+level of the tower (nothing above it), in new files, and `elM`'s step at that level is re-proved
+without `MixHyp.log`:
+
+* `atanLevel` (codes): `η (1 + b²) = b′` (`b` the code of the argument), `1 + b² ≠ 0`, and every
+  solution of `paramLimC [η]` has a zero first coefficient (no `z` with `z′ = η`). `certAtan = certC ∧
+  atanLevel`.
+* `MTower.atan_tr_nd`: with `certAtan`, the level is transcendental (`T.Tr (n+1)`) and `η` has no
+  antiderivative in `F n` — the two facts the step uses from `MixHyp.tr`/`nd` (the transcendence of a
+  primitive whose derivative has no antiderivative below: `Tr` of a primitive level, as in
+  `MTElemTower`).
+* `MTower.isElementary_atan`: `L` is elementary over `F n` once the constants contain `ι`, `ι² = −1`:
+  `w = (1 + ιB)/(1 − ιB)`, `(2ι t)′ = w′/w` (`isElementaryExtension_log'`; the identity is
+  `linear_combination (2j) hη − (2j E B²) hj²`). This replaces the `hE` of `elM_step_prim`, which
+  came from `MixHyp.log`.
+* `MTower.elM_step_atan`: `elM_step_prim`'s proof with that `hE` (constants algebraically closed:
+  `IsAlgClosed.exists_root (X² + 1)`), the lower levels by `elM_decides` (the old theorem: they
+  are the curve, level 0); `elMA_decides_any` lifts to `AlgebraicClosure` as `MTFinal` does;
+  `elMA_sound` is the statement the front end uses (both answers, any constants).
+
+Front end (`Mixed/AtanKum.lean`): one root `ⁿ√p(x)` (`kumC`, `kumOK`, `curveShape`, as
+`UnifiedTrigSub`'s Kummer readers), one arctangent `atan u`, `u` without `atan u`; `toEEa` maps
+`ⁿ√p ↦ y`, `atan u ↦` a placeholder log node of level 0 (`akPH = log(−7919)`, only a name: `comp`
+maps it to `t₀`), everything else rational; `toEEa_val`; `ks = akKs η` with `η = b′/(1 + b²)` on
+codes; `atanKumRun_ok : UOK` by `exists_kumBase`, a one-level `MTower` whose `ts 0 = ρ(atan u)`, its
+derivative from the atan clause of `Realizes`, and `elMA_sound`. `atanKumA`: also after
+`w = root(x, k)` (`uDecideRtG_spec`), so `atan(√x)` over `√(x³+1)` becomes `atan w` over `y² = w⁶ + 1`.
+
+**Time.** `sample` on `atan(x)/∛(x³+1)` (`--ref`, 6.7 s, user 6.1 s): all of it in the curve Risch
+solver `curveRdeF → curveRdeFastG → nullBasis/linSolve` (a201's "what is left"): `atanLevel`'s
+`paramLimC [η]` (20 %) and `mchain`'s two calls (80 %; the first, `j = 2`, has right-hand side 0 and
+is wasted, inside `elM`). On `y³ = x³ + c` (three places at infinity) these are 6–9 s at load 15; on
+`y³ = x³ − x + 1`, `y³ = x⁴ + 1`, `y² = w⁶ + 1` 0.5–3 s. One input with a large curve ran past
+40 s (`atan(√x)/∛(x³+1)`: `y³ = w⁶ + 1`), another (`atan(x)/(x³+1)^{4/3}`) reaches `decideTotal` on
+the curve (`irredQF`, factoring) and does not end: hence the gate `a205Gate` (`n ≤ 3`, `deg p ≤ 4`;
+with roots of `x` only `n = 2`, `deg p ≤ 3`, roots `√x`, `∛x`) and the route's own thread in
+`Main.lean` (12 s, `RTB_MSA`), entered only on a refusal ("unsupported" / "outside the class").
+
+**After** (clone, load 13–17, s, default / `--total` / `--ref` / `--nocert`; before: main binary
+refused in every mode — "unsupported: sines, cosines or arctangents together with the radical …
+(a curve that is not a conic)" in the default mode, "outside the class …" in the others, 0.1–2.5 s):
+
+| input | after |
+|---|---|
+| `atan(√x)·√(x³+1)` | N 2.1 / 2.9 / 1.6 / 1.2 |
+| `atan(√x)/√(x³+1)` | N 2.2 / 2.6 / 1.7 / 1.0 |
+| `atan(√x)/√(x³+2)` | N 2.0 / 3.2 / 1.9 / 1.6 |
+| `atan(√x)(x²+1)/√(x³+x+1)` | N 3.0 / 3.9 / 2.9 / 2.2 |
+| `atan(x)/∛(x³+1)` (task's first target) | N 7.2 / 7.2 / 6.5 / 6.7 |
+| `atan(x+1)/∛(x³+1)` | N 7.2 / 8.0 / 7.4 / 6.8 |
+| `atan(x)·(x³+1)^{2/3}` | N 6.6 / 6.7 / 7.3 / 6.1 |
+| `atan(x)/∛(x³+3)` | N 7.4 / 7.5 / 6.6 / 6.7 |
+| `atan(x)²/∛(x³−x+1)` | N 7.4 / 7.7 / 7.6 / 7.0 |
+| `atan(3x)/∛(x³−2)` | N 7.7 / 7.8 / 6.8 / 6.5 |
+| `(atan x + 1)/∛(x³+1)`, `(atan x + x)/∛(x³+1)` | N 7–9 (measured with a first 8 s limit) |
+| `atan(x²)/∛(x³+2)`, `atan(x²+1)/∛(x³+1)` | N in 10–12 s (`--ref`, before the route had its thread); refused at the limit under load 15 |
+| w375, r5000, r5002, `e^{atan x}/√(x³+1)`, `asin(x)/∛(x³+1)` | unchanged: refused (see below) |
+
+(The last four measurements are at load 12, with the final 12 s limit; the 4-mode run of the
+whole list is `after_all.txt`/`after_targets.txt` in the agent's directory.)
+
+`atan(x)·√(x³+1)`, `atan(x)·∛(x³+1)`, `atan(x)/∛(x³−x+1)` and the elementary derivatives
+(`(atan(x) ∛(x³+1))′`, `(atan(x)² √(x³+1))′`, `(atan(√x) √(x³+1))′`, …) were already decided by
+`primTopMix` (a177) and the certificate routes; their answers are unchanged (the route runs only on
+a refusal).
+
+**Not done, and why.**
+* w375 (`(asin(√x) ∛(1 − x))′`): after `asin u = atan(u/√(1 − u²))` the expression has three roots
+  of `1 − x` (orders 2, 3, 6) and `√x`; `atanKumRun` takes one root. Needed: the roots merged into
+  one `⁶√(1 − x)` (a196's `a196Pre` merges equal orders only; orders 2/3/6 need the branch choice
+  `√(1 − x) = (⁶√(1 − x))³`, as `uDecideSg` does for `√a`, `⁴√a`), then `w = √x` and `y⁶ = 1 − w²`
+  (genus 2): inside the gate's sizes only after raising `n ≤ 3` to 6, with unknown time.
+* r5000 (`e^{5 atan 2x}/∛(12x²+3)`) and `e^{atan x}/√(x³+1)`: an exponential **over** the arctangent
+  level. The step at the exponential level needs the Risch equation over the arctangent level
+  (`rdeOKM` at level 1 → `prdePrimC` with the arctangent as the primitive below), whose balanced case
+  uses the logarithmic potential `(qH1, v)` with `η = v′/v` — exactly (b) inside `prdePrimC` and
+  `mix_structure`. Alternatively the direct reading `θ = e^{5 atan 2x}` as a hyperexponential over the
+  curve (`θ′/θ = 10/(1+4x²)` in `ℚ(x)`): an `.exp`-like level whose `a` is not a derivative in the
+  field — again a change of `MixHyp` (`.exp a` asks `a = u′`).
+* `asin(x)/∛(x³+1)`: `asin x = atan(x/√(1 − x²))` brings a second radical `√(1 − x²)`; one curve
+  for both (`y³ = x³+1` and `z² = 1 − x²` together) is a non-Kummer curve, outside `atanKumRun`.
+* r5002 (`1/((3−12x²)^{5/2} asin(2x)^{5/2})`): a root of the arcsine itself (Kummer over the tower),
+  over `√3`; the arctangent is only admitted on top here.
+* Speed on `y³ = x³ + c`: an incremental `nullBasis` (a201's `work/t2.lean`, 10× on its system) as a
+  `@[csimp]`, and skipping `mchain`'s zero right-hand side, would bring these under 5 s; not done
+  (both in files below `MTAlg`).
+
+New vectors (`# a205`, 4 N): the four `atan(√x)` inputs above, N by the residue at `w = ±i` (forces
+the coefficient of `t′` to vanish) and then a non-exact differential on an elliptic curve
+(Chebyshev), `newvectors-checks.tsv`.

@@ -6927,3 +6927,80 @@ N | exp(exp(exp(x)))/(1 + sin(x))
 N | x*exp(exp(exp(x)))*tan(x)
 N | sin(log(x))/(x*log(x))
 E | tan(log(x))/(x*cos(log(x))^2)
+# a203: answers printed after a reading note (a179Pre: log(root(a, n)) = log(a)/n; a196Pre: root(exp(u), n) = exp(u/n)), whose wording the old benchmark harness could misread
+E | log(root(x,3))*sqrt(x)
+E | root(exp(2*x),4)*x^2
+N | log(sqrt(x+1))*sqrt(x^3+x+1)
+N | root(exp(x),2)/x
+# a208
+E | 2*x*exp(x)*cos(log(x**2 + 1))/(x**2 + 1) + exp(x)*sin(log(x**2 + 1))
+E | (-log(x)**2*sin(log(x)**2/2) + cos(log(x)**2/2))/x
+E | sin(sqrt(x + 1))
+E | tan(log(x))**2/x
+E | sin(log(x**2 + 1))*x/(x**2 + 1)
+E | sin(x/(x + 1))/(x + 1)**2
+N | sin(log(x))/(x*log(x)**2)
+N | sinh(1/x)/x
+N | x*cos(exp(x))*exp(x)
+N | exp(x)*sin(exp(x))/(exp(x) + 1)
+N | exp(x/(x + 1))*tanh(x/(x + 1))
+N | tanh(2*log(x))/(2*log(x))
+N | 2*x*exp(x)*cos(log(x**2 + 1))/(x**2 + 1) + exp(x)*sin(log(x**2 + 1)) + cos(x)/x
+E | exp(x)/(y*(4*y**3 + 1)) where y**4 + y = exp(x) + 1
+E | exp(x)/((y**2 + 1)*(3*y**2 + 1)) where y**3 + y = exp(x)
+E | -exp(x)/((y + 1)**2*(5*y**4 + 1)) where y**5 + y = exp(x)
+E | 2*y*(-y*exp(x) + 1)/(2*y + exp(x)) where y**2 + y*exp(x) = x
+E | x*(exp(x) + 1)/(2*y) + y where y**2 = x + exp(x)
+E | (3*y**3 + 2*exp(2*x))*exp(x)/(3*y**2) where y**3 = exp(2*x) + 1
+E | y**(-2) where y**4 + y = exp(x) + 1
+E | y where y^3 = exp(2*x) + 1
+E | exp(x)/y where y^3 = exp(3*x) + 1
+N | exp(x)/y^2 where y^3 = exp(2*x) + 1
+N | exp(x)/(y*(4*y**3 + 1)) + x/(exp(x) + 1) where y**4 + y = exp(x) + 1
+N | (2*y + 1)*exp(x)/(2*(y + 1)*(y**2 + y + 1)) + 1/log(x) where y**2 + 2*y = exp(x) - 1
+N | x/y where y**2 + y = exp(x)
+N | x*y where y**5 + y = exp(x)
+E | exp(x)/(y*(5*y**4 + 1)) where y**5 + y = exp(x)
+E | (-(x + y)/(y - 1)**2 + 1/(y - 1))*exp(x)/(3*y**2 - 3) + 1/(y - 1) where y**3 - 3*y = exp(x)
+N | 1/y where y**3 + y = log(x)
+E | (exp(x) + 1)/(sqrt(x + exp(x))*(sqrt(x + exp(x)) - 1)*(sqrt(x + exp(x)) + 1))
+N | (1/2 + 1/(2*x))/(sqrt(x + log(x))*(log(x) - 2)**2) - 2*sqrt(x + log(x))/(x*(log(x) - 2)**3) + exp(x)/sqrt(x)
+N | (x - 2)**(1/3)*(x + 2)**(1/6)
+E | ((-5*x**4 - 24*x**2 + 24*x - 6)/(3*(-x**5 - 8*x**3 + 12*x**2 - 6*x + 1)**(2/3)) + 2)/(2*x + (-x**5 - 8*x**3 + 12*x**2 - 6*x + 1)**(1/3) - 1)
+E | ((-7*x**6 + 84*x**5 - 420*x**4 + 1120*x**3 - 1704*x**2 + 1464*x - 598)/(3*(-x**7 + 14*x**6 - 84*x**5 + 280*x**4 - 568*x**3 + 732*x**2 - 598*x + 253)**(2/3)) + 2)/(2*x + (-x**7 + 14*x**6 - 84*x**5 + 280*x**4 - 568*x**3 + 732*x**2 - 598*x + 253)**(1/3) - 5)
+N | 1/((x - 2)*sqrt(x**5 - 2*x**4 - x**3 - x**2 - 2*x + 20))
+N | sinh(x)**(3/2)*cosh(x)**(-7/3)
+E | (-2*x**4/(x + 2)**3 + 4*x**3/(x + 2)**2)*(tan(log(x**4/(x + 2)**2 + 1))**2 + 1)/(x**4/(x + 2)**2 + 1)
+E | (2*x - 1)/((x - 2)*sqrt(x**3 - 2*x**2 + 1))
+N | (1 - 2*x**4)**(-1/3)
+# a204
+N | log(x)/(x**3 + 1)**(2/3)
+N | log(x)*(x**3 + 2)**(1/3)
+N | exp((x**3 + 2)**(1/3))
+N | log(x**2 + 1)*(x**3 + 1)**(1/3)
+N | exp((x**3 - x)**(1/3))
+E | (x**3 + 1)**(2/3)/x + 2*x**2*log(x)/(x**3 + 1)**(1/3)
+E | x**2*log(x**2 + 1)/(x**3 + 1)**(2/3) + 2*x*(x**3 + 1)**(1/3)/(x**2 + 1)
+E | exp((x**3 + 1)**(1/3)) + x**3*exp((x**3 + 1)**(1/3))/(x**3 + 1)**(2/3)
+# a205
+N | atan(sqrt(x))*sqrt(x**3+1)
+N | atan(sqrt(x))/sqrt(x**3+1)
+N | atan(sqrt(x))/sqrt(x**3+2)
+N | atan(sqrt(x))*(x**2+1)/sqrt(x**3+x+1)
+# a206
+N | x^(1/3)/(1 - 3*x^(3/2))^(1/6)
+N | x^(2/3)*(1 + x^(3/2))^(-1/6)
+N | x^(1/3)*(1 + x^(7/2))^(-1/6)
+E | x^(1/3)*(1 + x^(3/2))^(-17/9)
+E | x^(1/2)*(1 + x^(3/4))^(1/3)
+E | x^(2/3)*(3 + x^(5/4))^(-7/3)
+E | x^(1/4)*(1 - x^(5/6))^(-5/2)
+# a207
+# one radical y^n = f over Q(x), n = 2, 3, gcd(n, deg f) = 1, genus >= 4: residue divisor not torsion by index-calculus chain certificates modulo primes (Uni.uDecideIdx); superelliptic (cube roots), poles at Weierstrass-type chains, quadratic irrational poles
+N | 1/((x - 1)*(x**7 + x + 3)**(1/3))
+N | x/((x + 2)*(x**8 + 2*x + 1)**(1/3))
+N | x/((x + 1)*(x - 2)*sqrt(x**11 + 3))
+N | 1/((x**2 - 3)*sqrt(x**9 + x + 1))
+N | x/((x**2 - 2)*sqrt(x**9 + 2*x + 5))
+N | 1/((x**2 + 3)*sqrt(x**11 + x + 1))
+N | (x**2 + 1)/((x**2 - 7)*sqrt(x**9 - 2*x + 3))

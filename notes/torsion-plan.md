@@ -6109,3 +6109,248 @@ trigonometric vectors that never reach the new code), and `--nocert` at low load
    meeting the branch points (Cantor's composition with `gcd(u, f) ≠ 1`), or other addition
    chains (multiples `k N` for small `k`), would lift both.
 4. Superelliptic `yⁿ = f`, `n ≥ 3`: not attempted (a111's checker is for `n = 2`).
+
+
+## a206 — a root of `x` as the variable (o015); constant radicals (r1300–r1302) diagnosed, not done
+
+Clone `rtb-a206` (Mac mini) at main 7ba5ea4. New: `Mixed/PowVar206.lean` (theorems),
+`CLI/Read206.lean` (the pre-reading `a206Pre`), two lines in `Main.answer`. Standard axioms only
+(`axioms.txt`), no Schanuel.
+
+### The reading `t = x^{1/L}` (a200's "Left" 1)
+
+*Theorem.* `Uni.PW.hei_powRead (hL : 0 < L) (ht : 0 < t) e hg₁ hg₂ :
+HasElementaryIntegral (gR ((t:ℂ)^L) ov0 e) ↔ HasElementaryIntegral (gR t ov0 (powRead L e))`,
+with `hg₁ : Good t ov0 (substX (mkNat .x L) e)`, `hg₂ : Good t ov0 (powRead L e)`, `ov0` the
+principal branches. `powRead L e = (L · x^{L−1}) · powSub L e`, where `powSub` replaces `x` by
+`x^L` and `root(x, n)` (`n ∣ L`) by `x^{L/n}`. Each side is over the differential field of the
+germs of its own node functions (`RF`), so the statement is the same kind as a183/a196's readings
+(`hei_germ_eq'`), and the CLI composes it textually.
+
+Proof, in three steps.
+1. `hei_powX`: the germ map `pwM : Mer w →+* Mer z` of `y ↦ y^L` (`w = z^L`, `z ≠ 0`), with
+   `(pwM a)′ = L z^{L−1} · pwM a′` (`pwM_deriv`). The pulled-back field `pwR(RF w e)` is
+   `RF z (substX x^L e)` with one root step adjoined: `ρ₀ = z (u/w)^{1/L}`, `ρ₀^L = x` near `w`
+   (`rho0`, `rho0_pow`, `pwM_rho0`).
+   - `hei_rootStep` (a root step `ρ^L ∈ DS S₁` changes nothing, following
+     `hei_DS_of_expPolySteps`, with `ρ′ = (ρ^L)′/(L ρ^{L−1})`) removes `ρ₀`.
+   - `hei_map_rescaled` (an isomorphism of differential fields up to a unit factor `κ` on the
+     derivation: `HEI (κ · j f) ↔ HEI f`) carries the question across.
+2. `fv_powSub_pt`: pointwise, `fv (powSub L e) y = fv e (y^L)` near a positive real `y`, because
+   `(y^L)^{1/n} = y^{L/n}` for real `y > 0` (`ev_root_id`). Then `hei_germ_eq'` exchanges
+   `substX x^L e` for `powSub L e`.
+3. The gates of the CLI:
+   - only roots as nodes;
+   - at least one `root(x, n)`;
+   - at least one other root whose radicand contains `x`;
+   - `2 ≤ L ≤ 24`;
+   - no `root(x, ·)` left after `powSub`;
+   - `goodChk` at the first `t₀` of `[1/2, 1/3, 2/3, 1/5, 1, 3/2, 2, 3, 1/7, 5]` on both
+     expressions;
+   - the printed reading is parsed back and checked by `peGuard`;
+   - `L t^{L−1} f(t^L) = g(t)` at positive sample points (`agree`).
+
+   The reading then goes to every mode.
+
+Before and after, on the main binary 7ba5ea4 and the clone. Seconds, Mac load 12–16.
+
+| input | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|
+| o015 `x^(1/3)/(1 − 3x^(3/2))^(1/6)` | no answer 16.1 → N 0.20 | outside 16.1 → N 0.18 | timeout 25 → N 0.08 | timeout 25 → N 0.07 |
+| `x^(2/3)(1 + x^(3/2))^(−1/6)` | no answer 16.1 → N 0.20 | outside 16.1 → N 0.20 | timeout → N 0.08 | timeout → N 0.06 |
+| `x^(1/3)(1 + x^(7/2))^(−1/6)` | no answer 16.1 → N 0.22 | outside 16.1 → N 0.21 | timeout → N 0.09 | timeout → N 0.09 |
+| `x^(1/3)(1 + x^(3/2))^(−17/9)` | E 0.75 → E 0.46 | E 0.23 → E 0.35 | E 0.18 → E 0.09 | E 0.19 → E 0.10 |
+| `x^(1/2)(1 + x^(3/4))^(1/3)` | E 2.67 → E 0.09 | E 2.60 → E 0.09 | E 0.07 → E 0.07 | E 0.07 → E 0.07 |
+| `x^(2/3)(3 + x^(5/4))^(−7/3)` | E 4.08 → E 4.09 | E 1.52 → E 4.08 | E 1.52 → E 0.10 | E 1.64 → E 0.11 |
+| `x^(1/4)(1 − x^(5/6))^(−5/2)` | E 0.55 → E 0.28 | E 0.21 → E 0.28 | E 0.16 → E 0.08 | E 0.15 → E 0.08 |
+
+`x^(2/3)(3 + x^(5/4))^(−7/3)` is slower in `--total`: 1.5 s → 4.1 s, with the same answer.
+- Before, `uRun_spec` decided the form with `root(x, 12)`.
+- Now `chebDecide` decides the read form, and the search for a certified antiderivative is
+  abandoned after its 4 s clock.
+- The decision alone takes 0.1 s (`--ref`).
+
+In a sweep of 16 Chebyshev binomials `x^a (c + d x^b)^p` (a, b fractional with different
+denominators), the three that timed out are decided in every mode. The others give the same answer as before.
+- Most take the same time or less.
+- The two with `b = 5/4` (`L = 12`) are slower in `--total`:
+  `x^(2/3)(3 + x^(5/4))^(−1/3)` goes from 0.14 s to 3.1 s (the same cause as above).
+
+Suite: the gate fires on 77 of the 332 suite vectors with a fractional power of `x` (52 E, 25 N),
+and each answer matches the expected one in `--ref`.
+
+### Constant radicals, r1300–r1302 (a200's "Left" 2): not done
+
+- **r1302** `(3x + 2)/((x + 2^{2/3}) √(x³ + 1))`: one constant radical, so it reaches
+  `uDecideCurveNF`.
+  - `curveNFFast` gives `none`.
+  - `buildPtsExtNF` gives the degree-6 field `[31, 36, 27, −4, 9, 0, 1]` (`ℚ(2^{1/3}, √−3)`) in
+    30 ms.
+  - `curveNFPtsAt` then does not return within 60 s, whatever the torsion oracle. A diagnostic
+    executable (not in the diff) tried four oracles: `torsNF` as is, `torsSearch` with bound 6
+    or 12 first, and a192's `torsNegNF`. None returned.
+  - Profile (`sample`): `Rat.add`/`Rat.mul` inside `CPoly.integrateRational`/`hermite`
+    (specialised in `PrimPolyExample`), and `EllAlgo.fracG`/`ellCert`. So the time goes to
+    rational arithmetic over the degree-6 field, not to the torsion bound.
+  - The pole is 3-torsion: on `y² = x³ + 1` the 3-division polynomial is `3x(x³ + 4)`, and
+    `x = −2^{2/3}` is a root of `x³ + 4`. The answer then depends on the residue relation.
+  - Needed: a lighter elliptic certificate over `NF M` for small torsion orders, or an
+    integral basis over the cubic subfield `ℚ(2^{1/3})` first.
+- **r1300, r1301** (three constant radicals: `3^{1/3}`, `2^{1/3}`, `√3`):
+  - After `x = (2/3)^{1/3} u`, r1300 is `(1 − √3 − u)/((1 + √3 − u) √(u³ − 1))` up to a constant
+    factor. The main binary decides that form (E, Rubi's answer) in 5 s through `acsDecideP`.
+  - Missing:
+    - a scaling reading `x = κ u` with `κ` an algebraic constant (the realization theorem
+      would follow `hei_map_scaled` with a constant node);
+    - a normalizer that cancels the constant factor and simplifies `κ³` to a rational.
+  - Neither was started.
+
+### Vectors
+
+7 in `newvectors.txt` (3 N, 4 E). The E vectors are checked by sympy differentiation of an
+explicit antiderivative (`checks/sympy_E_check.py`), the N vectors by Chebyshev's theorem on
+binomial differentials.
+
+## a207 — non-torsion on `yⁿ = f` by index calculus modulo primes: cube roots, Weierstrass chains, quadratic poles
+
+Targets (TASK a207): (1) superelliptic `yⁿ = f`, `n ≥ 3`: `1/((x − 1)∛(x⁷ + x + 3))` (genus 6),
+`x/((x + 2)∛(x⁸ + 2x + 1))` (genus 7); (2) irrational poles: `1/((x² − 3)√(x⁹ + x + 1))`; (3)
+chains through Weierstrass points: `x/((x + 1)(x − 2)√(x¹¹ + 3))`,
+`1/((x + 1)(x − 3)√(x¹¹ + x² + 2))`. All five: no answer in 16 s by default, a budget refusal in
+`--ref` ("the front end supPts over a number field of degree 6 / 8 / 4 …"). Mac mini, load 14–18
+(five other agents) during every measurement.
+
+### Why the earlier oracles stop
+
+* a200's `torsOracleMC` is Cantor arithmetic: square roots only, and its proposal (orders by
+  baby-step giant-step in the Hasse–Weil interval) needs `Jac(𝔽_p)` small: on `∛(x⁷ + …)`
+  (genus 6) `#Jac(𝔽_p) ≈ p⁶`.
+* a191's directed chains (genus 2–5, `deg f ≤ 6`) and a192's group law (genus 1) do not reach
+  genus 6–9.
+* (3): the chains of a200 for the two poles meet Weierstrass points modulo the primes it tries;
+  (2): the field of the poles and ordinates has degree 8 (`ℚ(√3, √f(√3), √f(−√3))`), so the
+  reductions are at primes that split completely there, and the old order search gives up.
+
+### The certificate and the proposal (`Mixed/TorsIndex.lean`)
+
+The certificate is a192's (`torsDecideNT_spec`), unchanged: `ChainCert`s at `p ≠ q` — effective
+divisors `R_k` on rational points `V` of the reduced curve, each principal by `chRel` (one
+checked relation), integers `z_k` with `∑ z_k R_k = N Γ̄` — and at `ℓ` the negative certificate
+for `t = gcd(N_p p^e, N_q q^e)`: `t Γ̄` (plus a principal part) not principal, by the exact
+`supPrincipalC`. Proved here:
+
+* `torsDecideNTF`, `torsDecideNTF_spec`: the same with `cn.N = tFast p q N_p N_q` (`tFast_eq`):
+  the `N` found are up to `10²⁵`, and `p^(N_p + N_q)` is never formed;
+* `torsOracleNTF`, `torsOracleNTF_spec : TorsSpecN fK n (torsOracleNTF redAt cp hint fK n)`
+  (any `hint`);
+* `torsIdxNF M fK n` (over `ℚ[θ]/(M)`, `M` integral; reductions `nfRedAt`), `torsIdxNF_spec`;
+* `supPtsFrontI` (a180's `superFrontPtsK2` with this oracle only), `supPtsFrontI_specI`;
+  `kumSupPtsCI`, `kumSupPtsCI_spec`; `fieldI` (the field by `KS.cycField`; irrational poles
+  outside the branch points only for `n = 2` and `deg f ≥ 9`, at most one quadratic pair, field
+  of degree ≤ 8 — see "Left" 1 for why `deg f ≥ 9`);
+  `certRNI` (`2 ≤ n ≤ 4`, squarefree, `gcd(n, deg f) = 1`, genus `(n − 1)(d − 1)/2 ≥ 2`),
+  `rawSoundN_certI` (through `raw_of_tree`); `Uni.uDecideIdx`, `Uni.uDecideIdx_spec`,
+  `Uni.uDecideIdx_ok`.
+
+All with `#print axioms` = `[propext, Classical.choice, Quot.sound]`.
+
+The proposal `IC.hintI` (untrusted, all of `namespace Sup.IC`):
+
+* relations: functions `a(x) + b(x) y` (`deg a ≤ A`, `deg b ≤ B ≤ 2`) through `A + B + 1`
+  random points of `V` (a kernel vector mod `p`, `KerP.kerModP`); the norm `aⁿ − (−b)ⁿ f`
+  divided by the chosen abscissas must split into linear factors, each root giving a point of
+  `V` with `y = −a/b`. The shapes `(A, B)` are those of least residual degree
+  `max(nA, nB + d) − A − B − 1` and one more (`IC.fams`): `y³ = deg 7` → residual 4, `y² = deg 11`
+  → residual 5. Fibres `x − a` with `n` rational points too. The first attempts go through the
+  points of `Γ̄`, so `Γ̄` is in the span early.
+* the multiple: fraction-free (Bareiss) elimination over `ℤ` of `∑ z_k R_k = γ` in rounds
+  (`|V| + 5` relations, then 15 more per round; at most 6 rounds and 60 000 attempts); the
+  solution's denominator is `N`. Run twice (relations in reverse order) and combined by Bézout,
+  which usually removes a spurious factor of the index of the relation lattice.
+* primes: `p ≡ 1 (mod n)` below 700, `quickGood` and the oracle's own `goodPrime` (good
+  reduction, the points of `Γ` distinct and off `y = 0`), and `poolOK` (expected relations
+  `∑ p^(A+B+1)/D! + p/n ≥ 1.5 p`, D the zero count of the shape: small primes give too few
+  distinct relations — at `p = 37` the genus-7 curve has 3); positive certificates at the first
+  6 good primes in turn, and after each, the pairs by increasing `t` (`tFast`); for the first
+  `t` with `t · deg Γ ≤ 120`, a good prime where `t Γ̄` is not principal; if there is none the
+  class is most likely torsion and the proposal stops (`none`).
+* the Weierstrass points (`y = 0`) are not in `V`; a relation through one is dropped. This is
+  all that (3) needed.
+
+Costs (compiled, Diag): s1 1.1 s (`p = 67, 127`, `t = 2`), s2 3–5 s (`61, 67`, `t = 14`), w1
+1.3 s (`23, 31`, `t = 23`), w2 2–6 s (`17, 79`, `t = 1`), the quadratic-pole inputs 1.5–2.7 s
+in a field of degree 8; the checker (relations, `∑ z R = N Γ̄`, `supPrincipalC`) about 50 ms.
+`1/(x ∜(x⁷ + 2x + 5))` (`n = 4`, genus 9) needs `p ≥ 250` (only 269 and 389 succeed): 23–27 s.
+
+### Measurements (`rtb`, seconds; before = main binary `~/src/rtb`, after = clone `rtb-a207`)
+
+| input | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|
+| s1 `1/((x−1)∛(x⁷+x+3))` before | 16.1 no answer | 16.1 no answer | 0.6 budget refusal | > 40 |
+| s1 after | 1.3 N | 1.3 N | 2.4 N | 1.4 N |
+| s2 `x/((x+2)∛(x⁸+2x+1))` before | 16.1 | 16.2 | 1.3 refusal | > 40 |
+| s2 after | 3.7 N | 3.5 N | 3.5 N | 3.7 N |
+| s4 `1/(x∜(x⁷+2x+5))` before | 16.1 | 16.1 | 2.4 refusal | > 40 |
+| s4 after | 16.1 no answer | 16.1 no answer | 23.4 N | 26.8 N |
+| i1 `1/((x²−3)√(x⁹+x+1))` before | 16.1 | 16.1 | 3.2 refusal | > 40 |
+| i1 after | 1.8 N | 3.3 N | 1.5 N | 1.8 N |
+| i3 `x/((x²−2)√(x⁹+2x+5))` before | 16.1 | 16.1 | 2.6 refusal | > 40 |
+| i3 after | 2.3 N | 3.6 N | 1.9 N | 1.9 N |
+| i4 `1/((x²+3)√(x¹¹+x+1))` before | 16.1 | 16.1 | 3.3 refusal | > 40 |
+| i4 after | 2.9 N | 4.2 N | 3.4 N | 2.5 N |
+| i6 `(x²+1)/((x²−7)√(x⁹−2x+3))` before | 16.1 | 16.1 | 12.2 refusal | > 40 |
+| i6 after | 1.8 N | 2.2 N | 1.9 N | 1.6 N |
+| w1 `x/((x+1)(x−2)√(x¹¹+3))` before | 16.1 | 16.1 | 11.7 refusal | > 40 |
+| w1 after | 3.9 N | 4.8 N | 3.8 N | 3.2 N |
+| w2 `1/((x+1)(x−3)√(x¹¹+x²+2))` before | 16.1 | 16.1 | 8.9 refusal | > 40 |
+| w2 after | 6.8 N | 8.5 N | 6.9 N | 6.2 N |
+| i7 `1/((x²−5)√(x⁷−x+2))` before / after | 16.1 / 16.1 | 16.1 / 16.1 | > 40 / > 40 | > 40 / > 40 |
+| i8 `1/(x(x²−2)√(x⁹+x+3))` before / after | 16.1 / 16.1 | 16.1 / 16.1 | 2.6 / 3.6 refusal | > 40 / > 40 |
+
+Already decided before and still N: `1/((x−1)∛(x⁵+x+3))`, `1/((x−2)∛(x⁴+x+1))` (now by
+`uDecideIdx` in `--ref`/`--nocert`, 0.8–1.5 s), `1/((x²+1)√(x⁷+x+3))` (deg 7: not gated in,
+`uSearchAns` as before), `(x+1)/((x²+x+1)√(x⁷+2x+3))` (a200's route first, 0.3 s). The table
+above was measured before the `deg f ≥ 9` gate; after it (`--ref`): s1 1.1, s2 3.4, s4 24.5,
+i1 1.6, i3 1.7, i4 3.2, i6 1.6, w1 3.8, w2 6.8 s, i7 > 40, i8 3.5 refusal (unchanged).
+
+### Benchmark (clone `rtb-a207`, `tests/integrals.txt` plus the 7 new vectors, `b_*.out`)
+
+BENCH
+
+### Independent checks (`checks/`, plain Python, nothing from rtb)
+
+* `super_check.py` (`n ≥ 3`): `#Jac(𝔽_p)` as `∏_χ L_χ(1)` from character sums of `f` over
+  `𝔽_{p^k}`, `k ≤ ⌈(deg f − 1)/2⌉`, with the functional equation (the top coefficient by the
+  factorization of `p` in `ℤ[ζ₃]`/`ℤ[i]`, every candidate kept); cross-checked against
+  brute-force point counts (`brute_jac.py`). Then `t = gcd(J_p p^e, J_q q^e)` and `t Γ̄` not
+  principal modulo `ℓ` by linear algebra in `L(t deg Γ · ∞)` with local expansions of `y`
+  (`sanity_principal.py`: `div(x − 1)` is found principal, `P₀ + P₁ − 2∞` not). s1: `J = 3108816`
+  at 13, `107559726547` at 67, `t = 13`, `13 Γ̄` not principal mod 127; s2: `t = 9` (7, 37),
+  not principal mod 61; s4: `t = 180` (101, 109), not principal mod 149.
+* `cantor_check.py` (a200's) for w1, w2: the two residues are `ℚ`-independent (`f(a)f(b)` not a
+  square), each component a multiple of `2[(a, b) − ∞]`, orders incompatible at two primes.
+* `irr_check.py` for the quadratic poles: `(r/r')²` is not `±1`, so the two residue lines are
+  independent; orders of `[(α, b) − ∞]` at primes of degree one of `ℚ(α, b)` incompatible.
+
+### Left
+
+1. **Root finding over some fields of degree 8 does not end.** `1/((x² − 5)√(x⁷ − x + 2))` (i7):
+   in the field `ℚ(√5, √f(√5), √f(−√5))` (coefficients near `10¹¹`) the front end's untrusted
+   residues (`ptsResidues`: `nfRoots`/`nfNth`, Trager norms factored by Zassenhaus) do not end
+   within 40 s, before any torsion question — in the main binary's `--ref` too. The first
+   benchmark run found the same on `x√(−x⁵ − 2x⁴ − 2x³ + 4x² + 5)/(x² − x + 2)` (genus 2,
+   decided N in 1.6 s by `uDecideORX` before; with the first version of the gate this route ran
+   first and hung: default no answer at 16 s). Hence the gate `deg f ≥ 9` for irrational poles
+   (no vector of `tests/integrals.txt` has quadratic poles under a root of degree ≥ 9; below
+   degree 9 the older routes decide). Not touched: a root finder for these fields that uses the
+   known generators (`α`, `√f(α)`, `√f(ᾱ)` are how `KS.extFieldP` builds the field), or a
+   different primitive element, would remove the hang and the gate.
+2. **Fields of degree 16** (`1/(x(x² − 2)√(x⁹ + x + 3))`: a rational and a quadratic pole):
+   `fieldI` keeps degree ≤ 8. In Diag at irr 2 with no degree cap it took 22 s (primes ≈ 170–310
+   split completely). Same refusal as before.
+3. **`n = 4`, genus 9** (`1/(x∜(x⁷ + 2x + 5))`): decided only without the 16 s limit (23–27 s);
+   the relation pool needs `p ≳ 250`. A better shape family (functions in `y²` as well) or a
+   sieve for the residual splitting would be the next step.
+4. **w2 at 6–8 s** (positive certificates at 17 and 79; at the good prime between them the
+   relations found do not reach `Γ̄` within 6 rounds, and the pair (17, 79) needs a third prime
+   for `t = 1`): not added to `tests/integrals.txt` (over ~5 s); a target nonetheless.

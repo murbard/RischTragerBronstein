@@ -1,6 +1,7 @@
 import RischTragerBronstein.Mixed.CurveRdeSound
 import RischTragerBronstein.Mixed.RdeBounds
 import RischTragerBronstein.Computable.NestMRde0
+import RischTragerBronstein.Mixed.CurveRdeLow
 
 /-!
 # The parametric Risch equation on a curve: completeness

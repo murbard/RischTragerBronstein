@@ -5,6 +5,7 @@ import RischTragerBronstein.CLI.NK189
 import RischTragerBronstein.CLI.NK193
 import RischTragerBronstein.CLI.Eig193
 import RischTragerBronstein.CLI.Read196
+import RischTragerBronstein.CLI.Read206
 import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.CLI.Trig198
@@ -237,6 +238,12 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let (s, pre) := match a196Pre s with
     | some r => (r.1, pre ++ [r.2])
     | none => (s, pre)
+  -- (a206) roots of `x` alone beside other roots containing `x` (o015
+  -- `x^(1/3)/(1 - 3*x^(3/2))^(1/6)`): the variable `t = x^(1/L)`, `x = t^L`, in every mode
+  -- (`a206Pre`, `Uni.PW.hei_powRead`)
+  let (s, pre) := match a206Pre s with
+    | some r => (r.1, pre ++ [r.2])
+    | none => (s, pre)
   let t0 ← IO.monoMsNow
   let mut late := false
   -- (the reference decision was consulted within the time limit: it is not run again below)
@@ -459,6 +466,17 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         l.startsWith "outside the class" || l.startsWith "no answer") then
       (a198LauExp2RText s).getD lines
     else lines
+  -- (a205) an input refused: an arctangent over one radical curve `yⁿ = p(x)` (`a205AtanText`,
+  -- `Uni.atanKumA_ok`), in every mode, in its own thread for at most `RTB_MSA` milliseconds
+  -- (12000; `--no-limit`: no limit)
+  let msA := ((← IO.getEnv "RTB_MSA").bind String.toNat?).getD 12000
+  let a205R ←
+    if lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+        l.startsWith "outside the class") then
+      if limit then withLimitA msA (fun _ ↦ a205AtanStr s) else pure (some (a205AtanStr s))
+    else pure (some none)
+  if a205R.isNone then late := true
+  let lines := (a205R.getD none).getD lines
   -- (a139) the radicals of the input in the printed antiderivative (`CLI/RadSign.lean`): `y`
   -- defined from the radical of the input; a radical read up to a sign that disappears or is
   -- shared: the answer for the other sign too, each with its domain
