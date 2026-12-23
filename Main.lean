@@ -8,6 +8,7 @@ import RischTragerBronstein.CLI.Read196
 import RischTragerBronstein.CLI.Read206
 import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.EC197
+import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.Trig198
 
 /-!
@@ -225,7 +226,22 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       -- `Uni.EC197.ecSpec`), in every mode
       match a197ExpCurvePre s with
       | some r => (r.1, [r.2])
-      | none => (s, [])
+      | none =>
+        -- (a215) a curve `A(y) + eˣ B(y) = 0` read in `u = y`, the integrand with further
+        -- nodes too (`a215ExpCurvePre`, `Uni.EC215.ecrSpec`, `ecrSpecN`); a quadratic curve
+        -- with leading coefficient `q xʲ` read as a square root (`a215SqPre`,
+        -- `Uni.EC215.whereSqNM_spec`); a curve `A(y) + x B(y) = 0` with an integrand that has
+        -- logarithms or exponentials read in `u = y` (`a215XCurvePre`, `Uni.EC215.xrSpecN`),
+        -- in every mode
+        match a215ExpCurvePre s with
+        | some r => (r.1, [r.2])
+        | none =>
+          match a215SqPre s with
+          | some r => (r.1, [r.2])
+          | none =>
+            match a215XCurvePre s with
+            | some r => (r.1, [r.2])
+            | none => (s, [])
   let (s, pre) := match a163Pre s with
     | some r => (r.1, pre0 ++ [r.2])
     | none => (s, pre0)
@@ -233,6 +249,10 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let (s, pre) := match a179Pre s with
     | some r => (r.1, pre ++ [r.2])
     | none => (s, pre)
+  -- (a214) the input and the notes before the readings of a196 and a206: with `--ref`/`--nocert`
+  -- the input before them is decided when the read one is outside the class (below)
+  let sU := s
+  let preU := pre
   -- (a196) `root(A^(n j), n) = A^j`, `root(exp u, n) = exp(u/n)`, two radicals of one order
   -- merged (`sinh(u)^a cosh(u)^b = tanh(u)^a cosh(u)^(a+b)`), in every mode (`a196Pre`)
   let (s, pre) := match a196Pre s with
@@ -298,9 +318,20 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     if !limit || anti || (s.splitOn " where ").length != 2 then none
     else if !reference && !nocert then some 16000
     else if a202RadWhereGate s then some msR else none
-  let whereR ← match whereMs with
-    | some ms => withLimitA ms whereF
-    | none => pure (some (whereF ()))
+  -- (a215) a curve `c log x = F(y)`: the reading in `y` of a202 (`a202LogSwapText`) first, in
+  -- its own thread for at most 3 s (survey208 cause 2: a193's front end, which `whereF` tries
+  -- first, does not end on `(y + 1)^(-2) - 2/((y + 1)^3*(3*y^2 + 1)) where y^3 + y = log(x)`,
+  -- which the reading decides at once); with `--no-limit` the order of `whereF` alone
+  let swapR ← if limit && !anti && (s.splitOn " where ").length == 2 then
+      withLimitA 3000 (fun _ ↦ a202LogSwapText s srch (!nocert) budC)
+    else pure (some none)
+  if swapR.isNone then late := true
+  let whereR ← match swapR with
+    | some (some r) => pure (some (some r))
+    | _ =>
+      match whereMs with
+      | some ms => withLimitA ms whereF
+      | none => pure (some (whereF ()))
   if whereR.isNone then late := true
   let lines ←
     -- (a183) a non-Kummer curve over a logarithm (`… where y^3 + y = x*log(x)`): the verified
@@ -446,6 +477,29 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
           pure (ls ++ [s!"(the search for a certified antiderivative was abandoned after " ++
             s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
         | none => pure ["no answer within the time limit (16 s; --no-limit removes it)"]
+  -- (a214) `--ref`/`--nocert`: a reading of a196 or a206 (`root(exp u, n) = exp(u/n)`) that
+  -- leaves the input outside the class of the reference function: the input before these
+  -- readings, decided by the same reference function (n231, n234 of survey208:
+  -- `√(exp(atan(log(x² + 1))))`, where `rtDecideE` decides the input as typed and `--nocert` has
+  -- no route for the read `exp(atan(log(x² + 1))/2)`); its answer when it decides, in its own
+  -- thread for at most `msR` milliseconds (`--no-limit`: no limit); else the answer above
+  let unread : Option (List String) ←
+    if (reference || nocert) && s != sU &&
+        lines.any (fun (l : String) ↦ l.startsWith "outside the class") then
+      let f : Unit → List String := fun _ ↦
+        if nocert then (longSumRef sU false false).getD (refText sU false false)
+        else (longSumRef sU srch).getD (refText sU srch true budC)
+      match ← (if limit then withLimitA msR f else pure (some (f ()))) with
+      | some r => pure (if undecided r then none else some r)
+      | none =>
+        late := true
+        pure none
+    else pure none
+  let (s, pre, lines) := match unread with
+    | some r => (sU, preU ++ ["(the readings root(A^(n j), n) = A^j, root(exp(u), n) = " ++
+        "exp(u/n), x = t^L of the roots leave the input beyond the class of the reference " ++
+        "function: the decision below is the decision for the input before these readings)"], r)
+    | none => (s, pre, lines)
   -- an input that these routes do not answer: the value of the one function `uDecideS`
   -- (`uDecide0` with algebraic constants), as `--ref` prints it; not under the time limit,
   -- where the reference decision ran beside the answer or after it (`refOr`, `orRefLate`) and

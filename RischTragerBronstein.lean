@@ -2595,3 +2595,5 @@ import RischTragerBronstein.Mixed.LaurentExp2R
 import RischTragerBronstein.CLI.Trig198
 import RischTragerBronstein.Mixed.MTAtan
 import RischTragerBronstein.Mixed.AtanKum
+import RischTragerBronstein.Mixed.ExpCurve215
+import RischTragerBronstein.CLI.EC215

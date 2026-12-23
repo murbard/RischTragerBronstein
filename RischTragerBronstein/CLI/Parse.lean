@@ -8013,6 +8013,35 @@ def a171Late (p : PE) (search cert : Bool) (bud : Option A161Bud) (r : List Stri
   if r.any (fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary") then r
   else ((a171ArcRadText p search bud).orElse fun _ ↦ a171TrigSubText p search cert false bud).getD r
 
+/-- (a214) The identifier `v` replaced by `w` in a line (`v` not beside a letter, a digit or `_`:
+`sum`, `u_1` untouched). -/
+def a214RenameId (v w : Char) (l : String) : String :=
+  let cs := l.toList
+  let isW (c : Char) : Bool := c.isAlphanum || c == '_'
+  String.ofList <| (List.range cs.length).map fun (i : ℕ) ↦
+    let c := cs.getD i ' '
+    if c == v && !(i > 0 && isW (cs.getD (i - 1) ' ')) && !isW (cs.getD (i + 1) ' ') then w
+    else c
+
+/-- (a214) The lines of an antiderivative in `x` printed in `u = x^(1/k)` (`rootTrigDecide`): `x`
+renamed `u` (`renameVar`); when the antiderivative names its own variable `u` (the half-angle
+variable `u = tan(x/2)` of `trigAnti`: "elementary; antiderivative, with u = tan(x/2):", t098
+`sec(√x)²`), that one renamed `w` first, and the line naming it kept, as `(in u, with w =
+tan(u/2))`. -/
+def a214InU (ls : List String) : List String :=
+  let half := ls.any fun (l : String) ↦
+    l.startsWith "elementary" && (l.splitOn "with u = ").length > 1
+  ls.map fun (l : String) ↦
+    if l.startsWith "[certified" then
+      "[after the change of variable (hasElementaryIntegral_rescale_iff): " ++ l.drop 1
+    else if l.startsWith "elementary" then
+      if half then
+        let r := "with ".intercalate ((l.splitOn "with ").drop 1)
+        let w := renameVar "u" (a214RenameId 'u' 'w' r)
+        "  (in u, with " ++ (w.splitOn ":").headD w ++ ")"
+      else "  (in u)"
+    else if half then renameVar "u" (a214RenameId 'u' 'w' l) else renameVar "u" l
+
 /-- **Sines and cosines with a root of `x`** (`√x sin x`, `sin √x`): with `x = uᵏ`,
 `dx = k uᵏ⁻¹ du`, the integrand times `k uᵏ⁻¹` is a tree in `u`, `exp(i a(u))`, `i`, decided by
 `Tower.decideExp` / `decideExpExp`; the change of variable is inside the theorem
@@ -8037,11 +8066,7 @@ def rootTrigDecide (p0 : PE) : Option (List String) :=
           let anti : List String :=
             if !b then []
             else match ((trigAnti q).orElse fun _ ↦ expTrigAnti q).orElse fun _ ↦ towerAnti q with
-              | some ls => s!"antiderivative in u = x^(1/{k}):" :: ls.map fun (l : String) ↦
-                  if l.startsWith "[certified" then
-                    "[after the change of variable (hasElementaryIntegral_rescale_iff): " ++
-                      l.drop 1
-                  else if l.startsWith "elementary" then "  (in u)" else renameVar "u" l
+              | some ls => s!"antiderivative in u = x^(1/{k}):" :: a214InU ls
               | none => []
           some ([s!"integrand = {p0.str}; with x = u^{k}, dx = {k}*u^{k - 1} du: " ++
               renameVar "u" tw, if b then "elementary" else "not elementary",
