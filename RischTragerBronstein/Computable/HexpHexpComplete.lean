@@ -306,7 +306,9 @@ theorem hexpHexpIndepAll_complete (ι : ℚ →+* S) (hD : ∀ P : S[X], P′ = 
   unfold nonRatResidue at hcomb
   have hz : isZero (divMod (ratShiftProd (residuePolyW F.1 F.2) (HasRatRoots.ratRoots
       (findMu (simplePart F.2) (residuePolyW F.1 F.2)))) (simplePart F.2)).2 = true := by
-    simpa using hcomb
+    first
+      | simpa using hcomb
+      | exact (by simpa using hcomb : _ ∧ _).2
   have hSd := dvd_of_rem_zero' hz
   rw [toPoly_ratShiftProd] at hSd
   simp only [Rat.cast_id] at hSd
