@@ -20,3 +20,8 @@ name = "RischTragerBronstein"
 [[lean_exe]]
 name = "rtb"
 root = "Main"
+
+# (a227) the class evaluator: lake build clseval; scripts/census/census_run.py
+[[lean_exe]]
+name = "clseval"
+root = "ClassEval"
