@@ -13,6 +13,7 @@ import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.Trig198
 import RischTragerBronstein.CLI.Mono216
 import RischTragerBronstein.CLI.Exact211
+import RischTragerBronstein.CLI.EC210
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -385,7 +386,24 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- `yⁿ = G(x)` with `G` not squarefree (`a202RadWhereGate`)
   let whereF : Unit → Option (List String) := fun _ ↦
     match a202NKText s srch (!nocert) budC with
-    | some r => some r
+    | some r =>
+      -- (a210) when the non-Kummer front ends over a logarithm give no decision: a non-Kummer
+      -- curve over an exponential (`a210NKExpText`, `frontNKExpLine_sound`), the derivative
+      -- reading `f = R(y) y′` (`a210DrvText`, `frontDrvLine_sound`; "elementary" only), a curve
+      -- `F(x, y) = 0` over `ℚ(x)` with the exponentials and logarithms of the integrand as a
+      -- tower over it (`a210CurveTowerText`, `frontIntegrateZ_valid`/`_none`); with
+      -- `--ref`/`--nocert` the three under the budget `msR`, `a210Gate`)
+      if undecided r then
+        match a210NKExpText s with
+        | some r2 => some r2
+        | none =>
+          match a210DrvText s with
+          | some r2 => some r2
+          | none =>
+            match a210CurveTowerText s with
+            | some r2 => some r2
+            | none => some r
+      else some r
     | none =>
       match a193EigRedText s with
       | some r => some r
@@ -399,7 +417,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let whereMs : Option Nat :=
     if !limit || anti || (s.splitOn " where ").length != 2 then none
     else if !reference && !nocert then some 16000
-    else if a202RadWhereGate s then some msR else none
+    else if a202RadWhereGate s || a210Gate s then some msR else none
   -- (a215) a curve `c log x = F(y)`: the reading in `y` of a202 (`a202LogSwapText`) first, in
   -- its own thread for at most 3 s (survey208 cause 2: a193's front end, which `whereF` tries
   -- first, does not end on `(y + 1)^(-2) - 2/((y + 1)^3*(3*y^2 + 1)) where y^3 + y = log(x)`,

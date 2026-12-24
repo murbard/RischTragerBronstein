@@ -1385,3 +1385,66 @@ decision-only on these readings); `v` a constant after the reduction (`root(x³(
 `G₁ = 1`; the default mode answers with an antiderivative, `--ref` is outside the class, as before);
 two non-elementary classes in one sum; several different radicals in one input
 (`root(G, 6)³ + sqrt(x + 3)`: two nodes, the reading needs one).
+
+<!-- continues notes/survey194.md (after the a197 section "where-curves over an exponential read in u = y") -->
+
+## a210 (2026-12-23): exponentials over algebraic curves, the remaining hooks
+
+Inputs: survey194 w004, w015, w019 and a193 "Not done 4" (no proposer for `exactTEV`). All four
+were refused at once in every mode (0.10–0.13 s). Files: `Mixed/NKFast210.lean`,
+`Mixed/NKCandE210.lean`, `Mixed/FrontNKE210.lean`, `Mixed/DrvRead210.lean`, `Mixed/MTWitZ210.lean`,
+`CLI/EC210.lean`; `Main.lean` (`whereF`, `whereMs`).
+
+**1. Proposer for `exactTEV`** (`candsE`, `searchTEVQ`, `frontNKExp`). `exactTEV` is correct for
+every parameter; nothing computed the parameters. `candsE` repeats the computation of
+`exactWREV`/`exactWE` up to the two matrices the checker inspects: at `t = 0` the value
+`M₀ = A₀(0)/q(0)`, made upper triangular by a permutation gauge; at `t = ∞` the limit `lamCE` of
+the rescaled system; each diagonal entry is read as `p a′ + q c′/c` (`c` among `1`, the leading
+and the trailing coefficient of `a₀`; `q ∈ (1/n)ℤ`, `|q| ≤ 2`; `p` by `ratValC`) and confirmed by
+the zero test on the code the checker uses. Bases: the basis normal at infinity (`nkTc`) first —
+with it the shifts `r = 0` are accepted on every example — then the powers of `θ`; shifts in
+`{0} × {−1,0,1,2}^{n−1}`. Class reached from the command line: `nkShape && nkShape0`, curve and
+integrand polynomial in `t`. `y^3 = exp(x)*(y+1)` is not in it (two places at infinity), nor is
+`y^3 + exp(2*x)*y = …` as typed (`exp(2x)` is a second node; write `exp(x)^2`).
+
+Speed. The first version took 57 s on `y where y^3 + exp(x)*y = exp(x) + exp(x)^2`. Three
+causes, all the "function recomputed at each access" pattern: (a) `exactTG` takes the rows
+`(θⁱ)′ mod P` from a closure (N⁴ recomputations; a189 had fixed the same in `exactTLSW`):
+`exactTGF` with `mwFast`, `exactTGF_eq`; (b) the candidate thunks recomputed the data common to
+all shifts: a `Thunk`; (c) the rows were computed three times (trace check, proposer, checker):
+`nkRows` once, `traceCR`/`tgW` take them as data (`traceCR_eq`, `exactTGF_eq_tgW`), and the
+proposer works on the output of `tgW` that the checker uses. Now 2.5 s. What is left is the
+arithmetic of unreduced fractions in `F_m(t)` (`dThetaC` 1 s, rows 1.9 s, `mwFast` 3.4 s on
+`y^3 + x*exp(x)*y = …`, 14 s in all): a version of `exactTG` on reduced rows needs its
+correctness proof redone (the result is not syntactically the same), not done.
+
+**2. w015, w019: the derivative reading** (`drvFind`, `drvChk`, `drv_elem`, `frontDrv`). Neither
+curve is in a decider's class (w015: two places above `t = 0`; w019: `eˣ` in the coefficient of
+`y`, two places at infinity), and neither is a curve over `ℚ(x)`. Both integrands are `R(y) y′`:
+`R = −Nu P_Y/(De P^δ)` reduced over the field of codes must have rational coefficients; the check
+is `Nu s(y) ≡ r(y) y′ De` modulo the curve (`zeroModR`, `y′` from `dThetaC`) and `s ≠ 0`. Then
+`∫ = ∫ R(u) du` at `u = y` (rescaling by `1/y′`, `hasElementaryIntegral_rational_in`). `s(y) ≠ 0`
+needs no squarefreeness: a root of a non-zero rational polynomial is algebraic over `ℚ`, so its
+derivative is `0` (`deriv_eq_zero_of_ratRoot`, via the minimal polynomial), against `y′ ≠ 0`.
+The theorem keeps the hypothesis `y′ ≠ 0` (a constant root of the curve is not excluded by a
+check; the certificate line says so). Only "elementary" answers. 1–2 s.
+
+**3. w004: the tower over a curve** (`a210CurveTowerText`). `integrateTc` already was the
+integrator of this class; it had no hook for integrands with nodes. Hooked as written it answered
+"not elementary" fast (0.5 s on `y*exp(x) where y^3 + y = x`) but took 83 s on the elementary
+`exp(x)*(3*y^4/4 + y^2/2 + y)` on the same curve: after the exponential level leaves the
+remainder `0`, `elMW` still runs `decideTotal` on it (27 s: the field of the branch points, of
+degree 8, is built first) and `ADW.render` searches its antiderivative again (55 s). `elMWz`
+returns at the base when the codes handed to `decideTotal` are those of the zero code;
+`elMWz_elMW`: its answer at bound `N` is `elMW`'s at bound `max N N₀`, where `decideTotal`
+answers `true` on zero at `N₀` (`decideTotal_zero`, from `elM_decides_any` on a base realization);
+so `frontIntegrateZ_valid`/`_none` follow from the theorems of `frontIntegrate`. Now 1–2 s on
+`y³ ± y = x` (also one logarithm: `log(x)/(3*y^2+1) + y/x`). w004 itself: elementary, `y·eˣ`, in
+104 s with `--no-limit`; `perf` shows only rational arithmetic (`gmpn_hgcd2` 23 %, i.e.
+normalising huge rationals) under `GPoly.add/mul`: coefficient growth in the Risch equation on
+the genus-1 curve with the denominator `F_y`, not a recomputation. Not fixed.
+
+Budget: these routes have no clock, so in `--ref`/`--nocert` `whereF` runs under `msR` when
+`a210Gate` reads the input (in the other modes it already ran under 16 s). An input of these
+shapes that is not decided is now answered "no answer within the time limit" after 15–16 s
+instead of "unsupported" at once (w004; `y*log(x) where y^3 + y = x`; quartic and quintic curves).
