@@ -223,3 +223,88 @@ radicands with integer exponents).
 ## a193 (2026-12-21): characters failing `HJ` on yⁿ = G
 
 Part B of a193 (the reduction `v = y^d/ρ`, `v^{n/d} = G₁`, modules `Mixed/EigRed193.lean` and `CLI/Eig193.lean`) is written up in `notes/survey174.md`, section "a193".
+
+<!-- continues notes/one-radical-speed-notes.md (a new section at its end); refers to notes/survey194.md cause 7 and notes/survey208.md items 7, 8 -->
+
+## a216 (2026-12-23): products of radicals of different radicands; powers of a Möbius radical
+
+### What was measured first (main binary at fdda48d, Hyperstack VM)
+
+| input | default | `--total` | `--ref` | `--nocert` |
+|---|---|---|---|---|
+| w190 `√(x+1)∛(x−1)/(x²+1)` | no answer 16 s | no answer 16 s | timeout 25 s | timeout 25 s |
+| w191 `(x³(x−1)²)^{1/5}/(x+1)` | no answer 16 s | no answer 16 s | timeout | timeout |
+| w192 `√(x²+1)∛(x³+x+1)/x` | no answer 16 s | outside 16 s | timeout | timeout |
+| w197 `√x∛(x+1)⁶√(x+2)/(x(x+1))` | unsupported 5.4 s | outside 4.9 s | outside 2.4 s | outside 2.4 s |
+| f028 `√(x + √(3x³+x²+x+3))` | unsupported | outside | outside | outside |
+| r1100 `121√11 x^{5/2}(7x²+5)/(3x²+2)^{9/4}` | unsupported 16 s | outside 16 s | timeout | timeout |
+| r1101 `… /(3x²+2)^{7/4}` | unsupported 16 s | outside 16 s | timeout | timeout |
+| r1300 | unsupported 7.4 s | outside | outside | outside |
+
+Monomial products with one Chebyshev shape (`√x (x³+1)^{1/4}`, `√(x+1)(x²+1)^{1/3}`,
+`(7x²+4x+3)/(6√(x+1)(x²+1)^{2/3})`, `(x−1)^{1/3}√(x²+1)`) were already decided in 0.1–0.3 s by
+`twoRadDecide`; the open ones are products with a rational factor that is not a monomial
+(r1101: `7x²+5`; w190: `1/(x²+1)`).
+
+### Three readings tried, two kept
+
+1. **`Uni.monoRead`** (the product as `c'·ᴸ√A`, `Mixed/MonoRad.lean`): for r1101 the radical is
+   `⁴√(11² x² (3x²+2)³)`; `uDecide`'s one-radical routes decide it (E, 3.5–5.2 s in the four modes).
+   The field of the reading is smaller than the field of the input, hence `subRoots_spec`
+   (finite extension, `hasElementaryIntegral_elementary_iff`).
+   Wiring detail: the 1 s probes on the input run in threads that are not interrupted; when
+   one is left running, `answer` must return `late = true` or the process does not exit after
+   printing (seen as `--ref`/`--nocert` timeouts with the answer printed in 12 ms).
+2. **`Uni.uDecideRQJM`** (`Mixed/RadMobPow216.lean`): `RQ.mobNorm` (a97) required the exponents
+   modulo `n` to be `±1`. w191 has residues `3, 2 (mod 5)`: `y = (x−1)·w³`, `w⁵ = x/(x−1)`. The
+   new element is `w = (y sd/sn)ᵘ/(r₀/r₁)ᵛ`, `j u = 1 + v n` (`rqj_alg`). With reading 1 this
+   would also decide `x^{3/5}(x−1)^{2/5}/(x+1)` (typed as two radicals) in every mode (measured:
+   E 5.1 / 5.1 / 1.2 / 1.1 s with the `twoRadDecide` probe alone); with the final probe, which
+   also asks the total deciders of the reference function, the input stays on its old route
+   (`--nocert` E 0.5 s, the three other modes no answer, as before). The probe was widened
+   because the reading slowed a suite vector, `1/((x−1)^{1/4}(x³+x²+x+1)^{1/4})` (`prodCheb`,
+   5 ms on the input; with the reading the default mode passed 20 s under load). A mode-aware
+   probe (keep the input only if the mode at hand decides it quickly) would give both.
+3. **`Uni.LR216.hei_linRead`** (`t = (αx+β)^{1/L}` as the variable, `Mixed/LinRoot216.lean`,
+   proved in the germ fields by composing a162's `hei_affR`, a206's `hei_powX` and a183's
+   `hei_germ_eq'`): as a pre-reading of `Main.answer` it gave r1101 as `2t⁶(7t⁴+5)/(3t⁴+2)^{7/4}`,
+   which only `--ref` decides (8 s, `uDecideTw191`: `4 | deg`, twist by `27^{1/4}`, a field of
+   degree 8); default and `--total` stop at 16 s, `--nocert` at 25 s, and it took
+   `x^{3/5}(x−1)^{2/5}/(x+1)` away from `linRadMobDecide` in `--nocert`. Not wired. The theorem is
+   kept: it is the reading that turns w190 into one square root (below).
+
+### Why w190 stays open
+
+`s = √(x+1)`, `c = ∛(x−1)` satisfy `s² = c³ + 2`: the field is the function field of that
+elliptic curve (j = 0) and the integrand is `3c³ s/((c³+1)²+1) dc`: one square root over
+`ℚ(c)`, 12 simple poles over `c³ = −1 ± i`. The automorphism `τ : (c, s) ↦ (ζ₃c, −s)` permutes
+the six poles over `c³ = −1 + i` and multiplies the residue by `−ζ₃`; the residue divisor of a
+basis element is `(4 − 2ε)·P` for a sixth root of unity `ε ∈ End(E)`, `P = (c₀, √(1+i))`. So
+the integral is elementary iff `P` is a torsion point of `y² = x³ + 2` over a field of degree
+12 (it is surely not; not proved here). In the tool: `--ref` on the `c`-form says `search budget
+exhausted at step 0: the front end supPts over a number field of degree 12, with an order search
+of bound 80 (not run: degree over 10)`; the default mode with `--no-limit` did not answer in
+170 s (Mac, main binary). What is needed is a non-torsion certificate for one point of a
+genus-1 curve over a field of degree 12 by reduction modulo two primes of degree 1 (a192's
+`torsDecideNT` with a207's `nfRedAt`), whose gates now exclude genus 1 with irrational poles
+of degree 6. w192 and w197 are worse: no linear radicand to remove (w192), or three radicals
+whose product radical `⁶√(x³(x+1)²(x+2))` is a genus-1 curve with a non-squarefree radicand
+(`uDecide`: outside the class, 2 s).
+
+### survey208 item 7: roots over towers whose radicand mixes `x` with the monomial
+
+Read from the answers of the tool and from the class definitions of a182/a187/a190 (README);
+no profiling was done.
+
+| input | what it is | where the Kummer routes stop |
+|---|---|---|
+| w034 `2(−2xeˣ − 3eˣ − 3 log x − 2)/(3x³(eˣ + log x)^{7/3})` | `(x⁻²(eˣ+log x)^{−4/3})′`, E | refused by `xlRefuse` (3.5 s). In a182's setting `θ³ = A = t + log x`, the component is `B θ²/A³`: a pole of order `l = 3`. a187's proposer `krPropose` does one Hermite step (`l = 2`, `deg A = 1`); a190's series criterion only answers N and has no rational branch here (`A(0) = log x` is not a rational times a cube). The README of a190 lists `1/(eˣ + log x)^{7/3}` as not done for the same reason. Needed: the Hermite step of `krPropose` iterated for `l ≥ 3` (the checker `krCert_correct` already accepts any `Y`). |
+| w038 = w034 `+ √(log x)` | E + N | two different radicals in a sum: `outside the class of uDecide` (10 s); no term-wise split when the terms have different radicals over a tower. |
+| w042 `(1/3 + 1/(3x))/((x+log x)^{2/3}(∛(x+log x) − 2)) + eˣ/√x` | `(log(∛(x+log x) − 2))′ + eˣ/√x`, E + N | timeout. The first term is a root over a **logarithm** on top (`θ³ = t + x`, `t = log x`) with the pole factor `θ − 2` (i.e. `t = 8 − x`, a non-constant pole): a182/a187/a190 require `t = exp g` on top and denominators `tᵏAˡ` only. |
+| w190@208 `(3y² − eˣ − 1)/(3y²(y − x)²)`, `y³ = x + eˣ` | `(1/(y − x))′`, E | timeout. The pole is at `y = x`, i.e. `t = x³ − x`: not a zero of `A = t + x` and not `t = 0`, so the component is not of the shape `B θʲ/(tᵏAˡ)`. It is the "ordinary pole `t = c`, `c` non-constant" case (KY/KZ/KB deciders exist in the library; no front end reaches them from this input in time). Note `t = y³ − x`: the field is `ℚ(x, y)` with `y′ = (1 + y³ − x)/(3y²)`; a197's reading in `u = y` needs `P(y) = c eˣ` with `P` over `ℚ`, and here `P` contains `x`. |
+| w211@208 (the same curve, `(y − 1)²` below, times `eˣ`) | E | as w190@208, pole at `t = 1 − x`; `--ref` 19.3 s at survey time, timeout at load. |
+
+Common cause: in all five the radicand is `t + r(x)` or `t + log x`, of degree 1 in the top
+monomial with a coefficient from below, and the poles of the integrand are at non-constant
+values of `t` or of order ≥ 3 at the zero of `A`. The Kummer series/certificate routes cover
+poles at `t = 0`, `t = ∞` and at the zeros of `A` up to order 2.

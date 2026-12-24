@@ -326,6 +326,7 @@ import RischTragerBronstein.Mixed.KumTwist191
 import RischTragerBronstein.Mixed.TorsCantor
 import RischTragerBronstein.Mixed.AtanKum
 import RischTragerBronstein.Mixed.TorsIndex
+import RischTragerBronstein.Mixed.RadMobPow216
 /-!
 # Text input for the integrator
 
@@ -13423,6 +13424,20 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "computed by the library from the rational roots, RQ.mobNorm), r0/r1 a Moebius " ++
               "transformation of x, then uDecideMob: w = root(r0/r1, n) as the variable " ++
               "(uDecideRQ_spec, uDecideMob_spec, uDecideRQM_spec)]"])
+        | none =>
+        -- (a216) one radical of `c ∏ (x − αᵢ)^{eᵢ}` whose exponents reduced modulo the order are
+        -- `j` at one root and `n − j` at another, `j` prime to `n`
+        -- (`⁵√(x³ (x − 1)²) = (x − 1) ⁵√(x/(x − 1))³`): a power of a radical of a Moebius
+        -- transformation, read by `uDecideMob` (`uDecideRQJM_spec`)
+        match (if Uni.mobAlgEarly ue then none else Uni.uDecideRQJM (uSearchU search) radC ue) with
+        | some b => some (["integrand = " ++ p.str, ans b] ++
+            ["[certified decision: the value of uDecideRQJM on the parsed expression: root(a, n) " ++
+              "= root(r0/r1, n)^j * sn/sd with N r1^j sd^n = D r0^j sn^n and j u = 1 + v n " ++
+              "checked (a = N/D; the data computed by the library from the rational roots, " ++
+              "RQ.mobNormJ), r0/r1 a Moebius transformation of x; w = (y sd/sn)^u/(r0/r1)^v " ++
+              "is a root of order n of r0/r1 with w^j sn/sd = y, in the field of the input; " ++
+              "then uDecideMob: w as the variable (uDecideRQJ_spec, uDecideMob_spec, " ++
+              "uDecideRQJM_spec)]"])
         | none =>
         -- one radical of mixed multiplicities with a rational branch point: a cover on which
         -- the radicand is squarefree of degree prime to the order, before the decision on the

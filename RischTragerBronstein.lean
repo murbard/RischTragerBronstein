@@ -2597,3 +2597,7 @@ import RischTragerBronstein.Mixed.MTAtan
 import RischTragerBronstein.Mixed.AtanKum
 import RischTragerBronstein.Mixed.ExpCurve215
 import RischTragerBronstein.CLI.EC215
+import RischTragerBronstein.Mixed.LinRoot216
+import RischTragerBronstein.Mixed.RadMobPow216
+import RischTragerBronstein.Mixed.MonoRad
+import RischTragerBronstein.CLI.Mono216

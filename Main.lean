@@ -10,6 +10,7 @@ import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.Trig198
+import RischTragerBronstein.CLI.Mono216
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -61,6 +62,25 @@ def withLimitA {α : Type} (ms : Nat) (f : Unit → α) : IO (Option α) := do
     IO.sleep step
     if step < 20 then step := step + 1
   return none
+
+/-- (a216) `f ()` and `g ()` in two dedicated threads for at most `ms` milliseconds:
+`some true` as soon as one of them has finished with `true`, `some false` when both have
+finished with `false`, `none` otherwise (the threads are not interrupted); and whether a
+thread is left running. -/
+def eitherLimitA (ms : Nat) (f g : Unit → Bool) : IO (Option Bool × Bool) := do
+  let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
+  let tg := Task.spawn (prio := .dedicated) fun _ ↦ g ()
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  repeat
+    let df ← IO.hasFinished tf
+    let dg ← IO.hasFinished tg
+    if (df && tf.get) || (dg && tg.get) then return (some true, !(df && dg))
+    if df && dg then return (some false, false)
+    if (← IO.monoMsNow) - t0 > ms then return (none, true)
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return (none, true)
 
 /-- (a202) `f ()`; on one root over a tower of at least two exponentials and logarithms
 (`a202TowerGate`) with `lim`, in its own thread for at most `ms` milliseconds: then the refusal
@@ -264,8 +284,24 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let (s, pre) := match a206Pre s with
     | some r => (r.1, pre ++ [r.2])
     | none => (s, pre)
+  -- (a216) a product of radicals of different radicands read as one radical (`a216MonoPre`,
+  -- `Uni.monoRead_spec`), in every mode; the routes of two radicals (`twoRadDecide`) and the
+  -- total deciders of the reference function (`refText s false false`) on the input first, for
+  -- at most 1 s: they decide `x^(5/2)(7x² + 5)/(3x² + 2)^(9/4)` and
+  -- `1/((x - 1)^(1/4)(x³ + x² + x + 1)^(1/4))` (`prodCheb`) at once, which the reading would
+  -- make slow
+  -- (`late216`: that computation was left running)
+  let (s, pre, late216) ← match a216MonoPre s with
+    | some r => do
+      let (quick, left) ← eitherLimitA 1000
+        (fun _ ↦ match parse s with
+          | .ok p => (twoRadDecide p).isSome
+          | .error _ => false)
+        (fun _ ↦ a155Decided (refText s false false))
+      pure (if quick == some true then (s, pre, left) else (r.1, pre ++ [r.2], left))
+    | none => pure (s, pre, false)
   let t0 ← IO.monoMsNow
-  let mut late := false
+  let mut late := late216
   -- (the reference decision was consulted within the time limit: it is not run again below)
   let mut refTried := false
   -- the curve front end: the certificate search as in the mode (`--nocert`: none; `--ref`: none
