@@ -565,3 +565,75 @@ used by `rootTrigDecide`).
   `a147SqText`, `termwiseRef`), each running the proposal search of `Uni.AP`
   (`Mixed/UnifiedAntiProp.lean`, Gaussian elimination) on the same part. A memo of that search
   across the readings would bring it to a few seconds; not attempted.
+
+<!-- continues notes/survey208.md (after the sections of a214–a216); the profiling recipe also
+     belongs with notes/explog-speed-notes.md -->
+
+## a217 (2026-12-24): response time of non-answers and of the routes added in round 8
+
+### What was wrong
+Round 8 added readings and routes in three shapes, each of which can turn an instant refusal
+into a long non-answer:
+
+1. **A reading replaces the input** (a215 `a215SqPre`, `a215XCurvePre`; a216 `a216MonoPre`). When
+   the deciders do not end on the read input, the input pays their clocks (16 s; 30–60 s with
+   `--ref`), although it was refused at once as typed (`… where x*y^2 + y = exp(x)` with a pole
+   in `y`; `sqrt(x)*(x + 1)^(1/3)*(x + 2)^(1/6)/(x*(x + 1))`).
+2. **A route under a clock before the others** (a212, 4 s) or **after the others** (a211, 10 s;
+   a205, 12 s): every refusal of a gated input comes that much later, and an input that the late
+   route decides at once waits for the clocks of everything before it.
+3. **A route without a clock inside a clocked block** (a210's three routes inside `whereF`): an
+   undecided input uses the whole 15–16 s.
+
+### What was done (all in `Main.lean`, `answer`)
+* `raceRead ms limit A B (ms0)`: `A` and `B` in two threads; the first decision is the answer;
+  `A` ended without a decision → `B`; `B` ended without a decision → `A` is awaited until `ms`
+  after the start, then `B`'s refusal. With `ms0 > 0` a decision of `A` is taken only from `ms0`
+  on while `B` runs, and `B`'s decision is preferred (`A` a bare decision, `B` the full answer).
+  `--no-limit`: `A`, then `B`.
+* `answer` = `a217Read1` (a179/a197/a215 readings; pure) → `answerRest` (`a217Read2`: a163, a179,
+  a196, a206; then a216) → `answerCore` (a211 beside) → `answerCore1` (a212 beside) →
+  `answerCore0` (the former body). The races:
+  - a215 Sq/XCurve reading vs the input as typed, `RTB_MS215` (5000 `--ref`/`--nocert`, 8000
+    otherwise: `vE09`-type inputs need 3 s resp. 5.7 s);
+  - a216 reading vs the input before it, `RTB_MS216` 6000; the refusal of the reading when the
+    input as typed has not ended by then (`aEnds`; `sqrt(x + 1)*(x - 1)^(1/3)/(x^2 + 1)` with
+    `--ref`: the input as typed runs over 70 s). The 1 s probe of a216 is gone under the limit
+    (kept for `--no-limit`): it cost up to 1 s before every reading — outside the clock that
+    `--time` printed — and where it decided, the input alone did not always end in the modes
+    other than `--nocert` (`x^(3/5)*(x - 1)^(2/5)/(x + 1)`: no answer in 16 s, over 70 s with
+    `--ref`; now 0.2 s / 0.01 s). The read input takes a certified "elementary" as with
+    `RTB_EARLYE=1` (default) and from 1 s (`--total`): no antiderivative is to come on these,
+    and the r1101 vectors sat at 1 + 4 s for nothing;
+  - a212 (`m212 = 1`: that route alone) vs the rest (`m212 = 2`), `RTB_MS212` 4000;
+  - a211 (`a211Text`, started after 0.1 s) vs the rest, `RTB_MSX` 5000, `ms0 = RTB_MSE` (1000
+    with `--ref`/`--nocert`).
+* a210: `whereF` marks an undecided non-Kummer answer (`a210?`); the three routes then run under
+  `RTB_MS210` (7000). Decided inputs of a210 need ≤ 1.9 s (vectors), 6 s (`x` in a coefficient).
+
+### What the a211 route turned out to decide
+Run beside the readings, `a211Text` decides the survey208 inputs that a215 left open on
+quadratic curves over `eˣ` — they are exact derivatives of a factor of the integrand:
+`x036` (`F = 1/(y − x)`), `vE07` (`1/(y + 1)`), `w188` (`1/(y + 1)` on `y² + y eˣ = x`), `x028`
+(`log(y² + y + 1)` on `x y + y² = eˣ`), and n020 (`(x + √(x + log x))/(eˣ + 1)` differentiated)
+in 20 ms of computation. All five are vectors now (1.0 s with `--ref`/`--nocert`, 4.0 s
+otherwise: the wait `RTB_MSE` for an antiderivative from the other routes).
+
+### Recomputation found by sampling (macOS `sample`, summarised by `sampsum.py`)
+Recipe: `rtb … &; sample $pid 10 -file out`; inclusive counts per `lp_RischTragerBronstein_*`
+symbol. Findings on the slowest vectors of `tests/baseline*.txt`:
+
+| vector | where the time is | action |
+|---|---|---|
+| `1/((x²−2x+3)^(21/2)(2x²+x+1)^10)`, `1/((3−2x)^(21/2)(…)^10)` | 4.3 of 5.8 s in two failing candidate searches: `PS.polePts → CPoly.ratRootsF` (every divisor of `3²¹`, `2³¹` evaluated on the expanded denominator), `HL.placesOf → Kron.factorQ` on the expanded power | `Mixed/PoleGate217.lean`: squarefree part first. `--ref` 4.8 → 0.9 s, 4.1 → 0.5 s |
+| n233-type refusals (a root among ≤ 8 nodes, end of the chain) | `a143Text`: `AP.propOf` run by `apRun`, again by `apRunC`, again by `apDepRun`/`apDepRunC` | `Mixed/AntiPropShare217.lean`: thunks shared. n233 `--ref` 21.6 → 15.1 s. A memo across readings does not apply: the ten calls of `a143Text` on n233 are on nine different expressions |
+| `root(2x^6+1, 6)`, `x*y/(y + x) where y**3 = …` | `kumCertsT`: every candidate certificate recompiles the integrand (`KumCert.run → kumRaw → comp0`, 45–80 % of the samples) | **not done**: `KumCert.run` and its soundness proofs take the tree, not its code |
+| `sqrt(exp(5x)−exp(3x)+log²x)/(…)`, `exp(x)/(exp(3x)+sin x)`, `log(x) tan³(x²+x)`, … | `GPoly.mul/add/divModAux` under `pellDSearch`, `residueCheck`, `hermiteLoop` (generic coefficient arithmetic through `COps`) | none: computation, not recomputation (see explog-speed-notes) |
+| a209's level-2 input | `a193NKText` (`frontNKLogP`, `redL`) then `P209.finResFind` on the same reduction | **not done** (a193's interface) |
+| default-mode answers at 4.0–5.x s | the wait `RTB_MSE` for an antiderivative after a certified "elementary" | policy, unchanged |
+
+### Left
+* The budgets are clocks: under load an input near a budget loses its answer (`o036` needs
+  2.5 s of the 5 s of `RTB_MSX`; a210's `x`-in-a-coefficient case 6 of 7 s).
+* `w196` (`x y² + y³ = log x`), `w190`, `w192`, r1100: 15–17 s non-answers as before round 8.
+* The late route a205 (`RTB_MSA`, 12 s) still runs after the others.

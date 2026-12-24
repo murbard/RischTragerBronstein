@@ -271,22 +271,21 @@ def orRefLate (s : String) (t0 msMax : Nat) (ls : List String) : IO (List String
     if step < 20 then step := step + 1
   return (ls, true)
 
-/-- Print the answer; `true` if a computation is left running in its thread. -/
-def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
-    (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
-    (nocert : Bool := false) : IO Bool := do
-  IO.println ("∫ " ++ s ++ " dx")
+/-- (a217) The readings of a `where` curve before every mode (a179, a197, a215): the read input,
+the note, and whether the reading is one of `a215SqPre`, `a215XCurvePre` (then `answer` gives
+the read input a budget beside the input as typed, `raceRead`). -/
+def a217Read1 (s : String) : String × List String × Bool :=
   -- (a163) compositions with inverse functions read first (`a163Pre`: `atanh(tanh u) = u`,
   -- `cos(k atan L) = C_k(L)/√(1 + L²)ᵏ`, … identities of the real functions), in every mode
   -- (a179) a `where` curve with exponentials or logarithms read as a radical (`a179WherePre`),
   -- in every mode
-  let (s, pre0) := match a179WherePre s with
-    | some r => (r.1, [r.2])
+  match a179WherePre s with
+    | some r => (r.1, [r.2], false)
     | none =>
       -- (a197) a curve `P(y) = c eˣ` over `ℚ` read in the variable `u = y` (`a197ExpCurvePre`,
       -- `Uni.EC197.ecSpec`), in every mode
       match a197ExpCurvePre s with
-      | some r => (r.1, [r.2])
+      | some r => (r.1, [r.2], false)
       | none =>
         -- (a215) a curve `A(y) + eˣ B(y) = 0` read in `u = y`, the integrand with further
         -- nodes too (`a215ExpCurvePre`, `Uni.EC215.ecrSpec`, `ecrSpecN`); a quadratic curve
@@ -295,14 +294,18 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         -- logarithms or exponentials read in `u = y` (`a215XCurvePre`, `Uni.EC215.xrSpecN`),
         -- in every mode
         match a215ExpCurvePre s with
-        | some r => (r.1, [r.2])
+        | some r => (r.1, [r.2], false)
         | none =>
           match a215SqPre s with
-          | some r => (r.1, [r.2])
+          | some r => (r.1, [r.2], true)
           | none =>
             match a215XCurvePre s with
-            | some r => (r.1, [r.2])
-            | none => (s, [])
+            | some r => (r.1, [r.2], true)
+            | none => (s, [], false)
+
+/-- (a217) The readings of a163, a179, a196, a206 of the integrand, before every mode: the read
+input and its notes, and the input and the notes before the readings of a196 and a206 (a214). -/
+def a217Read2 (s : String) (pre0 : List String) : String × List String × String × List String :=
   let (s, pre) := match a163Pre s with
     | some r => (r.1, pre0 ++ [r.2])
     | none => (s, pre0)
@@ -325,22 +328,16 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let (s, pre) := match a206Pre s with
     | some r => (r.1, pre ++ [r.2])
     | none => (s, pre)
-  -- (a216) a product of radicals of different radicands read as one radical (`a216MonoPre`,
-  -- `Uni.monoRead_spec`), in every mode; the routes of two radicals (`twoRadDecide`) and the
-  -- total deciders of the reference function (`refText s false false`) on the input first, for
-  -- at most 1 s: they decide `x^(5/2)(7x² + 5)/(3x² + 2)^(9/4)` and
-  -- `1/((x - 1)^(1/4)(x³ + x² + x + 1)^(1/4))` (`prodCheb`) at once, which the reading would
-  -- make slow
-  -- (`late216`: that computation was left running)
-  let (s, pre, late216) ← match a216MonoPre s with
-    | some r => do
-      let (quick, left) ← eitherLimitA 1000
-        (fun _ ↦ match parse s with
-          | .ok p => (twoRadDecide p).isSome
-          | .error _ => false)
-        (fun _ ↦ a155Decided (refText s false false))
-      pure (if quick == some true then (s, pre, left) else (r.1, pre ++ [r.2], left))
-    | none => pure (s, pre, false)
+  (s, pre, sU, preU)
+
+/-- (a217) The answer lines of the read input `s` (notes `pre`; `sU`, `preU`: the input and the
+notes before the readings of a196 and a206), and whether a computation is left running in its
+thread. `late216`: a computation of the probe of a216 was left running; `early216`: the input is
+the reading of a216 (a certified "elementary" of the decision routes is then taken as soon as
+the search for a certified antiderivative has ended without one, as with `RTB_EARLYE=1`). -/
+def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
+    (preU : List String) (late216 early216 : Bool)
+    (total anti limit quickOnly reference nocert : Bool) : IO (List String × Bool) := do
   let t0 ← IO.monoMsNow
   let mut late := late216
   -- (the reference decision was consulted within the time limit: it is not run again below)
@@ -355,6 +352,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let msG := ((← IO.getEnv "RTB_MSG").bind String.toNat?).getD 100
   let msH := ((← IO.getEnv "RTB_MSH").bind String.toNat?).getD 1000
   let msE := ((← IO.getEnv "RTB_MSE").bind String.toNat?).getD 4000
+  -- (a217) the reading of a216 in the strict mode: 1000 (no antiderivative is to come)
+  let msE := if early216 && total then min msE 1000 else msE
   -- (a196) the time given to the routes of a182 and a187 before the others (milliseconds)
   let msK := ((← IO.getEnv "RTB_MSK").bind String.toNat?).getD 3000
   -- (a213) the time given to the criteria of a190 and a213 on a deep tower, beside these
@@ -366,7 +365,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- (a179) `RTB_EARLYE=1`: a certified "elementary" of the decision routes is taken as soon as
   -- the certified antiderivative alone has ended without one (not the default: on the test
   -- suite 59 answers lose the antiderivative that the full answer brings between then and `msE`)
-  let earlyE := (← IO.getEnv "RTB_EARLYE") == some "1"
+  let earlyE := early216 || (← IO.getEnv "RTB_EARLYE") == some "1"
   -- (a175) the search budget of `rtb --ref` for a radical curve `… where yⁿ = p(x)` too
   let noBC := (← IO.getEnv "RTB_NOBUDGET").isSome
   let bcC := ((← IO.getEnv "RTB_BCAP").bind String.toNat?).getD A161Bud.dflt.bcap
@@ -376,7 +375,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     if reference && !nocert && !noBC then some ⟨bcC, dcC, mcC⟩ else none
   -- (a198) the route of `a198LogTrigText`, in its own thread for at most 4 s (`--no-limit`: no
   -- limit); when it has not ended then, the other routes follow
-  let a198E ← if limit then withLimitA 4000 (fun _ ↦ a198LogTrigText s)
+  let a198E ← if m212 == 1 then pure (some none)
+    else if limit then withLimitA 4000 (fun _ ↦ a198LogTrigText s)
     else pure (some (a198LogTrigText s))
   if a198E.isNone then late := true
   -- (a202) the `where` routes and the curve front end (`whereF`, in the order of the chain
@@ -393,17 +393,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       -- `F(x, y) = 0` over `ℚ(x)` with the exponentials and logarithms of the integrand as a
       -- tower over it (`a210CurveTowerText`, `frontIntegrateZ_valid`/`_none`); with
       -- `--ref`/`--nocert` the three under the budget `msR`, `a210Gate`)
-      if undecided r then
-        match a210NKExpText s with
-        | some r2 => some r2
-        | none =>
-          match a210DrvText s with
-          | some r2 => some r2
-          | none =>
-            match a210CurveTowerText s with
-            | some r2 => some r2
-            | none => some r
-      else some r
+      -- (a217) the three after `whereF`, in their own thread for at most `RTB_MS210`
+      -- milliseconds (below; the mark `a210?` asks for them)
+      if undecided r then some (r ++ ["a210?"]) else some r
     | none =>
       match a193EigRedText s with
       | some r => some r
@@ -422,27 +414,54 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- its own thread for at most 3 s (survey208 cause 2: a193's front end, which `whereF` tries
   -- first, does not end on `(y + 1)^(-2) - 2/((y + 1)^3*(3*y^2 + 1)) where y^3 + y = log(x)`,
   -- which the reading decides at once); with `--no-limit` the order of `whereF` alone
-  let swapR ← if limit && !anti && (s.splitOn " where ").length == 2 then
+  let swapR ← if m212 != 1 && limit && !anti && (s.splitOn " where ").length == 2 then
       withLimitA 3000 (fun _ ↦ a202LogSwapText s srch (!nocert) budC)
     else pure (some none)
   if swapR.isNone then late := true
   let whereR ← match swapR with
     | some (some r) => pure (some (some r))
     | _ =>
+      if m212 == 1 then pure (some none) else
       match whereMs with
       | some ms => withLimitA ms whereF
       | none => pure (some (whereF ()))
   if whereR.isNone then late := true
+  -- (a217) the routes of a210 (asked for by `whereF`: the mark `a210?`), in their own thread
+  -- for at most `RTB_MS210` milliseconds (7000; `--no-limit`: no limit): the exact part over an
+  -- exponential and the total integrator over a curve have no clock, and an input that they do
+  -- not decide (`y where y^4 + exp(x)*y = exp(x) + exp(x)^3`, a tower over a curve of genus 1)
+  -- took the whole 15–16 s of the `where` routes where it was refused at once
+  let ms210 := ((← IO.getEnv "RTB_MS210").bind String.toNat?).getD 7000
+  let whereR ← match whereR with
+    | some (some r) =>
+      if r.getLast? != some "a210?" then pure whereR
+      else
+        let r := r.dropLast
+        let f210 : Unit → Option (List String) := fun _ ↦
+          match a210NKExpText s with
+          | some r2 => some r2
+          | none =>
+            match a210DrvText s with
+            | some r2 => some r2
+            | none => a210CurveTowerText s
+        if !limit then pure (some (some ((f210 ()).getD r)))
+        else match ← withLimitA ms210 f210 with
+          | some r2 => pure (some (some (r2.getD r)))
+          | none =>
+            late := true
+            pure (some (some r))
+    | _ => pure whereR
   -- (a212) eigen-terms on `yⁿ = G` that a189/a193 refuse, some power of the radical on a
-  -- radical of lower order (`a212RootGate`): `Uni.KR212.uDecideKRT` (`a212RootText`), in its own
-  -- thread for at most `RTB_MS212` milliseconds (4000; `--no-limit`: no limit); when it has not
-  -- ended then, the other routes follow
-  let ms212 := ((← IO.getEnv "RTB_MS212").bind String.toNat?).getD 4000
-  let a212E ←
-    if anti || whereR != some none || !a212RootGate s then pure (some none)
-    else if limit then withLimitA ms212 (fun _ ↦ a212RootText s srch (!nocert))
-    else pure (some (a212RootText s srch (!nocert)))
-  if a212E.isNone then late := true
+  -- radical of lower order (`a212RootGate`): `Uni.KR212.uDecideKRT` (`a212RootText`); without
+  -- the limit before the other routes; (a217) with the limit beside them (`answerCore`,
+  -- `m212 = 1`: this route alone; `m212 = 2`: the other routes alone), not before them for 4 s
+  let a212E : Option (Option (List String)) :=
+    if anti || whereR != some none || !a212RootGate s || m212 == 2 then some none
+    else some (a212RootText s srch (!nocert))
+  if m212 == 1 then
+    match a212E with
+    | some (some r) => if undecided r then return (["no answer"], false)
+    | _ => return (["no answer"], false)
   let lines ←
     -- (a183) a non-Kummer curve over a logarithm (`… where y^3 + y = x*log(x)`): the verified
     -- front end `frontNKLogW`, the same in every mode (`a183NKText`); (a189) `frontNKLogR`:
@@ -657,15 +676,14 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- integrand, plus logarithmic terms, alone or beside one term that the reference function
   -- decides (`a211Text`, `Uni.EP211.epDecide_ok`), in every mode, in its own thread for at most
   -- `RTB_MSX` milliseconds (10000; `--no-limit`: no limit)
-  let msX := ((← IO.getEnv "RTB_MSX").bind String.toNat?).getD 10000
-  let a211R ←
-    if lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+  -- (a217) with the limit this route runs beside the others from the start (`answerCore`,
+  -- `raceRead`), not after them; here only without the limit
+  let a211R : Option (List String) :=
+    if !limit && lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
         l.startsWith "outside the class" || l.startsWith "no answer") then
-      if limit then withLimitA msX (fun _ ↦ a211Text s srch (!nocert))
-      else pure (some (a211Text s srch (!nocert)))
-    else pure (some none)
-  if a211R.isNone then late := true
-  let lines := (a211R.getD none).getD lines
+      a211Text s srch (!nocert)
+    else none
+  let lines := a211R.getD lines
   -- (a212) an elementary sum of eigen-terms with a rational part: the antiderivative of the
   -- rational part added (`a212RatAnti`)
   let lines := a212RatAnti lines
@@ -703,7 +721,158 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         s!"input with the opposite sign of the radical, {s'}"]
   else if hasAntiLines lines then
     if let some n := radSignNote s lines then lines := lines ++ [n]
-  for l in pre ++ lines do
+  return (pre ++ lines, late)
+
+/-- (a217) **A reading beside the input as typed**: `A` (the answer for the read input) and `B`
+(the answer for the input before the reading), each in its own thread. The first decision
+(`elementary`/`not elementary`) is the answer; when `A` has ended without a decision, the answer
+of `B`; when `B` has ended without a decision, `A` is awaited until `ms` milliseconds after the
+start, then the answer of `B` is given (the refusal that the input had before the reading
+existed). So a reading that the deciders do not end on costs at most `ms` milliseconds more than
+the input as typed. Without the limit (`--no-limit`): `A`, then `B` if `A` has no decision.
+Both answers are certified decisions of the same integrand (the note of the reading is part of
+the answer of `A`). `ms0`: while `B` is running, a decision of `A` is taken only from `ms0`
+milliseconds on, and a decision of `B` is preferred to one of `A` (`A` a decision without an
+antiderivative, `B` the full answer). `aEnds`: when `A` has ended without a decision and `B`
+is still running `ms` milliseconds after the start, the answer of `A` is given (a reading whose
+refusal was the answer before, on an input that the deciders do not end on as typed:
+`sqrt(x + 1)*(x - 1)^(1/3)/(x^2 + 1)` with `--ref`). `true` if a computation is left running. -/
+def raceRead (ms : Nat) (limit : Bool) (A B : IO (List String × Bool)) (ms0 : Nat := 0)
+    (aEnds : Bool := false) : IO (List String × Bool) := do
+  if !limit then
+    let a ← A
+    if !undecided a.1 then return a
+    B
+  else
+    let tA ← IO.asTask (prio := .dedicated) A
+    let tB ← IO.asTask (prio := .dedicated) B
+    let t0 ← IO.monoMsNow
+    let val (t : Task (Except IO.Error (List String × Bool))) : List String × Bool :=
+      match t.get with
+      | .ok r => r
+      | .error e => ([s!"no answer: {e}"], false)
+    let mut step : UInt32 := 1
+    repeat
+      let dA ← IO.hasFinished tA
+      let dB ← IO.hasFinished tB
+      let el := (← IO.monoMsNow) - t0
+      if dB then
+        let b := val tB
+        if !undecided b.1 then
+          if ms0 == 0 && dA && !undecided (val tA).1 then return ((val tA).1, (val tA).2 || b.2)
+          return (b.1, b.2 || !dA)
+        if dA then
+          let a := val tA
+          return (if !undecided a.1 then (a.1, a.2 || b.2) else (b.1, b.2 || a.2))
+        if el > ms then return (b.1, true)
+      else if dA then
+        let a := val tA
+        if !undecided a.1 && el ≥ ms0 then return (a.1, true)
+        if aEnds && undecided a.1 && el > ms then return (a.1, true)
+      IO.sleep step
+      if step < 20 then step := step + 1
+    return (["no answer"], true)
+
+/-- (a217) `answerCore0`, the route of a212 (`a212RootGate`, `a212RootText`) beside the other
+routes when the limit is on (`raceRead`: the first decision; the route of a212 is awaited for
+at most `RTB_MS212` milliseconds, 4000, once the others have ended without a decision — it was
+tried before them for 4 s, which made every refusal of such an input 4 s later). -/
+def answerCore1 (s : String) (pre : List String) (sU : String) (preU : List String)
+    (late216 early216 : Bool) (total anti limit quickOnly reference nocert : Bool) :
+    IO (List String × Bool) := do
+  if limit && !anti && a212RootGate s then
+    let ms212 := ((← IO.getEnv "RTB_MS212").bind String.toNat?).getD 4000
+    raceRead ms212 limit
+      (answerCore0 1 s pre sU preU false early216 total anti limit quickOnly reference nocert)
+      (answerCore0 2 s pre sU preU late216 early216 total anti limit quickOnly reference nocert)
+  else answerCore0 0 s pre sU preU late216 early216 total anti limit quickOnly reference nocert
+
+/-- (a217) `answerCore1`, the route of a211 (`a211Text`: an exact derivative of a product of
+factors of the integrand, checked; "elementary" only) beside it when the limit is on
+(`raceRead`), started after 0.1 s: its decision is the answer when the other routes have ended
+without one (they are then awaited for at most `RTB_MSX` milliseconds from the start, 5000), or
+from `RTB_MSE` milliseconds on (4000; with `--ref` and `--nocert`, which print no
+antiderivative, 1000) while they are still running — as a certified "elementary" of the
+decision routes is. It ran after them, for at most 10 s: every refusal was
+up to 10 s later, and an input that it decides in 20 ms waited for the 16 s of the others
+(`(x + sqrt(x + log(x)))/(exp(x) + 1)` differentiated). -/
+def answerCore (s : String) (pre : List String) (sU : String) (preU : List String)
+    (late216 early216 : Bool) (total anti limit quickOnly reference nocert : Bool) :
+    IO (List String × Bool) := do
+  let core := answerCore1 s pre sU preU late216 early216 total anti limit quickOnly reference
+    nocert
+  if !limit || anti then core
+  else
+    let msX := ((← IO.getEnv "RTB_MSX").bind String.toNat?).getD 5000
+    let msE := ((← IO.getEnv "RTB_MSE").bind String.toNat?).getD 4000
+    let srch := !nocert && (!reference || (← IO.getEnv "RTB_NOSEARCH").isNone)
+    raceRead msX limit
+      (do
+        IO.sleep 100
+        match a211Text s srch (!nocert) with
+        | some ls => pure (pre ++ ls, false)
+        | none => pure (["no answer"], false))
+      core (if reference || nocert then 1000 else max msE 1)
+
+/-- (a217) The answer lines after the readings of `a217Read1`: the readings of `a217Read2`, then
+the reading of a216 beside the input before it. -/
+def answerRest (s : String) (pre0 : List String)
+    (total anti limit quickOnly reference nocert : Bool) : IO (List String × Bool) := do
+  let (s, pre, sU, preU) := a217Read2 s pre0
+  -- (a216) a product of radicals of different radicands read as one radical (`a216MonoPre`,
+  -- `Uni.monoRead_spec`), in every mode
+  -- (a217) the reading beside the input before it (`raceRead`): the first decision; the reading
+  -- for at most `RTB_MS216` milliseconds (6000) once the input as typed has ended without a
+  -- decision (`sqrt(x)*(x + 1)^(1/3)*(x + 2)^(1/6)/(x*(x + 1))`: the refusal of the input as
+  -- typed, which the reading alone turned into "no answer" at the 16 s limit), and the refusal
+  -- of the reading when the input as typed has not ended then. The probe of a216 (the routes of
+  -- two radicals `twoRadDecide` and the total deciders `refText s false false` on the input for
+  -- at most 1 s, then the input alone if they decide) only without the limit, where the two are
+  -- not run side by side: it cost up to 1 s before every reading, and the input alone did not
+  -- always end where the probe had decided (`x^(3/5)*(x - 1)^(2/5)/(x + 1)`: no answer in 16 s,
+  -- over 60 s with `--ref`)
+  match a216MonoPre s with
+  | some r => do
+    let probe : IO (Option Bool × Bool) := eitherLimitA 1000
+      (fun _ ↦ match parse s with
+        | .ok p => (twoRadDecide p).isSome
+        | .error _ => false)
+      (fun _ ↦ a155Decided (refText s false false))
+    let (quick, left) ← if limit then pure (none, false) else probe
+    if quick == some true then
+      answerCore s pre sU preU left false total anti limit quickOnly reference nocert
+    else
+      let ms216 := ((← IO.getEnv "RTB_MS216").bind String.toNat?).getD 6000
+      let (ls, l) ← raceRead ms216 limit
+        (answerCore r.1 (pre ++ [r.2]) sU preU false true total anti limit quickOnly reference
+          nocert)
+        (answerCore s pre sU preU false false total anti limit quickOnly reference nocert)
+        0 true
+      pure (ls, l || left)
+  | none => answerCore s pre sU preU false false total anti limit quickOnly reference nocert
+
+/-- Print the answer; `true` if a computation is left running in its thread. -/
+def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
+    (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
+    (nocert : Bool := false) : IO Bool := do
+  IO.println ("∫ " ++ s ++ " dx")
+  let t0 ← IO.monoMsNow
+  -- (a217) the readings `a215SqPre` (a quadratic curve as a square root over the tower) and
+  -- `a215XCurvePre` (a curve linear in `x` read in `u = y`) beside the input as typed
+  -- (`raceRead`): the read input for at most `RTB_MS215` milliseconds (5000 with `--ref` and
+  -- `--nocert`, 8000 in the other modes) once the input as typed has ended without a decision
+  -- (`… where x*y^2 + y = exp(x)` with a pole in `y`: the radical deciders over the exponential
+  -- do not end in 16 s, 30–60 s with `--ref`; the input was refused at once before the reading);
+  -- the other readings alone
+  let (s1, pre0, budgeted) := a217Read1 s
+  let (lines, late) ←
+    if budgeted then
+      let ms215 := ((← IO.getEnv "RTB_MS215").bind String.toNat?).getD
+        (if reference || nocert then 5000 else 8000)
+      raceRead ms215 limit (answerRest s1 pre0 total anti limit quickOnly reference nocert)
+        (answerRest s [] total anti limit quickOnly reference nocert) 0 true
+    else answerRest s1 pre0 total anti limit quickOnly reference nocert
+  for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush

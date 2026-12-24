@@ -327,6 +327,8 @@ import RischTragerBronstein.Mixed.TorsCantor
 import RischTragerBronstein.Mixed.AtanKum
 import RischTragerBronstein.Mixed.TorsIndex
 import RischTragerBronstein.Mixed.RadMobPow216
+import RischTragerBronstein.Mixed.PoleGate217
+import RischTragerBronstein.Mixed.AntiPropShare217
 /-!
 # Text input for the integrator
 
@@ -10559,9 +10561,9 @@ def pseudoAnti (p00 : PE) : Option (List String) := do
       let sp := CPoly.trim sd.1
       let e0 := p0.toEEy
       if !e0.nodesOf.isEmpty then none
-      let (pp, ms) ← PS.pseudoData n sp e0
+      let (pp, ms) ← PS.pseudoDataF n sp e0
       if !eeGuard p0 n a e0 then none
-      let A ← PS.pseudoCand n sp e0
+      let A ← PS.pseudoCandF n sp e0
       let tags ← checkCand n sp A e0
       pure ([s!"integrand = {e0.toStr}, where y^{n} = {polyStr sp}",
         "elementary; antiderivative:", "  " ++ antiStr n sp A,
@@ -10580,10 +10582,10 @@ def pseudoAnti (p00 : PE) : Option (List String) := do
       let sp := CPoly.trim spd.1
       let q0 := substAtomPE T .x (.num 2) p0
       let qe := (PE.mul q0 (.inv .x)).toEEy
-      let (pp, ms) ← PS.pseudoData n sp qe
+      let (pp, ms) ← PS.pseudoDataF n sp qe
       if !peGuard p00 p0 ∨ !meGuard p0 (fun t ↦ do pure [CF.ofF t, ← T.evR t, ← R.evR t]) e ∨
           !agree (fun t ↦ a.evR t) (fun t ↦ do pure (evPoly sp (← T.evR t))) then none
-      let A ← PS.pseudoCand n sp qe
+      let A ← PS.pseudoCandF n sp qe
       let cand : GAnti := ⟨eeToMEuy A.v,
         A.logs.map fun (cu : ℚ × EE) ↦ (ME.cst cu.1, eeToMEuy cu.2),
         A.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦ (ME.cst 1, t.1, t.2.1, eeToMEuy t.2.2)⟩
@@ -10626,7 +10628,9 @@ def pseudoRef (p : PE) : Option (List String) := do
       l.replace "elementary; antiderivative" "antiderivative"
   if p.expArgs.isEmpty then
     let ue ← p.toUE
-    let b ← Uni.uDecidePC PS.pseudoCand ue
+    -- (a217) `PS.pseudoCandF`: `PS.pseudoCand` with the rational poles read on the squarefree
+    -- parts of the denominators (`PS.polePtsF`, `Mixed/PoleGate217.lean`)
+    let b ← Uni.uDecidePC PS.pseudoCandF ue
     pure (["integrand = " ++ p.str, if b then "elementary" else "not elementary"] ++ anti () ++
       ["[certified decision: the value of uDecidePC on the parsed expression: one radical of a " ++
         "polynomial read on its curve (Prep.rad), an antiderivative candidate proposed by the " ++
@@ -10639,7 +10643,7 @@ def pseudoRef (p : PE) : Option (List String) := do
     let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
     let bU ← (PE.ofPoly bE).toUE
     let up ← p.toUP kE
-    let b ← Uni.uDecidePCE PS.pseudoCand (up.read bU)
+    let b ← Uni.uDecidePCE PS.pseudoCandF (up.read bU)
     pure (["integrand = " ++ p.str, if b then "elementary" else "not elementary"] ++ anti () ++
       ["[certified decision: the value of uDecidePCE on the expression with exp(k*x) the k-th " ++
         "power of exp(x): g(exp x) read as g(v)/v (uDecideE0G_spec), one radical of a " ++
@@ -12009,11 +12013,15 @@ def a143Text (p : PE) : Option (List String) := do
   let ns := ue.nodes.eraseDups
   if !ns.any (fun (n : Uni.UE) ↦ match n with | .root _ _ => true | _ => false) then none
   if ns.length > 8 then none
-  let r := Uni.apRun ue
+  -- (a217) the proposals of the stages computed once for `apRun` and `apRunC` (`Uni.apProps`,
+  -- thunks; `Uni.apRunS_eq`, `Uni.apRunCS_eq`: the values are those of `apRun`, `apRunC`), and
+  -- once for `apDepRun` and `apDepRunC` below (`Uni.apDepRunS_eq`, `Uni.apDepRunCS_eq`)
+  let P := Uni.apProps ue
+  let r := Uni.apRunS P ue
   -- (a152) none: the same proposals checked with the nonzero tests of `Uni.IND` (`x`, `log`,
   -- `exp` algebraically independent, the derivative table, the norm certificate)
   if r.isNone then
-    match Uni.apRunC ue with
+    match Uni.apRunCS P ue with
     | some (q, F, Ls) => return a152AntiLines p q F Ls
     | none => pure ()
   -- (a146) none: dependent exponentials (`exp(2x)` beside `eˣ`, `asinh(eˣ)`), after the reading
@@ -12024,7 +12032,9 @@ def a143Text (p : PE) : Option (List String) := do
       none
     let ue2 ← p2.toUE
     if !Uni.depOK ue2 then none
-    match Uni.apDepRun ue2 with
+    let nd := Uni.normDep ue2
+    let P2 := if nd = ue then P else Uni.apProps nd
+    match Uni.apDepRunS P2 ue2 with
     | some b =>
     return ["integrand = " ++ p2.str ++ " (exp(a)*exp(a) read as exp(2a)), an antiderivative " ++
         "proposed on the field of its nodes after the normalization of dependent exponentials",
@@ -12037,7 +12047,7 @@ def a143Text (p : PE) : Option (List String) := do
         "radicand are powers of one branch, RealizesF; elementary only)]"]
     | none =>
     -- (a152) the same with the nonzero tests of `Uni.IND` (`Uni.apDepRunC_okF`)
-    let b ← Uni.apDepRunC ue2
+    let b ← Uni.apDepRunCS P2 ue2
     return a152DepLines p2 b
   let (b, anti) ← r
   -- (a146) the proposal that passed the check, with its ratio `q`: `q F + ∑ c log D` printed
@@ -13640,7 +13650,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- library and checked (`uDecideHL_spec`); with a negative leading coefficient (residues in
         -- `ℚ(i)`, an integral of arctangent type) first `w = i y` (`uDecideNeg_spec`). Before the
         -- number-field front ends, which compute over the field of a root of the radicand
-        match (Uni.uDecideHL ue).orElse fun _ ↦ Uni.uDecideNeg ue with
+        -- (a217) `uDecideHLF`, `uDecideNegF`: the same with the generator `HL.hypLogCandF`
+        -- (`hypLogCand` behind the gate `HL.repPole`: a repeated pole off the branch points,
+        -- read from `gcd(M, M′)` before the denominator is factored; `uDecideHLF_spec`,
+        -- `uDecideNegF_spec`, `Mixed/PoleGate217.lean`)
+        match (Uni.uDecideHLF ue).orElse fun _ ↦ Uni.uDecideNegF ue with
         | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of uDecideHL / uDecideNeg on the parsed expression: " ++
               "a logarithm log((U + V y)/(U - V y)) of a principal divisor supported on the poles " ++
