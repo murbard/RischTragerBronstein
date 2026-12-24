@@ -410,7 +410,7 @@ def gk (ovs : List UE) (t : ℚ) : UE → Option (Option (ℚ × ℚ))
   | .atan a => do
     let ra ← gk ovs t a
     match ra with
-    | some _ => some (some (-2, 2))
+    | some (lo, _) => some (some (if 0 < lo then min (lo / 2) (1 / 2) else -2, 2))
     | none => none
 
 /-- The enclosure of a value at `t`. -/
@@ -420,6 +420,26 @@ def IvOK (f : ℂ → ℂ) (t : ℚ) : Option (ℚ × ℚ) → Prop
 
 lemma slit_of_real {v : ℝ} (h : 0 < v) : ((v : ℂ)) ∈ Complex.slitPlane :=
   Complex.ofReal_mem_slitPlane.mpr h
+
+/-- (a228) A positive lower bound of the arctangent of a value bounded below by `lo > 0`:
+`c = min(lo/2, 1/2)` has `tan c ≤ c/(1 − c²/2) ≤ lo`. -/
+lemma arctan_lb {lo : ℚ} {v : ℝ} (hlo : 0 < lo) (h1 : (lo : ℝ) ≤ v) :
+    ((min (lo / 2) (1 / 2) : ℚ) : ℝ) ≤ Real.arctan v := by
+  set c : ℝ := ((min (lo / 2) (1 / 2) : ℚ) : ℝ) with hc
+  have hlo' : (0 : ℝ) < lo := by exact_mod_cast hlo
+  have hc1 : c ≤ lo / 2 := by rw [hc]; push_cast; exact min_le_left _ _
+  have hc2 : c ≤ 1 / 2 := by rw [hc]; push_cast; exact min_le_right _ _
+  have hc0 : 0 < c := by rw [hc]; push_cast; exact lt_min (by positivity) (by norm_num)
+  have hpi := Real.pi_gt_three
+  have hcos : 7 / 8 ≤ Real.cos c := by
+    have := Real.one_sub_sq_div_two_le_cos (x := c)
+    nlinarith
+  have hsin : Real.sin c ≤ c := Real.sin_le hc0.le
+  have htan : Real.tan c ≤ v := by
+    rw [Real.tan_eq_sin_div_cos, div_le_iff₀ (by linarith)]
+    nlinarith [mul_nonneg (hlo'.le.trans h1) (sub_nonneg.mpr hcos)]
+  calc c = Real.arctan (Real.tan c) := (Real.arctan_tan (by linarith) (by linarith)).symm
+    _ ≤ Real.arctan v := Real.arctan_strictMono.monotone htan
 
 lemma atan_slit (v : ℝ) :
     (1 + (v : ℂ) * Complex.I) / (1 - (v : ℂ) * Complex.I) ∈ Complex.slitPlane := by
@@ -660,14 +680,16 @@ theorem gk_good (hov : ∀ s c, ov s = some c → s ∈ ovs ∧ c ≠ 0) :
     · simp at h
     simp only [Option.some.injEq] at h
     subst h
-    obtain ⟨v, hv, -, -⟩ := i1
+    obtain ⟨v, hv, h1, -⟩ := i1
     have hs : (1 + fv ov a (t : ℂ) * Complex.I) / (1 - fv ov a (t : ℂ) * Complex.I) ∈
         Complex.slitPlane := by rw [hv]; exact atan_slit v
     refine ⟨⟨g1, a1, hs⟩, atan_analytic a1 hs, Real.arctan v,
       by simp only [fv]; rw [hv, Complex.ofReal_arctan], ?_, ?_⟩
-    · have := Real.neg_pi_div_two_lt_arctan v
-      have := Real.pi_le_four
-      push_cast; linarith
+    · split_ifs with hlo
+      · exact arctan_lb hlo h1
+      · have := Real.neg_pi_div_two_lt_arctan v
+        have := Real.pi_le_four
+        push_cast; linarith
     · have := Real.arctan_lt_pi_div_two v
       have := Real.pi_le_four
       push_cast; linarith

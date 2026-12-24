@@ -291,3 +291,96 @@ hypothesis line.
   germ-model version (`…_real`) exists to which `transc_mu` could be applied.
 
 ---
+
+<!-- continues notes/schanuel-notes.md (append at the end) -->
+
+## a228 (2026-12-24): the hypotheses RealBranch, ProdBranch, ExpInv, ExpHom, LogQ, LogLin as theorems in the field of the functions; the sampled readings proved
+
+Built and measured on the Hyperstack VM. Files: `Mixed/HypReal228.lean`, `Mixed/PowRead228.lean`
+(no Schanuel), `Mixed/HypRealModel228.lean` (Schanuel through `realizes_R`, `logQ_real`; in
+`schanuelModules`); edits: `Mixed/GoodPoint.lean` (one case of `gk`), `CLI/Parse.lean` (tag texts
+and point checks only).
+
+### 1. The model
+
+`RF z₀ ov0 e` is the differential field generated over ℂ by the germs at `z₀` of `x` and of the
+node functions of `e` (`Mixed/RealModel.lean`); `ρR` sends a node to its germ when the germ lies
+in the field (and to 0 otherwise), `gR` is the germ of `e`. All a228 statements are about
+`(xR, ρR)` with no overridden node (`ov0`).
+
+### 2. The hypotheses, proved (HypReal228, no Schanuel unless said)
+
+* `realBranch_fv : brChk t pl → fv (root pl.n pl.a) =ᶠ[𝓝 t] fv pl.term` — `brChk`: the plan's own
+  identity `a = rⁿ s` (`realOK`), `σ r > 0` and `s > 0` at `t` by the enclosures of `gk`
+  (`rposChk`), the two denominators nonzero (`nzChk`). Proof through `Uni.GE.rootProd_fv`.
+* `realBranch_R : Good t e → brOK t pl e → RealBranch (xR t e) (ρR t e) pl` — `brOK` adds: the
+  root is a node of `e`, the nodes of the term are nodes of `e` or have their germ in the field
+  (`brNodes`), `goodChk t pl.term`.
+* `prodBranch_fv`, `prodBranch_R` (the same for `PBPlan`, `pbChk`/`pbOK`).
+* `expInv_R : Good z₀ e → exp(−b) ∈ e.nodes → ExpInv (xR) (ρR) b` (an identity of `Complex.exp`).
+* `expHom_R e : Good z₀ e → ExpHom (xR) (ρR) e` (HypRealModel228; no Schanuel), `logLin_R`
+  (no Schanuel: unique factorisation, through `Uni.logLin_real`), `logQ_R` (Schanuel: the
+  transcendence clause of `LogQ`, `Uni.logQ_real`).
+
+### 3. The deciders under the hypotheses decide the functions (HypRealModel228)
+
+Generic transfers `rb_real0/1/12/2`: a spec quantified over all realizations with `RealizesF` and
+the branch hypothesis, instantiated at `(xR, ρR)`. Instances, each of the form
+`D e = some ans → Good t e → (∀ pl, brFind e = some pl → brOK t pl e) → (ans = true ↔
+HasElementaryIntegral (gR t e))`: `brDecide_real`, `brDecideD_real`, `asnDB_real`, `asnDBF_real`,
+`axBC_real`, `axBCF_real`, `axB_real`, `axBX_real`, `axB2_real`, `axQ1_real`, `axQ2_real`,
+`axQD_real`, `asnP1B_real`, `asnEvB_real`, `asBr_real`, `spxB_real`, `lgB_real`, `lgBM_real`,
+`qrB_real`, `qkB_real`, `akB_real`, `rsB_real`, `acBr_real`, `lgBMA_real`, `qrBA_real`;
+`pbDecide_real`, `expInvRun_real`; without a branch plan `cbDecideT_real`, `ceDecide_real`,
+`cnDecide_real`, `cnDecideD_real`, `logLinDecide_real`, `lpDecide_real`, `poleDecide_real`,
+`prodLLDecide_real` (`Good z₀ e` alone). All use Schanuel through `realizes_R` (the transcendence
+clause of `Realizes`), as `uok_real` does.
+
+### 4. Readings (HypReal228, PowRead228; no Schanuel)
+
+`hei_repl`: a subterm replaced by an expression with the same function near `z₀` — input and
+reading have an elementary integral together, each over its own field (`hei_germ_eq'`).
+Instances `hei_expInv`, `hei_brRead`, `hei_prodRead`. For the readings formerly only sampled
+(`ueGuard`): `feq t a b` (same constructor, or `exp(u)` against a product of powers `b` with
+`lgOK t b` and `u = lg b` as polynomials in atoms — `pnf`, `pzero` — or `root(n, A)` against a
+product of `n`-th roots and positive rationals, `rootR`), `feq_spec : feq t a b → fv a =ᶠ fv b`,
+`hei_feq`; `fv_negFold`, `hei_negFold`. With the deciders: `read_real` (any `UOK` decider),
+`rexDecideN_read`, `uDecideS_read`, `axS_read`, `rtDecide_read`, `cfDecideG_negFold`
+(HypRealModel228).
+
+### 5. The good-point checker
+
+`Uni.RM.gk` enclosed every arctangent in `(−2, 2)`, so no point passed for an expression with
+`root(atan …)`, `log(atan …)` or `1/atan(…)` (the parser's `asin`, `acos`): 36 of the 112
+RealBranch vectors. The enclosure is now `[min(lo/2, 1/2), 2)` when the argument is `≥ lo > 0`
+(`arctan_lb`: `tan c ≤ c/(1 − c²/2)`); `gk_good` adjusted in that case only. More expressions have
+a good point; `goodPt` can return an earlier candidate than before for such expressions (texts
+`z0 = …` only).
+
+### 6. Counts (212 vectors of tests/integrals.txt with a hypothesis tag at faf1f18, default mode)
+
+| tag | before | now a theorem | left |
+|---|---|---|---|
+| RealBranch (one or two plans) | 112 | 107 | 5 |
+| RealBranch with r = c (a155RadText) | 6 | 3 | 3 |
+| ProdBranch | 11 | 11 | 0 |
+| ExpInv | 5 | 5 | 0 |
+| ExpHom and LogQ | 34 | 34 | 0 |
+| LogLin only | 26 | 26 | 0 |
+| reading checked numerically (ueGuard) | 18 | 18 | 0 |
+
+Left: 5 with a root of a radicand negative on the whole real line (`(−x² + x − 2)^(2/3)`,
+`(−x² − 2x − 1)^(1/4)` beside `asin`) — no real point is good, the hypothesis stays; 3 readings of
+proportional radicands beside `sin`/`cos`/`tan` (no `UE` of the input; `feq` is on `UE`).
+
+### 7. Open
+
+* ProdBranch / ExpInv / proportional radicands are stated as "input and reading have an
+  elementary integral together" (the reading is decided by the whole chain, whose certificate
+  line carries its own semantics); `pbDecide_real`, `expInvRun_real` exist but the CLI routes do
+  not call `pbDecide`/`expInvRun` on these vectors.
+* A reading beside sines and cosines needs `feq` on `Uni.RM.UET` (GermEq183 has the same-function theorem beside sines and cosines, section "With sines and cosines").
+* The other `ueGuard` sites of `CLI/Parse.lean` (trigonometric readings `ut.read`, lines ~3038–3118
+  and ~17021–17367) emit no "checked numerically" tag on any vector of the test file and were not
+  touched.
+* `goodChk` for negative arguments of an arctangent still returns `(−2, …)`.

@@ -60,7 +60,10 @@ def schanuelModules : List Name :=
     -- (a169) three constant logarithms: lam3Hyp_real / uokl3_real / lam3Read_real
     `RischTragerBronstein.Mixed.LamTowerN,
     -- (a172) tDecideSN_real / tDecideSA_real (cos h transcendental via mu_transc_of_algebraic)
-    `RischTragerBronstein.Mixed.TrigShiftReal]
+    `RischTragerBronstein.Mixed.TrigShiftReal,
+    -- (a228) the hypotheses RealBranch / ProdBranch / ExpInv / ExpHom / LogQ / LogLin proved in
+    -- the field of the functions, and the deciders under them (through realizes_R, logQ_real)
+    `RischTragerBronstein.Mixed.HypRealModel228]
 
 def nameEndsWith (n : Name) (s : String) : Bool :=
   let t := n.toString
