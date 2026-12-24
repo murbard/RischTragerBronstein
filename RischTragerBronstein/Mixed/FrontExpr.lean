@@ -96,6 +96,141 @@ def comp0 (O : COps (LC 0)) : EE → Option (LC 0)
   | EE.exp _ => none
   | EE.log _ => none
 
+/-! ### Compilation with a table of the subexpressions already compiled
+
+`comp0` compiles a tree bottom-up; a subtree that occurs several times (after a substitution
+`x ↦ U`, `y ↦ V`, in a power, in a Horner form) is compiled at every occurrence, and one
+operation of the function field of the curve can cost milliseconds. `comp0M` keeps a table of
+the sums, products and inverses already compiled (at most 1024 of them), looked up by a hash
+of the tree and then by equality of trees. `comp0_eq_comp0S`: the same value, so the compiled code of `comp0` is
+`comp0S`. -/
+
+/-- The table of `comp0M`: a hash, the subexpression, its code. -/
+abbrev CTbl := List (UInt64 × EE × Option (LC 0))
+
+/-- The code of `e` in the table, if it is there. -/
+def CTbl.find (t : CTbl) (h : UInt64) (e : EE) : Option (Option (LC 0)) :=
+  (t.find? fun r ↦ r.1 == h && decide (r.2.1 = e)).map fun r ↦ r.2.2
+
+/-- A new entry, while the table is small (the lookup is a scan: a bounded table keeps the
+cost per node of the tree bounded). -/
+def CTbl.add (t : CTbl) (h : UInt64) (e : EE) (r : Option (LC 0)) : CTbl :=
+  if t.length < 1024 then (h, e, r) :: t else t
+
+/-- `comp0` with a table: the code, a hash of the tree, the table with the subexpressions of
+`e` added. -/
+def comp0M (O : COps (LC 0)) : EE → CTbl → Option (LC 0) × UInt64 × CTbl
+  | EE.x, t => (some xCode, 1, t)
+  | EE.y, t => (some yCode, 2, t)
+  | EE.cst c, t => (some (cCode c), mixHash 3 (mixHash (hash c.num) (hash c.den)), t)
+  | EE.add a b, t =>
+    let ra := comp0M O a t
+    let rb := comp0M O b ra.2.2
+    let h := mixHash 5 (mixHash ra.2.1 rb.2.1)
+    match rb.2.2.find h (EE.add a b) with
+    | some r => (r, h, rb.2.2)
+    | none =>
+      let r : Option (LC 0) := ra.1.bind fun u ↦ rb.1.bind fun v ↦ some (O.add u v)
+      (r, h, rb.2.2.add h (EE.add a b) r)
+  | EE.mul a b, t =>
+    let ra := comp0M O a t
+    let rb := comp0M O b ra.2.2
+    let h := mixHash 7 (mixHash ra.2.1 rb.2.1)
+    match rb.2.2.find h (EE.mul a b) with
+    | some r => (r, h, rb.2.2)
+    | none =>
+      let r : Option (LC 0) := ra.1.bind fun u ↦ rb.1.bind fun v ↦ some (O.mul u v)
+      (r, h, rb.2.2.add h (EE.mul a b) r)
+  | EE.neg a, t =>
+    let ra := comp0M O a t
+    (ra.1.map O.neg, mixHash 11 ra.2.1, ra.2.2)
+  | EE.inv a, t =>
+    let ra := comp0M O a t
+    let h := mixHash 13 ra.2.1
+    match ra.2.2.find h (EE.inv a) with
+    | some r => (r, h, ra.2.2)
+    | none => (ra.1.map O.inv, h, ra.2.2.add h (EE.inv a) (ra.1.map O.inv))
+  | EE.exp _, t => (none, 17, t)
+  | EE.log _, t => (none, 19, t)
+
+/-- Every entry of the table is the code of its expression. -/
+def CTbl.OK (O : COps (LC 0)) (t : CTbl) : Prop := ∀ r ∈ t, r.2.2 = comp0 O r.2.1
+
+lemma CTbl.find_ok {O : COps (LC 0)} {t : CTbl} (ht : t.OK O) {h : UInt64} {e : EE}
+    {r : Option (LC 0)} (hf : t.find h e = some r) : r = comp0 O e := by
+  unfold CTbl.find at hf
+  rcases hr : t.find? (fun r ↦ r.1 == h && decide (r.2.1 = e)) with _ | r0
+  · rw [hr] at hf; cases hf
+  · rw [hr] at hf
+    obtain rfl := Option.some.inj hf
+    have hp := List.find?_some hr
+    have hm := List.mem_of_find?_eq_some hr
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hp
+    show r0.2.2 = comp0 O e
+    rw [ht r0 hm, hp.2]
+
+lemma CTbl.OK.add {O : COps (LC 0)} {t : CTbl} (ht : t.OK O) (h : UInt64) (e : EE) :
+    CTbl.OK O (t.add h e (comp0 O e)) := by
+  unfold CTbl.add
+  split_ifs
+  · intro r hr
+    rcases List.mem_cons.mp hr with rfl | hr
+    · rfl
+    · exact ht r hr
+  · exact ht
+
+/-- **`comp0M` computes `comp0`**, and keeps the table correct. -/
+theorem comp0M_spec (O : COps (LC 0)) : ∀ (e : EE) (t : CTbl), t.OK O →
+    (comp0M O e t).1 = comp0 O e ∧ CTbl.OK O (comp0M O e t).2.2
+  | EE.x, t, ht => ⟨rfl, ht⟩
+  | EE.y, t, ht => ⟨rfl, ht⟩
+  | EE.cst c, t, ht => ⟨rfl, ht⟩
+  | EE.add a b, t, ht => by
+    obtain ⟨ha, hta⟩ := comp0M_spec O a t ht
+    obtain ⟨hb, htb⟩ := comp0M_spec O b _ hta
+    simp only [comp0M]
+    split
+    · next r hr => exact ⟨CTbl.find_ok htb hr, htb⟩
+    · next hr =>
+      have hc : ((comp0M O a t).1.bind fun u ↦ (comp0M O b (comp0M O a t).2.2).1.bind fun v ↦
+          some (O.add u v)) = comp0 O (EE.add a b) := by
+        rw [ha, hb]; rfl
+      exact ⟨hc, by rw [hc]; exact htb.add _ _⟩
+  | EE.mul a b, t, ht => by
+    obtain ⟨ha, hta⟩ := comp0M_spec O a t ht
+    obtain ⟨hb, htb⟩ := comp0M_spec O b _ hta
+    simp only [comp0M]
+    split
+    · next r hr => exact ⟨CTbl.find_ok htb hr, htb⟩
+    · next hr =>
+      have hc : ((comp0M O a t).1.bind fun u ↦ (comp0M O b (comp0M O a t).2.2).1.bind fun v ↦
+          some (O.mul u v)) = comp0 O (EE.mul a b) := by
+        rw [ha, hb]; rfl
+      exact ⟨hc, by rw [hc]; exact htb.add _ _⟩
+  | EE.neg a, t, ht => by
+    obtain ⟨ha, hta⟩ := comp0M_spec O a t ht
+    simp only [comp0M]
+    exact ⟨by rw [ha]; rfl, hta⟩
+  | EE.inv a, t, ht => by
+    obtain ⟨ha, hta⟩ := comp0M_spec O a t ht
+    simp only [comp0M]
+    split
+    · next r hr => exact ⟨CTbl.find_ok hta hr, hta⟩
+    · next hr =>
+      have hc : (comp0M O a t).1.map O.inv = comp0 O (EE.inv a) := by rw [ha]; rfl
+      exact ⟨hc, by rw [hc]; exact hta.add _ _⟩
+  | EE.exp _, t, ht => ⟨rfl, ht⟩
+  | EE.log _, t, ht => ⟨rfl, ht⟩
+
+/-- `comp0` by `comp0M` from the empty table. -/
+def comp0S (O : COps (LC 0)) (e : EE) : Option (LC 0) := (comp0M O e []).1
+
+/-- **The compiled code of `comp0` is `comp0S`** (the same value, each repeated subexpression
+compiled once). -/
+@[csimp] theorem comp0_eq_comp0S : @comp0 = @comp0S := by
+  funext O e
+  exact ((comp0M_spec O e [] (fun r hr ↦ by cases hr)).1).symm
+
 /-- A code of level `m` as a code of level `m + 1`. -/
 def liftL (m : ℕ) (om : LC m) (c : LC m) : LC (m + 1) := ([c], [om])
 

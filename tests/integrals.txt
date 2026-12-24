@@ -7427,3 +7427,11 @@ E | cos(x+1)/sin(2*x+2)^(5/2)
 E | sin(x-4)^5/sin(2*x-8)^(9/2)
 E | cos(4-2*x)^3/sin(8-4*x)^(7/2)
 E | atan(sin(x+1))*sin(2*x+2)
+
+# a230
+E | -exp(x)*y^2/2 + (exp(x) + 4*exp(x)^4)*y where y^3 + exp(x)*y = exp(x) + exp(x)^4
+E | -(exp(x) + x*exp(x))*y^2/2 + (exp(x) + 2*exp(x)^2)*y where y^3 + x*exp(x)*y = exp(x) + exp(x)^2
+N | y where y^3 + (exp(x)+exp(x)^2)*y = exp(x) + exp(x)^4
+N | y where y^3 + exp(x)*y^2 = exp(x) + exp(x)^4
+N | y^2 where y^3 + x*exp(x)*y = exp(x) + exp(x)^2
+N | y where y^3 + exp(x)^3*y = exp(x)^4 + exp(x)^7

@@ -2055,3 +2055,93 @@ is not of this shape and stays a decision.
 `has_anti`: a tag inside a `part k: …: elementary` block covers that part; an answer is
 complete with a tag at top level or one in every part. On a221's outputs 5 answers counted
 complete are not (two parts, one tag).
+<!-- continues notes/survey194.md (after the a218 section "finishing a210 — the condition y′ ≠ 0, w004, the indicial bound, the antiderivative over an exponential") -->
+
+## a230 (2026-12-24): T8 — the exact part over an exponential: fast rows, the candidates, `exactTRE` proposed
+
+Inputs: a218 "Not done" 1 (a proposer for `exactTRE`), a210/a218 on the speed of `exactTG`, and
+the question whether the box of `searchTEVQ` is complete. Files (all new):
+`Mixed/NKExactTGQ230.lean`, `Mixed/NKDecidesTEVQ230.lean`, `Mixed/NKWitQ230.lean`,
+`Mixed/NKCand230.lean`, `Mixed/FrontNKE230.lean`, `Mixed/FrontNKC230.lean`, `CLI/EC230.lean`;
+`Main.lean`: one import, and in `whereF` `a230NKExpText` in the place of `a218NKExpText`.
+The diff is against faf1f18 + a218.diff. Times are on the shared VM (load 20–65 on 32 cores;
+about twice the Mac mini).
+
+**1. Where the time of `exactTG` went** (profiled stage by stage, `work/Prof230.lean`). Not in
+the linear algebra: in the arithmetic. `MOr = MO.normalizeBy redL` runs the executable Euclidean
+algorithm of `F_m[t]` after every operation: one product of two entries of the cubic
+`y³ + eˣ y = eˣ + e²ˣ` costs 14.6 ms with `MOr`, 0.5 ms unreduced and 3.8 ms reduced by
+`redFast` (a210's `MTRedFast`: a gcd proposed over the rationals, the identity `A′ B = A B′`
+checked). With `x` in a coefficient the rows cost 3.1 s (`nkRows`), the matrix 3.5 s (`tgW`),
+the check of the power sums 1.2 s.
+
+**2. `MOq`, and a defect of the fast reduction.** `MOq = MO.normalizeBy redFZL`, `redFZ` =
+`redFast` except that a fraction whose numerator is the zero polynomial is read as the code of
+zero. The exception is needed: the proposer of `redFast` returns a zero denominator for `0/B`
+when `B(0) = 0` (`RFP.reduce.oneLike`), the check fails, the fraction stays `0/B`; then the
+common denominator `q` of the matrix keeps the factor `t`, `q(0) = 0`, and every candidate is
+refused (`y³ = eˣ + e²ˣ` went from "not elementary" to no answer in the first version). `MPq`
+is the model of `MOq` (`ev_redFZ`), with the same `sem` as `MPr`, so the statements about `MPr`
+transfer by `rfl` at the boundary (`WexSpecQ`, `ExWQ`, `evθQ_eq`, `toPoly_MPq`).
+The proofs of `exactTG_correct`, `traceCR_sound`, `exactTEV_correct`, `nk_iffTEV`,
+`exactTLEVSW_valid` and of the front end were ported mechanically (generators `gen/gen1–4.py`:
+the source text with the names replaced, the places where the model matters rewritten by hand).
+New statements: `exactTGQ_correct`, `traceCRQ_sound`, `exactTEVQ_correct`, `nk_iffTEVQ`,
+`exactTLEVSWQ_valid`, `frontNKExp230_sound`, `frontNKExp230W_dec`, `frontNKExp230W_valid`,
+`frontNKExp230WLine_sound`, `frontNKExp230WLine_valid` — the statements of a210/a218 with the
+new functions. After: `nkRows` 580 → 170 ms and `tgW` 490 → 200 ms on the cubic; 3100 → 365 ms,
+3500 → 307 ms and `traceCR` 1170 → 64 ms with `x` in a coefficient.
+
+**3. The candidates** (`Mixed/NKCand230.lean`; unverified, each one checked by `exactTEVQ`).
+* *Is the box of a210 complete?* No. `searchTEVQ` tries two bases (`nkTc`, normal at infinity;
+  the powers of `θ`) and the shifts `{0} × {−1, 0, 1, 2}^{n−1}`. A scan of cubics
+  `y³ + a₂ y² + a₁ y = a₀` with constant coefficients, both shapes holding
+  (`work/Scan230b.lean`: for each basis and shift, the tests that the exact test makes before it
+  solves anything — no pole at `t = 0`, the gauge at `0`, the degree of the `W`-matrix, the
+  triangular limit, the diagonal read) finds curves where no pair passes. Two were then run
+  through the function of a210 itself (`frontNKExp nkLine … 3`, `work/Old230.lean`):
+  `y³ + t³ y = t⁴ + t⁷` → `none` in 3.0 s (both bases have a pole at `t = 0`: `d₀ = 4`, so the
+  powers of `θ` are not integral at `0`, and `nkTc` divides by more);
+  `y³ + t y² + t³ y = t² + t⁵` → `none` in 84 s (`nkTc` has a pole at `0`; the powers of `θ`
+  need the shifts `(0, 2, 3)`, and `3` is outside the box); `y³ + (t + t³) y = t + t⁵` → `none`
+  after 47 min. Degree 5 in `t` is the smallest in the family scanned: of the 156 curves with
+  both shapes, no pair of the box passes on 93 (0 of 14 at degree ≤ 4, 8 of 24 at degree 5, 44
+  of 62 at degree 7, 41 of 56 at degree 8).
+* *What is tried now.* A third basis, `θⁱ / t^{⌊i d₀/n⌋}` (`nkTc0`; `d₀ = ord₀ a₀`), normal at
+  `t = 0`. Shifts: `0`; then every combination of `⌊i d/n⌋` and `⌈i d/n⌉` (`θⁱ ∼ t^{i d/n}`),
+  for `nkTc0` and for the powers of `θ`; then the box. The limit at infinity has to be upper
+  triangular as it stands (no gauge at infinity is proposed), which is why neither "all
+  floors" nor "all ceilings" is enough: `(0, 2, 3)` is `⌈5/3⌉, ⌊10/3⌋`.
+* *The degree test in the proposer* (`dgInfE230`). `dgInfE` of a210 checked the triangular
+  limit and read the diagonal, but not that the `W`-matrix has no pole at infinity; a shift
+  failing only that test went to `exactWREV`, which refused it after computing the indicial
+  bound (3 s on a cubic). The test costs 0.12 s in the proposer.
+* *The indicial bound once.* The candidate needs the bound `B` of `indBound2` only to rebuild
+  the denominator of the system; `exactWREV` computes it again. It is `0` on every curve met,
+  so the first pass guesses `0` (a wrong guess makes a diagonal that the exact test refuses) and
+  a second pass computes it only if the first gave nothing.
+The scan (504 cubics, `a₀` a binomial of degree ≤ 8, `a₁`, `a₂` of at most two terms; the
+indicial bound taken as `0`): each of the 156 curves with both shapes has a passing pair among
+the new candidates. That is an observation, not a theorem, and passing the pre-tests is
+necessary for an answer, not sufficient. Through the command line, of the 38 curves of degree
+≤ 5: 15 answered before, 24 after (the others wait for `indBound2`, §5).
+
+**4. `exactTRE` proposed, and the completeness theorem reached from typed input**
+(`Mixed/FrontNKC230.lean`). `nk_decidesTREP` decides constant curves over an exponential with
+both shapes — for every large bound `searchTREP` answers — but its `Encodable` enumeration
+never ends in practice and nothing produced the precomputed candidates. `preTRE`: the basis
+`nkTc0` (its residue matrix at `0` has the eigenvalues `i d₀/n − ⌊i d₀/n⌋ ∈ [0, 1) ∩ (1/n)ℤ`,
+so `N₀ = n`), the shifts `⌈i d/n⌉ − ⌊i d₀/n⌋` (then the floors), and `C` the permutation that
+orders the rescaled basis by its order at infinity. `constCurveC` recognises a constant curve
+(the coefficients of the compiled polynomials read by `ratValC`, confirmed by the zero test;
+`constCurveC_spec` gives the monic `F₀ ∈ ℚ[X][X]` of the theorem). `frontNKExpC_sound`,
+`frontNKExpC_decides` (under `frontNKExpCGate`: for every realization, a bound from which the
+front end answers, correctly). It answers on the seven cubics tried, in 6–31 s (the rows of
+`exactTRE` are still the slow ones), with the answers of §3; it is the independent check of the
+new N vectors. Not called by the command line: slower than `frontNKExp230W` on the same class,
+and no antiderivative.
+
+**5. What limits the route now**: `indBound2` inside `exactWREV` — 2.5 s when the common
+denominator of the matrix has degree 6, 3.4 s at 6 with a larger numerator, 70 s at degree 8
+(`y³ + eˣ y = eˣ + e⁵ˣ`: no answer within the clock, before and after). It interpolates the
+indicial polynomial of degree `n · deg q` at as many points, each a determinant over `F_m`.

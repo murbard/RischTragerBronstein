@@ -22,6 +22,7 @@ import RischTragerBronstein.CLI.Th233
 import RischTragerBronstein.CLI.Read231
 import RischTragerBronstein.CLI.Trig231
 import RischTragerBronstein.CLI.EC218
+import RischTragerBronstein.CLI.EC230
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -534,7 +535,9 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
       else
         let r := r.dropLast
         let f210 : Unit → Option (List String) := fun _ ↦
-          match a218NKExpText s with
+          -- (a230) `a230NKExpText`: a218's text on reduced rows (`exactTGQ_correct`) with the
+          -- candidates `candsE230`
+          match a230NKExpText s with
           | some r2 => some r2
           | none =>
             match a218DrvText s with

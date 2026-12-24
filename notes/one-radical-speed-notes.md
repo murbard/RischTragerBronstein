@@ -395,3 +395,103 @@ radicals; so r1101 (`…^{7/4}`) is read this way too and stays E, 4.9 s → 4.4
   certificate over an extension, or irreducibility from the tower itself (degree of
   `ℚ̄(x)(R₁)(R₂)` by two radical-irreducibility tests), would give `clsCurve`-style membership
   for all of these. For this particular curve the degree-one branch of `mClass` decides.
+
+<!-- continues notes/one-radical-speed-notes.md (after its last section) -->
+
+## a224 (2026-12-24): the certificate search on radical curves recompiled its integrand
+
+### What was slow
+`root(2x^6+1, 6)` and `x*y/(y + x) where y**3 = -x**3 + 2*x**2 + 3*x + 1` were the slowest
+vectors of every mode (6.5–7.4 s on the Mac; on the VM 18.5 s with `--ref`/`--nocert`, and no
+answer at the 16 s clock in the default mode and with `--total`). a217's profile names
+`kumCertsT → KumCert.run → kumRaw → comp0`. Profiles of the two (perf attached to the process,
+call graphs folded; counts by instrumented copies of the search) say more precisely:
+
+* **`root(2x^6+1, 6)`**: 44 certificates are run, almost all of them front ends that fail, on a
+  handful of curves that the search reaches again and again through different chains of changes
+  of variables (the self-map of the Fermat-type curve gives an exponential regress, cut only by
+  the fuel). Before each inner certificate the six identities of the change of variables
+  (`quotCheckT`) were computed, and the whole search was repeated for each of the six passes
+  (`heavy = 0..5`), the list of changes of variables being recomputed in each pass.
+* **the cubic `where` vector**: after three changes of variables the integrand of the last
+  curve is a substituted tree of size 1095; compiling it in the function field takes 1.4 s, and
+  it was compiled about seven times (the plan's `kumData`, the residue test, the conic test,
+  the necessary-condition filter `innerOK`, each front end), then again inside the checks.
+
+### What was done
+1. **`comp0` with a table** (`Mixed/FrontExpr.lean`). `comp0M O e t` compiles `e` and returns
+   the value, the hash of `e`, and the table extended by the sums, products and inverses met
+   (found again by hash, then equality of trees; the table stops growing at 1024 entries).
+   `comp0M_spec`: on a table whose entries are values of `comp0`, the value is `comp0 O e` and
+   the table returned is again such a table. `comp0S O e = (comp0M O e []).1`, and
+   `@[csimp] comp0_eq_comp0S : @comp0 = @comp0S`. A substituted tree repeats the images of `x`
+   and `y` at every leaf; with the table each is compiled once.
+2. **The inner certificate first** (`Mixed/KumCert.lean`). `KumCert.runL` is `run` with the
+   `quotT` case in the other order (inner certificate, then `quotCheckT`);
+   `KumCert.runL_eq : c.runL n p e = c.run n p e`, `@[csimp] KumCert.run_eq_runL`. A failing
+   certificate behind a change of variables no longer pays the check. This replaces the filter
+   `KumCert.propose`/`innerOK` in the searches (still defined, with its theorem; not called).
+3. **The search as a plan and an interpreter** (`Mixed/KumSearch.lean`, untrusted code).
+   `KStep` is either a family of certificates by pass (`certs`) or a change of variables to a
+   new curve (`wrap n' p' q' mk`); `kumPlanC n sp q plain c0 eD` is the old body of `kumCertsT`
+   with its `tryList`/`wrapS` calls turned into steps (generated mechanically from the old
+   body: same steps, same order). `kumCertsR` is the plain interpreter (the old search, kept as
+   reference); `kumCertsM` the one with a state `KSt`:
+   * plans by curve and integrand (made once for all passes and all ways of reaching it);
+   * canonical forms `PE.canon` by curve and integrand;
+   * the certificates of a new curve run on the canonical tree `Σ Rⱼ(x) yʲ` of the substituted
+     integrand, behind an identity change of variables `quotT x y 1 x y 1 1 n' p' (canonical
+     tree)`: the substituted tree is compiled by the check of that identity only, once, and
+     only when a certificate has answered;
+   * "dead" curves: a curve (with its integrand) explored without an answer in the same pass
+     with at least as much fuel is not explored again, provided the checks of the changes of
+     variables that led to it the first time hold (thunks, each computed at most once);
+   * a curve that is its own ancestor on the way is skipped.
+   `kumCertsAll vf fuel n sp q plain heavies run` runs the passes with one state;
+   `kumCertsT … heavy run = kumCertsAll true … [heavy] run`; `searchKS` uses
+   `kumCertsAll true 4 … [0..5]`. In `CLI/Parse.lean`, `kumAuto`, `ratRadDecide`, the
+   linear-radical site and `uSearch` call `kumCertsAuxA` (all passes, one state) instead of a
+   `findSome?` over the passes of `kumCertsAux`; the two sites that interleave other searches
+   between the passes keep `kumCertsAux` (sharing within a pass only).
+
+### Why no answer changes
+* (1) and (2) are equalities of functions, proved; the compiled code is the only thing that
+  differs.
+* (3) is untrusted by design: `kumDecideTotalS_eq` uses only `∃ c, c.run n p e = some b` and
+  the uniqueness of the value of `run` among certificates (`KumCert.sound`). What could change
+  is *which* inputs find a certificate. The argument that none is lost: the answer of
+  `run (quotT … e' inner)` is the answer of `inner` on `(n', p', e')` if the check holds, and
+  `none` otherwise; so a curve all of whose certificates failed (on its canonical tree) fails
+  behind any chain — this needs that the first exploration was not itself cut by a failing
+  check upstream, hence the stored checks (`vf = true`). The canonical tree and the substituted
+  tree are equal in the function field (that is the identity `quotT`'s check, which `run`
+  verifies), and the plan is made from the substituted integrand as before, so the same
+  changes of variables are proposed. `vf = false` is used only by the second pass of
+  `a161Decide`, which proposes and runs nothing behind the search.
+  This is an argument about untrusted code, not a theorem. It was tested: the old and the new
+  search (a driver calling both, `--bud`) on all vectors of `tests/integrals.txt` to which the
+  search applies (684): 670 the same result, 0 different, 13 over 90 s in both or one;
+  those 13 rerun at 150 s: two are found by the new search where the old one timed out or took
+  88 s; one, `root(x^2*(x+1)^3,6)^3/(x^2+1)`, ends "none" after 107 s with the old search and
+  not within 150 s with the new one (the time is in the making of the plans on canonical
+  forms; the tool answers this input in 20 ms by another route, with both binaries).
+
+### Two designs that were measured and dropped
+* Making the plan of a new curve from the canonical tree: the changes of variables proposed
+  from it differ, and the cubic vector did not end in 5 minutes.
+* Using the canonical tree directly as the `e'` of the outer `quotT`: its third identity then
+  compares two large normal forms (> 160 s). Hence the identity `quotT` in between.
+
+### What remains in the two vectors
+`root(2x^6+1, 6)`: 3.5–4.1 s on the loaded VM (was 18.5): the six passes still run the front
+ends of the first curve. The cubic vector: 7.3–7.6 s (was 18.3): `PE.canon` of the last
+substituted integrand (≈1.2 s), the third identity of the parent change of variables, the check
+of the identity `quotT` (≈1.1–1.5 s, one compile of the tree of size 1095 with the table), the
+front end that answers (≈0.85 s). A canonical form computed without going through the tree
+(substitution on `RVec` directly) would remove the first and the third.
+
+### Recipe
+`perf` on the VM: `perf_event_paranoid` is 4 and the packaged `perf` is for another kernel;
+`sudo -n /usr/lib/linux-tools/6.8.0-60-generic/perf record --call-graph dwarf -p <pid>` on one's
+own process works; uprobes do not. Fold with any stack-collapse script; count calls with an
+instrumented copy of the function in a scratch executable.

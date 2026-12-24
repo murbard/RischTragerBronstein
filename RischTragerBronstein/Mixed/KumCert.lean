@@ -117,6 +117,43 @@ def KumCert.run : KumCert → ℕ → CPoly ℚ → EE → Option Bool
   | .anti A, n, p, e => if antiCheck n p (ksOf (kumC n p) e) A e then some true else none
   | .antiR A, n, p, e => if antiCheckR n p (ksOf (kumC n p) e) A e then some true else none
 
+/-- **`run` with the inner certificate first**: for a change of variables `quotT`, the inner
+certificate is run on its own curve, and the check of the change of variables (`quotCheckT`: six
+zero tests in the function field of the given curve, each of which compiles a tree) is made
+only when the inner certificate has answered. `run` makes the check first, so a search that
+proposes the certificates of the new curve one after the other, each behind the same change of
+variables, paid the check once per certificate that does not answer. -/
+def KumCert.runL : KumCert → ℕ → CPoly ℚ → EE → Option Bool
+  | .quotT U V C RX RY kx ky n' p' e' inner, n, p, e =>
+    match inner.runL n' p' e' with
+    | none => none
+    | some a =>
+      if quotCheckT n p (ksOf (kumC n p) e) e U V C RX RY kx ky n' p' e' then some a else none
+  | c, n, p, e => c.run n p e
+
+/-- `runL` is `run`. -/
+theorem KumCert.runL_eq : ∀ (c : KumCert) (n : ℕ) (p : CPoly ℚ) (e : EE),
+    c.runL n p e = c.run n p e
+  | .quotT U V C RX RY kx ky n' p' e' inner, n, p, e => by
+    rw [KumCert.runL, KumCert.run, KumCert.runL_eq inner n' p' e']
+    cases inner.run n' p' e' <;> simp
+  | .fast, _, _, _ => by simp [KumCert.runL]
+  | .genus0 _ _ _, _, _, _ => by simp [KumCert.runL]
+  | .conic, _, _, _ => by simp [KumCert.runL]
+  | .front _, _, _, _ => by simp [KumCert.runL]
+  | .sub _ _ _ _ _ _ _ _ _ _, _, _, _ => by simp [KumCert.runL]
+  | .quot _ _ _ _ _ _ _ _ _ _ _ _ _, _, _, _ => by simp [KumCert.runL]
+  | .ratSub _ _ _ _, _, _, _ => by simp [KumCert.runL]
+  | .anti _, _, _, _ => by simp [KumCert.runL]
+  | .antiR _, _, _, _ => by simp [KumCert.runL]
+
+/-- **The compiled code of `KumCert.run` is `KumCert.runL`**: the same value (so `KumCert.sound`
+and every theorem about `run` are about what runs), the check of a change of variables made
+after the inner certificate has answered. -/
+@[csimp] theorem KumCert.run_eq_runL : @KumCert.run = @KumCert.runL := by
+  funext c n p e
+  exact (KumCert.runL_eq c n p e).symm
+
 /-- Every answer of a certificate is correct: the statement for all fields at once, by
 induction on the certificate (the inner certificate of `quotT` is used in a subfield). -/
 theorem KumCert.soundAll (c : KumCert) : ∀ (n : ℕ) (p : CPoly ℚ) (e : EE) (ans : Bool),

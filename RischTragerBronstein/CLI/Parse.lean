@@ -1773,13 +1773,20 @@ def PE.toKS : PE → KS.PE
   | .atan a => .atan a.toKS
 
 /-- **The tool's certificate search** is the library's `KS.kumCertsT` (the search run by the
-total decisions, `kumDecideTotalS_eq`), on the expression read in `KS.PE`. A change of variables
-whose inner certificate is cheap is proposed only when the inner certificates answer on their
-own curves (`KumCert.propose`: the checks of the changes of variables are not run for an inner
-certificate without an answer; speed only, `KumCert.innerOK_of_run`). -/
+total decisions, `kumDecideTotalS_eq`), on the expression read in `KS.PE`: one pass. (a224: the
+filter `KumCert.propose` is gone; the compiled `KumCert.run` runs the inner certificate of a
+change of variables before its checks, `KumCert.run_eq_runL`.) -/
 def kumCertsAux {α : Type} (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
     (heavy : ℕ) (run : KumCert → Option α) : Option α :=
-  KS.kumCertsT fuel n sp0 q.toKS plain heavy fun c ↦ if c.propose then run c else none
+  KS.kumCertsT fuel n sp0 q.toKS plain heavy run
+
+/-- (a224) **All the passes of the search with one state** (`KS.kumCertsAll`): the plans of the
+curves and the curves explored without an answer are shared by the passes `heavies`. `vf`: a
+curve is skipped as already explored only when the changes of variables that led to it pass
+their checks (`false` for a search that runs nothing). -/
+def kumCertsAuxA {α : Type} (vf : Bool) (fuel n : ℕ) (sp0 : CPoly ℚ) (q : PE) (plain : Bool)
+    (heavies : List ℕ) (run : KumCert → Option α) : Option α :=
+  KS.kumCertsAll vf fuel n sp0 q.toKS plain heavies run
 
 /-- The input as an expression of `Uni.UE` (no sine or cosine). -/
 def PE.toUE : PE → Option Uni.UE
@@ -1820,11 +1827,9 @@ def kumAuto (n : ℕ) (sp : CPoly ℚ) (q : PE) (plain : Bool) (heavy : ℕ := 0
     match uRadOK n sp q with
     | some (aU, ue) => fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.single (.rad n aU) (.cert c)) ue
     | none => fun (c : Curves.MT.Front.KumCert) ↦ c.run n sp q.toEEy
-  let run (h : ℕ) : Option Bool :=
-    kumCertsAux 4 n sp q plain h runC
   -- the fields that cost more come in later passes, by increasing cost, at every depth
   -- (`heavy`: the last of these passes; `1`, `2` are quadratic and cyclotomic fields)
-  (run 0).orElse fun _ ↦ ((List.range heavy).map (· + 1)).findSome? fun (h : ℕ) ↦ run h
+  kumCertsAuxA true 4 n sp q plain (0 :: (List.range heavy).map (· + 1)) runC
 
 /-- The integrand `p` with its only radical `ⁿ√a`, `a = N/D`, as an expression of `Uni.UE`
 and its radicand, when `Uni.uRun` with a certificate `ratRad` runs `ratRadRun` on `N`, `D` and
@@ -1854,7 +1859,7 @@ def ratRadDecide (n : ℕ) (N0 D0 : CPoly ℚ) (a p : PE) : Option Bool := do
     match ratRadU n N D a p with
     | some (aU, ue) => fun (c : Curves.MT.Front.KumCert) ↦ Uni.uRun (.single (.ratRad n aU p') (.cert c)) ue
     | none => fun (c : Curves.MT.Front.KumCert) ↦ Curves.MT.Front.ratRadRun c n N D p' e
-  [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦ kumCertsAux 4 n p' q' true h runC
+  kumCertsAuxA true 4 n p' q' true [0, 1, 2, 3, 4, 5] runC
 
 /-- The tag of an answer of `ratRadDecide`. -/
 def ratRadTag (n : ℕ) (N0 D0 : CPoly ℚ) (a p : PE) : String :=
@@ -7075,7 +7080,7 @@ def linRadDecideG {τ : Type} (toB : τ → Bool) (uR : Uni.UCert → Uni.UE →
       | none, none =>
         fun (c : Curves.MT.Front.KumCert) ↦
           raw fun _ ↦ Curves.MT.Front.linRadRun c k n α β rad e
-    let b ← [0, 1, 2, 3, 4, 5].findSome? fun (h : ℕ) ↦ kumCertsAux 4 n P q' true h runC
+    let b ← kumCertsAuxA true 4 n P q' true [0, 1, 2, 3, 4, 5] runC
     pure (b, [s!"integrand = {p0.str}, with u = root({polyStr [β, α]}, {k}), " ++
         s!"x = {(polyStr ξ).replace "x" "u"}, y^{n} = " ++ (polyStr P).replace "x" "u",
       if toB b then "elementary" else "not elementary",
@@ -7346,7 +7351,7 @@ of the routes for one radical of a polynomial, of a rational function, for two r
 root of `N/D` with a linear part, for several square roots, proposed to the continuation `run`
 on the parsed expression itself. By `uDecideS_spec` and `uDecideS_total` the answer does not
 depend on it. -/
-def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
+def uSearchV (vf : Bool) (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
   match p.toUE with
   | none => none
   | some ue0 =>
@@ -7354,7 +7359,6 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
       if ue = ue0 then run c else none
     let raw : (Unit → Option Bool) → Option τ := fun _ ↦ none
     let toB : τ → Bool := fun _ ↦ true
-    let passes (f : ℕ → Option τ) : Option τ := [0, 1, 2, 3, 4, 5].findSome? f
     let one : Option τ :=
       match p.radicands with
       | [(n, a)] =>
@@ -7367,7 +7371,7 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
           else if D = [1] then
             match uRadOK n N p with
             | some (aU, ue) =>
-              passes fun (h : ℕ) ↦ kumCertsAux 4 n N p true h
+              kumCertsAuxA vf 4 n N p true [0, 1, 2, 3, 4, 5]
                 fun (c : Curves.MT.Front.KumCert) ↦ uR (.single (.rad n aU) (.cert c)) ue
             | none =>
               -- a radicand `c qᵏ`, `gcd(k, n) = 1`: the reduction `powRad` (`v = wᵃ/qᵇ`)
@@ -7388,7 +7392,7 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
                 let R : PE := .mul (.num (1 / c ^ b)) ((PE.root n (PE.ofPoly p')).npow k)
                 let qNew := PE.substRootBy .x R n a p
                 let aU ← a.toUE
-                passes fun (h : ℕ) ↦ kumCertsAux 4 n p' qNew true h
+                kumCertsAuxA vf 4 n p' qNew true [0, 1, 2, 3, 4, 5]
                   fun (cert : Curves.MT.Front.KumCert) ↦
                     uR (.single (.powRad n aU k a' b c qq) (.cert cert)) ue0)
           else
@@ -7400,7 +7404,7 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
               | some (aU, ue) =>
                 let q' := PE.substRootBy .x
                   (.mul (.root n (PE.ofPoly p')) (.inv (PE.ofPoly D))) n a p
-                passes fun (h : ℕ) ↦ kumCertsAux 4 n p' q' true h
+                kumCertsAuxA vf 4 n p' q' true [0, 1, 2, 3, 4, 5]
                   fun (c : Curves.MT.Front.KumCert) ↦
                     uR (.single (.ratRad n aU p') (.cert c)) ue
               | none => none
@@ -7472,6 +7476,12 @@ def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
       fun _ ↦ fst (biquadDecideG toB uR raw p)).orElse
       fun _ ↦ fst (multiQuadDecideG toB uR raw p)).orElse
       fun _ ↦ fst (ratSplitDecideG toB uR raw p))
+
+/-- (a224) `uSearchV true`: the search with the checks of the changes of variables behind a
+curve that is skipped as already explored (`KS.kumCertsM`). `uSearchV false` is for a search
+that runs no certificate (`a161Decide`, second pass). -/
+def uSearch (p : PE) (τ : Type) (run : Uni.UCert → Option τ) : Option τ :=
+  uSearchV true p τ run
 
 /-! ### (a161) The search budget of the reference function (`rtb --ref`)
 
@@ -7654,7 +7664,8 @@ certificate over the budget: the search was the full one, and the caller runs th
 def a161Decide (bud : A161Bud) (p : PE) (ue : Uni.UE) : Bool ⊕ Option String :=
   match Uni.uSearchAns (uSearchB bud p) ue with
   | some b => .inl b
-  | none => .inr (uSearch p String fun (c : Uni.UCert) ↦ (a161Over bud c).map (a161Msg bud))
+  | none => .inr (uSearchV false p String fun (c : Uni.UCert) ↦
+      (a161Over bud c).map (a161Msg bud))
 
 /-- Several radicals: `linRadMobDecide_ok`, `linRad_spec`, `biquad_spec`, `multi_spec`. -/
 def twoRadDecide (p0 : PE) : Option (List String) :=
