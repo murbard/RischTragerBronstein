@@ -637,3 +637,161 @@ symbol. Findings on the slowest vectors of `tests/baseline*.txt`:
   2.5 s of the 5 s of `RTB_MSX`; a210's `x`-in-a-coefficient case 6 of 7 s).
 * `w196` (`x y² + y³ = log x`), `w190`, `w192`, r1100: 15–17 s non-answers as before round 8.
 * The late route a205 (`RTB_MSA`, 12 s) still runs after the others.
+
+## Follow-up a223 (2026-12-24): `where` curves of degree one in `eˣ` or `log x` (`y³ + y = x + eˣ` and relatives)
+
+(Continues `notes/survey208.md`, after the a215 section: the curves a215's report lists as not
+decided. Files: `Mixed/ExactLin223.lean`, `Mixed/ExactRead223.lean`, `Mixed/ExProp223.lean`,
+`CLI/EC223.lean`, hunks of `Main.lean`. Built and measured on the Hyperstack VM in
+`~/src/rtb-a223`, sources of faf1f18; VM times, about 2.5–3 times the Mac's.)
+
+### What was in the way, and the observation
+
+a215 read `A(y) + eˣ B(y) = 0` in `u = y` (`eˣ` a rational function of `y` alone). On
+`y³ + y = x + eˣ`, `y³ − y eˣ = x`, `x y² + y³ = log x` neither `x` nor the node is a rational
+function of `y`, and the curve front ends (a193, a202, a210) need a monic curve, a logarithm on
+top, a single place at infinity or above `t = 0`; their identity check works modulo the curve
+with coefficients in `K(t)` (`nkSubC`, `invModU`, `zeroModR`): 35 s on
+`−(eˣ + 1)/((y + 1)²(3y² + 1)) where y³ + y = x + eˣ` for the antiderivative `1/(y + 1)`,
+nearly all of it in reductions of fractions of `K(t)` (perf: `redFrac`, `egcd`).
+
+All these curves are of **degree one in the top generator** `t`: `A₀(y) + t A₁(y) = 0` with
+`A₀, A₁ ∈ K[Y]`, `K` the tower below `t` (`K = ℚ(x)` here). If `A₀`, `A₁` are coprime, a root
+`θ` is transcendental over `K` (else `t = −A₀(θ)/A₁(θ)` would be algebraic over `K`), the field
+`K(t, θ)` is `K(θ)`, a rational function field, and the derivation is
+`θ′ = Gn(θ)/Gd(θ)`, `Gd = A₀_Y A₁ − A₁_Y A₀`,
+`Gn = −(A₀^δ A₁ − A₁^δ A₀ + w₀ A₁² − w₁ A₀ A₁)` for `t′ = w₀ + w₁ t`. So an identity
+`f = h + ∑ c U′/U + ∑ (Wn/Wd)′` between elements written as fractions of polynomials in `y`
+(with `t` in the coefficients, of degree at most one, replaced by `−A₀/A₁`) holds as soon as
+the difference, computed as a formal fraction of `K[Y]`, has numerator the zero polynomial and
+a nonzero denominator. That is the whole check (`L223.linRes`, `linChk`; `exLin` in a tower):
+polynomial arithmetic in `K[Y]`, one `egcd` for the Bezout identity, no inverse modulo the
+curve, no place condition, any kind of top level, any leading coefficient (also one containing
+`t`: `y² log x + y = x`). The same identity as above: 55 ms.
+
+Proved (`#print axioms`: `propext`, `Classical.choice`, `Quot.sound`):
+
+* `Curves.MT.L223.hyp_of_chk`, `L223.lin_eq` — in a differential field with `t′ = w₀ + w₁ t`,
+  `θ` a root of `A₀ + t A₁`, `linChk = true`:
+  `Nu(θ)/De(θ) = Hn(θ)/Hd(θ) + ∑ c U′/U + ∑ (Wn/Wd)′`.
+* `MTower.lin_eq`, `MTower.lin_eq0` — the same in a realization of a tower, the coefficients
+  given as `LC` lists (`evθ`, `logsV`, `dersV`), for every `θ` with `∑ evP(Pᵢ) θⁱ = 0`.
+* `Front.frontEx_valid`, `frontEx_sound`, `frontExLine_valid`, `frontExLine_sound` — on
+  expressions: `frontEx cs es ds logs ders = true` ⇒ for every realization of the tower of the
+  input and every root `y` of `∑ cᵢ yⁱ`, the integrand is the derivative of
+  `∑ c log U + ∑ Wn/Wd` (and has an elementary integral).
+* `Front.frontTr_sound`, `frontTrLine_sound` — the trace test (`nkTrace_sound`, a193) read on
+  expressions without the condition "the top level is a logarithm".
+* `Front.frontExTr_sound`, `frontExTrLine_sound` — `f = h + (exact)` by `exLin` and the trace
+  test on `h` ⇒ not elementary.
+
+### Routes (`CLI/EC223.lean`, `Main.answer`)
+
+1. `a223ExactText` — first of all, every mode, for an input with one ` where `, a polynomial
+   equation of degree ≥ 2 in `y`, one node, degree ≤ 1 in the node, an integrand rational in
+   `y`. Unverified `P223.propose` (linear algebra over `ℚ` in `ℚ(x, y)`; rational part alone
+   first, then with logarithms of the factors as typed) and the check by `frontEx`. Answers
+   "elementary" with the antiderivative, or nothing. Budget: own thread, 3 s (`RTB_MS223`);
+   measured 0.1–0.2 s when it answers, 0.05–0.15 s when it has no proposal. `--nocert` uses it
+   too (a proposal through a proved checker).
+2. `a223SplitText` — first in `whereF`: the terms with `y` are an exact derivative on the
+   curve (`propose`), the terms without `y` are `h`; `frontExTr` (monic curve, `nkShape`: a
+   single place at infinity) decides "not elementary". Nothing when there is no term without
+   `y`.
+3. `a223TraceText` — when a202/a193/a210 gave no decision: `frontTr`, gate: a denominator of
+   degree ≤ 3 in `y` (measured on the VM: degree 2 ≈ 1 s, 3 ≈ 2 s, 4 ≈ 6 s — hence the gate),
+   one exponential.
+4. `a223KumText` — the input was read as a radical by a179/a215 and every route refused: the
+   verified `Uni.uDecideKumX` (a182's gate `kumGate` asks for two nodes; a radicand over `x`
+   and one exponential did not pass it). Own thread, 3 s.
+
+For 2 and 3 a leading coefficient that is a nonzero rational function of `x` is divided out;
+the answer line says that this step is outside the verified statement (which is about the
+roots of the monic equation). Route 1 needs no such step.
+
+### survey208's undecided `where` inputs, rerun (43 inputs, 45 s cap, VM)
+
+| id | expected | before: default / --total / --ref / --nocert | after: default / --total / --ref / --nocert | input |
+|---|---|---|---|---|
+| w003 | E | U 0.7 / U 0.8 / U 0.8 / U 0.7 | E 0.2 / E 0.1 / E 0.1 / E 0.2 | `(y*exp(x) + 1)/(x*(3*y**2 - exp(x))) - y/x**2 where y**3 - y*exp(x) = x` |
+| w006 | E | E 0.1 / E 0.1 / E 0.1 / E 0.1 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `(-x + y)**(-2) - 1/(x*(-x + y)**2*(4*y**3 + 1)) where y**4 + y = log(x)` |
+| w010 | E | E 1.8 / E 1.7 / E 1.7 / E 1.7 | E 0.1 / E 0.1 / E 0.1 / E 0.2 | `-x*(x + 2)*exp(x)/(y*(y + 1)**2*(3*y + 2)) where y**3 + y**2 = x**2*exp(x)` |
+| w015 | E | E 4.6 / E 4.6 / E 4.9 / E 4.7 | E 0.1 / E 0.1 / E 0.2 / E 0.1 | `(1 - y/x)/(3*y**2 + log(x)) where y**3 + y*log(x) = x` |
+| w016 | E | E 0.3 / E 0.3 / E 0.3 / E 0.3 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `(x*(3*y**2 + 1) + 1)/(x*(x + y)*(3*y**2 + 1)) where y**3 + y = log(x)` |
+| w017 | E | E 0.3 / E 0.3 / E 0.3 / E 0.3 | E 0.3 / E 0.3 / E 0.3 / E 0.3 | `(-x*exp(x)*log(x) + y*(5*y**4 + 1))/(x*y**2*(5*y**4 + 1)) where y**5 + y = exp(x)` |
+| w022 | E | U 9.8 / U 10.3 / U 9.9 / U 10.1 | U 11.5 / U 11.3 / U 11.4 / U 11.5 | `(x*(y*exp(x) + 1)*log(x) + y*(3*y**2 - exp(x)))/(x*(3*y**2 - exp(x))) where y**3 - y*exp(x) = x` |
+| w182 | E | E 0.2 / E 0.2 / E 0.2 / E 0.2 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `(2*y + 1)/(x*(4*y**3 + 1)*(y**2 + y + 1)) where y**4 + y = log(x)` |
+| w184 | E | U 0.5 / U 0.5 / U 0.6 / U 0.5 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `(x**2*(x + 2)*exp(x) - y**2*(3*y + 2))/(x**2*y*(3*y + 2)) where y**3 + y**2 = x**2*exp(x)` |
+| w187 | E | E 2.3 / E 2.3 / E 2.4 / E 2.2 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `2*(y*exp(x) + 1)/((y + 2)**2*(3*y**2 - exp(x))) where y**3 - y*exp(x) = x` |
+| w188 | E | E 16.8 / E 16.8 / T 45.0 / T 45.0 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `-(-y*exp(x) + 1)/((y + 1)**2*(2*y + exp(x))) where y**2 + y*exp(x) = x` |
+| w190 | E | U 16.1 / U 16.2 / T 45.0 / T 45.0 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `(3*y**2 - exp(x) - 1)/(3*y**2*(-x + y)**2) where y**3 = x + exp(x)` |
+| w191 | E | E 0.1 / E 0.1 / E 0.1 / E 0.1 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `(y + 1)**(-2) - 2/((y + 1)**3*(3*y**2 + 1)) where y**3 + y = log(x)` |
+| w192 | E | E 5.4 / E 5.5 / E 5.5 / E 5.5 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `2*y*(x - y)/(x*(3*y**2 + log(x))) where y**3 + y*log(x) = x` |
+| w196 | E | U 16.1 / U 16.1 / U 15.1 / U 15.1 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `-2*y*(-y**2 + 1/x)/((y**2 + 1)**2*(2*x*y + 3*y**2)) where x*y**2 + y**3 = log(x)` |
+| w197 | E | E 0.3 / E 0.3 / E 0.3 / E 0.3 | E 0.3 / E 0.3 / E 0.3 / E 0.3 | `(x*exp(x)*log(x) + 3*y*(y**2 - 1))/(3*x*(y**2 - 1)) where y**3 - 3*y = exp(x)` |
+| w201 | E | E 0.1 / E 0.2 / E 0.1 / E 0.2 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `((y + 1)*(4*y**3 + 1) - 2)/((y + 1)**3*(4*y**3 + 1)) where y**4 + y = log(x)` |
+| x001 | E | E 1.4 / E 1.4 / E 0.6 / E 0.6 | E 0.1 / E 0.1 / E 0.1 / E 0.1 | `(x*(-y**2 + exp(x)) + y*(2*x*y + 1))/(2*x*y + 1) where x*y**2 + y = exp(x)` |
+| x002 | E | U 1.4 / U 1.4 / U 1.4 / U 1.4 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `((-x - 1)*(exp(x) + 1) + (y - 1)*(3*y**2 + 1))/((y - 1)**2*(3*y**2 + 1)) where y**3 + y = x + exp(x)` |
+| x013 | E | E 2.6 / E 2.7 / E 2.8 / E 2.8 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `x*(x + 2)*(-2*y - 1)*exp(x)/(y**3*(y + 1)**2*(3*y + 2)) where y**3 + y**2 = x**2*exp(x)` |
+| x015 | E | U 0.8 / U 0.7 / U 0.7 / U 0.7 | E 0.2 / E 0.1 / E 0.1 / E 0.2 | `(x*(y*exp(x) + 1) - y*(3*y**2 - exp(x)))/(x**2*(3*y**2 - exp(x))) where y**3 - y*exp(x) = x` |
+| x016 | E | E 0.2 / E 0.1 / E 0.1 / E 0.1 | E 0.1 / E 0.1 / E 0.1 / E 0.1 | `-y*exp(x)/(3*y**2 + exp(x)) where y**3 + y*exp(x) = 1` |
+| x019 | E | E 5.3 / E 5.9 / E 2.3 / E 2.2 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `-y**2/(x + 1)**2 + 2*y*(-y**2 + exp(x))/((x + 1)*(2*x*y + 1)) where x*y**2 + y = exp(x)` |
+| x020 | E | U 3.4 / U 3.2 / U 3.2 / U 3.2 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `-2*x*(exp(x) + 1)/((y + 1)**3*(3*y**2 + 1)) + (y + 1)**(-2) where y**3 + y = x + exp(x)` |
+| x028 | E | E 17.3 / E 17.2 / E 41.0 / E 39.7 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `(-y + exp(x))*(2*y + 1)/((x + 2*y)*(y**2 + y + 1)) where x*y + y**2 = exp(x)` |
+| x030 | E | U 0.1 / U 0.1 / U 0.1 / U 0.1 | U 0.1 / U 0.1 / U 0.1 / U 0.1 | `y*(x**2*exp(x) + 2*x*exp(x))/(sqrt(y**2 + 1)*(3*y**2 + 2*y)) where y**3 + y**2 = x**2*exp(x)` |
+| x032 | E | E 1.0 / E 1.1 / E 1.1 / E 1.0 | E 0.1 / E 0.1 / E 0.1 / E 0.2 | `2*y*(y*exp(x) + 1)/(3*y**2 - exp(x)) where y**3 - y*exp(x) = x` |
+| x033 | E | E 0.3 / E 0.3 / E 0.2 / E 0.2 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `-y*(-(x + y)/(y - 1)**2 + 1/(y - 1))*exp(x)/(3*y**2 + exp(x)) + 1/(y - 1) where y**3 + y*exp(x) = 1` |
+| x036 | E | T 45.0 / T 45.0 / T 45.0 / T 45.0 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `-(-y**2 + exp(x))/((-x + y)**2*(2*x*y + 1)) + (-x + y)**(-2) where x*y**2 + y = exp(x)` |
+| x037 | E | E 3.0 / E 3.0 / E 3.0 / E 3.0 | E 0.2 / E 0.2 / E 0.2 / E 0.2 | `-(exp(x) + 1)/((y + 1)**2*(3*y**2 + 1)) where y**3 + y = x + exp(x)` |
+| x041 | E | E 0.3 / E 0.2 / E 0.1 / E 0.1 | E 0.3 / E 0.2 / E 0.1 / E 0.1 | `y*exp(x)/(sqrt(y**2 + 1)*(3*y**2 - 3)) where y**3 - 3*y = exp(x)` |
+| x043 | N | N 0.4 / N 0.4 / N 0.4 / N 0.4 | N 0.4 / N 0.4 / N 0.4 / N 0.4 | `(3*y**2 - 3*exp(x) + 2)/((-x + y)**2*(3*y**2 + 2)) + exp(x**2) where y**3 + 2*y = 3*exp(x)` |
+| x044 | N | N 3.7 / N 3.7 / N 0.6 / N 0.6 | N 3.7 / N 3.8 / N 0.6 / N 0.6 | `(x*(-y**2 + exp(x)) + y*(2*x*y + 1))/(2*x*y + 1) + 1/log(x) where x*y**2 + y = exp(x)` |
+| x045 | N | U 4.9 / U 5.0 / U 4.9 / U 5.0 | N 1.2 / N 1.2 / N 1.2 / N 1.2 | `((-x - 1)*(exp(x) + 1) + (y - 1)*(3*y**2 + 1))/((y - 1)**2*(3*y**2 + 1)) + exp(x)/x where y**3 + y = x + exp(x)` |
+| x047 | N | N 0.5 / N 0.6 / N 0.5 / N 0.5 | N 0.6 / N 0.5 / N 0.5 / N 0.6 | `-4*y*exp(x)/((y**2 + 1)**2*(3*y**2 + 1)) + 1/log(x) where y**3 + y = 2*exp(x) + 1` |
+| x049 | N | N 0.5 / N 0.5 / N 0.5 / N 0.5 | N 0.6 / N 0.6 / N 0.5 / N 0.5 | `(-y/(y + 2)**2 + 1/(y + 2))*exp(x)/(3*y**2 - 3) + 1/log(x) where y**3 - 3*y = exp(x)` |
+| x050 | N | N 0.1 / N 0.1 / N 0.1 / N 0.1 | N 0.1 / N 0.1 / N 0.2 / N 0.1 | `exp(x)/((y**2 + 1)*(3*y**2 + 1)) + exp(exp(x)) where y**3 + y = exp(x)` |
+| x052 | N | N 0.5 / N 0.5 / N 0.5 / N 0.5 | N 0.5 / N 0.6 / N 0.5 / N 0.5 | `-exp(x)/((y + 1)**2*(5*y**4 + 1)) + 1/log(x) where y**5 + y = exp(x)` |
+| x089 | ? | U 0.9 / O 1.0 / O 0.4 / O 0.3 | N 1.0 / N 1.0 / N 0.4 / N 0.4 | `1/(y + 1) where y^2 + y*exp(x) = x` |
+| x090 | ? | U 0.5 / U 0.5 / U 0.5 / U 0.5 | U 0.6 / U 0.6 / U 0.6 / U 0.6 | `y/x where y^3 - y*exp(x) = x` |
+| x091 | ? | U 0.4 / U 0.4 / U 0.4 / U 0.4 | N 1.0 / N 1.0 / N 1.0 / N 1.0 | `exp(x)/(y + 2) where y^3 + y = exp(x) + x` |
+| x094 | ? | E 0.1 / E 0.1 / E 0.1 / E 0.1 | E 0.1 / E 0.1 / E 0.1 / E 0.1 | `y where y^3 + exp(x)*y = 1` |
+| x095 | E | E 0.1 / E 0.1 / E 0.1 / E 0.1 | E 0.1 / E 0.1 / E 0.2 / E 0.1 | `exp(x)/(3*y^2 + exp(x)) where y^3 + exp(x)*y = 1` |
+
+* default: decided 29 -> 40 of 43; wrong 0; total time 171 s -> 27 s; slowest after 11.5 s
+* total: decided 29 -> 40 of 43; wrong 0; total time 172 s -> 27 s; slowest after 11.3 s
+* ref: decided 28 -> 40 of 43; wrong 0; total time 243 s -> 23 s; slowest after 11.4 s
+* nocert: decided 28 -> 40 of 43; wrong 0; total time 242 s -> 23 s; slowest after 11.5 s
+
+Newly decided (11): w003, w184, w190, w196, x002, x015, x020, x036 (E, 0.1–0.2 s; x036 was a
+45 s timeout in every mode — the route here is not a fix of the x036/vE07 regression in the
+radical deciders, which is a217's), x045 (N), x089 (N, the radical fallback), x091 (N, the
+trace test). Faster: w188 and x028 (16–40 s → 0.2 s), w015, w192, x019 (5 s → 0.2 s).
+
+Still refused (3), by cause:
+
+| cause | count | inputs |
+|---|---|---|
+| two nodes: curve over `eˣ`, integrand with `log x` beside it (the proposer and `frontEx` are single-node; the antiderivative is `y log x`) | 1 | w022 (11.5 s, was 9.8 s: +0.2 s proposer, +1.5 s gated trace test; the rest is a210's routes) |
+| a radical of `y` over the curve (`√(y² + 1)` on `y³ + y² = x² eˣ`): the integrand is not rational in `y`, and a215's reading in `u = y` with further nodes does not apply (`eˣ = (y³ + y²)/x²` is not a function of `y` alone) | 1 | x030 |
+| a non-exact integrand on a curve with several places above `t = 0`/∞ (`y/x where y³ − y eˣ = x`): needs a residue criterion or an exact-part decision at these places (a219/a210's domain) | 1 | x090 |
+
+A further probe of 20 non-exact integrands on the same curves (`probe/open.txt`; before → after
+decided 9 → 11, the two gained by the trace test) ranks what is refused on the class itself:
+
+| cause | count | examples |
+|---|---|---|
+| trace zero or elementary, a cubic over an exponential with one place at infinity: no decision of the exact part at an exponential level for these curves (a193/a202 need a logarithm on top) | 4 | `y`, `y^2`, `x*y where y^3 + y = x + exp(x)`; `y where y^3 + y = x*exp(x)` |
+| several places above `t = 0` or at infinity (`nkShape` fails) and the integrand is not an exact derivative | 4 | `y`, `1/y where y^3 - y*exp(x) = x`; `y`, `1/y where y^3 + y^2 = x^2*exp(x)` |
+| a quadratic read as a radical over `ℚ(x, eˣ)`: `uDecideKumX` has no answer at its bound | 1 | `x/(y + exp(x)) where y^2 + 2*y*exp(x) = x` |
+| a leading coefficient with the node, integrand not exact (`y where y^2*log(x) + y = x`): no reading (a215's `c = q xʲ` only) | 1 | |
+
+### New vectors
+
+55 (`# a223`): 39 E, 16 N; decided by the baseline binary: 6 of 55 (the others were
+"unsupported" at once or 16 s non-answers; total 363 s → 28 s in default). Checked
+independently (`newvectors-checks.tsv`): E — the printed antiderivative differentiated
+numerically along the curve (implicit differentiation, three random points, 45 digits) with
+sympy/mpmath; N split — the identity `f = h + F′` the same way and `risch_integrate(h)`
+non-elementary; N trace — the trace computed from the multiplication matrix and
+`risch_integrate`; the two radical vectors — a stated argument (the swap `u = eˣ` gives a
+square root over a logarithm that the baseline binary decides by another route).

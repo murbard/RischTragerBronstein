@@ -1448,3 +1448,228 @@ Budget: these routes have no clock, so in `--ref`/`--nocert` `whereF` runs under
 `a210Gate` reads the input (in the other modes it already ran under 16 s). An input of these
 shapes that is not decided is now answered "no answer within the time limit" after 15–16 s
 instead of "unsupported" at once (w004; `y*log(x) where y^3 + y = x`; quartic and quintic curves).
+
+<!-- continues notes/survey194.md (after the a210 section "exponentials over algebraic curves, the remaining hooks") -->
+
+## a218 (2026-12-24): finishing a210 — the condition `y′ ≠ 0`, w004, the indicial bound, the antiderivative over an exponential
+
+Inputs: a210 "Not done" 6 (the condition `y′ ≠ 0` of the derivative reading), 1 (w004 in 104 s on
+the VM), 3 (`frontNKExp`: `x` in a coefficient, degree 4–5) and "print the antiderivative where
+the certificate has it". Files: `Mixed/DrvRead218.lean`, `Mixed/CurveRde218.lean`,
+`Computable/VandFast218.lean`, `Mixed/FrontNKEW218.lean`, `CLI/EC218.lean`; one import line in
+`Mixed/MTAlg.lean` and in `Mixed/SysIndM.lean`; `Main.lean` (`whereF`: `a218NKExpText`,
+`a218DrvText` in place of the two a210 texts). Times are on the Mac mini.
+
+**1. The derivative reading for every root** (`drvNZ`, `drvNZ_sound`, `drv_elemU`,
+`frontDrvU`, `frontDrvB`). `drv_elem` needs `θ′ ≠ 0` (the change of derivation `(1/θ′) d/dx`, and `s(θ) ≠ 0`
+through "a root of a rational polynomial has derivative 0"). If `θ′ = 0` then
+`0 = (P(θ))′ = P^δ(θ) + P_Y(θ) θ′ = P^δ(θ)` (`deriv_evθ`), `P^δ` the curve with its coefficients
+differentiated. So `θ′ ≠ 0` at every root as soon as `P` and `P^δ` have no common root. `drvNZ`
+tries, in order: `P^δ` is a non-zero constant (w015: `P^δ = −(x² + 2x) eˣ`); the remainder of `P`
+modulo `P^δ` is a non-zero constant (always a constant when `P^δ` is linear in `Y`; w019:
+`P^δ = −eˣ Y − 1`; uses `evθ_remP` with `P^δ` as the modulus); `P^δ W ≡ 1 (mod P)` with `W` from
+`invModU`, checked by `zeroModR`. The check fails exactly when a factor of the curve over the
+field of the tower has constant coefficients (an irreducible `Q | P` divides `P^δ` only if
+`Q^δ = 0`); then `a210DrvText` still gives the conditional answer.
+The first version inverted `θ′ = dθ(θ)` (`dThetaC`) modulo `P`: the same condition, but the
+Euclidean algorithm on the dense `dθ` with coefficients in `F_m(t)` took 2.3 s on w019 and more
+than 15 s on `y³ − log(x) y = x` (an a210 vector, 1.7 s, would have been lost). Lesson: put the sparse polynomial in the
+Euclidean algorithm. Cost now: 0–0.05 s on the eight a210 vectors of this route.
+`frontDrvB` returns `(r, s, drvNZ)` from one computation (`frontDrvB_U`, `frontDrvB_frontDrv`
+tie it to `frontDrvU` and to a210's `frontDrv`): trying `frontDrvU` and then falling back to
+`a210DrvText` doubled the time of every refusal of this route (0.66 → 1.34 s on a quartic).
+On `exp(x)*(y - 2)/(3*y^2 - 4*y - exp(x)) where y^3 - 2*y^2 - exp(x)*y + 2*exp(x) = 0`
+(`(y − 2)(y² − eˣ)`, the root `2` is a constant) the check fails and the line keeps the
+condition.
+The line `antiderivative = …` is `∫ R(u) du` by `integrateText` (the base line of the total
+integrator of rational functions), `x` renamed `u`: a text, the certified statement is the
+decision.
+
+**2. w004: the columns of the curve Risch solver** (`rdeFr218`, `col218`, `curveRdeG218`).
+Profile (`sample` on the binary): 30.0 s in `rdeSolM → curveRdeFastL → curveRdeFastG`, 27.4 s of
+them in `rdeColsFastG` (`rdeOpF` 21.4 s): 103 columns, one generic `z ↦ z′ + f z` each, on
+`xᵉ yⁱ/den` with `deg den = 24`. The operator is a derivation plus a multiplication:
+`(c yⁱ)′ + f c yⁱ = c′ yⁱ + c ((yⁱ)′ + f yⁱ)` for `c = xᵉ/den ∈ ℚ(x)`, so `n = 3` generic
+images suffice; a column is the fraction `(cn dd Wᵢ + Qᵢ cd dn yⁱ)/(Qᵢ cd dd)`. New columns 2.0 s,
+then `nullBasis` 1.5 s as before.
+Proof that nothing changes: the new and the old column are not the same code (the old one is
+reduced by gcds), but they are the same element: `frRel_col` (cross-multiplied, congruent modulo
+the curve and of degree `< n`), proved in a model `RatFunc ℚ` of the codes of `ℚ(x)`
+(`exists_xModel218`); the only hypothesis is that the curve is monic in `y` (`gate218`: the last
+coefficient is `[1]`, degree ≥ 1; otherwise the old columns). Columns scaled by the lcm of the
+denominators of cross-equal fractions have the same `ℚ`-linear relations (`sameRel_colsOf`),
+and `nullBasis` depends only on the relations (`CPoly.nullBasis_congr`):
+`curveRdeFastG_eq_218`, six `@[csimp]` lemmas (`curveRdeG`, `curveRdeL`, `curveRde` and their
+`Fast` forms). The import in `Mixed/MTAlg.lean` is what makes the compiled callers use it.
+The new columns are larger (1.2 MB of text against 0.28 MB): not reduced; `nullBasis` did not
+get slower on the examples.
+
+**3. The indicial bound** (`vandCheck_eq_true218`, `indValC218`, `indCoeffsC218`). Profile of
+`y where y^4 + exp(x)*y = exp(x) + exp(x)^3`: 5.5 s of the first 10 s in `vandCheck (d n)`
+(the identity `∑ₖ (ℓₖ)ⱼ kˡ = δⱼₗ` of the Lagrange basis, `O(N⁴)`), which `VandTrue.lean` proves
+for every `N`: the compiled function is now the constant `true`. Then, on the degree-5 example,
+2 × 10 s in `indCoeffsC` (once in the proposer `candsE`, once in the checker): `ℓₖ` recomputed
+for every `(j, k)`, and `indValC` = `detF` (Laplace) of the multiplication matrix modulo `q` of
+`pdetC` (Laplace) of `A₀ − k q′ I`, both matrices *functions*: every access recomputed a
+cofactor `cofC` (for `A₀`) or a product and a division (for the multiplication matrix). This is
+the "function recomputed at each access" pattern again (a189, a210). `indValC218` takes `A₀` as
+a table and computes each column of the multiplication matrix once; `indValC218_eq`,
+`indCoeffsC_eq_218` (`@[csimp]`, imported by `Mixed/SysIndM.lean`). 10 s → 1.1 s per call.
+Effect: degree 5 `30 s → 7.3 s`; degree 4 with `e³ˣ` `> 240 s → 10 s`;
+`y³ + e²ˣ y = eˣ + e⁴ˣ` `> 100 s → 3.8 s`; `y³ + eˣ y = eˣ + e⁵ˣ` 79 s (still over the budget).
+What is left on the degree-5 example (6.5 s sampled): `gauge0E` 1.2 s (120 permutations, on the
+closure `A₀`: the same pattern in the proposer), `indBound2` 2 × 1.1 s (the proposer and the
+checker each compute it), `tgW` 0.8 s, `nkRows` 0.8 s. On the cubic with `x` in a coefficient
+(4.6 s, was 5.1 s): `tgW`/`mwFast` 1.3 s, `nkRows` 0.9 s, `candsE` 1.0 s, `exactWREVLSW` 0.8 s,
+`traceCF` 0.5 s — no single cause; it is the arithmetic of unreduced fractions in `ℚ(x)(t)`.
+
+**4. The antiderivative over an exponential** (`searchTEVQW`, `frontNKExpW`). `exactWREVLSW` /
+`exactTLEVSW` (`Mixed/NKExactWitE.lean`) are the exact test with its solution; `searchTEVQW` is `searchTEVQ` with
+`exactWREVLSW` on the same data `tgW`: same decision (`searchTEVQW_isSome`, through
+`exactWREV_eq` and `exactWREVLSW_isSome`) and a witness of `exactTLEVSW`
+(`exactTLEVSW_eq_tgW`: `exactTLEVSW` without parameters is the test on `tgW` of `nkRows`).
+`frontNKExpW` returns the Boolean of `frontNKExp` (`frontNKExpW_dec`, an equality, so
+`frontNKExpLine_sound` applies) and, when it is `true`, the witness with the antiderivative of
+the trace part by `elMWFR`. `frontNKExpW_valid`: `∑ eⱼ θʲ = τ + (∑ Yₖ θᵏ)′` and `ValidW τ wτ`
+(from `exactTLEVSW_valid`, `nk_explicit_core` with no units, `elMWFR_validE`).
+A first version ran the witness after the decision, through `exactTLEVSW` itself: 0.9 s → 3.8 s
+on the a210 vectors (its matrix `M_w` is the slow `mwSlow`). The unified function costs nothing
+measurable (0.92 → 0.85 s with the fast indicial bound).
+
+**Not done.** (a) A proposer for `exactTRE` (`searchTREP` takes candidates `PreTRE`; none are
+generated and no front end compiles a command-line input to the class of `nk_decidesTREP`,
+constant curves over an exponential with residues): not started. (b) `x` in a coefficient:
+4.6 s, see 3. (c) The proposer's `gauge0E` on a table of `A₀` and the bound shared between
+proposer and checker (degree 5 would drop to about 4 s). (d) w004-like integrands with a
+logarithm (`log(x)*(2*x - y)/(x + 3*y^2) + y/x` on the same curve: 5.5 s, no answer before).
+(e) The antiderivative of the derivative reading as a certified statement (it is printed from
+the rational integrator's text).
+
+<!-- continues notes/survey194.md (append after the a210 section) -->
+
+## a221 (2026-12-24): a212 finished — antiderivatives on the radical of lower order, several non-elementary classes; the decision-only answers counted by route, the largest class given its antiderivative
+
+Built and measured on the Hyperstack VM (2.5–3x slower per core than the Mac). Files:
+`Mixed/KRed221.lean`, `Mixed/KProj221.lean`, `Mixed/KMix221.lean`, `Mixed/NestAnti221.lean`,
+`CLI/KRed221.lean`; edits in `Main.lean` (three places) and `CLI/Parse.lean` (the route `nestQ`).
+
+### 1. The antiderivative of an elementary answer of `uDecideKRT`
+
+* **`Uni.KR221.kredRead_real`**: `kredRead e = some e′` ⟹ in every model `(x, ρ)` of `e` there is
+  `v` with `Realizes x (· ↦ v) e′` and `val x (· ↦ v) e′ = val x ρ e` (the first half of a212's
+  `kredD_ok`, stated apart: `v = y^d/ρ(x)`).
+* The tool (`a221Anti`, `CLI/KRed221.lean`) recomputes the readings that the decision uses
+  (`Uni.KR221.kmixLeaves`: per class of exponents the normalized expression, the reading, the leaf;
+  untrusted, since each leaf is then answered as an input of its own), answers each leaf by
+  `a221LeafAnti` — a189's eigen text with a212's rational part, `paramAnti`, `a221PowRad` (the
+  radicand made squarefree by `powRadDecide`, the relation `y = root^a/(q)^b` printed), then
+  `integrateText`; rational summands first by `integrateRational` (`a221RatSplit`) — and prints
+  the blocks under `elementary; antiderivative, on the radical of lower order:`, each headed by
+  "the (part … of the) integrand, read as …; its radical root(G₁, n′) is root(G, n)^d/(ρ)".
+  The tag is `[certified antiderivative: of the readings … (Uni.KR221.kredRead_real;
+  Uni.rnSig_val …; ES.splitM_val …) … (a221Anti)]`. A leaf whose sign of the radical is not the
+  principal one for the printed answer (`radSignBranch`) is refused: decision only, as before.
+* What is a theorem and what is not: each block is certified by the theorem of its integrator;
+  `kredRead_real` says the reading has the value of its part of the input. The composition
+  ("the sum of the blocks is an antiderivative of the input") is NOT one Lean theorem: it is the
+  argument printed in the tag. Checked independently on all 19 answers of the kind
+  (`checks/check_anti.py`: blocks summed with `y` the principal root of each block's own curve,
+  derivative against the input at 4 points, 40 digits).
+* Budget: its own thread, `RTB_MS221` = 3000 ms (the decision is printed without it when the
+  clock ends). Cost on the VM: +0.05 s (one reading, quick leaf) to +0.8 s (two classes).
+
+### 2. Sums with several non-elementary classes
+
+* **`Uni.KR221.proj_elem`** (`Mixed/KProj221.lean`): `EigCurve.Hyp n G P Θ fs`, `d ∣ n`,
+  `∑_{t ∈ ts} t.2(x) y^{t.1}` with an elementary integral ⟹ the part with `d ∣ t.1` has one.
+  Proof: `liouville_strong` gives `f = v′ + ∑ cᵢ uᵢ′/uᵢ` in `L = C(x, y)`; with
+  `M = C(x, y^d)`, `Differential.trace_deriv`/`trace_logDeriv` give
+  `Tr_{L/M} f = (Tr v)′ + ∑ cᵢ (N uᵢ)′/N uᵢ`; `Tr_{L/M}(R yʲ) = d R yʲ` if `d ∣ j`, else `0`,
+  because `y^d ∈ M`, `1, …, y^{d−1}` is a basis of `L/M` (`pow_not_mem` from `Hyp`: no power
+  `yʲ`, `0 < j < n`, lies in a proper subfield generated by a power, for every field of
+  constants). Helpers `trace_form`, `aeval_mem`, `pow_not_mem`, `core`.
+* `projRead d e`, **`projN_ok : UOK D → UOK (projN D d)`**, `uDecideKN D k` (a212's
+  `uDecideKMix D 6`, else the parts for the divisors of `n`; **`uDecideKN_ok`**), `krInner2`
+  (a189's `eigD`, then `uDecideORX`, then a212's `krInner`; **`krInner2_ok`**),
+  **`uDecideKRN_ok`**, **`uDecideKRN_correct : UCorrect.{0}`**.
+* Wiring: `a221RootText` in place of `a212RootText` (same gate `a212RootGate`, same thread and
+  clock `RTB_MS212`), `a221AlgTextR`/`a221WhereText` in place of a212's on a `where` curve (same
+  gate `a202RadWhereGate`). No new gate: inputs outside the gates are not touched.
+* Limits: `hypOK` must hold for the radicand (it fails when `n ∣ deg G`, or when no prime gives
+  the data): then as before. A "not elementary" comes from ONE part decided N; when every part
+  is undecided the route has no answer.
+
+### 3. The N input at the clock
+
+`root(x²(x+1)³(x⁵+x+1)³, 6)³/(x²+3)`: a212's inner decider went through the Möbius/Kummer front
+end (45 s with the clock off). `uDecideORX` first: 0.8 s. `RTB_MS212` is now 8000 (4000):
+`root(x²(x+1)³(x²+x+1), 6)³/(x³+2)` needs 6.1 s on the VM (its reading alone 5.1 s; expected
+about 2.5 s on the Mac) and was "no answer" after 20 s. It is not in `newvectors.txt` (over 5 s
+on the VM).
+
+### 4. "Elementary certified without its antiderivative", by route
+
+`checks/routes-base.jsonl` (the binary of faf1f18, default mode, VM): N 3279, complete 1758,
+decision only 1218 (1196 on the Mac: the VM's clocks move some), other 41. By the first
+certificate tag, 164 distinct routes (`checks/eonly-by-route.tsv`); the first ones:
+
+| vectors | route |
+|---|---|
+| 170 (172 with parts of sums) | `nestXDecideN 1` (exact derivatives `f = q F′`, nested sin/cos/tan) |
+| 96 | `uDecideRelTX` |
+| 64 | `uDecideRelXEWK` / `uDecideKapRel` |
+| 42 | `akcDecideA` |
+| 41 | `uDecideS` (the tool's certificate) |
+| 36 | `tDecideT4` |
+| 25 | `uDecideEulerK` |
+| 22 | `uRun` |
+| 20 | `ExpHom`/`LogQ` |
+| 18, 18, 17 | `trigSinCosTan`, `sfDecide`, `uDecideKA` |
+| 15 | `Uni.KR212.uDecideKRT` (item 1) |
+
+**The largest class, `nestXDecideN 1`, now prints its antiderivative** (`Mixed/NestAnti221.lean`):
+
+* the theorems behind the check stated `∃ q : ℚ`; `prop3_valQ`, `propRA_valQ` are their proofs
+  with `q` explicit (the ratio of two leading coefficients, `LD.ratio`), `idQ L f F` and
+  **`idCheckA_valQ`**: `idCheckA L f F = true → val f = idQ L f F · val F`;
+* `exQ`, **`exROK_anti`**, **`nestX_anti`**: `exROK (push f) F 0 = true → val f = (exQ (push f) F · val F)′`;
+* `idCheckQ`, `exROKQ` (the checks returning their ratio, one evaluation of the normal forms:
+  `idCheckQ_spec`, `exROKQ_spec`), `exFindQ`, `nestQCert`, and **`nestQ_spec`**:
+  `nestQCert f = some (F, q)` ⟹ `HasElementaryIntegral (val f)` ∧ `val f = (q · val F)′`.
+* The route `nestQ` of `CLI/Parse.lean` calls `nestQCert` in place of `nestXCertN 1` (the same
+  search: at depth 1 only candidates without remainder can be certificates; those with a
+  remainder were checked and dropped, and are now skipped) and prints `antiderivative = q*(F)`
+  with `[certified antiderivative: Uni.NE.nestQ_spec …]`. No differentiation, no second check.
+  A first version that evaluated `exROK` and `exQ` after the search doubled or tripled the time
+  of the slow vectors (3.4 s → 9.5 s); the one-evaluation form costs nothing (172 vectors:
+  54.8 s before, 57.3 s after, within noise; no vector slower by 0.3 s).
+* All 172 vectors (173 antiderivative lines) checked by sympy (`checks/check_nest.py`): 0 bad.
+  In the 172, `q = 1` every time (the candidates of `exCands` are already scaled); in 7 the
+  route answers a part of a sum (the tag is then on the part, and the benchmark, which looks for
+  the tag anywhere in the answer, counts the vector complete although another part may be
+  decision only: 6 vectors); in 4 the integrand line is a reading of the input ("the factor i
+  dropped"), and the antiderivative is that of the integrand line, as for the other routes.
+
+### Not covered
+
+* `proj_elem` needs `Hyp`; the classes `uDecideRelTX` (96) and `uDecideRelXEWK` (64) are next
+  by size and untouched.
+* a212's "the reading is constant after reduction" and "different radicands" cases: untouched.
+* a193's/a212's answers with a rational part (`[the antiderivative: the rational part …`, 3
+  vectors) and a193's `uDecideEigMix` answers still count as decision only.
+
+### Benchmark (VM, 6296 + 13 vectors, the binary of the diff)
+
+| mode | ok | wrong | timeout | not ok | complete | decision only | time | baseline (Mac): complete / decision only |
+|---|---|---|---|---|---|---|---|---|
+| default | 6305 | 0 | 0 | 4 no answer | 5140 | 1032 | 6220 s | 4948 / 1196 |
+| `--total` | 6304 | 0 | 0 | 2 no answer, 3 outside | 5124 | 1180 | 6414 s | 4969 / 1327 |
+| `--ref` | 6306 | 0 | 0 | 3 no answer | 3695 | 2611 | 4523 s | 3474 / 2822 |
+| `--nocert` | 6307 | 0 | 0 | 2 no answer | 3701 | 2606 | 4194 s | 3479 / 2817 |
+
+The vectors not ok are old ones at the tool's 15/16 s clocks on the VM (2.5–3.1x slower than the
+Mac, load 8–19 during the runs): `root(2x^6+1, 6)`, the two `sqrt(exp…+log(x)^2)/(log(x)*(exp…-1))`,
+`x*y/(y + x) where y**3 = …`, and two more of the same kind that the unmodified binary answers
+0.2–0.5 s under the clock on the VM: `(11 - 55*x)^(3/2)*(3*asin(5*x) + 2)^2/(35*x + 7)^(3/2)`
+(`--total`: 15.5 s of 16) and `sqrt(exp(7*x)-x*exp(3*x)+(x-1)*exp(x)+x^2)/(x*(exp(x)-1))`
+(`--ref`: 14.8 s of 15).

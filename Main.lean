@@ -8,12 +8,15 @@ import RischTragerBronstein.CLI.Read196
 import RischTragerBronstein.CLI.Read206
 import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.KRed212
+import RischTragerBronstein.CLI.KRed221
 import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.CLI.EC215
+import RischTragerBronstein.CLI.EC223
 import RischTragerBronstein.CLI.Trig198
 import RischTragerBronstein.CLI.Mono216
 import RischTragerBronstein.CLI.Exact211
 import RischTragerBronstein.CLI.EC210
+import RischTragerBronstein.CLI.EC218
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -39,6 +42,10 @@ procedures are total functions; the limit is about patience, not termination.
 -/
 
 open RTB.CLI
+
+/-- (a223) The input as typed, before any reading (set by `answer`; read by the route
+`a223KumText` in `answerCore0`). -/
+initialize a223Typed : IO.Ref String ← IO.mkRef ""
 
 /-- Evaluate `f ()` in a dedicated thread for at most `ms` milliseconds: `none` if it has not
 finished (the thread is not interrupted; `rtb` exits after printing). -/
@@ -385,6 +392,12 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   -- x^2*(x+1)^3` ran for minutes); with `--ref`/`--nocert`, for at most `msR` on a radical curve
   -- `yⁿ = G(x)` with `G` not squarefree (`a202RadWhereGate`)
   let whereF : Unit → Option (List String) := fun _ ↦
+    -- (a223) first, an exact derivative on the curve plus terms without `y` that have no
+    -- elementary integral (`a223SplitText`, `frontExTrLine_sound`; "not elementary" only;
+    -- `none` at once when the integrand has no term without `y`)
+    match a223SplitText s with
+    | some r => some r
+    | none =>
     match a202NKText s srch (!nocert) budC with
     | some r =>
       -- (a210) when the non-Kummer front ends over a logarithm give no decision: a non-Kummer
@@ -397,6 +410,11 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
       -- milliseconds (below; the mark `a210?` asks for them)
       if undecided r then some (r ++ ["a210?"]) else some r
     | none =>
+      -- (a223) the same trace test for a curve whose leading coefficient is a rational function
+      -- of `x`, which the front ends above do not read (`none` at once without a node)
+      match a223TraceText s with
+      | some r => some r
+      | none =>
       match a193EigRedText s with
       | some r => some r
       | none =>
@@ -405,7 +423,10 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
         | none =>
           -- (a212) a `where` curve `yⁿ = G(x)` with `G` not squarefree: `a212WhereText` after
           -- the quick routes of `algTextR`, before the general curve integrator (`a212AlgTextR`)
-          a212AlgTextR s anti srch (!nocert) budC
+          -- (a221) with `a221WhereText` (`Uni.KR221.uDecideKRN_correct`: the one-radical
+          -- deciders over `ℚ` on the reading, several non-elementary classes) in place of
+          -- `a212WhereText`
+          a221AlgTextR s anti srch (!nocert) budC
   let whereMs : Option Nat :=
     if !limit || anti || (s.splitOn " where ").length != 2 then none
     else if !reference && !nocert then some 16000
@@ -438,12 +459,17 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
       else
         let r := r.dropLast
         let f210 : Unit → Option (List String) := fun _ ↦
-          match a210NKExpText s with
+          match a218NKExpText s with
           | some r2 => some r2
           | none =>
-            match a210DrvText s with
+            match a218DrvText s with
             | some r2 => some r2
-            | none => a210CurveTowerText s
+            | none =>
+              match a210CurveTowerText s with
+              | some r2 => some r2
+              -- (a223) after them, the trace test over an exponential behind a cheap gate
+              -- (`a223TraceText`, `frontTrLine_sound`; "not elementary" only)
+              | none => a223TraceText s
         if !limit then pure (some (some ((f210 ()).getD r)))
         else match ← withLimitA ms210 f210 with
           | some r2 => pure (some (some (r2.getD r)))
@@ -457,7 +483,8 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   -- `m212 = 1`: this route alone; `m212 = 2`: the other routes alone), not before them for 4 s
   let a212E : Option (Option (List String)) :=
     if anti || whereR != some none || !a212RootGate s || m212 == 2 then some none
-    else some (a212RootText s srch (!nocert))
+    -- (a221) `a221RootText` (`Uni.KR221.uDecideKRN_ok`) in place of `a212RootText`
+    else some (a221RootText s (!nocert))
   if m212 == 1 then
     match a212E with
     | some (some r) => if undecided r then return (["no answer"], false)
@@ -684,6 +711,21 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
       a211Text s srch (!nocert)
     else none
   let lines := a211R.getD lines
+  -- (a223) a `where` curve read as a radical above (`a179WherePre`, `a215SqPre`) and left
+  -- undecided: the verified function `Uni.uDecideKumX` on the read expression
+  -- (`a223KumText`; a182's route has a gate that a radicand over one exponential and `x` does
+  -- not pass), in every mode, in its own thread for at most `RTB_MS223` milliseconds
+  let ms223 := ((← IO.getEnv "RTB_MS223").bind String.toNat?).getD 3000
+  let s223 ← a223Typed.get
+  let a223K ←
+    if !anti && s223 != s && (s223.splitOn " where ").length == 2 &&
+        (s.splitOn " where ").length == 1 &&
+        lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+          l.startsWith "outside the class" || l.startsWith "no answer at") then
+      if limit then withLimitA ms223 (fun _ ↦ a223KumText s) else pure (some (a223KumText s))
+    else pure (some none)
+  if a223K.isNone then late := true
+  let lines := (a223K.getD none).getD lines
   -- (a212) an elementary sum of eigen-terms with a rational part: the antiderivative of the
   -- rational part added (`a212RatAnti`)
   let lines := a212RatAnti lines
@@ -721,6 +763,18 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
         s!"input with the opposite sign of the radical, {s'}"]
   else if hasAntiLines lines then
     if let some n := radSignNote s lines then lines := lines ++ [n]
+  -- (a221) an elementary answer of a212's route `Uni.KR212.uDecideKRT` printed without its
+  -- antiderivative: the antiderivatives of the readings on the radicals of lower order
+  -- (`a221Anti`, `Uni.KR221.kredRead_real`), in its own thread for at most `RTB_MS221`
+  -- milliseconds (3000; `--no-limit`: no limit); the answer is unchanged when it has not ended
+  if a221Wants lines then
+    let ms221 := ((← IO.getEnv "RTB_MS221").bind String.toNat?).getD 3000
+    let r221 ← if limit then withLimitA ms221 (fun _ ↦ a221Anti s (!nocert) lines)
+      else pure (some (a221Anti s (!nocert) lines))
+    match r221 with
+    | some (some ls) => lines := ls
+    | some none => pure ()
+    | none => late := true
   return (pre ++ lines, late)
 
 /-- (a217) **A reading beside the input as typed**: `A` (the answer for the read input) and `B`
@@ -781,7 +835,8 @@ def answerCore1 (s : String) (pre : List String) (sU : String) (preU : List Stri
     (late216 early216 : Bool) (total anti limit quickOnly reference nocert : Bool) :
     IO (List String × Bool) := do
   if limit && !anti && a212RootGate s then
-    let ms212 := ((← IO.getEnv "RTB_MS212").bind String.toNat?).getD 4000
+    -- (a221) 8000, was 4000
+    let ms212 := ((← IO.getEnv "RTB_MS212").bind String.toNat?).getD 8000
     raceRead ms212 limit
       (answerCore0 1 s pre sU preU false early216 total anti limit quickOnly reference nocert)
       (answerCore0 2 s pre sU preU late216 early216 total anti limit quickOnly reference nocert)
@@ -857,6 +912,23 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     (nocert : Bool := false) : IO Bool := do
   IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
+  -- (a223) a `where` curve of degree at most one in its one exponential or logarithm: an
+  -- antiderivative proposed by unverified code and checked on the curve (`a223ExactText`,
+  -- `frontExLine_valid`; "elementary" only), in every mode, on the input as typed, before the
+  -- readings and the routes below, in its own thread for at most `RTB_MS223` milliseconds
+  -- (3000; `--no-limit`: no limit); without a proposal it ends at once
+  a223Typed.set s
+  let ms223 := ((← IO.getEnv "RTB_MS223").bind String.toNat?).getD 3000
+  let a223R ←
+    if anti || (s.splitOn " where ").length != 2 then pure (some none)
+    else if limit then withLimitA ms223 (fun _ ↦ a223ExactText s)
+    else pure (some (a223ExactText s))
+  if let some (some ls) := a223R then
+    for l in ls do
+      IO.println ("  " ++ l)
+    if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
+    (← IO.getStdout).flush
+    return false
   -- (a217) the readings `a215SqPre` (a quadratic curve as a square root over the tower) and
   -- `a215XCurvePre` (a curve linear in `x` read in `u = y`) beside the input as typed
   -- (`raceRead`): the read input for at most `RTB_MS215` milliseconds (5000 with `--ref` and
@@ -876,7 +948,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush
-  return late
+  return late || a223R.isNone
 
 partial def repl (timing total anti limit quickOnly reference nocert : Bool)
     (h : IO.FS.Stream) : IO Unit := do

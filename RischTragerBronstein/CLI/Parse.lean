@@ -329,6 +329,7 @@ import RischTragerBronstein.Mixed.TorsIndex
 import RischTragerBronstein.Mixed.RadMobPow216
 import RischTragerBronstein.Mixed.PoleGate217
 import RischTragerBronstein.Mixed.AntiPropShare217
+import RischTragerBronstein.Mixed.NestAnti221
 /-!
 # Text input for the integrator
 
@@ -13244,15 +13245,26 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       if !p.trigArgs.any (fun (a : PE) ↦ match PE.polyArgC? a with
           | some c => 3 ≤ (CPoly.trim c).length
           | none => true) then none
-      let c ← Uni.nestXCertN 1 (uSearchU search) radC p.toNE
-      pure ["integrand = " ++ p.str ++ ", read as " ++ sxStr c, ans true,
-        "[certified decision: the value of nestXDecideN 1 on the parsed expression " ++
-          "(nestXDecideN_spec: in every differential field with x' = 1 and values of the nodes " ++
-          "realizing them, S' = a'C, C' = -a'S, S^2 + C^2 = 1 for sin a, cos a, tan a = S/C " ++
-          "with C nonzero; inverses split (push_val); f = q F' checked in the normal form " ++
-          "EX.nf3 with the sines, cosines, logarithms and arctangents of arguments of " ++
-          "certified nonzero derivative known nonzero (idCheckA_val, trigNZ_ok, nzMX_ok), then " ++
-          "(q F)' (sok_exR))]"]
+      -- (a221) `Uni.NE.nestQCert`: the search of `nestXCertN 1` (the candidates without
+      -- remainder, the only certificates of depth 1) returning the rational factor `q` of its
+      -- identity check, so that the antiderivative `q F` is printed (`Uni.NE.nestQ_spec`); the
+      -- candidates with a remainder are no longer checked (depth 1 dropped them after the check)
+      let (F, q) ← Uni.NE.nestQCert p.toNE
+      let Fs := (neToPE F).str
+      pure ["integrand = " ++ p.str ++ ", read as the derivative of " ++
+          (if q == 1 then Fs else s!"({qStr q})*({Fs})"), ans true,
+        "antiderivative = " ++ (if q == 1 then Fs else s!"({qStr q})*({Fs})"),
+        "[certified antiderivative: Uni.NE.nestQ_spec on the parsed expression (the certificate " ++
+          s!"of nestXDecideN 1 with its rational factor q = {qStr q}: in every differential " ++
+          "field with x' = 1 and values of the nodes realizing them, the integrand is (q F)', q " ++
+          "the ratio of the identity check: Uni.NE.idCheckA_valQ, the proofs of EX.prop3_val " ++
+          "and propRA_val with their q stated)]",
+        "[certified decision: Uni.NE.nestQ_spec, the search of nestXDecideN 1 on the parsed " ++
+          "expression (as nestXDecideN_spec: S' = a'C, C' = -a'S, S^2 + C^2 = 1 for sin a, " ++
+          "cos a, tan a = S/C with C nonzero; inverses split (push_val); f = q F' checked in " ++
+          "the normal form EX.nf3 with the sines, cosines, logarithms and arctangents of " ++
+          "arguments of certified nonzero derivative known nonzero (idCheckA_val, trigNZ_ok, " ++
+          "nzMX_ok), then (q F)' (sok_exR))]"]
     match nestQ with
     | some ls => ls
     | none =>
