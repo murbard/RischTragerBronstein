@@ -1798,3 +1798,181 @@ searches a place where it refused on the kind of `t`.
    non-constant residue is refused at once (a210's route follows), so the trace test alone
    never answers over an exponential.
 5. The level-2 input takes 7 s, not under 5: the two Bezout stages above.
+<!-- a222: continues notes/survey194.md; insert after the section "## a211 (2026-12-23): cause 2 after
+a198 — exact derivatives of a product of factors of the integrand". -->
+
+## a222 (2026-12-24): a211's leftovers — why the nonzero tests failed, logarithms of sums, the cost of the late hook
+
+**Why the tests failed** (diagnosed on the Hyperstack VM with a compiled probe, `work/t/D222*.lean`).
+
+| id | polynomial not known nonzero | why no elimination proves it | time of the failing tests (VM) |
+|---|---|---|---|
+| w474 | `τ² + 1`, `τ = exp(i A)`, `A = √(x²+2)/((x+3)(ℓ+2))`, `ℓ = log(x²+2)` | `(τ²+1)′ = 2iA′τ²`: the eliminant is the numerator of `A′` *as the normal form has it*, a cubic of 26 terms in `ℓ` with the factors `(ℓ+2)²`, `(x+3)²` uncancelled; an elimination `K P′ + L P` keeps every repeated factor of `P`, so no depth succeeds | `nzT 1` 0.2 s, `nzT 2` 29 s, `nzD 1` 8.7 s — a211's 10 s |
+| o031 | `a² + ρ² + 6ρ + 9`, the numerator of `1 + w²`, `a = asin(…)`, `ρ = ∛(sin x)` | a sum of two squares in two transcendentals; true only because `w′ ≠ 0` | 2.6–10 s |
+| w466 | the radical `Y = √(2 + cos(u)/(2 + 1/√(x+1)))` itself, `u = ∛(x+1)` | its radicand is a quadratic in `e^{iu}` with algebraic coefficients; `fListD` does not conclude | 8–19 s |
+| w497 | no proposal: `asinh(1/((2−x)√(√(3x+2)+2)))`; once `log(Y + G)` is proposed, the numerator of `Y + G` | 5 terms in three radicals | `nzT 1` 4.4 s, `nzD 1` 5.5 s, `nzRootW` 23 s |
+
+Three other costs showed on the way: `fListD` tests every *position* of `e.nodes`, which lists a
+node once per occurrence (o031: 226 positions, 35 s; 2.9 s with each distinct atom tested once); the
+same numerator is tested again at every inversion in `nf4`; and `propG` cross-multiplies the two
+uncancelled normal forms (w474: `(354, 765)` terms against `(60, 486)`, 8 s).
+
+**The tests** (`Mixed/ExactNZ222.lean`, namespace `Uni.NZ222`; all with the semantics of `AX.nzT`:
+`t P = true → pev (gA x ρ (x :: e.nodes)) P ≠ 0` in every field that realizes the nodes).
+
+* `nzAlg e f t (B, c) P₀`: `c` has a nonzero entry, the nodes of `B` are nodes of `e`, the
+  numerator of the normal form of `c₀ + c₁B + ⋯` is proportional to `P₀`, and the numerator of `B′`
+  (`dUE`) is known nonzero by `t`. Proof (`nzAlg_ne`): `P₀ = 0` makes `B` a root of `CPoly.toPoly c`,
+  algebraic over `ℚ`, so `B′ = 0` (`Differential.deriv_eq_zero_of_isAlgebraic`, Mixed/KYBack).
+  Used with `B` the atom when `P₀` is a polynomial in one atom (`uniOf`; `τ² + 1`: the numerator
+  of `τ′ = iA′τ` needs the numerator of `A′`, next item), and with the hints `(B, [c, 0, 1])` of the
+  search for the sums `c + B²` (`asinh(x)² + 1`; the radicand of `√(1 + G²)`). A hint is tried only
+  on a polynomial with the monomials of its expected numerator (`mkHN`, untrusted filter).
+* `nzFacC e t (Gs, Q) P`: `P = ∏Gs · Q` modulo `clE` (checked by expansion), every factor known
+  nonzero by `t`. The factorization comes from `facs divs P`, repeated exact division (`pdiv`, a
+  sorted-merge division, untrusted) by the numerators of the sums inverted in `e` (`divsOf`). This
+  is what proves the numerator of `A′` nonzero: `(ℓ+2)² (x+3) (x²+2)^k × (a factor linear in ℓ)`.
+* `nzInv e f t U P`: the numerator of `polUE P · U` is known nonzero. With `U = Y − G` for
+  `P` the numerator of `Y + G`: the product is the constant `Y² − G²`.
+* `nzStep`: `AX.nzT` at level 0; for a polynomial of two terms or more: `uniOf`/`nzAlg`, the hints,
+  `nzFacC`, `nzInv`, the norm over a square root (`RTX.nzRootW`: `P = A y + B`, `B² − A² y²` known
+  nonzero by the level below; w188's `1 + Y − eˣ/2`), then one elimination (`AX.nzT 1`). `nzG k`:
+  `k` levels of `nzStep` over `AX.nzT 1`. The deep eliminations of `RTX.nzE` (`nzT 2`, `nzD`) are
+  not run at all.
+* `fListU` (`fListU_ok`): the rounds of `RTX.fListD e 1` with each distinct atom tested once;
+  `fListG`: one more round, for the radicals whose radicand `nzG 1` knows nonzero.
+* `cancD` (`cancD_ok`): for each `G` of `divsOf`, while `G` divides the numerator and the
+  denominator (`pdiv`, checked by multiplication modulo `clE`), divide both.
+* `memoT`/`mkT`: the answers of `nzG` on the numerators that `nf4` will invert (`invNums`,
+  untrusted list), as a table built once by the caller (data, not a closure:
+  the eta-expansion trap again — as a function returning a closure the table was rebuilt at
+  every call, 39 s).
+
+**The checks.** `rtCheckG hs k e F R T Ls` (`rtCheckG_hei`) is `RTX.rtCheckE` with these pieces:
+`e − L − R − T = F′`, `L = Σ c D′/D`, compared by `propG` after `cancD`. `rtCheckH S …`
+(`rtCheckH_hei`) is for a logarithm `log S` whose argument no test knows nonzero (o031:
+`S = 1 + w²`): `rep S c u` puts the constant `c` in the place of every `inv S` of `u` outside the
+other inverses and the nodes; `hp x ρ S u : E[X]` is `u` as a polynomial in that place, with
+`hp.eval (val S)⁻¹ = val u` (`hp_self`), `hp.eval c = val (rep S c u)` (`hp_rep`),
+`natDegree ≤ hdeg S u` (`hp_deg`); the identity `rep S j (e − L − R) = F′` checked in normal forms
+(`eqG`) for `j = 1, …, d + 1` makes the polynomial `hp (e − L − R) − C(F′)` vanish at `d + 1`
+points, so it is zero, so the identity holds at `(val S)⁻¹` — whatever `val S` is
+(`eq_zero_of_natDegree_lt_card_of_eval_eq_zero'`). `F` must not contain `inv S` (its normal form
+is computed once, without the replacement); degree gate `d ≤ 4`. `S` is read as the check reads
+the integrand (`sInv S`: inverses of products split).
+
+**The decision.** `chk1`: a size gate on `e − L` (`gate1`: 160 node positions, 4000 constructors), `rtCheckG`
+at two levels, else `rtCheckH` for the first three sums; `chkN`: the gate, then `RNG.rnRun` (one
+normalization of a radical of a rational radicand) with the proposal rewritten by the same
+replacement (`replP`); `epDecideG cs e`: the first eight proposals. `epDecideG_ok : ∀ cs,
+UOK (epDecideG cs)`, `epDecideG_spec`; axioms `propext`, `Classical.choice`, `Quot.sound`
+(`axioms.txt`). a211's `epDecideL` is not called any more: every a211 vector is decided by
+`epDecideG` (benchmark below).
+
+**The search** (`Uni.EP222.cands`, `Mixed/ExactProp222.lean`, untrusted): a211's, with two more
+kinds of logarithmic terms found through the same hash table of ratios at three points modulo
+`ℓ`: `log(Y + cG)` for a square-root node `Y`, a product `G` of at most three atoms (two when there
+are more than 16 atoms; `dfsG`) and `c ∈ {±1, ±2, ±1/2}` (`asinhParts`: the ratio
+`(Y′ + cG′)/(Y + cG)`), and `log(1 + G) − log(1 − G)` (`atanhParts`: `2G′/(1 − G²)`). Hints: `sqHints`
+(the sums `c + B²` among the sums inverted in `e` and the arguments of the logarithms proposed),
+the conjugates `Y − cG`, and the arguments of the logarithms that are sums (for `rtCheckH`).
+
+**The late hook** (`CLI/Exact222.lean`, `a222Text` in the place of `a211Text` in `Main.lean`).
+`a211Text` was: the exact route; else `termwiseRef` and `a183SplitText` with each part decided by
+the exact route *or the reference function* — so an undecided input paid the reference function
+on its parts (and the 9–29 s of a failing `nzE`) until the 10 s clock. `a222Text`:
+
+1. `a222ExactText`: `EP222.cands` (milliseconds), the proposals with leftover terms that are not
+   terms of `ldDecide` dropped (`a222PropGate`), `epDecideG` on the rest.
+2. If a proposal covering the whole input was checked and refused: stop (`a222Whole`).
+3. `termwiseRef` only if the exact route decides one of the groups (its answers computed once);
+   else `a222SplitText` = `a183SplitText` with the reference function called on a part only when
+   the exact route has decided the other one.
+
+So an input with no proposal leaves the hook after the searches on it and on its parts, and the
+reference function runs only beside an exact part. The clock stays (`RTB_MSX`, 10 s).
+
+**The targets**, main binary (faf1f18) → clone, on the Hyperstack VM at load 13–25 (about 2.5× slower
+than the Mac mini), cap 45 s; answer (`E`, `N`, `–` none, `T` cut) and seconds:
+
+| id | want | before: default / `--total` / `--ref` / `--nocert` | after: default / `--total` / `--ref` / `--nocert` |
+|---|---|---|---|
+| o031 | E | – 15.8 / – 21.3 / – 15.3 / – 15.3 | – 6.0 / – 12.9 / – 6.1 / – 5.9 |
+| o036 | E | E 14.1 / E 14.2 / E 14.3 / E 13.8 | E 13.7 / E 13.8 / E 13.8 / E 14.5 |
+| o040 | E | E 6.3 / E 6.2 / E 6.2 / E 6.2 | E 2.9 / E 2.8 / E 3.0 / E 2.8 |
+| o046 | N | N 8.2 / N 8.3 / N 8.2 / N 8.2 | N 4.6 / N 4.5 / N 4.5 / N 4.5 |
+| w262 | E | E 3.6 / E 4.9 / E 1.3 / E 1.4 | E 3.9 / E 5.2 / E 1.4 / E 1.4 |
+| w466 | E | – 26.1 / – 26.1 / T 45.0 / T 45.0 | – 24.1 / – 23.9 / T 45.0 / T 45.0 |
+| w474 | E | – 17.9 / – 18.3 / – 18.1 / – 18.2 | E 12.0 / E 11.5 / E 11.7 / E 11.6 |
+| w497 | N | – 17.3 / – 17.3 / – 24.8 / – 24.3 | N 20.0 / N 20.2 / N 27.5 / N 27.3 |
+| w502 | N | – 26.1 / – 26.1 / T 45.0 / T 45.0 | – 23.9 / – 24.1 / T 45.0 / T 45.0 |
+| w497 without `x tan x` | E | E 7.0 / – 3.0 / – 1.3 / – 1.3 | E 7.3 / E 7.2 / E 5.0 / E 5.1 |
+| w188 (read) | E | E 16.8 / E 16.8 / T 45.0 / T 45.0 | E 16.8 / E 16.8 / T 45.0 / T 45.0 |
+| o031 with `∛x` for `∛(sin x)` | E | – 20.6 / – 20.5 / – 23.6 / – 22.8 | E 19.5 / E 19.4 / E 22.4 / E 22.3 |
+| `(asinh(log x/(x+1)))′` | E | – 5.2 / – 5.3 / – 4.6 / – 4.5 | E 5.6 / E 5.5 / E 4.6 / E 4.7 |
+| `(tan(√(x²+1)/(log x+2)) + log(log²x + x))′` | E | – 7.8 / – 7.7 / – 7.5 / – 7.5 | E 5.9 / E 6.0 / E 5.8 / E 5.6 |
+| `(asinh(√x/(log x+1)))′` | E | – 1.8 / – 1.6 / – 0.6 / – 0.6 | – 2.5 / – 2.2 / – 1.2 / – 1.2 |
+
+o040 and o046 are faster (6.3 → 2.9 s, 8.2 → 4.6 s; only the hook changed, so the difference is
+the check). o031 stays undecided and loses the 10 s of the hook (15.8 → 6.0 s).
+w497 is decided 3 s later than it was refused. The last row is the cost of the route on an
+undecided input with a proposal whose check fails: +0.6 s.
+
+**The new vectors** (`newvectors.txt`), the same way:
+
+| id | want | before: default / `--total` / `--ref` / `--nocert` | after: default / `--total` / `--ref` / `--nocert` |
+|---|---|---|---|
+| c01 | E | – 0.8 / – 0.7 / – 0.3 / – 0.2 | E 0.9 / E 0.8 / E 0.3 / E 0.3 |
+| c02 | E | – 5.2 / – 5.3 / – 4.6 / – 4.5 | E 5.5 / E 5.4 / E 4.8 / E 4.7 |
+| c03 | E | – 2.8 / – 2.5 / – 1.5 / – 1.5 | E 3.1 / E 2.9 / E 1.8 / E 1.7 |
+| c04 | E | – 4.7 / – 4.8 / – 4.7 / – 4.7 | E 4.2 / E 4.1 / E 4.2 / E 4.1 |
+| c05 | E | – 7.5 / – 7.4 / – 7.2 / – 7.2 | E 5.7 / E 5.9 / E 5.8 / E 6.0 |
+| c06 | N | – 3.7 / – 3.3 / – 1.9 / – 1.9 | N 3.5 / N 3.0 / N 1.8 / N 1.8 |
+| c07 | N | – 2.6 / – 2.8 / – 1.5 / – 1.4 | N 2.8 / N 3.0 / N 1.4 / N 1.4 |
+| c08 | N | – 2.8 / – 2.3 / – 1.2 / – 1.3 | N 2.8 / N 2.3 / N 1.1 / N 1.1 |
+
+**survey208** (684 inputs, default mode, cap 30 s, both binaries on the VM; `runs/s208all_*.tsv`):
+51 inputs undecided by both, total time 636.9 s → 566.7 s (eleven of them 1–10 s faster: w038, w176
+26.1 → 16.2, g026 22.1 → 12.6, w177 18.0 → 8.9, w157 12.2 → 3.3, w171, w165, o034, o048, o044, w142;
+none more than 1 s slower); 630 decided by both, 815.7 s → 826.7 s, no answer changed, none lost; the
+eleven inputs that a211's hook decided (o036, o046, w002, w039, w042, w131, w144, w153, w188, w211,
+x028) are decided by `epDecideG`; three more are decided: w146 (E), w173 (N), w190 (E). w188
+(`y² + y eˣ = x`, `F = 1/(y + 1)`) needed the norm over a square root in `nzStep`
+(`RTX.nzRootW` with the leveled test): without it `1 + Y − eˣ/2` was not known nonzero and the
+answer of a211 was lost — the one regression found on the way.
+
+**Benchmark** (VM clone, 6304 vectors): default `ok 6295, wrong 0, timeout 1, no answer 8`
+(6512 s); `--total` `ok 6296, wrong 0, timeout 1, no answer 4, outside 3` (6770 s); `--ref`
+`ok 6302, wrong 0, no answer 2` (4671 s); `--nocert` `ok 6301, wrong 0, no answer 3` (4315 s). The
+lines that are not `ok` are old vectors at the tool's 15–20 s clocks on the VM (the known ones,
+and five more in the default and `--total` runs, which ran at load 50–68; re-run with main's binary
+and this one in turn they behave the same); details in a222's final-report.md.
+
+**Not done.**
+
+* **o031**: the proposal is right, and `rtCheckH` removes the obstacle a211 reported (`1 + w²`:
+  the two normal forms with `1, 2` in the place of `1/S` are computed, 5.4 s each on the VM); the
+  identity then needs `ρ³ = sin x`, and `clE` has the relation of a radical only when its radicand
+  is a polynomial in the atoms (`radsOf`). `RNG`'s normalization gives that, and its expression
+  has 654 node positions and 6149 constructors: `fListU` 19 s, a nonzero test of a two-term
+  polynomial 28 s, `epDecideG` 148 s and no answer. Behind `gate1` now (the route refuses it in
+  0.5 s). What is needed is a compact node list for the normal forms (`RNG.ctx` does it for `plan`
+  only) or the relation `yⁿ = P/Q` in `clE` without normalization — both are edits of the
+  low-level files. With a polynomial radicand the same shape is decided: `log(1 + asin((x²+1)/3)²/(∛x + 3)²)′`
+  (E in 19.5 s on the VM, 16 s of it the chain before the hook; not added as a vector for its time).
+* **w466, w502**: after normalization 184 positions; the radicand of the new radical (a quadratic
+  in `e^{iu}` over `ℚ(x, √(x+1), ∛(x+1))`) is not known nonzero by any test, old or new (`nzAlg`
+  needs rational coefficients). The normalization itself (`RNG.stepD` for the proposal, `RNG.step` for the run:
+  `fList (ctx e) 2` each) costs 7.4 s there before the gate can refuse: the hook takes about 8 s on
+  them (10 s before).
+* **`asinh(√x/(log x + 1))`**: proposal found; `RNG.plan` does not normalize `√(x/(ℓ+1)² + 1)`
+  beside `√x` (not investigated), so the radical has no relation and the check fails (0.4 s).
+* **The general reading `u = log g`** (item 3): not built. Every elementary target of cause 2 is
+  an exact derivative that the check accepts with `τ = exp(i a)` for any `a`, so none needs it, and
+  the reading is not sound in general (`x` is algebraic over `Kc(u)` only for special `g`; a198's and
+  a211's argument). The N inputs whose non-elementary part is itself a trigonometric function of
+  `log g` remain undecided.
+* **Powers of a factor** and a certified printed antiderivative: as a211 left them.
+* **Time of the new answers**: the route runs after the whole chain. w474 takes 11.3 s on the VM,
+  of which the route is 3.3 s; w497 20 s (route 6 s, the chain 14 s). The vectors added are the
+  ones under 6 s on the VM.

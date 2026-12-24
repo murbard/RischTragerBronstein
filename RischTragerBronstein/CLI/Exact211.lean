@@ -76,8 +76,10 @@ def a211ExactText (p : PE) : Option (List String) := do
   let ue ← if q.trigArgsAll.isEmpty then q.toUE else q.trigNestUE
   if !a211Gate ue then none
   let cs := Uni.EP211.cands ue
-  let ((F, R, Ls), b) ←
-    (cs.take 8).findSome? fun c ↦ (Uni.EP211.epDecideL [c] ue).map fun b ↦ (c, b)
+  -- (a225) `Uni.EP211.epFirst`: this loop over the proposals, `epDecideL [c]` for each (its
+  -- definition), compiled with the contexts shared by the proposals computed once
+  -- (`Uni.EP211.epFirst_eq_epFirstF`, `Mixed/RadTransShare225.lean`)
+  let ((F, R, Ls), b) ← Uni.EP211.epFirst (cs.take 8) ue
   if !b then none
   let rd := if q == p then [] else
     ["read as " ++ q.str ++ " (log(a^(1/k)) = log(a)/k and exp(k b) = exp(b)^k: identities " ++

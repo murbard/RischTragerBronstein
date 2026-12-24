@@ -16,6 +16,7 @@ import RischTragerBronstein.CLI.Trig198
 import RischTragerBronstein.CLI.Mono216
 import RischTragerBronstein.CLI.Multi229
 import RischTragerBronstein.CLI.Exact211
+import RischTragerBronstein.CLI.Exact222
 import RischTragerBronstein.CLI.EC210
 import RischTragerBronstein.CLI.EC218
 
@@ -819,14 +820,15 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   let lines := (a205R.getD none).getD lines
   -- (a211) an input left undecided: an exact derivative of a product of factors of the
   -- integrand, plus logarithmic terms, alone or beside one term that the reference function
-  -- decides (`a211Text`, `Uni.EP211.epDecide_ok`), in every mode, in its own thread for at most
+  -- decides (`a222Text`: a211's route with the nonzero tests of `Uni.NZ222` and logarithms of
+  -- sums, `Uni.NZ222.epDecideG_ok`; was `a211Text`, `Uni.EP211.epDecide_ok`), in every mode, in its own thread for at most
   -- `RTB_MSX` milliseconds (10000; `--no-limit`: no limit)
   -- (a217) with the limit this route runs beside the others from the start (`answerCore`,
   -- `raceRead`), not after them; here only without the limit
   let a211R : Option (List String) :=
     if !limit && lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
         l.startsWith "outside the class" || l.startsWith "no answer") then
-      a211Text s srch (!nocert)
+      a222Text s srch (!nocert)
     else none
   let lines := a211R.getD lines
   -- (a223) a `where` curve read as a radical above (`a179WherePre`, `a215SqPre`) and left
@@ -995,7 +997,7 @@ def answerCore (s : String) (pre : List String) (sU : String) (preU : List Strin
     raceRead msX limit
       (do
         IO.sleep 100
-        match a211Text s srch (!nocert) with
+        match a222Text s srch (!nocert) with
         | some ls => pure (pre ++ ls, false)
         | none => pure (["no answer"], false))
       core (if reference || nocert then 1000 else max msE 1)

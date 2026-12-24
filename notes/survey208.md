@@ -795,3 +795,187 @@ sympy/mpmath; N split — the identity `f = h + F′` the same way and `risch_in
 non-elementary; N trace — the trace computed from the multiplication matrix and
 `risch_integrate`; the two radical vectors — a stated argument (the swap `u = eˣ` gives a
 square root over a logarithm that the baseline binary decides by another route).
+## a225: recomputation in the reference chain (w466, w502, n233); the survey inputs over 10 s
+
+(This section continues `notes/survey208.md`, after the section of a217. It is written against
+faf1f18 + a217's diff. All times are from the Hyperstack VM, which is 2.5–3 times slower than
+the Mac mini and was loaded at 30–60 on 32 cores during the work: read them as ratios.)
+
+### What was recomputed, and the proved replacement
+Every case is the same trap: a definition that *returns a function* (`fun j ↦ (table).getD j
+false`, `NE.memo …`) is compiled to a closure that rebuilds its table at each call. The
+replacements pass the tables as data, are proved equal to the originals, and are installed with
+`@[csimp]` on the entry points that `CLI/Parse.lean` calls — nothing is decided differently.
+
+| chain | what was rebuilt | file, statement |
+|---|---|---|
+| `TRX.rxDecide` (`trxH`/`trxS`/`trxU`): 90 % of w466 and w502 | `AX.clE`, `AX.radsOf` at every `AX.nzT`; `AX.fList (ctx e) 2` for every root in `RNG.plan`, every look-up in `RNG.step`, every atom in `TRX.fl2`; `rnTr 3 e` and two `rnIter 3` redo the same plans | `Mixed/RadNormShare225.lean`: `AX.nzTR_eq`, `AX.fListR_eq`, `RNG.planD_eq` (one normal form per distinct root), `RNG.rnIter_eq`, `TRX.rxDecideF_eq : rxDecideF = rxDecide`, csimp `trxH_eq_trxHF`, `trxS_eq_trxSF`, `trxU_eq_trxUF` |
+| `RTX.rtDecidePR`, `RTX.rtDecideE`, a211's `EP211.epDecideL` | `RTX.fListD (e − L) 1` per proposal and once per *occurrence* of a node (`UE.nodes` lists occurrences); `AX.fRound` one test per occurrence | `Mixed/RadTransShare225.lean`: `AX.fListM_eq`, `RTX.fListDM_eq`, `RTX.rtCheckET_eq`, csimp `rtDecidePR_eq_rtDecidePRF`, `rtDecideE_eq_rtDecideEF`, `EP211.epDecideL_eq_epDecideLF`, `EP211.epFirst_eq_epFirstF` (`CLI/Exact211.lean` calls `epFirst`, by definition the loop it had) |
+| `nestCert` → `NE.findSC` → `NE.idCheck` | `NE.flags`, `flags1`, `fl0` (a nonzero test `nzW` and a normal form per atom) at every flag look-up of `EX.nf3`/`inv3`/`nzM`; `logN`, `atanN` at every `nzPf` | `Mixed/NestFlagsShare225.lean`: `NE.idCheckP_eq`, `NE.findSCF_eq`, csimp `nestCert_eq_nestCertF` |
+| `AP.propOf` (`a143Text`) | `AP.dinv` (a modular power) of the two denominators and of every node of negative exponent, for every term at every point | `Mixed/AntiPropInv225.lean`: `AP.termDI_eq`, `AP.solveStagePF_eq`, `AP.propOfF_eq`, csimp `apProps_eq_apPropsF` |
+
+### The three inputs (VM, seconds: default / `--total` / `--ref` / `--nocert`)
+| input | faf1f18 | + a217 | + a225 |
+|---|---|---|---|
+| w466 | unsup 26 / out 26 / >150 / >150 | unsup 16.6 / out 16.6 / >150 / >150 | unsup 5.1 / out 5.1 / out 5.1 / out 5.2 |
+| w502 | unsup 26 / out 26 / >150 / >150 | unsup 16.2 / out 16.2 / >150 / >150 | unsup 11.9 / out 11.0 / out 10.1 / out 10.0 |
+| n233 | (not run) / (not run) / N 82.5 / (not run) | unsup 16.2 / out 16.2 / N 55.4 / (not run) | unsup 16.2 / out 16.2 / N 50.0 / N 48.9 |
+
+* w466: 3.8 s of computation (`RTB_MSX=100`); the answer is printed at 5.1 s because the
+  exact-derivative route of a211 runs beside the others and does not end (39 s with
+  `--no-limit`, all of it normal forms `AX.nf4 → nzTR → redR → RX.radC/LD.cleanH` of the
+  proposals, no longer repeated ones), so the refusal waits for `RTB_MSX` (5 s).
+* w502: the main thread is three calls of `rxDecideF` on three different expressions (the whole
+  input, a term of the term-wise reading, a reading of `a179SplitText`: 40 % of the samples) and
+  `NE.findSX` (6 %; `idCheckA` has the same trap through `flagsA`/`flagsA1`, not done). Inside
+  `rxDecideF`: `ckListD` (a normal form per candidate) 36 %, `planD` 24 %, `AXS.cands` 18 %.
+  What is left is the normal forms of different candidates, not repetition.
+* n233: nine failing calls of `a143Text` on nine expressions (55 % of the samples: `AP.gauss`
+  45 % of it, inverses 42 % before, removed) and `runBiquadU` (30 %: `comp0`, `kumRaw`, `GPoly`),
+  which is the route that decides part 1. In default mode the refusal is the 16 s clock.
+
+### Survey inputs of the tables of survey208/survey194 touched by these chains (VM, seconds)
+The 20 inputs whose samples at faf1f18 are in one of the four chains; d / t / r / n.
+`+ a217` is the tree this work started from.
+
+| id | input | faf1f18 | + a217 | + a225 |
+|---|---|---|---|---|
+| o036 (s208) | `(-x*(x + 1)*(x**2 - tanh(3*x + 1) + 2) + (x + 1…` | E 16 / E 17 / E 15 / E 15 | E 4 / E 4 / E 1 / E 1 | E 4 / E 4 / E 1 / E 1 |
+| o041 (s208) | `3*sqrt(x**3)*asinh(sqrt(x**3))/(x*sqrt(x**3 + 1…` | noans 18 / out 17 / out 14 / out 14 | noans 16 / out 8 / out 6 / out 6 | noans 16 / out 6 / out 5 / out 4 |
+| o046 (s208) | `-2*x**2*exp((-asin(x/3 + 1/3))**(1/3))/(x**2 + …` | N 18 / N 18 / N 38 / N 38 | N 4 / N 4 / N 1 / N 1 | N 4 / N 4 / N 1 / N 1 |
+| o048 (s208) | `(x*cosh(x) + sinh(x))*(tan(x*sinh(x))**2 + 1)*e…` | unsup 26 / out 26 / out 58 / out 58 | unsup 16 / out 16 / out 46 / out 46 | unsup 8 / out 8 / out 8 / out 8 |
+| w038 (s208) | `2*(-2*x*exp(x) - 3*exp(x) - 3*log(x) - 2)/(3*x*…` | noans 26 / noans 26 / out 39 / out 35 | noans 16 / noans 16 / out 21 / out 20 | noans 16 / noans 16 / out 21 / out 20 |
+| w144 (s208) | `(-4*x*(x + 3)**2*(x**2 + 1)*(sinh(x/(x + 3)) + …` | E 20 / E 19 / E 30 / E 27 | E 4 / E 4 / E 2 / E 2 | E 4 / E 4 / E 1 / E 1 |
+| w165 (s208) | `(3*x*(-3*x - 2)*(x + 3)**(2/3) + (x**2*(x + 1) …` | noans 22 / out 22 / out 27 / out 26 | noans 14 / out 16 / out 11 / out 12 | noans 12 / out 15 / out 10 / out 10 |
+| w211 (s208) | `(3*(x + exp(x))**(2/3)*((x + exp(x))**(1/3) - 1…` | E 16 / E 16 / E 40 / E 41 | E 4 / E 4 / E 1 / E 1 | E 4 / E 4 / E 1 / E 1 |
+| t064 (s208) | `x*sinh(sqrt(x**2 + 1))*cosh(sqrt(x**2 + 1))/(sq…` | E 4 / E 3 / E 50 / E 53 | E 2 / E 2 / E 1 / E 1 | E 2 / E 2 / E 1 / E 1 |
+| t081 (s208) | `(2*x**2*(tan(log(x**2 + 1)/2)**2 + 1) + (x**2 +…` | unsup 16 / out 16 / >80 / >80 | unsup 16 / out 16 / >80 / >80 | unsup 16 / out 16 / >80 / >80 |
+| o035 (r194) | `-x*(1 - tanh(exp(1/sqrt(sin(x**2 + 3) + 2)))**2…` | noans 26 / noans 26 / >80 / >80 | noans 16 / noans 16 / >80 / >80 | noans 16 / noans 16 / >80 / >80 |
+| o041 (r194) | `(3*x*log(x**(1/3)) + sqrt(1 - (x + 1)**2)*asin(…` | noans 26 / noans 26 / out 49 / out 35 | unsup 16 / noans 16 / out 30 / out 19 | unsup 16 / noans 16 / out 27 / out 18 |
+| w111 (r194) | `(2*x*sqrt(x + log(x)**2) - x - 2*log(x))/(x*(-x…` | noans 16 / noans 16 / >80 / >80 | noans 16 / noans 16 / >80 / >80 | noans 16 / noans 16 / >80 / >80 |
+| w120 (r194) | `(x*exp(x) + 1)**(2/3)*(5*x*exp(x)/3 + 5*exp(x)/…` | unsup 26 / out 26 / >80 / >80 | unsup 16 / out 16 / >80 / >80 | unsup 16 / out 16 / >80 / >80 |
+| w125 (r194) | `(2*x*sqrt(x + log(x)**2) - x - 2*log(x))/(x*(-x…` | noans 28 / noans 29 / >80 / >80 | noans 18 / noans 18 / >80 / >80 | noans 18 / noans 18 / >80 / >80 |
+| w466 (r194) | `(sin((x + 1)**(1/3))/(6*(2 + 1/sqrt(x + 1))*(x …` | unsup 26 / out 26 / >80 / >80 | unsup 16 / out 16 / >80 / >80 | unsup 5 / out 5 / out 5 / out 5 |
+| w469 (r194) | `-((1 - tanh(x)**2)/tanh(x) + 2)/(2*(2*x + log(t…` | noans 18 / noans 18 / noans 16 / noans 16 | noans 16 / noans 16 / noans 15 / noans 15 | noans 16 / noans 16 / noans 15 / noans 15 |
+| w479 (r194) | `(2*x*(x + 3)/(x**2 + 1) + log(x**2 + 1))/(2*(x …` | E 2 / E 17 / E 15 / E 15 | E 2 / E 4 / E 1 / E 1 | E 2 / E 4 / E 1 / E 1 |
+| w497 (r194) | `(3*x + 4*sqrt(3*x + 2)*(sqrt(3*x + 2) + 2) - 6)…` | unsup 18 / out 18 / out 26 / out 27 | unsup 16 / out 16 / out 22 / out 22 | unsup 10 / out 9 / out 4 / out 4 |
+| w502 (r194) | `(sin((x + 1)**(1/3))/(6*(2 + 1/sqrt(x + 1))*(x …` | unsup 26 / out 26 / >80 / >80 | unsup 16 / out 16 / >80 / >80 | unsup 10 / out 9 / out 9 / out 10 |
+
+### Every survey input that needs more than 10 s in some mode at faf1f18 (VM)
+Method: the 99 inputs of the two surveys that took 8 s or more in some mode in the raw data of
+a208 (Mac mini, bbbcca3) were run at faf1f18 in the four modes on the VM (limit 80 s); 83 need
+10 s or more in some mode. Because the VM is 2.5–3 times slower, this list is a superset of what
+is over 10 s on the Mac mini. Cause: 10 s of `perf` samples (49 Hz) of the default and the `--ref` run,
+the two heaviest chains, named by the last command-line route and the first library function
+under it, with their share. Answers: E, N, `out` (outside the class), `unsup`, `noans` (a
+clock), `>80`.
+
+| id | input | d / t / r / n | where the samples are (default; `--ref`) |
+|---|---|---|---|
+| g004 (208) | `(sqrt(x**2 + 9)*cosh(x) + 1)/sqrt(x**2 + 9)` | E 1 / E 1 / noans 15 / noans 15 | — ; refTextE → Uni.depDecide 87% |
+| g025 (208) | `(sqrt(x*(3 - 2*x))*sqrt(x + 3)*(4*x - 3)*(sqrt(x*(3 - 2…` | E 10 / E 11 / >80 / >80 | — ; multiQuadDecideG → MultiQuad.normK 62% |
+| o035 (208) | `(x - 2*sqrt(x**2 + 1)*exp(-2*x - 2) + sqrt(x**2 + 1))/(…` | noans 26 / noans 26 / >80 / >80 | Tw_clev → GenAnti.cPrim 21%; Tw_clev → GenAnti.cPrim 19% ; refTextE → Uni.rexDecideN 34%; gaussM 16% |
+| o036 (208) | `(-x*(x + 1)*(x**2 - tanh(3*x + 1) + 2) + (x + 1)*(x**2 …` | E 16 / E 17 / E 15 / E 15 | gaussM 32%; gaussM 24% ; a129Text → Uni.daTry 28%; a143Text → Uni.apRun 25% |
+| o041 (208) | `3*sqrt(x**3)*asinh(sqrt(x**3))/(x*sqrt(x**3 + 1)*(asinh…` | noans 18 / out 17 / out 14 / out 14 | kumTotal → firstSomeAux 20%; kumTotal → Curves.MT.Front.boundTc 19% ; a143Text → Uni.apRunC 15%; a143Text → Uni.apRun 14% |
+| o044 (208) | `(2*x*(x*(x**2 + 3) + 2) + 9*sqrt(9 - log(x**2 + 1)**(2/…` | noans 26 / noans 26 / N 31 / N 32 | gaussM 29%; a102Text → Uni.SPX.spxList 28% ; a102Text → Uni.SPX.spxList 85% |
+| o045 (208) | `(x - 2*sqrt(x**2 + 1)*exp(-2*x - 2) + sqrt(x**2 + 1))/(…` | noans 26 / noans 26 / >80 / >80 | gaussM 25%; gaussM 25% ; refTextE → Uni.rexDecideN 32%; gaussM 15% |
+| o046 (208) | `-2*x**2*exp((-asin(x/3 + 1/3))**(1/3))/(x**2 + 5)**2 + …` | N 18 / N 18 / N 38 / N 38 | refTextE → Uni.TRX.rxDecide 36%; gaussM 24% ; refTextE → Uni.TRX.rxDecide 86%; refTextE → Uni.RNG.rnRun 10% |
+| o047 (208) | `sqrt((2 - 3*x)*exp(x + 3))*((2 - 3*x)*exp(x + 3)/2 - 3*…` | noans 26 / noans 26 / >80 / >80 | a102Text → Uni.SPX.spxF 30%; gaussM 24% ; a102Text → Uni.SPX.spxF 80% |
+| o048 (208) | `(x*cosh(x) + sinh(x))*(tan(x*sinh(x))**2 + 1)*exp(tan(x…` | unsup 26 / out 26 / out 58 / out 58 | refTextE → Uni.NE.findSC 43% ; refTextE → Uni.NE.findSC 56%; refTextE → Uni.NE.findSC 16% |
+| w002 (208) | `2*(2*y + 1)*log(x)/(3*x*y**2*(y**2 + y + 1)) where y**3…` | E 17 / E 17 / E 27 / E 0 | uSearch → Uni.uDecideS 30%; towerAnti → GenAnti.gCheck 17% ; a161Run → Uni.uSearchAns 89% |
+| w038 (208) | `2*(-2*x*exp(x) - 3*exp(x) - 3*log(x) - 2)/(3*x**3*(exp(…` | noans 26 / noans 26 / out 39 / out 35 | integratePE → Curves.MT.Front.frontRootAutoShow 35%; PE_a190Kum_x3f → Uni.uDecideKumSX 15% ; PE_a190Kum_x3f → Uni.uDecideKumSX 39%; a143Text → Uni.apRunC 13% |
+| w042 (208) | `(1/3 + 1/(3*x))/((x + log(x))**(2/3)*((x + log(x))**(1/…` | N 17 / N 17 / >80 / >80 | uSearch → Uni.uDecideS 28%; rootSum → Curves.MT.Front.frontRootSumP 21% ; a161Run → Uni.uSearchAns 65%; refTextE → Uni.uDecideRPL 26% |
+| w131 (208) | `x**(1/3)*(1/(2*sqrt(x + 1)) + 1/(2*sqrt(x)))/(sqrt(x) +…` | E 16 / E 16 / E 20 / E 0 | kumTotal → firstSomeAux 26%; biquadDecideG → Biquad.norm4 19% ; biquadDecideG → Biquad.norm4 38% |
+| w140 (208) | `(x*(cos(x) + 2)*sin(x**2 + 3) + (cos(x**2 + 3) + 2)*sin…` | unsup 16 / out 16 / >80 / >80 | refTextE → Uni.dTrigN 86% ; refTextE → Uni.dTrigN 92% |
+| w142 (208) | `sqrt(sinh(x**2)*asin((x - 2)*(3*x + 3)*(x**2 + 2)/3))*(…` | noans 21 / noans 20 / E 28 / E 28 | gaussM 26%; gaussM 25% ; a102Text → Uni.SPX.spxList 30%; refTextE → Uni.AX.axS 15% |
+| w144 (208) | `(-4*x*(x + 3)**2*(x**2 + 1)*(sinh(x/(x + 3)) + 2)*atan(…` | E 20 / E 19 / E 30 / E 27 | a133RootText → Uni.rpGate 43%; refTextE → Uni.rexDecideN 19% ; a133RootText → Uni.rpGate 43%; refTextE → Uni.rexDecideN 19% |
+| w146 (208) | `(x*log(x**2*(3 - 3*x)**2 + 1) + tanh(2*x + 1))*(2*x*(x*…` | noans 18 / noans 18 / >80 / >80 | refTextE → Uni.depDecide 26%; towerAnti → GenAnti.gCheck 24% ; refTextE → Uni.depDecide 83% |
+| w150 (208) | `2*x*(1 - tanh((x**2 + 2)*sinh((x**2 + 1)*(x**2 + 2))**(…` | E 5 / E 6 / noans 15 / noans 15 | — ; a129Text → Uni.daDecide 48% |
+| w153 (208) | `(x*(x + 1)*(x**2 + 3)*(exp(x) + 3)*(2*x**2*(x + 1) + x*…` | E 16 / E 16 / E 15 / E 15 | PE_a182Kum_x3f → Uni.uDecideKumX 20%; PE_a190Kum_x3f → Uni.uDecideKumSX 14% ; a161Run → Uni.uSearchAns 28%; PE_a190Kum_x3f → Uni.uDecideKumSX 27% |
+| w156 (208) | `(x - 2)*(2*x + 1)*cos(x + 3)/((x + 2)*(log(x + 2) + 3))…` | E 11 / noans 16 / E 42 / E 42 | refTextE → Uni.tDecide 32%; towerAnti → GenAnti.gCheck 30% ; refTextE → Uni.tDecide 96% |
+| w161 (208) | `(-2*x*(x**2 + 1)*(x**2 + 2)*log((x + 1)**2 + 1)/(3*(x**…` | E 9 / E 9 / E 41 / E 41 | — ; uSearch → Uni.uDecideS 49%; refTextE → Uni.rexDecideN 36% |
+| w163 (208) | `(-2*x**2*(-3*x - 1) + x**2*(x + 2) + cos(3*x + 1))*(14*…` | E 1 / E 4 / E 0 / >80 | — ; — |
+| w165 (208) | `(3*x*(-3*x - 2)*(x + 3)**(2/3) + (x**2*(x + 1) + 1)*(3*…` | noans 22 / out 22 / out 27 / out 26 | gaussM 21%; gaussM 20% ; a143Text → Uni.apRun 27%; a143Text → Uni.apRunC 26% |
+| w169 (208) | `(-2*x**2*(-3*x - 1) + x**2*(x + 2) + cos(3*x + 1))*(14*…` | N 0 / N 0 / N 0 / >80 | — ; — |
+| w171 (208) | `sqrt(sinh(x**2)*asin((x - 2)*(3*x + 3)*(x**2 + 2)/3))*(…` | noans 26 / noans 26 / >80 / >80 | gaussM 24%; gaussM 24% ; a102Text → Uni.SPX.spxList 46%; refTextE → Uni.rexDecideN 12% |
+| w173 (208) | `(x*log(x**2*(3 - 3*x)**2 + 1) + tanh(2*x + 1))*(2*x*(x*…` | noans 26 / noans 26 / >80 / >80 | refTextE → Uni.depDecide 36%; towerAnti → GenAnti.gCheck 20% ; refTextE → Uni.depDecide 83%; a170ExDecideN → Uni.exDecideN 9% |
+| w176 (208) | `(x*(cos(x) + 2)*sin(x**2 + 3) + (cos(x**2 + 3) + 2)*sin…` | unsup 26 / out 26 / >80 / >80 | refTextE → Uni.dTrigN 89% ; refTextE → Uni.dTrigN 90% |
+| w188 (208) | `-(-y*exp(x) + 1)/((y + 1)**2*(2*y + exp(x))) where y**2…` | E 17 / E 17 / >80 / >80 | towerAnti → GenAnti.gCheck 23% ; a161Run → Uni.uSearchAns 62% |
+| w190 (208) | `(3*y**2 - exp(x) - 1)/(3*y**2*(-x + y)**2) where y**3 =…` | noans 16 / noans 16 / >80 / >80 | towerAnti → GenAnti.gCheck 26% ; qgcd → CPoly.SqfFast.sqfQ 10% |
+| w193 (208) | `(2*x*y + x*exp(x) + 1)/(2*x*y*(x + y)) where y**2 = exp…` | E 8 / E 18 / E 15 / E 16 | — ; refTextE → Uni.uDecideS 27% |
+| w196 (208) | `-2*y*(-y**2 + 1/x)/((y**2 + 1)**2*(2*x*y + 3*y**2)) whe…` | noans 16 / noans 16 / noans 15 / noans 15 | a193NKText → Curves.MT.Front.frontNKLogPShow 77% ; a193NKText → Curves.MT.Front.frontNKLogPShow 77% |
+| w211 (208) | `(3*(x + exp(x))**(2/3)*((x + exp(x))**(1/3) - 1) - exp(…` | E 16 / E 16 / E 40 / E 41 | uSearch → Uni.uDecideS 28%; towerAnti → GenAnti.gCheck 28% ; a161Run → Uni.uSearchAns 79% |
+| w212 (208) | `x*(-2*exp(x)*exp(exp(x))/3 - 2/(3*x))/(exp(exp(x)) + lo…` | noans 17 / noans 17 / noans 16 / E 15 | integratePE → Curves.MT.Front.frontRootAutoShow 18%; PE_a190Kum_x3f → Uni.uDecideKumSX 15% ; PE_a190Kum_x3f → Uni.uDecideKumSX 29%; PE_a190Kum_x3f → Uni.uDecideKumSX 21% |
+| t064 (208) | `x*sinh(sqrt(x**2 + 1))*cosh(sqrt(x**2 + 1))/(sqrt(x**2 …` | E 4 / E 3 / E 50 / E 53 | — ; refTextE → Uni.RTX.rtDecideE 96% |
+| t073 (208) | `(1 - tanh(x/(x + 1))**2)*(-x/(x + 1)**2 + 1/(x + 1))*at…` | E 7 / E 6 / E 7 / E 28 | — ; — |
+| t081 (208) | `(2*x**2*(tan(log(x**2 + 1)/2)**2 + 1) + (x**2 + 1)*tan(…` | unsup 16 / out 16 / >80 / >80 | a178TrigGenText → Uni.tgChain 55%; refTextE → Uni.TRX.rxDecide 14% ; a178TrigGenText → Uni.tgChain 58%; refTextE → Uni.TRX.rxDecide 16% |
+| t083 (208) | `(1 - tanh(x/(x + 1))**2)*(-x/(x + 1)**2 + 1/(x + 1))*at…` | N 6 / N 6 / N 6 / N 66 | — ; — |
+| t091 (208) | `exp(x)*cosh(sqrt(x)) + (1 - tanh(2*sqrt(x))**2)/sqrt(x)…` | N 9 / out 22 / N 10 / noans 22 | — ; — |
+| x028 (208) | `(-y + exp(x))*(2*y + 1)/((x + 2*y)*(y**2 + y + 1)) wher…` | E 17 / E 17 / E 45 / E 43 | integratePE → Curves.MT.Front.frontSqrtAutoShow 37%; uSearch → Uni.uDecideS 33% ; a161Run → Uni.uSearchAns 23% |
+| r1100 (208) | `121*sqrt(11)*x^(5/2)*(7*x^2 + 5)/(3*x^2 + 2)^(9/4)` | noans 17 / noans 17 / >80 / >80 | a191TwText → Uni.twInfo 27%; refTextE → Uni.cfChain 27% ; refTextE → Uni.cfChain 43%; a191TwText → Uni.twInfo 43% |
+| r4005 (208) | `sqrt(5*tan(11*x + 7)^4 + 3*tan(11*x + 7)^2 + 2)*tan(11*…` | noans 16 / noans 16 / >80 / >80 | uSearch → Curves.MT.Front.KS.kumCertsT 25% ; uSearch → Curves.MT.Front.KS.kumCertsT 19% |
+| r6004 (208) | `(3*sinh(7*x + 5)^2 + 2)^(3/2)*tanh(7*x + 5)^5` | noans 16 / out 16 / noans 15 / noans 15 | a129Text → Uni.daDecideH 14%; a133RootText → Uni.rpGate 12% ; a129Text → Uni.daDecideH 13% |
+| g018 (194) | `(3 - x)/((-x - 1)*(-3*x**5 + 3*x**3 + x**2 + 3*x)**(1/4…` | noans 16 / noans 16 / N 15 / N 14 | a207IdxText → Sup.supPtsFrontI 37%; integratePE → Sup.supPtsFrontC 34% ; a207IdxText → Sup.supPtsFrontI 79% |
+| f002 (194) | `1/(y + x) where y**2 = -2*x**4 - x**2 - x - 1` | noans 16 / noans 16 / >80 / >80 | refTextE → Curves.MT.Front.totalRNS 74% ; refTextE → Curves.MT.Front.totalRNS 74% |
+| o035 (194) | `-x*(1 - tanh(exp(1/sqrt(sin(x**2 + 3) + 2)))**2)*exp(1/…` | noans 26 / noans 26 / >80 / >80 | refTextE → Uni.TRX.rxDecide 28% ; refTextE → Uni.TRX.rxDecide 85% |
+| o041 (194) | `(3*x*log(x**(1/3)) + sqrt(1 - (x + 1)**2)*asin(x + 1))/…` | noans 26 / noans 26 / out 49 / out 35 | gaussM 24%; gaussM 24% ; a133RootText → Uni.rpGate 29%; gaussM 18% |
+| w000 (194) | `(2*y + 1)*(-y*exp(x) + 1)/((2*y + exp(x))*(y**2 + y + 1…` | E 18 / E 18 / >80 / >80 | integratePE → Curves.MT.Front.frontSqrtAutoShow 30% ; a161Run → Uni.uSearchAns 63% |
+| w008 (194) | `(2*x*y**2 + y*(2*x + 3*y)*(y + 1) - 2)/(y*(2*x + 3*y)*(…` | noans 17 / noans 16 / noans 15 / noans 15 | a193NKText → Curves.MT.Front.frontNKLogPShow 87% ; a193NKText → Curves.MT.Front.frontNKLogPShow 90% |
+| w011 (194) | `(2*y**2 - (x*exp(x) + 1)*log(x))/(2*x*y**3) where y**2 …` | E 4 / E 18 / E 15 / E 15 | — ; refTextE → Uni.uDecideS 79%; PE_a190Kum_x3f → Uni.uDecideKumSX 6% |
+| w013 (194) | `-2*y*(x - y)/(x*(y**2 + 1)**2*(3*y**2 + log(x))) where …` | noans 16 / noans 16 / noans 15 / noans 15 | a193NKText → Curves.MT.Front.frontNKLogPShow 82% ; a193NKText → Curves.MT.Front.frontNKLogPShow 76% |
+| w020 (194) | `(-2*y - 1)*(-y*exp(x) + 1)/(y**2*(y + 1)**2*(2*y + exp(…` | E 18 / E 18 / >80 / >80 | integratePE → Curves.MT.Front.frontSqrtAutoShow 26%; towerAnti → GenAnti.gCheck 24% ; a161Run → Uni.uSearchAns 68% |
+| w023 (194) | `-(2*x - y)*log(x)/(y**2*(x + 3*y**2)) + 1/(x*y) where x…` | noans 16 / noans 16 / noans 15 / noans 15 | a193NKText → Curves.MT.Front.frontNKLogPShow 85% ; a193NKText → Curves.MT.Front.frontNKLogPShow 83% |
+| w097 (194) | `(-(sqrt(x + exp(x)) - 1)*(exp(x)/2 + 1/2)/(sqrt(x + exp…` | noans 19 / noans 21 / >80 / >80 | integratePE → Curves.MT.Front.frontSqrtAutoShow 27%; towerAnti → GenAnti.gCheck 25% ; a161Run → Uni.uSearchAns 60%; relPE → Uni.uDecideKapRel 31% |
+| w101 (194) | `(1/3 + 1/(3*x))/((x + log(x))**(2/3)*((x + log(x))**(1/…` | E 16 / E 16 / >80 / >80 | rootSum → Curves.MT.Front.frontRootSumP 34%; uSearch → Uni.uDecideS 31% ; a161Run → Uni.uSearchAns 63%; refTextE → Uni.uDecideRPL 29% |
+| w111 (194) | `(2*x*sqrt(x + log(x)**2) - x - 2*log(x))/(x*(-x + sqrt(…` | noans 16 / noans 16 / >80 / >80 | uSearch → Uni.uDecideS 29%; towerAnti → GenAnti.gCheck 29% ; a161Run → Uni.uSearchAns 91% |
+| w112 (194) | `(x*exp(x) + 1)**(2/3)*(5*x*exp(x)/3 + 5*exp(x)/3)/(log(…` | E 1 / E 1 / noans 15 / noans 15 | — ; refTextE → Uni.rexDecideN 47%; a133RootText → Uni.rpChain 34% |
+| w116 (194) | `(-4*exp(x)/3 - 4/(3*x))/(x**2*(exp(x) + log(x))**(7/3))…` | noans 17 / noans 17 / noans 15 / noans 15 | integratePE → Curves.MT.Front.frontRootAutoShow 19% ; PE_a182Kum_x3f → Curves.MT.Front.frontRootSumNeg 25% |
+| w120 (194) | `(x*exp(x) + 1)**(2/3)*(5*x*exp(x)/3 + 5*exp(x)/3)/(log(…` | unsup 26 / out 26 / >80 / >80 | refTextE → Uni.rexDecideN 21%; refTextE → Uni.rexDecideN 17% ; refTextE → Uni.rexDecideN 40%; refTextE → Uni.rexDecideN 19% |
+| w125 (194) | `(2*x*sqrt(x + log(x)**2) - x - 2*log(x))/(x*(-x + sqrt(…` | noans 28 / noans 29 / >80 / >80 | integratePE → Curves.MT.Front.frontSqrtAutoShow 37%; uSearch → Uni.uDecideS 34% ; a161Run → Uni.uSearchAns 58% |
+| w127 (194) | `exp(x)/((x + exp(x))**(1/3) - 1) - (exp(x)/3 + 1/3)*exp…` | noans 26 / out 26 / N 41 / N 39 | uSearch → Uni.uDecideS 40%; rootSumR → Curves.MT.Front.frontRootSumXR3 11% ; uSearch → Uni.uDecideS 84% |
+| w190 (194) | `sqrt(x + 1)*(x - 1)**(1/3)/(x**2 + 1)` | noans 17 / noans 17 / out 20 / out 19 | a170LinRadMob → Uni.linRadMobDecide 21%; integratePE → Sup.extField 21% ; a170LinRadMob → Uni.linRadMobDecide 31%; uSearch → Uni.uSearchAns 22% |
+| w192 (194) | `sqrt(x**2 + 1)*(x**3 + x + 1)**(1/3)/x` | noans 17 / noans 17 / out 18 / out 18 | refTextE → Uni.uDecideX 30%; integratePE → Curves.MT.Front.KS.frontStages 25% ; refTextE → Uni.uDecideX 72% |
+| w362 (194) | `exp(sqrt(x))/(3*(x + 1)**(2/3)) + (x + 1)**(1/3)*exp(sq…` | E 2 / E 1 / E 64 / E 64 | — ; refTextE → Uni.uDecideRtX 32% |
+| w364 (194) | `2*x*exp((x**2 + 1)**(1/3))/(3*(x**2 + 1)**(2/3))` | E 1 / E 16 / E 65 / E 65 | — ; refTextE → Uni.runRadTower 64% |
+| w365 (194) | `(x**3 + (x**3 + 1)**(2/3)*((x**3 + 1)**(1/3) + 1)*log((…` | E 1 / E 16 / >80 / >80 | — ; refTextE → Uni.runRadTower 93% |
+| w377 (194) | `x*exp(1/sqrt(x))/(2*(x**2 + 1)**(3/4)) - (x**2 + 1)**(1…` | E 2 / E 2 / >80 / >80 | — ; refTextE → Uni.uDecideRtX 92% |
+| w385 (194) | `log(sqrt(x) + 1)*x**(1/3)` | E 3 / noans 16 / >80 / >80 | — ; refTextE → Uni.depDecide 68%; linRadDecideG → Curves.MT.Front.KS.kumCertsT 13% |
+| w396 (194) | `log(x)*x**2/(x**3 + 1)**(2/3)` | E 1 / noans 16 / >80 / >80 | — ; refTextE → Uni.runRadTower 55% |
+| w400 (194) | `x**(1/3)*log(1 + sqrt(x))/(1 + x)` | N 1 / N 10 / N 11 / N 13 | — ; refTextE → Uni.depDecide 94% |
+| w463 (194) | `2*sqrt(x*(3*x - 3))*(1 - tanh(x + 2)**2)*log(log(tanh(x…` | noans 26 / noans 26 / noans 25 / noans 25 | gaussM 31%; uSearch → Uni.uDecideS 30% ; uSearch → Uni.uDecideS 81% |
+| w465 (194) | `2*x**2*(x*tanh(x + 2))**(1/3)/(6 - 2*x) + 2*x*(x*tanh(x…` | E 16 / E 16 / E 15 / E 15 | qgcd → CPoly.SqfFast.sqfQ 34%; RF_mk_x27 → CPoly.SqfFast.sqfQ 29% ; qgcd → CPoly.SqfFast.sqfQ 38%; RF_mk_x27 → CPoly.SqfFast.sqfQ 34% |
+| w466 (194) | `(sin((x + 1)**(1/3))/(6*(2 + 1/sqrt(x + 1))*(x + 1)**(2…` | unsup 26 / out 26 / >80 / >80 | refTextE → Uni.TRX.rxDecide 71% ; refTextE → Uni.TRX.rxDecide 82%; refTextE → Uni.NE.findSC 10% |
+| w467 (194) | `-x*sqrt(x**2 + 2)*asin((x**2 + 2)*(x**2 + 3)/3)/(x**2 +…` | noans 26 / noans 26 / >80 / >80 | refTextE → Uni.asRead2 28%; gaussM 16% ; refTextE → Uni.asRead2 74% |
+| w469 (194) | `-((1 - tanh(x)**2)/tanh(x) + 2)/(2*(2*x + log(tanh(x)))…` | noans 18 / noans 18 / noans 16 / noans 16 | towerAnti → GenAnti.gCheck 15%; integratePE → Curves.MT.Front.frontSqrtAutoShow 15% ; PE_a182Kum_x3f → Uni.uDecideKumX 27%; PE_a182Kum_x3f → Curves.MT.Front.frontRootSumNeg 26% |
+| w479 (194) | `(2*x*(x + 3)/(x**2 + 1) + log(x**2 + 1))/(2*(x + 3)*sqr…` | E 2 / E 17 / E 15 / E 15 | — ; a161Run → Uni.uSearchAns 60% |
+| w486 (194) | `(2*x*(x**2*(x + 1)**2 + 1)*atan(x*(x + 1)) - (2*x + 1)*…` | E 1 / E 1 / E 2 / E 41 | — ; — |
+| w487 (194) | `(1 - tanh(sinh(sqrt(2*x + 1)))**2)*cosh(sqrt(2*x + 1))/…` | E 4 / E 4 / noans 15 / noans 15 | — ; a133RootText → Uni.rpGate 64% |
+| w491 (194) | `(2*x*(x**2*(x + 1)**2 + 1)*atan(x*(x + 1)) - (2*x + 1)*…` | N 2 / N 2 / N 2 / N 41 | — ; — |
+| w497 (194) | `(3*x + 4*sqrt(3*x + 2)*(sqrt(3*x + 2) + 2) - 6)/(4*sqrt…` | unsup 18 / out 18 / out 26 / out 27 | refTextE → Uni.TRX.rxDecide 27%; gaussM 10% ; refTextE → Uni.TRX.rxDecide 60%; refTextE → Uni.RNG.rnIter 14% |
+| w501 (194) | `-x*sqrt(x**2 + 2)*asin((x**2 + 2)*(x**2 + 3)/3)/(x**2 +…` | noans 26 / noans 26 / >80 / >80 | gaussM 26%; refTextE → Uni.asRead2 25% ; refTextE → Uni.asRead2 75% |
+| w502 (194) | `(sin((x + 1)**(1/3))/(6*(2 + 1/sqrt(x + 1))*(x + 1)**(2…` | unsup 26 / out 26 / >80 / >80 | refTextE → Uni.TRX.rxDecide 58% ; refTextE → Uni.TRX.rxDecide 61%; refTextE → Uni.NE.findSC 18% |
+| r1302 (194) | `(3*x + 2)/((x + 2^(2/3))*sqrt(x^3 + 1))` | unsup 16 / out 16 / >80 / >80 | curveNFText → Uni.uDecideCurveNF 73% ; curveNFText → Uni.uDecideCurveNF 30% |
+
+Read by cause (number of (input, mode) pairs of 135 sampled): `a161Run → uSearchAns` 12 (the
+search of `uDecideS` rerun by a161 on a reading), `towerAnti → gaussM` 9 (default mode: the
+tower antiderivative's linear algebra, then the 16 s clock), `depDecide` 7, `TRX.rxDecide` 9
+(this work), `rexDecideN` 5, `frontNKLogPShow` (a193) 8, `frontSqrtAutoShow`/`frontRootAutoShow`
+6, `SPX.spxList`/`spxF` (a102) 5, `rpGate` (a133) 4, `runRadTower` 3, `dTrigN` 4, the rest one
+or two each. In default and `--total` most of the entries at 16–18 s and 26 s are clocks
+(the 16 s limit; the 26 s are that limit followed by a late route under its own clock,
+which a217 moved beside the others), not computation.
+
+### Profiling recipe on the VM
+`/usr/bin/perf` does not match the kernel; `perf_event_paranoid` is 4:
+`sudo -n /usr/lib/linux-tools-6.8.0-60/perf record -F 49 --call-graph dwarf,24576 -o f.perf -- rtb --ref "…"`,
+then `perf script --no-inline -i f.perf -F ip,sym | fold.py` (folded stacks; without
+`--no-inline` `addr2line` takes minutes), `q.py f.folded incl|children|parents SYMBOL`, and
+`cli.py f.folded` for the distribution over the chain of `RTB.CLI.*` frames. The scripts are in
+the scratch directory of a225.
+
+### Left
+* w502 over 5 s and n233 far over on the VM; w466 held at the 5 s of `RTB_MSX` (above).
+* `NE.findSX`/`idCheckA` (`flagsA`, `flagsA1`, `fl0`: the same closure trap, 6–12 % of w502).
+* `AP.propOf` called directly by `APD.apRunP`, `UnifiedIndepNZ`, `UnifiedAntiPrint` still uses
+  the slow `termD` (only `apProps` is replaced).
+* None of the other causes of the list above was worked on.

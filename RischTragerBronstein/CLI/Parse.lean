@@ -330,6 +330,10 @@ import RischTragerBronstein.Mixed.TorsIndex
 import RischTragerBronstein.Mixed.RadMobPow216
 import RischTragerBronstein.Mixed.PoleGate217
 import RischTragerBronstein.Mixed.AntiPropShare217
+import RischTragerBronstein.Mixed.RadNormShare225
+import RischTragerBronstein.Mixed.RadTransShare225
+import RischTragerBronstein.Mixed.NestFlagsShare225
+import RischTragerBronstein.Mixed.AntiPropInv225
 import RischTragerBronstein.Mixed.NestAnti221
 /-!
 # Text input for the integrator
