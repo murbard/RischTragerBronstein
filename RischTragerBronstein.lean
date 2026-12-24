@@ -2554,6 +2554,11 @@ import RischTragerBronstein.Mixed.EigSumDecide189
 import RischTragerBronstein.Mixed.EigSumUni189
 import RischTragerBronstein.Mixed.NKProp193
 import RischTragerBronstein.Mixed.FrontNKP193
+import RischTragerBronstein.Mixed.NKResFin209
+import RischTragerBronstein.Mixed.NKResFinBr209
+import RischTragerBronstein.Mixed.NKResFinTower209
+import RischTragerBronstein.Mixed.NKResProp209
+import RischTragerBronstein.Mixed.FrontNKRes209
 import RischTragerBronstein.Mixed.EigRed193
 import RischTragerBronstein.Mixed.KumTowerDeg
 import RischTragerBronstein.Mixed.KumTower
@@ -2601,3 +2606,5 @@ import RischTragerBronstein.Mixed.LinRoot216
 import RischTragerBronstein.Mixed.RadMobPow216
 import RischTragerBronstein.Mixed.MonoRad
 import RischTragerBronstein.CLI.Mono216
+import RischTragerBronstein.Mixed.ExactProp211
+import RischTragerBronstein.CLI.Exact211

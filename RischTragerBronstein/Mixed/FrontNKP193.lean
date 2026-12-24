@@ -61,6 +61,16 @@ def nkSubC (dθ : GPoly α) (ND : GPoly α × GPoly α) (logs : List (ℚ × GPo
     (ders : List (GPoly α × GPoly α)) : GPoly α × GPoly α :=
   ders.foldl (subDerC O dθ) (logs.foldl (subLogC O dθ) ND)
 
+/-- (a209, untrusted) Divide `a` and `b` by `q` while both are divisible, `k` times at most; `g`
+collects the factor taken out. -/
+def divOut (q : GPoly α) : ℕ → GPoly α × GPoly α × GPoly α → GPoly α × GPoly α × GPoly α
+  | 0, s => s
+  | k + 1, (a, b, g) =>
+    let ra := GPoly.divMod O a q
+    let rb := GPoly.divMod O b q
+    if GPoly.isZero O ra.2 && GPoly.isZero O rb.2 then divOut q k (ra.1, rb.1, GPoly.mul O g q)
+    else (a, b, g)
+
 lemma sem_qC {K : Type*} [Field K] [Differential K] [CharZero K] (M : CField α K O) (q : ℚ) :
     M.sem (P193.qC O q) = (q : K) := by
   unfold P193.qC
@@ -68,6 +78,21 @@ lemma sem_qC {K : Type*} [Field K] [Differential K] [CharZero K] (M : CField α 
   exact (Rat.cast_def q).symm
 
 variable (Fc : BPoly ℚ) (ks : (m : ℕ) → KindC m)
+
+/-- (a209) **Cancel the factors `qs` of the proposal** in `Nu/De`, checked modulo the curve:
+`Nu ≡ g Nu'`, `De ≡ g De'`, `g w ≡ 1`; otherwise the pair unchanged. (The subtraction `nkSubC`
+multiplies the denominators without cancelling: `1/(x(y − 1)²)` minus its logarithmic and polar
+parts has the denominator `x(y − 1)⁵` where `x(y − 1)²` is enough.) -/
+def nkCanc (m : ℕ) (P : GPoly (LC (m + 1))) (qs : List (GPoly (LC (m + 1))))
+    (ND : GPoly (LC (m + 1)) × GPoly (LC (m + 1))) : GPoly (LC (m + 1)) × GPoly (LC (m + 1)) :=
+  let O1 := MOr Fc ks (m + 1)
+  if qs.isEmpty then ND else
+  let r := qs.foldl (fun s q ↦ divOut O1 q 8 s) (ND.1, ND.2, [O1.one])
+  let w := invModU O1 P r.2.2
+  if zeroModR Fc ks m P (GPoly.sub O1 ND.1 (GPoly.mul O1 r.2.2 r.1)) &&
+      zeroModR Fc ks m P (GPoly.sub O1 ND.2 (GPoly.mul O1 r.2.2 r.2.1)) &&
+      zeroModR Fc ks m P (GPoly.sub O1 (GPoly.mul O1 r.2.2 w) [O1.one]) then (r.1, r.2.1)
+  else ND
 
 /-- (untrusted) The coordinates of `Nu · V` modulo `P`. -/
 def nkFlU (m : ℕ) (P Nu V : GPoly (LC (m + 1))) (n : ℕ) : List (LC (m + 1)) :=
@@ -221,6 +246,30 @@ lemma dersV_elem (m : ℕ) (h1 : T.Tr (m + 1)) (θ : L) :
     rw [dersV, List.map_cons, List.sum_cons, ← dersV]
     exact (hasElementaryIntegral_of_deriv _).add (dersV_elem m h1 θ l)
 
+/-- (a209) **The cancellation is exact**: the value of the quotient is unchanged, and a
+non-vanishing new denominator gives a non-vanishing old one. -/
+theorem nkCanc_spec (m : ℕ) (h1 : T.Tr (m + 1)) (θ : L) (P : GPoly (LC (m + 1)))
+    (hP : T.evθ m h1 θ P = 0) (qs : List (GPoly (LC (m + 1))))
+    (ND : GPoly (LC (m + 1)) × GPoly (LC (m + 1)))
+    (h : T.evθ m h1 θ (nkCanc Fc ks m P qs ND).2 ≠ 0) :
+    T.evθ m h1 θ ND.2 ≠ 0 ∧ T.evθ m h1 θ ND.1 / T.evθ m h1 θ ND.2 =
+      T.evθ m h1 θ (nkCanc Fc ks m P qs ND).1 / T.evθ m h1 θ (nkCanc Fc ks m P qs ND).2 := by
+  unfold nkCanc at h ⊢
+  dsimp only at h ⊢
+  split_ifs at h ⊢ with hq hck
+  · exact ⟨h, rfl⟩
+  · simp only [Bool.and_eq_true] at hck
+    obtain ⟨⟨h1c, h2c⟩, h3c⟩ := hck
+    have e1 := T.zeroModR_sound m h1 θ _ _ hP h1c
+    have e2 := T.zeroModR_sound m h1 θ _ _ hP h2c
+    have e3 := T.zeroModR_sound m h1 θ _ _ hP h3c
+    rw [evθ_subR, evθ_mulR, sub_eq_zero] at e1 e2
+    rw [evθ_subR, evθ_mulR, evθ_oneR, sub_eq_zero] at e3
+    have hg := left_ne_zero_of_mul_eq_one e3
+    refine ⟨by rw [e2]; exact mul_ne_zero hg h, ?_⟩
+    rw [e1, e2, mul_div_mul_left _ _ hg]
+  · exact ⟨h, rfl⟩
+
 /-- **The reduction of the trace test**: the denominator does not vanish at `θ` and the integrand
 is `∑_{j<n} flⱼ θʲ`. -/
 theorem nkTr_eq (m : ℕ) (h1 : T.Tr (m + 1)) (Pp : List (GPoly (LC m)))
@@ -295,7 +344,9 @@ def nkTry (m : ℕ) (E : EE) (η : LC m) (Pp : List (GPoly (LC m)))
     (dθ Nu De : GPoly (LC (m + 1))) (N : ℕ)
     (pr : List (ℚ × GPoly (LC (m + 1))) × List (GPoly (LC (m + 1)) × GPoly (LC (m + 1)))) :
     Option (Option (PW m)) :=
-  (nkRun Fc m E η Pp (nkSubC (MOr Fc (ksOf Fc E) (m + 1)) dθ (Nu, De) pr.1 pr.2) N).map
+  (nkRun Fc m E η Pp (nkCanc Fc (ksOf Fc E) m (nkPC Fc (ksOf Fc E) m Pp)
+      (pr.1.map Prod.snd ++ pr.2.map Prod.snd)
+      (nkSubC (MOr Fc (ksOf Fc E) (m + 1)) dθ (Nu, De) pr.1 pr.2)) N).map
     fun o ↦ o.map fun w ↦ ⟨w.1, w.2, pr.1, pr.2⟩
 
 /-- **The trace test**: `some none` (not elementary) when the trace of the integrand has no
@@ -488,10 +539,12 @@ theorem nkTry_sound (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc)
   unfold nkTry at hb
   obtain ⟨o', ho', rfl⟩ := Option.map_eq_some_iff.mp hb
   obtain ⟨hne, hiff⟩ := nkRun_sound hmon hdeg hsh m E η Pp _ N o' ho' T hn hc hk hTr θ hθ hgen
-  obtain ⟨hD, e⟩ := T.nkSubC_spec m hTr θ dθ hθ' (Nu, De) pr.1 pr.2 hne
+  have hP : T.evθ m hTr θ (nkPC Fc (ksOf Fc E) m Pp) = 0 := by rw [T.evθ_nkPC]; exact hθ
+  obtain ⟨hne', e0⟩ := T.nkCanc_spec m hTr θ _ hP _ _ hne
+  obtain ⟨hD, e⟩ := T.nkSubC_spec m hTr θ dθ hθ' (Nu, De) pr.1 pr.2 hne'
   refine ⟨hD, ?_⟩
   change HasElementaryIntegral (T.evθ m hTr θ (Nu, De).1 / T.evθ m hTr θ (Nu, De).2) ↔ _
-  rw [e, hasElementaryIntegral_add_iff_left (T.dersV_elem m hTr θ pr.2),
+  rw [e, e0, hasElementaryIntegral_add_iff_left (T.dersV_elem m hTr θ pr.2),
     hasElementaryIntegral_add_iff_left (T.logsV_elem m hTr θ pr.1), hiff]
   cases o' <;> simp
 
@@ -517,12 +570,14 @@ theorem nkTry_valid (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc)
   obtain ⟨o', ho', hoe⟩ := Option.map_eq_some_iff.mp hb
   obtain ⟨w', rfl, rfl⟩ := Option.map_eq_some_iff.mp hoe
   obtain ⟨hne, -⟩ := nkRun_sound hmon hdeg hsh m E η Pp _ N _ ho' T hn hc hk hTr θ hθ hgen
-  obtain ⟨-, e⟩ := T.nkSubC_spec m hTr θ dθ hθ' (Nu, De) pr.1 pr.2 hne
+  have hP : T.evθ m hTr θ (nkPC Fc (ksOf Fc E) m Pp) = 0 := by rw [T.evθ_nkPC]; exact hθ
+  obtain ⟨hne', e0⟩ := T.nkCanc_spec m hTr θ _ hP _ _ hne
+  obtain ⟨-, e⟩ := T.nkSubC_spec m hTr θ dθ hθ' (Nu, De) pr.1 pr.2 hne'
   obtain ⟨τ, hv, e'⟩ := nkRun_valid hmon hdeg hsh m E η Pp _ N w'.1 w'.2 ho' T hn hc hk hTr θ hθ
     hgen
   refine ⟨τ, hv, ?_⟩
   change T.evθ m hTr θ (Nu, De).1 / T.evθ m hTr θ (Nu, De).2 = _
-  rw [e, e']
+  rw [e, e0, e']
 
 /-- **The trace test is correct**: its only answer is "not elementary". -/
 theorem nkTrace_sound (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc)

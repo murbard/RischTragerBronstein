@@ -11,6 +11,7 @@ import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.Trig198
 import RischTragerBronstein.CLI.Mono216
+import RischTragerBronstein.CLI.Exact211
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -567,6 +568,19 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else pure (some none)
   if a205R.isNone then late := true
   let lines := (a205R.getD none).getD lines
+  -- (a211) an input left undecided: an exact derivative of a product of factors of the
+  -- integrand, plus logarithmic terms, alone or beside one term that the reference function
+  -- decides (`a211Text`, `Uni.EP211.epDecide_ok`), in every mode, in its own thread for at most
+  -- `RTB_MSX` milliseconds (10000; `--no-limit`: no limit)
+  let msX := ((← IO.getEnv "RTB_MSX").bind String.toNat?).getD 10000
+  let a211R ←
+    if lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+        l.startsWith "outside the class" || l.startsWith "no answer") then
+      if limit then withLimitA msX (fun _ ↦ a211Text s srch (!nocert))
+      else pure (some (a211Text s srch (!nocert)))
+    else pure (some none)
+  if a211R.isNone then late := true
+  let lines := (a211R.getD none).getD lines
   -- (a139) the radicals of the input in the printed antiderivative (`CLI/RadSign.lean`): `y`
   -- defined from the radical of the input; a radical read up to a sign that disappears or is
   -- shared: the answer for the other sign too, each with its domain

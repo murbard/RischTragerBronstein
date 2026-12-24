@@ -1,5 +1,6 @@
 import RischTragerBronstein.CLI.NK189
 import RischTragerBronstein.Mixed.FrontNKP193
+import RischTragerBronstein.Mixed.FrontNKRes209
 
 /-!
 # (a193) Non-Kummer `where` curves over a logarithm: finite poles with residues
@@ -101,7 +102,23 @@ def a193NKText (s : String) : Option (List String) :=
                 "unverified code and subtracted by the function, nkSubC_spec; the " ++
                 "reduction modulo the curve by unverified code, checked exactly, nkRChk, " ++
                 "nkR_eq)" ++ rd ++ "]"])
-            | _ => some (refuse (frontNKRWhy nkLine psE nuE deE ++
+            | _ =>
+              -- (a209) the residue criterion at a finite place, before the refusal
+              if frontNKLogF nkLine psE nuE deE then
+                some [head, "not elementary",
+                  "[certified decision: the value true of the verified function " ++
+                  "Curves.MT.Front.frontNKLogF on the coefficients of the curve and of the " ++
+                  "integrand as typed (frontNKLineF_sound: for every root y of the curve in " ++
+                  "every differential field generated over its constants by x, the logarithms " ++
+                  "and y; a single place at infinity over the top logarithm, nkShape; the " ++
+                  "integrand reduced modulo the curve by unverified code, checked exactly, " ++
+                  "nkTrChk; a finite place of the curve over a number field, proposed by " ++
+                  "unverified code and checked exactly, finResChk: the place is unramified " ++
+                  "over the top logarithm, the pole of the integrand there is simple and its " ++
+                  "residue is not a constant, so no Liouville form exists: the " ++
+                  "Rothstein-Trager residue criterion on the curve, nk_not_elem_finRes, " ++
+                  "CurveData.residue_fin)" ++ rd ++ "]"]
+              else some (refuse (frontNKRWhy nkLine psE nuE deE ++
                 "; and the trace test (nk_trace_nec) does not settle the question either"))
           | _, _, _ => none
       | _, _, _ => none

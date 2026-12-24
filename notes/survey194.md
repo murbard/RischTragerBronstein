@@ -1099,3 +1099,222 @@ a refusal).
 New vectors (`# a205`, 4 N): the four `atan(√x)` inputs above, N by the residue at `w = ±i` (forces
 the coefficient of `t′` to vanish) and then a non-exact differential on an elliptic curve
 (Chebyshev), `newvectors-checks.tsv`.
+
+## a209 (2026-12-23): the residue criterion at a finite place of a curve over a logarithm
+
+Continues `notes/survey194.md` after the a202 section (a193's report: the refusals after
+`nk_trace_nec`, "the trace test is silent and no logarithmic part was found"; a193 "Not done 3",
+the speed of `1/(x(y − 1)²)`). Files: `Mixed/NKResFin209.lean`, `Mixed/NKResFinBr209.lean`,
+`Mixed/NKResFinTower209.lean`, `Mixed/NKResProp209.lean`, `Mixed/FrontNKRes209.lean` (new);
+`CLI/NK193.lean` (one import, the refusal branch of `a193NKText`); `Mixed/FrontNKP193.lean`
+(`divOut`, `nkCanc`, `nkCanc_spec`, two lines of `nkTry` and of each of its two proofs).
+
+### What is proved
+
+1. `Curves.CurveData.residue_fin` (`NKResFin209`). `S : CurveData C L`, `x′ = ω(x)`, a branch
+   `x = a + Tᴺ`, `y = Y(T)` over a differential extension `K` of `C` with `a′ ≠ ω(a)`. If
+   `f = v′ + ∑ cᵢ uᵢ′/uᵢ` (`cᵢ` constants of `C`, `uᵢ, v ∈ C(x, y)`) and the expansion of `f` has
+   no coefficient below `T^{−N}`, then `N f₋ₙ = ρ (ω(a) − a′)` with `ρ′ = 0`. Proof: the local
+   derivation of a141 (`sumOrd_eq_resW'`, `sBranch_order` of `Mixed/KWClass.lean`), where the
+   derivative of `T` has order `1 − N`; `v′` contributes nothing at `T^{−N}` and `uᵢ′/uᵢ`
+   contributes `ord(uᵢ)` times the leading coefficient of `T′/T`.
+2. `LaurentSeries.quot_coeff`, `residue_quot_log`: the coefficient of `A/B` from the order `k` of
+   `B` and the coefficient of `A` at `k − N`; no division of series.
+3. `NKResFinBr209`: at an unramified place a truncation `Θ̃` with `F(a + T, Θ̃) ≡ 0 mod Tᴹ`,
+   `F_y(a, Θ̃(0)) ≠ 0` determines a branch (Hensel) and the two coefficients are read on `Θ̃`
+   (`residue_trunc_log`, `k < M`; `residue_trunc_logD` for a denominator in `t` alone, `k ≤ M` —
+   with `M = 1` the truncation is the point `θ₀` itself, which is what the tower check uses).
+4. `Differential.not_const_of_bezout`, `deriv_root_eq_zero`: a number-field place without any
+   irreducibility test. `μ ∈ C[X]` with constant coefficients and `U₁ μ′ + V₁ μ = 1`: every root
+   `α` is a constant. `A(α)/(η D(α))` is not a constant when `U G + V μ = 1`,
+   `G = A^δ η D − A (η′ D + η D^δ)`: its derivative is `G(α)/(η D(α))² ≠ 0`.
+5. `MTower.nk_not_elem_finRes` (`NKResFinTower209`): the tower statement, in the setting of
+   `nk_trace_nec` (lift to an elementary extension, `TE.nkCurve`, the reduced operations `MOr`).
+   `FR.finResChk Fc ks m η Pp fp D cp = true` ⇒ `∑ⱼ (fpⱼ/D) θʲ` has no elementary integral. The
+   certificate `FinPl` is `(μ, u1, v1, pa, pb, qD, qF, uF, vF, uD, vD, uG, vG)`; the checks:
+   `μ^δ = 0`, `μ′ ≠ 0`, `u1 μ′ + v1 μ = 1`, `pa^δ = 0`, `D ≠ 0`, `D(pa) = μ qD`,
+   `F(pa, pb) = μ qF`, Bezout with `μ` for `F_θ(pa, pb)`, `D′(pa)` and `G`.
+6. `Front.nkFinRes_sound`, `frontNKLogF_sound`, `frontNKLineF_sound` (`FrontNKRes209`): the
+   front end on expressions, same hypotheses and conclusion as a193's `frontNKLineP_sound`
+   (`¬ HasElementaryIntegral (num(θ)/den(θ))` for every root `θ` generating the field).
+
+All depend on `propext`, `Classical.choice`, `Quot.sound` only (`axioms.txt`).
+
+### The proposal (unverified, `P209.finResFind`)
+
+`D` made monic over `ℚ`; for each irreducible factor `μ_D` (`ZFB.factorZB`) and `c ∈ {0, 1, 2}`:
+`R(γ) = Res_t(μ_D(t), F(t, γ − c t))` by evaluation at integers and Lagrange interpolation; for
+each irreducible factor `ν` of `R`, in `ℚ[X]/ν`, `g = gcd(μ_D(t), F(t, X − c t))`; when `g` is
+linear its root is `t₀ = pa`, and `θ₀ = X − c t₀`; the Bezout data by the extended Euclid of
+`GPoly` over the reduced operations. The first proposal that `finResChk` accepts is used.
+`Kron.factorQ` (first version) took over 60 s on the degree-12 resultant of
+`1/(y² − 2) − 7/(log⁴x − 18)`; with `ZFB.factorZB` the whole input takes 5.8 s.
+
+### Wiring
+
+`a193NKText`, last branch (the trace test passed, `nkTry` proposed nothing that closes):
+`frontNKLogF` is tried; on `true` the answer is `not elementary` with the tag naming
+`frontNKLineF_sound`; otherwise a193's refusal, text unchanged. a202's `a202NKText` calls
+`a193NKText` first, so its reading of `c log x = F(y)` in `y` still runs after a refusal.
+
+### Item 3 (speed)
+
+`nkSubC` subtracts the logarithmic and polar parts with a common denominator and never cancels:
+for `1/(x(y − 1)²)` the difference has the denominator `x(y − 1)⁵`. `nkCanc` divides numerator
+and denominator by the proposed factors while both are divisible (`divOut`, at most 8 times each)
+and accepts the result only after three exact checks modulo the curve (`Nu ≡ g Nu′`,
+`De ≡ g De′`, `g w ≡ 1`), so the value is unchanged (`nkCanc_spec`). `1/(x(y − 1)²)`:
+14.4 s → 8.5 s; `1/(x(y − 1)(y − 2))`: 10.0 s → 7.5 s; `1/(x(y − 1))`: 5.8 s → 5.5 s; outputs
+identical. The rest of the time is `invModU` on the curve and `nkRedR` (not touched).
+
+### Not covered
+
+* a pole of order above 1, or a simple pole with a constant residue and no logarithmic part
+  found by a193 (`1/(x(y − 1)) where y³ + y = log²x`: still refused);
+* places ramified over `t`, places over a non-constant root of `D`, places at infinity;
+* curves or reduced denominators with non-rational coefficients (the check allows them, the
+  proposal does not search them);
+* exponential top levels (the residue criterion at `t = 0` and `∞` is a different statement);
+* `… where y³ + y = log(log x)²`: decided N with `--ref`/`--nocert` in 22 s on the VM (main:
+  refused after 13.7 s), cut by the 16 s clock in the default and strict modes; `frontNKLogF`
+  recomputes the reduction that `a193NKText` already did.
+* The four-mode benchmark on the VM is not clean: five inputs unrelated to the change miss the
+  tool's 15–16 s clock there, with the unmodified binary as well (`b_rerun.out`); to rerun on
+  the baseline machine.
+
+<!-- a211: continues notes/survey194.md; insert after the section "## a198 (2026-12-21): trigonometric
+functions of non-polynomial arguments beside other nodes (cause 2)" (before "## a203"). -->
+
+## a211 (2026-12-23): cause 2 after a198 — exact derivatives of a product of factors of the integrand
+
+**What the nine inputs are.** a198 left o036, o040, o046, w466, w502, w474, o031, w262, w497. Seven
+of them are an exact derivative `F′` (+ logarithmic terms), alone or plus one term without an
+elementary integral, and in each `F` is a *product of factors that occur in the integrand*:
+
+| id | `F` (or `L`) | the factors |
+|---|---|---|
+| w262 | `sin x · atan(e^{eˣ})` | `e^{ix} − e^{−ix}`, the arctangent node |
+| o040 (o046 = o040 + `eˣ log x`) | `(x² + 2) √(cos(log((x²+1)²+1)))/(eˣ + 3)` | `x² + 2`, the radical node, `eˣ + 3` |
+| o036 | `√(x²+3) sin(log(x^{2/3}+1)/(3 − x³ − 2x))/(2√(x²+3) + 1)` | `√(x²+3)`, `τ − 1/τ`, `2√(x²+3) + 1` |
+| w466 (w502 = w466 + N term) | `1/√(2 + cos(∛(x+1))/(2 + 1/√(x+1)))` | the radical node |
+| w474 | `tan(A) + log(asinh(x)² + 1)`, `A = √(x²+2)/((x+3)(log(x²+2)+2))` | `τ − 1/τ`, `τ + 1/τ`; the sum `asinh² + 1` |
+| o031 | `log(1 + w²)`, `w = asin((x²+1)/3)/(∛(sin x) + 3)` | the sum `1 + w²` |
+
+So neither a general reading `u = log g` (item 1 of the task) nor a new tower is needed for the
+*elementary* ones, and a reading `u = log g` would not be sound in general anyway (`x` is algebraic
+over `Kc(u)` only for special `g`; a198's argument). The existing checkers of exact derivatives
+(`RTX.rtCheckE`, `RTX.rtDecidePR`: `e − L − R = q F′` in normal forms modulo the relations of the
+radicals) are indifferent to what the arguments of the exponentials `τ = exp(i a)` are; they were
+never given these `F`: the candidates of `AXS.cands`, `RTS.cands`, `TRX.rxCands` are monomials in
+the nodes and `u t/u′`.
+
+**The search** (`Uni.EP211.cands`, `Mixed/ExactProp211.lean`, untrusted). Atoms: `x`, the nodes, and
+the sums that are factors of a term (`atomsA`; at most 48). Three points of the variety of the
+nodes modulo `AXS.ell` (`AXS.points`), values and derivatives of every atom by dual numbers
+(`AXS.evD`, `mkAt`). `dfs`: all products `∏ aᵢ^{±1}` of at most `K` atoms (`K = 4` up to 20 atoms,
+else 3), each with its value `V` and derivative `V ∑ ±aᵢ′/aᵢ` at the three points for a few modular
+multiplications. `targets`: the whole sum, the sums of at most three terms and their complements
+(terms by `EXS.terms`, at most 48), keyed by the ratios of their values at the points; a product
+whose derivative has the ratios of a target (hash table) gives `c G` with `c` by rational
+reconstruction (`cstUE`: a rational with numerator and denominator at most 4096, or that times a
+constant root node, `i`). The logarithmic terms the same way with `a′/a`. `cover` chooses disjoint
+targets; the proposals, the ones with the fewest factors first, are `(F, R, Ls)`. 40–260 ms in the
+interpreter on the nine inputs. It finds the right proposal for w262, o040, o036, w466, w474 (after
+raising the term limit to 48), o031; none for w497.
+
+**The decision.** `epDecideL cs e`: one of the first eight proposals accepted by `rtDecidePR`
+(`R = 0`) or `rtCheckE`; `epDecideL_ok : ∀ cs, UOK (epDecideL cs)`; `epDecide`, `epDecide_ok`,
+`epDecide_spec` (axioms `propext`, `Classical.choice`, `Quot.sound`). Nothing new is proved about
+the check itself: the theorem is the composition of `rtDecidePR_ok` and `rtCheckE_hei`.
+
+**CLI** (`CLI/Exact211.lean`; `Main.lean`: after a205's hook, on an answer that starts
+"unsupported", "outside the class" or "no answer", in every mode, in a thread for at most 10 s,
+`RTB_MSX`). `a211Read`: `a178ReadQ`, then `exp(k b) ↦ exp(b)^k` for the arguments `b` of the other
+exponentials (`PE.a211ExpPow`; w262 has `exp(2eˣ)` beside `exp(eˣ)`, dependent nodes on which
+`rtCheckE` fails; the reading is printed with `a183GermLine`, the germ theorem
+`Uni.GE.hei_germ_eq`). `a211ExactText`: `epDecideL` on the read expression, gate 12 distinct nodes
+and size 1500. `a211Text`: that; else `termwiseRef` (parts without common nodes); else
+`a183SplitText` (one term removed), the parts decided by `a211ExactText`, else by the reference
+function — o046 is decided N this way. `--nocert` runs the route too (a proposal of unverified
+code through a proved checker).
+
+**The nine inputs**, main binary (fdda48d) → clone, on the Hyperstack VM at load 12–22 (about 2.5×
+slower than the Mac mini), caps 20/20/20/60 s before and 30/30/30/70 s after; seconds:
+
+| id | want | before: default / `--total` / `--ref` / `--nocert` | after: default / `--total` / `--ref` / `--nocert` |
+|---|---|---|---|
+| o036 | E | unsupported 7.5 / outside 7.0 / outside 7.0 / outside 7.1 | **E** 14.2 / **E** 14.3 / **E** 14.0 / **E** 14.7 |
+| o040 | E | unsupported 0.8 / outside 0.8 / outside 0.8 / outside 0.8 | **E** 6.4 / **E** 6.3 / **E** 6.2 / **E** 6.6 |
+| o046 | N | unsupported 2.2 / outside 2.2 / outside 1.9 / outside 2.0 | **N** 8.8 / **N** 8.2 / **N** 8.2 / **N** 8.8 |
+| w262 | E | unsupported 3.7 / outside 5.2 / outside 1.3 / outside 1.3 | **E** 3.8 / **E** 5.0 / **E** 1.3 / **E** 1.3 |
+| o031 | E | unsupported 5.5 / outside 11.7 / outside 5.4 / outside 5.4 | unsupported 15.4 / outside 21.7 / outside 15.3 / outside 15.3 |
+| w466 | E | unsupported 16.2 / outside 16.1 / timeout (20 s) / timeout (60 s) | unsupported 26.1 / outside 26.1 / timeout (30 s) / timeout (70 s) |
+| w474 | E | unsupported 8.6 / outside 8.3 / outside 8.4 / outside 9.3 | unsupported 18.2 / outside 18.1 / outside 18.4 / outside 18.3 |
+| w497 | N | unsupported 16.1 / outside 16.1 / timeout (20 s) / outside 25.4 | unsupported 17.3 / outside 17.3 / outside 24.3 / outside 25.5 |
+| w502 | N | unsupported 16.1 / outside 16.1 / timeout (20 s) / timeout (60 s) | unsupported 26.2 / outside 26.1 / timeout (30 s) / timeout (70 s) |
+
+Four of the nine are decided (o036, o040, w262 E; o046 N), in the four modes. The route costs 0.1 s
+on w262 (the time there is the chain before it), 5.5 s on o040, 7 s on o036 (the VM
+runs the main binary about 2.5× slower than the Mac mini: w262 `--ref` 1.3 s against 0.5 s). On an input that it does not decide, the route can use its whole
+10 s (o031, w466, w474, w502: +10 s before the same non-answer).
+
+**Not done, and why (measured, not guessed).**
+* **w474** (E). The search proposes `F = −2i τ/(τ + 1/τ)`-type (`tan A`) and
+  `L = log(asinh(x)² + 1)`: right. The check fails in `dnf F`: the numerator `τ² + 1` of
+  `τ + 1/τ` (`cos A ≠ 0`) is not proved nonzero — `RTX.nzE` false, `RTX.nzD` false at depths 1, 2, 3.
+  `nzD` calls `AX.nzT` at level 1 only, whose eliminant `K P′ + L P = −2i A′` is put in normal form
+  with the base test `nzB`, and `A′` has the denominators `(x+3)²(log(x²+2)+2)² √(x²+2)`. Tried and
+  removed: a proved variant with the inner test `nzE || nzD 2` for the normal form of the eliminant
+  and for its numerator (`nzW`, with `rtCheckK`, `rtDecideKN` and their correctness, 200 lines) —
+  `dnf F` still fails (220 s in the interpreter), so the obstruction is not the depth alone;
+  the numerator of `A′` (`x(x+3)(ℓ+2) − 2x(x+3) − (x²+2)(ℓ+2)` times radicals) is not proved nonzero
+  either.
+* **w466** (E; w502 = w466 + a term, N). The search proposes `F = 1/Y`,
+  `Y = √(2 + cos(∛(x+1))/(2 + 1/√(x+1)))`: right. `RTX.fListD` does not prove the radical `Y`
+  nonzero (its radicand's numerator, a polynomial in `τ = exp(i ∛(x+1))`, `∛(x+1)`, `√(x+1)`, is
+  not proved nonzero), so `1/Y` has no normal form: `dnf F` and `nf4 e` both fail. Besides, the chain
+  before the route already takes 16–20 s on this input.
+* **o031** (E). The search proposes `F = 0`, `L = log(1 + w²)`: right. `dnf` passes, every atom is
+  known nonzero, every inverse in `e − L′` is established except one: `1 + w²` (numerator of 4
+  monomials, `nzE` false). `AX.kls` proposes `(B, −2B′)` for subterms of the shape `B·B + c`; here
+  the square is `a·a·D⁻¹·D⁻¹` (`a` the arctangent node, `D = ∛(sin x) + 3`), not of that shape.
+* **What would settle the three**: a nonzero test that does not go through elimination. In the
+  function semantics (`RealizesF`, the germ fields of `Uni.GE`) an expression is nonzero in the
+  field as soon as its value at one good point is nonzero, which interval arithmetic or a modular
+  evaluation with a proved bound could certify; `rtCheckE` is stated for every abstract `Realizes`
+  model, where no such argument exists. A check `rtCheckF` in the function semantics with a
+  pointwise nonzero test is the next step for w466, w474, o031; it is a new proof, not a parameter.
+* **w497** (N: `(asinh(1/(2 |x − 2| √(√(3x+2) + 2))))′ + x tan x`): the search finds no proposal —
+  the antiderivative `asinh(…)` is a logarithm whose argument is not a factor of the integrand (its
+  derivative shows only the radicals) — and the chain takes 16–25 s before the route. Not attempted.
+* **Powers of a factor** (`(sin(x)² atan(e^{eˣ}))′`, tried as a vector: not decided): `dfs` uses
+  the exponents `±1` only. Exponents `±2` would multiply the search by `2^K`; not done.
+* **The antiderivative is not printed as a certified output**: the certificate line names the
+  proposal `F` in the node notation (`exp(root(-1, 2)*x)` for `e^{ix}`); the answer is
+  "elementary" only (`UOK`), as for `rtDecidePR` elsewhere.
+* **Item 1 of the task as stated** (a general `u = log g` reading; a tower with `θ = e^{iu}` and
+  the radical on top): not built. For the E inputs the route above replaces it. For N inputs whose
+  non-elementary part itself contains the trigonometric function of `log g` (none among the nine:
+  o046 and w502 have it in the exact part only) nothing is gained by a211.
+
+9 new vectors (`# a211`, 6 E and 3 N): radicals of `cos`/`sin` of `log(x² + c)` beside `eˣ` or
+another radical, `cos x · atan(e^{eˣ})`, `log(atan(e^{eˣ})² + 1)`, and three of them plus
+`eˣ log x`, `log(log x)`, `e^{x²}`; all undecided before in the four modes. E: `F′ − input`
+simplifies to 0 in sympy and vanishes at four points with 40 digits; N: the same for
+`input − B − F′` and `B` classical (`newvectors-checks.tsv`).
+
+Benchmarks on the VM clone with the 9 vectors appended (6161 lines, 6152 distinct), load 7–24:
+
+| mode | ok | wrong | timeout | no answer / outside | slowest | new vectors |
+|---|---|---|---|---|---|---|
+| default (20 s) | 6157 | 0 | 0 | 4 | 19.9 s | 1.4–3.8 s |
+| `--total` (20 s) | 6157 | 0 | 0 | 2 + 2 outside | 19.3 s | 1.9–5.1 s |
+| `--ref` (20 s) | 6158 | 0 | 0 | 3 | 19.4 s | 0.9–4.2 s |
+| `--nocert` (60 s) | 6159 | 0 | 0 | 2 | 18.4 s | 0.3–4.0 s |
+
+The non-answers are five older vectors that reach the tool's own 15–16 s limits on this machine
+(`root(2x^6+1, 6)`, 7 s on the workstation, 16–19 s here; three `√(e^{…} …)/(…)` inputs; one
+cubic `where`-curve): the unmodified binary of fdda48d, run on the same VM right after, gives the
+same non-answers on them, flipping either way at the limit (`runs/na_*.tsv`). No other status
+differs from `tests/baseline*.txt` (`bench-vs-baseline.txt`). The benchmark has to be repeated on
+the workstation or the Mac mini for a clean 6161/6161; it was not, by instruction (VM only).

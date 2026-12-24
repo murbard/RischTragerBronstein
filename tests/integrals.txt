@@ -7066,3 +7066,27 @@ E | x**(5/2)*(5*x**2+1)/(3*x**2+2)**(7/4)
 E | x**(5/2)*(7*x**2 + 5)/(3*x**2 + 2)**(3/4)
 E | (x^3*(x - 1)^2)^(1/5)/(x + 1)
 E | ((x-1)^3/(x+1)^3)^(1/7)
+
+# a209
+N | 1/y - 1/(3*log(x)*(log(x) + 1)) where y^3 + y = log(x)^2 + log(x)
+N | 1/(y - 1) - 4/(3*(log(x)^2 - 2)) where y^3 + y = log(x)^2
+N | 1/(y + 1) - 4/(3*(log(x)^2 + 2)) where y^3 + y = log(x)^2
+N | 1/y - 2/(3*(log(x)^2 + 1)) where y^3 + 2*y = log(x)^2 + 1
+N | x/y - x/(3*log(x)*(log(x) + 1)) where y^3 + y = log(x)^2 + log(x)
+N | 1/(x^2*y) - 1/(3*x^2*log(x)*(log(x) + 1)) where y^3 + y = log(x)^2 + log(x)
+N | 1/y - 1/(4*(log(x)^3 + log(x))) where y^4 + y = log(x)^3 + log(x)
+N | 1/(y^2 - 2) - 7/(log(x)^4 - 18) where y^3 + y = log(x)^2
+
+# a211: exact derivatives of a product of factors of the integrand (trigonometric functions of a
+# non-monomial logarithm inside radicals beside exp(x) or another radical, atan(exp(exp(x))) beside
+# cos(x)), alone (E) or plus one term without an elementary integral (N); undecided before a211 in
+# the four modes
+E | -sin(x)*atan(exp(exp(x))) + exp(x)*exp(exp(x))*cos(x)/(exp(2*exp(x)) + 1)
+E | -x**2*sin(log(x**2 + 1))/((x**2 + 1)*(exp(x) + 2)*sqrt(cos(log(x**2 + 1)))) - x*exp(x)*sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)**2 + sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)
+E | x*exp(x)*cos(log(x**2 + 2))/((x**2 + 2)*sqrt(sin(log(x**2 + 2)) + 2)) + sqrt(sin(log(x**2 + 2)) + 2)*exp(x)
+E | 2*exp(x)*exp(exp(x))*atan(exp(exp(x)))/((exp(2*exp(x)) + 1)*(atan(exp(exp(x)))**2 + 1))
+E | -x*sqrt(x + 1)*sin(log(x**2 + 2))/((x**2 + 2)*sqrt(cos(log(x**2 + 2)) + 3)) + sqrt(cos(log(x**2 + 2)) + 3)/(2*sqrt(x + 1))
+E | x*cos(log(x**2 + 1))/((x**2 + 1)*(exp(x) + 1)*sqrt(sin(log(x**2 + 1)) + 2)) - sqrt(sin(log(x**2 + 1)) + 2)*exp(x)/(exp(x) + 1)**2
+N | -x**2*sin(log(x**2 + 1))/((x**2 + 1)*(exp(x) + 2)*sqrt(cos(log(x**2 + 1)))) - x*exp(x)*sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)**2 + exp(x)*log(x) + sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)
+N | -x*sqrt(x + 1)*sin(log(x**2 + 2))/((x**2 + 2)*sqrt(cos(log(x**2 + 2)) + 3)) + log(log(x)) + sqrt(cos(log(x**2 + 2)) + 3)/(2*sqrt(x + 1))
+N | -x**2*sin(log(x**2 + 1))/((x**2 + 1)*(exp(x) + 2)*sqrt(cos(log(x**2 + 1)))) - x*exp(x)*sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)**2 + exp(x**2) + sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)
