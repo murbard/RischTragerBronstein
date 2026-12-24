@@ -7090,3 +7090,48 @@ E | x*cos(log(x**2 + 1))/((x**2 + 1)*(exp(x) + 1)*sqrt(sin(log(x**2 + 1)) + 2)) 
 N | -x**2*sin(log(x**2 + 1))/((x**2 + 1)*(exp(x) + 2)*sqrt(cos(log(x**2 + 1)))) - x*exp(x)*sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)**2 + exp(x)*log(x) + sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)
 N | -x*sqrt(x + 1)*sin(log(x**2 + 2))/((x**2 + 2)*sqrt(cos(log(x**2 + 2)) + 3)) + log(log(x)) + sqrt(cos(log(x**2 + 2)) + 3)/(2*sqrt(x + 1))
 N | -x**2*sin(log(x**2 + 1))/((x**2 + 1)*(exp(x) + 2)*sqrt(cos(log(x**2 + 1)))) - x*exp(x)*sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)**2 + exp(x**2) + sqrt(cos(log(x**2 + 1)))/(exp(x) + 2)
+
+# a212
+N | y where y^6 = x^2*(x+1)^3
+N | 1/y where y^6 = x^2*(x+1)^3
+E | y^3/(x+2) where y^6 = x^2*(x+1)^3
+E | y^3 where y^6 = x^2*(x+1)^3*(x+2)
+E | y^3/(x+2) where y^6 = x^2*(x+1)^3*(x+2)^3
+E | y^2/(x+5) where y^4 = x^2*(x+1)^2*(x+3)
+E | y^3/(x+2) + y^2/(x+3) where y^6 = x^2*(x+1)^3
+N | y^3/(x+2) + y where y^6 = x^2*(x+1)^3
+E | root(x^2*(x+1)^3,6)^3/(x+2)
+E | root(x^2*(x+1)^3,6)^3/(x^2+1)
+E | 1/root(x^2*(x+1)^3,6)^3
+E | root(x^2*(x+1)^3*(x+2),6)^3
+E | root(x^2*(x+1)^2*(x+3),4)^2/(x+5)
+E | root(x^4*(x+1)^6*(x+2)^3,12)^4/(x+5)
+E | root((x+1)^3/x^2,6)^3
+E | root((x+1)^3/x^4,6)^3/(x+2)
+E | root(x^2*(x+1)^3,6)^3/(x+2) + root(x^2*(x+1)^3,6)^2/(x+3)
+E | root(x^2*(x+1)^3,6)^3/(x+2) + root(x^2*(x+1)^3,6)^2/(x+3) + 1/(x+4)
+N | root(x^2*(x+1)^3,6)^3/(x+2) + root(x^2*(x+1)^3,6)
+N | root(x^2*(x+1)^3,6) + root(x^2*(x+1)^3,6)^3/(x^3+x+1)
+N | root(x^2*(x^3+2)^3,6)^3/(x+1)
+E | root(x^2*(x+1)^3,6)^3 + 1/(x+1)
+E | root(x^2*(x+1)^3,6)^3 + 1/(x+1)^2 + x
+
+# a213
+N | 1/(exp(x)+log(x))^(7/3)
+N | (exp(3*x)+x)/(exp(2*x)+exp(x)+log(x))^(5/3)
+N | 1/(exp(x)+log(log(x)))^(4/3)
+N | 1/(exp(x)+log(x))^(8/3)
+N | exp(x)/(exp(x)+log(x))^(7/3)
+N | 1/(exp(x)+x+log(x))^(7/3)
+N | 1/(exp(x)+log(x))^(9/4)
+N | 1/(exp(2*x)+exp(x)+log(x))^(5/3)
+N | 1/(exp(x)+log(x)^2)^(7/3)
+N | 1/(exp(x)+log(x))^(5/2)
+N | 1/(exp(x)+log(x))^(7/2)
+N | (-3*x + log(sqrt(x) + 2) + log(sqrt(x) + 3) - 3)/((exp(sqrt(x))*exp(x) + 1)^(1/3) + 3)
+N | log(x)/((exp(x^2)+1)^(1/3)-2)
+N | (x+log(x))/((exp(x)+1)^(1/4)+2)
+N | log(x)/((exp(x^2)+1)^(1/3)+3)
+N | log(x+1)/((exp(x)+1)^(1/4)-3)
+N | (log(x)+log(x+1))/(sqrt(exp(x^2)+1)+2)
+N | log(log(x))/(sqrt(exp(x)+1)+2)

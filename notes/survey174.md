@@ -1001,3 +1001,184 @@ new (agent scratch `work/all_old.out`, `work/all_new.out`; the final report has 
   call in `a179Late` were removed, and exp-only inputs skip the route
   (`1/√(e^{5x} − x e^{3x} + (x − 1)eˣ + x²)` is back to its old route and time). The components
   are still compiled again after a182/a187: one shared compilation would remove the remaining cost.
+
+<!-- Continues notes/survey174.md, after the section "a190 (2026-12-21): one root over an exp/log
+tower — the coefficient criterion along a rational branch (kernel branch, `gcd(n, deg A) ≠ 1`),
+`n025`" (its list "Not done": `1/(eˣ + log x)^{7/3}`, three levels with `l = 2`, `deg A = 2` with
+`l = 2`, and `g017`). -->
+
+## a213 (2026-12-24): one root over an exp/log tower — the branch over `Fₘ(ⁿ√A(0))`, the residue at a pole (`g017`), and the order of the routes on deep towers
+
+Files: `Mixed/KumSeriesAlg.lean`, `Mixed/KumSeriesPole.lean` (new); `Mixed/KumTowerS.lean`
+(`krSerAuto2` → `krSerAuto3`, `frontRootEPole`, `frontRootCSer`, `outFirst`, `swapRunV`, `swapEV`,
+`swapOut`, `topExpU`, `uDecideKumSG`, `uDecideKumSX`); `CLI/Parse.lean` (the certificate text of
+`PE.a190Kum?`, `PE.a213Deep`, `a213DeepText`; no chain edit); `Main.lean` (`withLimitRace`,
+`a202Bud`, the step of a182/a187/a190 in `answer`); `RischTragerBronstein.lean` (two imports).
+
+### 1. No rational branch: the branch over an algebraic extension, untwisted and traced down
+
+a190's criterion needs a branch of `θ` over `t = 0` rational over `Fₘ` (`A(0) = κβⁿ`, `β ∈ Fₘ`).
+On `1/(eˣ + log x)^{7/3}` (`A = t + log x`), `(e^{3x} + x)/(e^{2x} + eˣ + log x)^{5/3}`,
+`1/(eˣ + log log x)^{4/3}` there is none: `A(0)` is `log x` or `log log x`. The branch exists
+over `K = Fₘ(β)`, `βⁿ = a₀ = A(0)`: `θ = β P(t)`, `P = (A/a₀)^{1/n} ∈ Fₘ[[t]]`, and
+
+* the derivation of `K((X))` is still `δ + g′ X d/dX`, diagonal; Liouville gives, for each
+  index `q = i − k ≠ 0`, `V ∈ K` with `V′ + q g′ V = βʲ Rᵢ`, `R = B Pʲ/Aˡ` (coefficients in `Fₘ`)
+  (`SuperData.coeff_liouville_zeroK`, `coeff_criterionAlg`: a190's proofs with the series over
+  any differential extension `K` of the base; `embG_dSW` already allowed it);
+* **untwisting** (`Differential.untwist`): `β′/β = a₀′/(n a₀)`, so `W = V/βʲ ∈ K` solves
+  `W′ + (q g′ + (j/n) a₀′/a₀) W = Rᵢ`, an equation with coefficients in `Fₘ`;
+* **descent by the trace** (`Differential.rde_descent`, from `trace_deriv`):
+  `Tr_{K/Fₘ}(W)/[K : Fₘ]` solves it in `Fₘ`. In the proof `K` is the splitting field of
+  `Xⁿ − a₀` with the unique extended derivation (`differentialFiniteDimensional`); no
+  irreducibility of `Xⁿ − a₀` is needed.
+
+So an index whose untwisted equation has no solution in `Fₘ` refutes the integral. The tower's
+solver takes the potential `(i − k) g′ + (j/n) a₀′/a₀` as an `FRep` with one logarithmic term
+(as a187's `topFr`). Checker `krSerB` (`MTower.krSerB_correct`, every certificate), proposer
+`krSerBPropose` (binomial series of `(A/a₀)^{1/n}` and `(A/a₀)^{j/n − l}` on reduced codes, no
+`n`-th root of anything; the candidate indices are those with `Rᵢ ≠ 0`), `krSerBAuto`, and
+`krSerAuto3` = `krSerAuto2` (a190: `t = 0`, `t = ∞`) then `krSerBAuto` (`krSerAuto3_correct`).
+When `A(0) = κβⁿ` the new check is a190's up to `W = β^{-j} V`; it runs after a190's so that
+a190's certificates do not change.
+
+Three things made it fast (measured with a compiled profile, section 4):
+
+* the checker is run on the certificate **cut at the candidate index** `i` (modulo `t^{i+1}`):
+  its zero tests on the unreduced powers `Pⁿ`, `Aˡ`, `Pʲ` modulo `t^{k+5}` took 15–80 s
+  interpreted on the three-level input, against 1.5 s for the expansion itself;
+* the Risch equation is solved **once** (by the checker; the proposer no longer solves it to
+  choose the index);
+* a component with `B = 0` is refused before any expansion (`krSerAuto3`; the component
+  `j = 1` of `θ²/A²` cost 0.65 s of expansions of zero).
+
+On the three targets the refuting index is `i = 1`:
+
+| input | `R₁` | potential | |
+|---|---|---|---|
+| `1/(eˣ + log x)^{7/3}` (`θ²/A³`) | `−(7/3)/log⁴x` | `1 + 2/(3x log x)` | `Fₘ = ℚ(x, log x)` |
+| `(e^{3x} + x)/(e^{2x} + eˣ + log x)^{5/3}` (`(t³ + x) θ/A²`) | `−(5/3) x/log³x` | `1 + 1/(3x log x)` | |
+| `1/(eˣ + log log x)^{4/3}` (`θ²/A²`) | `−(4/3)/(log log x)³` | `1 + 2/(3 x log x log log x)` | `Fₘ = ℚ(x, log x, log log x)` |
+
+Why no solution (written argument, `checks/check_vectors.py`): with `Y` the logarithm in `a₀ = Yᵉ`
+(`Y′ = μ ∈ F`, `F` the field below), a solution `W ∈ F(Y)` has no pole at `Y = λ ≠ 0` (normal
+place, the order would rise), so `W = ∑_{a ≤ m ≤ b} w_m Yᵐ`. The coefficient of `Yᵐ` is
+`w_m′ + w_m + (m + 1 + e j/n) μ w_{m+1}`. At the top, `w_b′ + w_b = 0` unless `b` is the exponent
+`−s` of the right-hand side (`e^{−x} ∉ F`), so `b ≤ −s`; at the bottom, `(a + e j/n) μ w_a` is the
+coefficient of `Y^{a−1}`, non-zero since `e j/n ∉ ℤ`, so `a − 1 = −s`: `a > b`, impossible.
+
+### 2. `g017`: the residue at a normal pole with a rational branch
+
+`g017 = (−3x + log(√x + 2) + log(√x + 3) − 3)/(∛(e^{√x} eˣ + 1) + 3)`. a190: "the criterion is
+vacuous there (`A(0) = 1`, all coefficient equations solvable); it needs Bronstein's exponential
+case over a curve whose base is a tower". It does not. `1/(θ + 3) = (θ² − 3θ + 9)/(A + 27)`:
+every component has the denominator `A + 27 = e^{√x} t + 28` (`t = eˣ` on top), which
+`frontRootESer` refuses (a182's shape `B θʲ/(tᵏ Aˡ)`). The obstruction is at the **normal
+place** `t = τ = −28 e^{−√x}`, `θ = −3`: rational over `Fₘ` (`A(τ) = −27 = (−3)³`), unramified
+(`A(τ) ≠ 0`), and `τ` is not a constant — the pole moves.
+
+With `X = t − τ`: `X′ = g′ t − τ′ = a + g′ X`, `a = g′ τ − τ′`, and the derivation of `Fₘ((X))` is
+`(z′)_k = z_k′ + k g′ z_k + (k + 1) a z_{k+1}` (`Curves.coeff_dS_normal`): triangular, not
+diagonal. If `a ≠ 0`:
+
+* a pole of order `r ≥ 1` of `v` gives the coefficient `−r a v_{−r} ≠ 0` of `X^{−r−1}` in `v′`
+  (`coeff_deriv_pole`), so a simple pole of `f = v′ + ∑ cᵢ uᵢ′/uᵢ` forces `v` regular;
+* `u′/u` has the coefficient `a · ord(u)` at `X⁻¹` (`coeff_logDeriv_pole`: `u = X^r w (1 + E)`);
+* hence `f₋₁ = a ∑ cᵢ ord(uᵢ)` (`coeff_liouville_series_pole`, on the curve
+  `SuperData.coeff_liouville_pole`): **`f₋₁/a` is a constant**.
+
+For `f = B θʲ/D`, `D = (t − τ) D₁`, `D₁(τ) ≠ 0`, along the branch `θ(τ) = β`:
+`f₋₁ = B(τ) βʲ/D₁(τ)` (`SuperData.pole_criterion`). The checker `krPole`
+(`MTower.krPole_correct`) takes untrusted codes of `τ`, `β`, `D₁` and makes six zero tests
+one level down (`A(τ) = βⁿ`, `D = (t − τ) D₁`, `β`, `D₁(τ)`, `a ≠ 0`, and the derivative of
+`B(τ) βʲ/(D₁(τ) a)` non-zero): no Risch equation, no expansion. The proposer `krPoleAuto`:
+`τ = −d₀/d₁` when the denominator has degree 1 in `t` (any `d₀, d₁ ∈ Fₘ`: `g017`), otherwise the
+non-zero rational roots of a denominator with rational coefficients (`ratRootsQ`); `β` a
+rational `n`-th root of the rational `A(τ)`. For `g017`:
+`f₋₁/a = −27 N/(28 (1 + 1/(2√x)))` with `N` the numerator, not a constant.
+
+For one exponential over `ℚ(x)` this is the residue test of the `ky`/`kz` deciders; here the
+tower below `t` has any height, `τ` is any element of `Fₘ`, and the criterion is one-sided.
+
+**The order of the tower.** `rspE` puts the nodes of the radicand first, so a logarithm that
+occurs only outside the radicand (`log x/(√(eˣ + 1) + 2)`, `g017`) ends on top and the route
+gives `none` (`.prim` on top). `Uni.outFirst` rewrites the radicand as
+`0·u₁ + … + 0·u_r + expLast a` (`u_i` the exponentials and logarithms of the integrand outside
+it), `Uni.swapOut` runs the decider on that. The rewriting has the same value in every field
+(`expLast_val`, `outFirst_val`: it commutes sums and products and adds `0·u`), so the new
+`swapRunV_ok` needs no zero test; `swapEV` is `swapE` without the test of `swapRun` in normal
+forms, which took 8.8 s of 35 s interpreted on `1/(eˣ + log log x)^{4/3}`. `topExpU` (untrusted
+gate) skips an order whose top is a logarithm before any component is compiled (5.4 s of the
+10 s of `g017`).
+
+### 3. Deep towers: the criteria beside the chain, not before or after it
+
+`1/(eˣ + log log x)^{4/3}` had no answer at the limit in every mode, and the criterion alone
+answers in 2.9 s: the time went to the routes before it in the chain (`PE.a182Kum?` 8.1 s,
+`PE.a187Kum?` 7.5 s, both `none`; on `g017` 4.4 s and 3.2 s), and in the default and strict
+modes these run in a thread stopped after 3 s (`RTB_MSK`), after which the chain starts again
+from the beginning.
+
+Putting `PE.a190Kum?` first on such inputs was tried and **rejected**: on the 68 test vectors
+with at least three exponentials and logarithms that the route reads, `(x² + 1)/∛(eˣ + log(x + 1)
++ log x)` went from 1.6 s to no answer within the 15 s of `--ref` (the Risch equations of the new
+criterion over `ℚ(x, log x, log(x + 1))` are slow, and a182's degree lemma answers at once),
+and seven "elementary" vectors lost 1.1–2 s in the default mode.
+
+What is done instead (`Main.lean`): on such an input (`PE.a213Deep`, an untrusted gate) the route
+runs in its own thread **beside** the chain, and the first decision is taken
+(`withLimitRace`). Both are certified decisions of the same question, so the verdict does not
+depend on which thread ends first; the certificate text printed can. In the default and strict
+modes the race is with the step of a182/a187 (`RTB_MSK`, 3 s), the criteria having `RTB_MSD`
+(6 s); with `--ref`/`--nocert` it is with the whole reference function (`a202Bud`). The chain of
+`refText` is unchanged, so `--no-limit` and every input outside the gate behave as before.
+
+### 4. Measures (VM, main binary fdda48d against the a213 binary; seconds; `-` = no answer)
+
+| input | before: default / `--total` / `--ref` / `--nocert` | after |
+|---|---|---|
+| `1/(exp(x)+log(x))^(7/3)` | - 1.30 / - 1.36 / - 1.29 / - 1.31 | N 1.41 / N 1.35 / N 1.32 / N 1.35 |
+| `(exp(3*x)+x)/(exp(2*x)+exp(x)+log(x))^(5/3)` | - 3.54 / - 3.48 / - 3.66 / - 3.57 | N 1.52 / N 1.52 / N 0.99 / N 0.99 |
+| `1/(exp(x)+log(log(x)))^(4/3)` | - 16.13 / - 16.13 / - 15.13 / - 15.14 | N 2.83 / N 2.88 / N 2.94 / N 2.97 |
+| `1/(exp(x)+log(x))^(8/3)` | - 1.49 / - 1.50 / - 1.40 / - 1.46 | N 1.47 / N 1.45 / N 1.42 / N 1.46 |
+| `exp(x)/(exp(x)+log(x))^(7/3)` | - 1.37 / - 1.42 / - 1.39 / - 1.35 | N 1.46 / N 1.42 / N 1.38 / N 1.42 |
+| `1/(exp(x)+x+log(x))^(7/3)` | - 2.11 / - 2.08 / - 2.09 / - 2.05 | N 2.35 / N 2.28 / N 2.35 / N 2.37 |
+| `1/(exp(x)+log(x))^(9/4)` | - 2.05 / - 1.87 / - 1.86 / - 1.83 | N 2.02 / N 1.85 / N 1.99 / N 1.84 |
+| `1/(exp(2*x)+exp(x)+log(x))^(5/3)` | - 2.88 / - 2.96 / - 2.95 / - 2.96 | N 1.14 / N 1.12 / N 0.76 / N 0.76 |
+| `1/(exp(x)+log(x)^2)^(7/3)` | - 2.14 / - 2.13 / - 2.13 / - 2.11 | N 2.06 / N 2.17 / N 2.13 / N 2.07 |
+| `1/(exp(x)+log(x))^(5/2)` | - 16.96 / - 17.05 / - 15.14 / - 15.14 | N 1.14 / N 1.16 / N 1.15 / N 1.21 |
+| `1/(exp(x)+log(x))^(7/2)` | - 17.24 / - 17.30 / - 15.12 / - 15.14 | N 1.38 / N 1.36 / N 1.46 / N 1.44 |
+| `g017` | - 16.13 / - 16.12 / - 24.05 / - 24.53 | N 4.21 / N 4.21 / N 4.37 / N 4.45 |
+| `log(x)/((exp(x^2)+1)^(1/3)-2)` | - 1.90 / - 2.06 / - 0.81 / - 0.80 | N 0.51 / N 0.63 / N 0.53 / N 0.51 |
+| `(x+log(x))/((exp(x)+1)^(1/4)+2)` | - 2.46 / - 2.50 / - 1.03 / - 1.05 | N 0.68 / N 0.63 / N 0.69 / N 0.63 |
+| `log(x)/((exp(x^2)+1)^(1/3)+3)` | - 1.92 / - 1.88 / - 0.79 / - 0.85 | N 0.49 / N 0.48 / N 0.49 / N 0.51 |
+| `log(x+1)/((exp(x)+1)^(1/4)-3)` | - 2.36 / - 2.41 / - 1.07 / - 1.05 | N 0.69 / N 0.67 / N 0.69 / N 0.65 |
+| `(log(x)+log(x+1))/(sqrt(exp(x^2)+1)+2)` | - 17.34 / - 17.43 / - 15.13 / - 15.15 | N 0.71 / N 0.63 / N 0.64 / N 0.65 |
+| `log(log(x))/(sqrt(exp(x)+1)+2)` | N 6.66 / N 6.67 / N 4.46 / N 3.22 | N 0.67 / N 0.66 / N 0.65 / N 0.67 |
+
+Also decided now (not added as vectors): `1/(eˣ + log x)^{10/3}` (2.3 s),
+`x/(eˣ + log log x)^{5/3}`, `1/(eˣ + log log x)^{5/3}` (2.7–3.1 s; before: the limit).
+
+Where the time of the route goes, compiled (`g017`, 3.6 s of the 4.2 s): `comp` of one component
+into the four-level tower 0.65–0.70 s, and it runs for `a` and for each `eⱼ` in
+`frontRootSumSer`, then again inside each front end (`frontRootEPole`, `frontRootESer`): four to
+five compilations. Each call rebuilds the tower data (`ksOf Fc E` is a function, evaluated at
+each access). Sharing the compiled components between the front ends would bring `g017` under
+3 s; it needs the `_data`/`_sound` lemmas of a190's front ends restated on compiled data, and
+was not done.
+
+### 5. Not done
+
+* **The E side with `gcd(n, deg A) ≠ 1`** (a190's item 3): both criteria are necessary
+  conditions and answer N only; `krDecideC_correct` still assumes `gcd(n, deg A) = 1`.
+* **The branch at `t = ∞` over `Fₘ(ⁿ√lc(A))`** (the analogue of §1 for a190's `krSerInf`): not
+  written; no target needed it.
+* **Poles not rational over `Fₘ`**: `τ` a root of a factor of the denominator of degree ≥ 2 in
+  `t` that is not rational, or `A(τ)` not the `n`-th power of a rational (the checker accepts any
+  `β ∈ Fₘ`; the proposer only finds rational ones: a `β` such as `log x` is not proposed). A
+  branch over an extension at a pole would need §1's untwisting and trace there.
+* **Poles of order ≥ 2 at `t = τ`** and the full triangular system: only the residue is used.
+* **A logarithm on top of the tower** (a190's item 4): unchanged.
+* **a187's `krCert` proposer** (task item 2 as written): not extended. The input it was meant
+  for is N by §1 in 2.9 s, with one Risch equation one level down and no Hermite reduction.
+* **Shared compilation of the components** (§4): `g017` stays at 4.2–4.5 s.

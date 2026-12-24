@@ -2102,6 +2102,7 @@ import RischTragerBronstein.CLI.NK193
 import RischTragerBronstein.CLI.Eig193
 import RischTragerBronstein.CLI.Read196
 import RischTragerBronstein.CLI.Read206
+import RischTragerBronstein.CLI.KRed212
 import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.Computable.DegCount
@@ -2567,6 +2568,8 @@ import RischTragerBronstein.Mixed.KumPeel
 import RischTragerBronstein.Mixed.KumTowerK
 import RischTragerBronstein.Mixed.KumSeries
 import RischTragerBronstein.Mixed.KumSeriesInf
+import RischTragerBronstein.Mixed.KumSeriesAlg
+import RischTragerBronstein.Mixed.KumSeriesPole
 import RischTragerBronstein.Mixed.KumTowerS
 import RischTragerBronstein.Mixed.TorsReduce
 import RischTragerBronstein.Mixed.SupFrontK2
@@ -2588,6 +2591,7 @@ import RischTragerBronstein.Mixed.TorsNeg
 import RischTragerBronstein.Mixed.TorsNegProp
 import RischTragerBronstein.Mixed.Read196
 import RischTragerBronstein.Mixed.PowVar206
+import RischTragerBronstein.Mixed.KRed212
 import RischTragerBronstein.Mixed.Where202
 import RischTragerBronstein.Mixed.TorsChainFast
 import RischTragerBronstein.Mixed.TorsChainZeta

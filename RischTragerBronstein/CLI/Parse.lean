@@ -9942,21 +9942,55 @@ def PE.a190Kum? (p : PE) (late : Bool := false) : Option (List String) := do
   pure [s!"integrand = {p.str}", "not elementary",
     "[certified decision: the value of " ++ rd ++ ": one root " ++
       "theta^n = A over a tower of exponentials and logarithms of any height (in the parsed " ++
-      "order, or with the exponentials of the radicand last: swapRun_ok), A squarefree of " ++
+      "order, or with the exponentials of the radicand last, or with the nodes outside the " ++
+      "radicand first: swapRunV_ok), A squarefree of " ++
       "positive degree in the top t, an exponential t' = g' t; the components e_j theta^j " ++
       "decouple (kl_componentsW) and one of them, B theta^j/(t^k A^l), j >= 1, is not " ++
       "elementary by the coefficient criterion: along a branch over t = 0 (A(0) = kappa " ++
       "beta^n one level down, kappa a nonzero rational: theta in F((t)), krSer_correct) or " ++
       "over t = infinity (n divides deg A = n e and the leading coefficient of A is " ++
       "kappa beta^n: s = 1/t, theta s^e in F((s)), the reflected polynomial: " ++
-      "krSerInf_correct), where the derivation is diagonal on the coefficients; an elementary " ++
+      "krSerInf_correct), or over t = 0 along a branch over F(A(0)^(1/n)) when A(0) is " ++
+      "not such a power (theta = A(0)^(1/n) P(t); the coefficient equation untwisted by " ++
+      "A(0)^(j/n), W' + (q g' + (j/n) A(0)'/A(0)) W = R_q, and brought down by the trace: " ++
+      "coeff_criterionAlg, untwist, rde_descent, krSerB_correct), where the derivation is " ++
+      "diagonal on the coefficients; an elementary " ++
       "integral forces, for every exponent q different from 0, a solution V one level down " ++
       "of V' + q g' V = R_q, R_q the coefficient of t^q of the expansion (a logarithmic " ++
       "derivative has only coefficients of that form outside index 0: coeff_logDeriv_tw, " ++
       "coeff_liouville_zero, coeff_criterion); " ++
       "the truncated branch and expansion are proposed and checked exactly, and one " ++
       "coefficient equation has no solution (no condition on gcd(n, deg A) or gcd(j, n), no " ++
-      "torsion test; frontRootAutoSer_sound, uDecideKumSX_spec)]"]
+      "torsion test); or the component is B theta^j/D with a simple pole at t = tau, tau " ++
+      "one level down (the root of a factor of degree 1 of D, or a rational root), " ++
+      "g' tau - tau' nonzero, A(tau) = beta^n with beta nonzero (a rational unramified " ++
+      "place): there the derivation is d + (g' tau - tau' + g' X) d/dX, X = t - tau, an " ++
+      "elementary integral has a regular v and the residue (g' tau - tau') (sum of c_i " ++
+      "ord u_i), so the residue B(tau) beta^j/D1(tau) divided by g' tau - tau' is a " ++
+      "constant, and it is not " ++
+      "(coeff_liouville_pole, pole_criterion, krPole_correct; frontRootAutoSer_sound, " ++
+      "uDecideKumSX_spec)]"]
+
+/-- (a213) **A deep tower**: one or two radicals over at least three exponentials and
+logarithms, an input that `PE.a190Kum?` reads. There the routes `PE.a182Kum?` and
+`PE.a187Kum?`, which come before it in the chain, can take seconds before they give up (the
+Risch equations of the components over three levels), and it can take seconds where they
+answer at once: under the time limits `rtb` runs it beside the chain, in its own thread,
+and takes the first decision (`Main.lean`, `withLimitRace`; `1/(eˣ + log log x)^{4/3}`,
+survey161 `g017`). -/
+def PE.a213Deep (p : PE) : Bool :=
+  -- the inputs that `PE.a190Kum?` reads
+  p.trigArgs.isEmpty && !p.radicands.isEmpty && decide (p.radicands.length ≤ 2) &&
+  !(p.logArgs.isEmpty && p.expArgs.all (fun (e : PE) ↦ e.expArgs.isEmpty)) &&
+  match p.toUE with
+  | some ue => decide (3 ≤ (ue.nodes.eraseDups.filter fun s ↦ s.isExpLog).length)
+  | none => false
+
+/-- (a213) `PE.a213Deep` on a string, for `rtb`'s default and strict modes. -/
+def a213DeepText (s : String) : Bool :=
+  match (parse s).toOption with
+  | some (p : PE) => p.a213Deep
+  | none => false
 
 /-- (a190) `PE.a190Kum?` on a string, for `rtb`'s default and strict modes. -/
 def a190KumText (s : String) : Option (List String) :=

@@ -1318,3 +1318,70 @@ cubic `where`-curve): the unmodified binary of fdda48d, run on the same VM right
 same non-answers on them, flipping either way at the limit (`runs/na_*.tsv`). No other status
 differs from `tests/baseline*.txt` (`bench-vs-baseline.txt`). The benchmark has to be repeated on
 the workstation or the Mac mini for a clean 6161/6161; it was not, by instruction (VM only).
+
+## a212 (2026-12-23): eigen-terms on `yⁿ = G`, the cases a193 and a202 left open
+
+Continues `notes/survey194.md` after the a202 section (a193's report, Not done 6–7; a202's
+report, Not done 3). Files: `Mixed/KRed212.lean`, `CLI/KRed212.lean` (new); `Main.lean` (one
+import; `a212AlgTextR` in place of `algTextR` in `whereF`; the clocked route `a212E` after
+`whereR`, taken in the chain after it; `a212RatAnti` on the final lines);
+`RischTragerBronstein.lean` (two imports). Standard axioms. 23 vectors.
+
+**Why `y where y⁶ = x²(x + 1)³` hung while `root(x²(x + 1)³, 6)` answers in 3 ms.** The root form
+is a189's case (`uDecideEigSum`: the character of `y` is faithful, `HJ` holds, the remainder
+`−6/55` is not zero: N). On the `where` form, `whereF` tries a193 (`a193EigRedText`, which only
+parses a root form), then a202's `a202RadEigText`, which reads `y = root(G, 6)` but steps aside
+when `uDecideEigSum` answers (`if (Uni.uDecideEigSum ue).isSome then none`, written for the root
+form, where a189's chain route follows), then the curve front end `algTextR`: its quick routes
+(`linCurveText`, `radCurveText`, `swapCurveText`, `monicCurveText`) give nothing, and the general
+integrator `algText` computes an integral basis over number fields without end.
+`a212AlgTextR` is `algTextR` with `a212WhereText` between the quick routes and `algText`, on
+`a202RadWhereGate` only (a radical curve whose radicand is not squarefree) and not with `--anti`.
+It must come after the quick routes: put first it took `1/y where y³ = x²(x + 1)` and
+`y/(x + 2) where y³ = x(x − 1)²` from `radCurveText`, which prints their antiderivatives.
+
+**`y³/(x + 2)` and `root(x²(x + 1)³, 6)³/(x + 2)`.** a193's reading `v = y³/(x(x + 1))`,
+`v² = x + 1` is right, but a189's theorem on the reduced curve needs every pole at a zero of
+`G₁` (`HJ`). The reading is now an expression (`kredRead`: `x(x + 1) v/(x + 2)`, `v = root(2, x + 1)`)
+decided by any `UOK` decider; the transfer is `subG_spec` with `θ = y`, `θᵈ = ρ v` in the field of
+the reading. Same for `n′ ∣ deg G₁` (`v² = (x + 1)(x + 2)`: `uDecideKA`/Euler), and for a rational
+radicand after `radPolyNorm`.
+
+**Mixed sums.** `uDecideKMix` is a193's `uDecideEigMix` with `uDecideKR D` for each class; the
+class `gcd(j, n) = 1` that needs no reduction goes to `D` itself (a189). A sum with two
+non-elementary classes is still not decided (it needs "elementary ⇒ each class elementary").
+
+**The gate of the root form, and why.** Taken whenever the radicand is not squarefree and a189
+refuses, the route answered at least 36 vectors of the suite that other routes decide with an
+antiderivative in the default mode (`sqrt(x**2*(x**2+1))`: `Lev.spec`), printing a decision
+only. `a212RootGate` asks in addition for a summand `root(n, G)^j` with `n ∤ j`, `gcd(j, n) > 1`
+(`Uni.KR212.powGate`, counting the exponent structurally: `MF.fl` does not read a root of a
+rational radicand): the inputs written as a power of a radical of higher order, where the general
+routes work on the curve `yⁿ = G` and do not end. With it the only vectors of the suite that
+pass the gate are a193's 10 (decided by a193 before, in `whereF`), and on the probes tried no
+answer with an antiderivative was lost. `root(x⁴(x + 1), 6)²/(x + 2)` (N, `uDecideInv` before,
+0.4 s) is now decided here (same answer, 0.7 s).
+
+**No certificate search in the route.** With `uSearchU true`,
+`root(x²(x + 1)³, 6)³/(x + 2) + root(x²(x + 1)³, 6)²/(x + 3) + 1/(x + 4)` ran for more than 20 s:
+`exactSplitL` tries each part, and the search has no clock on a part that is not elementary.
+Every example found is decided without it (`uDecideRQM` added to `krInner` for
+`(x + 1) ∛(x²)/(x + 3)`, which `mobInnerD` leaves without a certificate), so `a212Body` passes
+`uSearchU false`: 0.15 s, and the same answers in the four modes. The route can still be slow
+without a decision (`root(x²(x + 1)³(x⁵ + x + 1)³, 6)³/(x² + 3)`, genus 2 with poles: 10 s), so
+`Main` runs it in its own thread for at most 4 s (`RTB_MS212`); then the other routes follow
+(that input: "no answer" after 20 s instead of 16 s; `--ref`: outside the class after 17 s
+instead of 12.5 s).
+
+**Rational parts.** a189's and a193's E texts with a rational part printed "the integral is the
+integral of the rational function R plus A" without an antiderivative; `a212RatAnti` reads `R`
+back, integrates it by `ratInt` (`CPoly.integrateRational`, proved by
+`integrateRational_correct`) and prints `antiderivative = ∫R + A`. The logarithmic part is
+printed as the sum over the roots of the denominator even when it is linear
+(`sum over the roots a of 1 + a of (1)/(1) * log(x - a)` for `log(x + 1)`).
+
+**Not done.** No antiderivative for the E answers of `uDecideKRT` (the deciders behind it are
+decision-only on these readings); `v` a constant after the reduction (`root(x³(x + 1)³, 6)²/(x + 2)`:
+`G₁ = 1`; the default mode answers with an antiderivative, `--ref` is outside the class, as before);
+two non-elementary classes in one sum; several different radicals in one input
+(`root(G, 6)³ + sqrt(x + 3)`: two nodes, the reading needs one).

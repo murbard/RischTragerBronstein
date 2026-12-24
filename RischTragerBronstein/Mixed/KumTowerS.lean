@@ -1,4 +1,5 @@
-import RischTragerBronstein.Mixed.KumSeriesInf
+import RischTragerBronstein.Mixed.KumSeriesAlg
+import RischTragerBronstein.Mixed.KumSeriesPole
 
 /-!
 # A radical of any order over a tower: the coefficient criterion (a190)
@@ -56,7 +57,28 @@ def frontRootESer (n j : ℕ) (E a e1 : EE) : Option Bool :=
         -- the numerator in lowest terms against `A` (`SE.splitN` gives `θ⁻² = A θ/A²`)
         let sB := stripG O A (sA.2 - 1) (q1.1.map (O.mul (O.inv (st.1.getD 0 O.zero))))
         if sA.2 < sB.2 then none else
-        krSerAuto2 Fc K lv m n j g A sB.1 st.2 (sA.2 - sB.2)
+        krSerAuto3 Fc K lv m n j g A sB.1 st.2 (sA.2 - sB.2)
+      | .prim _ => none
+    | _, _ => none
+
+/-- **The negative front end for `∫ e₁ θʲ` at a normal pole** (a213): `e₁ = B/D` with any
+denominator `D`, refuted by the residue criterion `krPoleAuto` at a rational pole `t = τ ≠ 0`
+with a rational unramified branch. -/
+def frontRootEPole (n j : ℕ) (E a e1 : EE) : Option Bool :=
+  match E.nodesOf.length with
+  | 0 => none
+  | m + 1 =>
+    let K := ksOf Fc E
+    let lv := lvOf Fc E
+    let O := MO Fc K m
+    if !(curveShape Fc && certC Fc K lv (m + 1)) then none else
+    match comp Fc E.nodesOf K (m + 1) a, comp Fc E.nodesOf K (m + 1) e1 with
+    | some qa, some q1 =>
+      if degG O qa.2 ≠ 0 ∨ GPoly.isZero O qa.2 = true then none else
+      let A := qa.1.map (O.mul (O.inv (qa.2.getD 0 O.zero)))
+      if !(GPoly.squarefreeCheck O A) ∨ degG O A = 0 ∨ n = 0 then none else
+      match K m with
+      | .exp g => krPoleAuto Fc K m n j g A q1.1 q1.2
       | .prim _ => none
     | _, _ => none
 
@@ -65,7 +87,8 @@ for `j = 0` (the component without the root is a182's, `frontRoot0Neg` in `front
 under the same gate before this route: running it again cost 5 s on an elementary input). The
 bound `N` is kept in the signature and not used. -/
 def frontRootCSer (n j : ℕ) (E a e : EE) (_N : ℕ) : Option Bool :=
-  if j = 0 then none else frontRootESer Fc n j E a e
+  if j = 0 then none else
+    (frontRootEPole Fc n j E a e).orElse fun _ ↦ frontRootESer Fc n j E a e
 
 /-- **The negative front end for `∫ ∑_{j<n} eⱼ θʲ`**: `some false` when every component compiles
 and `frontRootCSer` answers `false` on one component. -/
@@ -206,7 +229,7 @@ theorem frontRootESer_sound (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree =
         (tX Fc (ksOf Fc E) m) (stripG (MO Fc (ksOf Fc E) m) A q1.2.length q1.2).1.length
         (stripG (MO Fc (ksOf Fc E) m) A q1.2.length q1.2).1).1 = false := by simpa using hd3.2
     split_ifs at hb with hle
-    have hdec := T.krSerAuto2_correct hmon hdeg m hn hc hkg n j A hsqc hdegpos θ hθA hgen _ _ _
+    have hdec := T.krSerAuto3_correct hmon hdeg m hn hc hkg n j A hsqc hdegpos θ hθA hgen _ _ _
       b hb
     have hA0 : T.evP m A ≠ 0 := MTower.evP_ne_zero T m hTr (by omega) A hdegpos
     have haev : ∀ q, T.evP m q = aeval (T.ts m) (GPoly.toPoly (T.MP m hTm) q) := fun q ↦
@@ -230,6 +253,114 @@ theorem frontRootESer_sound (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree =
   · cases hb
 
 
+/-- **What an answer of `frontRootEPole` certifies about its data.** -/
+lemma frontRootEPole_data (n j : ℕ) (E a e1 : EE) (b : Bool)
+    (hb : frontRootEPole Fc n j E a e1 = some b) :
+    ∃ (m : ℕ) (qa q1 : LC (m + 1)), E.nodesOf.length = m + 1 ∧ curveShape Fc = true ∧
+      certC Fc (ksOf Fc E) (lvOf Fc E) (m + 1) = true ∧
+      comp Fc E.nodesOf (ksOf Fc E) (m + 1) a = some qa ∧
+      comp Fc E.nodesOf (ksOf Fc E) (m + 1) e1 = some q1 ∧
+      degG (MO Fc (ksOf Fc E) m) qa.2 = 0 ∧ GPoly.isZero (MO Fc (ksOf Fc E) m) qa.2 = false ∧
+      GPoly.squarefreeCheck (MO Fc (ksOf Fc E) m)
+        (qa.1.map ((MO Fc (ksOf Fc E) m).mul ((MO Fc (ksOf Fc E) m).inv
+          (qa.2.getD 0 (MO Fc (ksOf Fc E) m).zero)))) = true ∧
+      0 < degG (MO Fc (ksOf Fc E) m)
+        (qa.1.map ((MO Fc (ksOf Fc E) m).mul ((MO Fc (ksOf Fc E) m).inv
+          (qa.2.getD 0 (MO Fc (ksOf Fc E) m).zero)))) := by
+  classical
+  unfold frontRootEPole at hb
+  obtain ⟨m, hlen⟩ : ∃ m, E.nodesOf.length = m + 1 := by
+    rcases h0 : E.nodesOf.length with _ | m
+    · rw [h0] at hb; cases hb
+    · exact ⟨m, rfl⟩
+  rw [hlen] at hb
+  dsimp only at hb
+  by_cases hcs : (curveShape Fc && certC Fc (ksOf Fc E) (lvOf Fc E) (m + 1)) = true
+  swap
+  · rw [if_pos (by rw [Bool.not_eq_true']; exact Bool.eq_false_iff.mpr hcs)] at hb; cases hb
+  rw [if_neg (by rw [hcs]; decide)] at hb
+  obtain ⟨hsh, hc⟩ := Bool.and_eq_true_iff.mp hcs
+  rcases hqa : comp Fc E.nodesOf (ksOf Fc E) (m + 1) a with _ | qa
+  · rw [hqa] at hb; cases hb
+  rcases hq1 : comp Fc E.nodesOf (ksOf Fc E) (m + 1) e1 with _ | q1
+  · rw [hqa, hq1] at hb; cases hb
+  rw [hqa, hq1] at hb
+  dsimp only at hb
+  by_cases hd1 : degG (MO Fc (ksOf Fc E) m) qa.2 ≠ 0 ∨
+      GPoly.isZero (MO Fc (ksOf Fc E) m) qa.2 = true
+  · rw [if_pos hd1] at hb; cases hb
+  rw [if_neg hd1] at hb
+  push Not at hd1
+  by_cases hd2 : (!GPoly.squarefreeCheck (MO Fc (ksOf Fc E) m)
+      (qa.1.map ((MO Fc (ksOf Fc E) m).mul ((MO Fc (ksOf Fc E) m).inv
+        (qa.2.getD 0 (MO Fc (ksOf Fc E) m).zero))))) = true ∨
+      degG (MO Fc (ksOf Fc E) m) (qa.1.map ((MO Fc (ksOf Fc E) m).mul ((MO Fc (ksOf Fc E) m).inv
+        (qa.2.getD 0 (MO Fc (ksOf Fc E) m).zero)))) = 0 ∨
+      n = 0
+  · rw [if_pos hd2] at hb; cases hb
+  push Not at hd2
+  exact ⟨m, qa, q1, hlen, hsh, hc, hqa, hq1, hd1.1, by simpa using hd1.2, by simpa using hd2.1,
+    Nat.pos_of_ne_zero hd2.2.1⟩
+
+
+/-- **Every answer of `frontRootEPole` is correct.** -/
+theorem frontRootEPole_sound (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc)
+    (n j : ℕ) [∀ m, Fact (Irreducible (toPoly (cycK Fc m n)))]
+    (E a e1 : EE) (b : Bool) (hb : frontRootEPole Fc n j E a e1 = some b)
+    (T : MTower Fc (ksOf Fc E) Cc L) (hn : T.n = E.nodesOf.length) (θ : L)
+    (hθ : θ ^ n = evE Fc T E.nodesOf a)
+    (hgen : ∀ z : L, z ∈ IntermediateField.adjoin (T.F E.nodesOf.length) {θ}) :
+    HasElementaryIntegral (evE Fc T E.nodesOf e1 * θ ^ j) ↔ b = true := by
+  classical
+  unfold frontRootEPole at hb
+  obtain ⟨m, hlen⟩ : ∃ m, E.nodesOf.length = m + 1 := by
+    rcases h0 : E.nodesOf.length with _ | m
+    · rw [h0] at hb; cases hb
+    · exact ⟨m, rfl⟩
+  rw [hlen] at hb hn hgen
+  dsimp only at hb
+  by_cases hcs : (curveShape Fc && certC Fc (ksOf Fc E) (lvOf Fc E) (m + 1)) = true
+  swap
+  · rw [if_pos (by rw [Bool.not_eq_true']; exact Bool.eq_false_iff.mpr hcs)] at hb; cases hb
+  rw [if_neg (by rw [hcs]; decide)] at hb
+  obtain ⟨hsh, hc⟩ := Bool.and_eq_true_iff.mp hcs
+  have MS := T.mspecs hmon hdeg (lvOf Fc E) (m + 1) (by omega) hc
+  have hTr : T.Tr (m + 1) := MS.hyp.tr
+  have hTm : T.Tr m := hTr.of_succ
+  rcases hqa : comp Fc E.nodesOf (ksOf Fc E) (m + 1) a with _ | qa
+  · rw [hqa] at hb; cases hb
+  rcases hq1 : comp Fc E.nodesOf (ksOf Fc E) (m + 1) e1 with _ | q1
+  · rw [hqa, hq1] at hb; cases hb
+  rw [hqa, hq1] at hb
+  dsimp only at hb
+  have hva := comp_spec Fc T E.nodesOf (m + 1) hTr a qa hqa
+  have hv1 := comp_spec Fc T E.nodesOf (m + 1) hTr e1 q1 hq1
+  by_cases hd1 : degG (MO Fc (ksOf Fc E) m) qa.2 ≠ 0 ∨
+      GPoly.isZero (MO Fc (ksOf Fc E) m) qa.2 = true
+  · rw [if_pos hd1] at hb; cases hb
+  rw [if_neg hd1] at hb
+  push Not at hd1
+  have hd1' : GPoly.isZero (MO Fc (ksOf Fc E) m) qa.2 = false := by simpa using hd1.2
+  set A := qa.1.map ((MO Fc (ksOf Fc E) m).mul ((MO Fc (ksOf Fc E) m).inv
+    (qa.2.getD 0 (MO Fc (ksOf Fc E) m).zero))) with hA
+  by_cases hd2 : (!GPoly.squarefreeCheck (MO Fc (ksOf Fc E) m) A) = true ∨
+      degG (MO Fc (ksOf Fc E) m) A = 0 ∨ n = 0
+  · rw [if_pos hd2] at hb; cases hb
+  rw [if_neg hd2] at hb
+  push Not at hd2
+  have hθA : θ ^ n = T.evP m A := by
+    rw [hθ, ← hva, hA, ev_constDen T m hTm qa hd1.1 hd1']
+  have hsqc : GPoly.squarefreeCheck (MO Fc (ksOf Fc E) m) A = true := by simpa using hd2.1
+  have hdegpos : 0 < degG (MO Fc (ksOf Fc E) m) A := Nat.pos_of_ne_zero hd2.2.1
+  split at hb
+  · rename_i g hkg
+    have hdec := T.krPoleAuto_correct (lv := lvOf Fc E) hmon hdeg m hn hc hkg n j A hsqc hdegpos
+      θ hθA hgen q1.1 q1.2 b hb
+    rw [← hv1]
+    exact hdec
+  · cases hb
+
+
 /-- **What an answer of `frontRootCSer` certifies about its data.** -/
 lemma frontRootCSer_data (n j : ℕ) (E a e1 : EE) (N : ℕ) (b : Bool)
     (hb : frontRootCSer Fc n j E a e1 N = some b) :
@@ -246,7 +377,10 @@ lemma frontRootCSer_data (n j : ℕ) (E a e1 : EE) (N : ℕ) (b : Bool)
           (qa.2.getD 0 (MO Fc (ksOf Fc E) m).zero)))) := by
   unfold frontRootCSer at hb
   split_ifs at hb with hj
-  exact frontRootESer_data n j E a e1 b hb
+  rcases h0 : frontRootEPole Fc n j E a e1 with _ | b'
+  · rw [h0] at hb
+    exact frontRootESer_data n j E a e1 b hb
+  · exact frontRootEPole_data n j E a e1 b' h0
 
 /-- **Every answer of `frontRootCSer` is correct.** -/
 theorem frontRootCSer_sound (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree = cvN Fc)
@@ -258,7 +392,12 @@ theorem frontRootCSer_sound (hmon : (toB Fc).Monic) (hdeg : (toB Fc).natDegree =
     HasElementaryIntegral (evE Fc T E.nodesOf e1 * θ ^ j) ↔ b = true := by
   unfold frontRootCSer at hb
   split_ifs at hb with hj
-  exact frontRootESer_sound hmon hdeg n j E a e1 b hb T hn θ hθ hgen
+  rcases h0 : frontRootEPole Fc n j E a e1 with _ | b'
+  · rw [h0] at hb
+    exact frontRootESer_sound hmon hdeg n j E a e1 b hb T hn θ hθ hgen
+  · rw [h0] at hb
+    obtain rfl : b' = b := Option.some.inj hb
+    exact frontRootEPole_sound hmon hdeg n j E a e1 b' h0 T hn θ hθ hgen
 
 /-- An answer of `frontRootSumSer` is `false`, comes from one component, and every component
 compiles. -/
@@ -436,12 +575,188 @@ theorem uDecideKumST_ok (N : ℕ) : UOK (uDecideKumST N) := by
   · exact runRootSer_spec _ _ e N ans h hC x ρ hx hR hG
   · cases h
 
+/-- (a213) **The radicand with the outer nodes in front** (untrusted: checked by `swapRun`): the
+exponentials and logarithms of `e` that are not nodes of the radicand `a` and do not contain
+one, added to `expLast a` as terms `0 · u`. The tower read from this radicand has them below the
+exponential of the radicand, which is then on top (`log x/(√(eˣ + 1) + 2)`, survey161 `g017`). -/
+def outFirst (a e : UE) : UE :=
+  ((e.nodes.eraseDups.filter fun u ↦ u.isExpLog && !decide (u ∈ a.nodes) &&
+      !(a.nodes.any fun v ↦ decide (v ∈ u.nodes))).foldr
+    (fun u acc ↦ UE.add (.mul (.cst 0) u) acc) (expLast a))
+
+/-- `expLast` does not change the value: it only commutes sums and products. -/
+lemma expLast_val {F : Type*} [Field F] (x : F) (ρ : UE → F) :
+    ∀ a : UE, UE.val x ρ (expLast a) = UE.val x ρ a
+  | .add a b => by
+    unfold expLast
+    split_ifs
+    · simp only [UE.val]; rw [expLast_val x ρ a, expLast_val x ρ b, add_comm]
+    · simp only [UE.val]; rw [expLast_val x ρ a, expLast_val x ρ b]
+  | .mul a b => by
+    unfold expLast
+    split_ifs
+    · simp only [UE.val]; rw [expLast_val x ρ a, expLast_val x ρ b, mul_comm]
+    · simp only [UE.val]; rw [expLast_val x ρ a, expLast_val x ρ b]
+  | .neg a => by unfold expLast; simp only [UE.val]; rw [expLast_val x ρ a]
+  | .inv a => by unfold expLast; simp only [UE.val]; rw [expLast_val x ρ a]
+  | .x => by simp [expLast]
+  | .cst _ => by simp [expLast]
+  | .root _ _ => by simp [expLast]
+  | .exp _ => by simp [expLast]
+  | .log _ => by simp [expLast]
+  | .atan _ => by simp [expLast]
+
+/-- `outFirst` does not change the value: it adds terms `0 · u`. -/
+lemma outFirst_val {F : Type*} [Field F] (x : F) (ρ : UE → F) (a e : UE) :
+    UE.val x ρ (outFirst a e) = UE.val x ρ a := by
+  have h : ∀ (L : List UE) (b : UE),
+      UE.val x ρ (L.foldr (fun u acc ↦ UE.add (.mul (.cst 0) u) acc) b) = UE.val x ρ b := by
+    intro L b
+    induction L with
+    | nil => rfl
+    | cons u L ih => simp only [List.foldr_cons, UE.val, ih, Rat.cast_zero, zero_mul, zero_add]
+  unfold outFirst
+  rw [h, expLast_val]
+
+/-- (a213) **`swapRun` without its zero test**, for a rewriting of the radicand whose value is
+the same by construction (`expLast_val`, `outFirst_val`): the zero test of `swapRun` in normal
+forms took most of the time of the route over three levels. -/
+def swapRunV (D : UE → Option Bool) (n : ℕ) (a a' e : UE) : Option Bool :=
+  if decide (UE.root n a ∈ e.nodes) && decide (UE.root n a' ∉ e.nodes) &&
+      a'.nodes.all (fun m ↦ decide (m ∈ e.nodes)) &&
+      decide (UE.root n a' ∈ (UE.subR (.root n a) (.root n a') e).nodes) &&
+      e.nodes.all (fun m ↦ decide (m = .root n a) ||
+        decide (m ∈ (UE.subR (.root n a) (.root n a') e).nodes)) then
+    D (UE.subR (.root n a) (.root n a') e)
+  else none
+
+set_option maxHeartbeats 1600000 in
+-- the realization and the generation (`swap_core` with the equality of the values given)
+/-- **`swapRunV` is correct** for every correct decider `D` and every `a'` with the value of
+`a`. -/
+theorem swapRunV_ok (D : UE → Option Bool) (hD : UOK D) (n : ℕ) (a a' : UE)
+    (hval : ∀ (F : Type) [Field F] (x : F) (ρ : UE → F), UE.val x ρ a = UE.val x ρ a') :
+    UOK (swapRunV D n a a') := by
+  intro e ans h K F _ _ _ _ _ _ _ _ hC hconst x ρ hx hR hG
+  unfold swapRunV at h
+  split_ifs at h with hg
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true] at hg
+  obtain ⟨⟨⟨⟨hr, hr'⟩, ha'⟩, hrE⟩, hall⟩ := hg
+  classical
+  set r : UE := UE.root n a with hrdef
+  set r' : UE := UE.root n a' with hr'def
+  set eh := UE.subR r r' e with hehdef
+  set ρ' : UE → F := fun m ↦ if m = r' then ρ r else ρ m with hρ'
+  have hnod : ∀ m ∈ e.nodes, ρ' m = (RingHom.id F) (ρ m) := fun m hm ↦ by
+    have hm' : m ≠ r' := fun h' ↦ hr' (h' ▸ hm)
+    simp [hρ', hm']
+  have hρr' : ρ' r' = ρ r := by simp [hρ']
+  have hva : UE.val x ρ' a' = UE.val x ρ a' :=
+    UE.val_hom (RingHom.id F) x ρ ρ' a' fun m hm ↦ hnod m (ha' m hm)
+  have haa : UE.val x ρ a = UE.val x ρ a' := hval F x ρ
+  have hRh : Realizes x ρ' eh := by
+    have := UE.realizes_hom (RingHom.id F) (fun _ ↦ rfl) x ρ ρ' e eh hR hnod fun m hm ↦ by
+      rcases UE.nodes_subR r r' e m hm with h' | h'
+      · exact Or.inl h'
+      · simp only [hr'def, UE.nodes, List.mem_append, List.mem_singleton] at h'
+        rcases h' with h' | h'
+        · exact Or.inl (ha' m h')
+        · refine Or.inr ⟨n, a', h', ?_⟩
+          change ρ' r' ^ n = UE.val x ρ' a'
+          rw [hρr', hR.1 n a hr, haa, hva]
+    exact this
+  have hvale : UE.val x ρ' eh = UE.val x ρ e :=
+    UE.val_subR (RingHom.id F) x ρ ρ' r r' (by change ρ' r' = ρ r; exact hρr') e
+      fun m hm _ ↦ hnod m hm
+  have hGh : Gen K x ρ' eh := by
+    intro z
+    have hle : IntermediateField.adjoin K (insert x (ρ '' {t | t ∈ e.nodes})) ≤
+        IntermediateField.adjoin K (insert x (ρ' '' {t | t ∈ eh.nodes})) := by
+      rw [IntermediateField.adjoin_le_iff]
+      rintro w (hw | ⟨m, hm, rfl⟩)
+      · rw [hw]; exact IntermediateField.subset_adjoin _ _ (Or.inl rfl)
+      · rcases hall m hm with hmr | hm'
+        · rw [hmr, ← hρr']
+          exact IntermediateField.subset_adjoin _ _ (Or.inr ⟨r', hrE, rfl⟩)
+        · rw [show ρ m = ρ' m from (hnod m hm).symm]
+          exact IntermediateField.subset_adjoin _ _ (Or.inr ⟨m, hm', rfl⟩)
+    exact hle (hG z)
+  have key := hD eh ans h K F hC hconst x ρ' hx hRh hGh
+  rw [key, hvale]
+
+/-- **The decision with the exponentials of the radicand last**, by `swapRunV` (`swapE` without
+the zero test). -/
+def swapEV (D : UE → Option Bool) (e : UE) : Option Bool :=
+  match e.nodes.eraseDups.filter fun s ↦ !s.isExpLog with
+  | [.root n a] =>
+    if hasExpN a && hasLogN a && expLast a != a then swapRunV D n a (expLast a) e else none
+  | _ => none
+
+theorem swapEV_ok (D : UE → Option Bool) (hD : UOK D) : UOK (swapEV D) := by
+  intro e ans h
+  unfold swapEV at h
+  split at h
+  · rename_i n a _
+    split_ifs at h
+    exact swapRunV_ok D hD n a (expLast a)
+      (fun F _ x ρ ↦ (expLast_val x ρ a).symm) e ans h
+  · cases h
+
+/-- **The decision with the outer nodes below the radicand**: one root node `root n a` whose
+radicand has an exponential, rewritten by `outFirst` when that differs from `expLast a`. -/
+def swapOut (D : UE → Option Bool) (e : UE) : Option Bool :=
+  match e.nodes.eraseDups.filter fun s ↦ !s.isExpLog with
+  | [.root n a] =>
+    if hasExpN a && outFirst a e != expLast a then swapRunV D n a (outFirst a e) e else none
+  | _ => none
+
+theorem swapOut_ok (D : UE → Option Bool) (hD : UOK D) : UOK (swapOut D) := by
+  intro e ans h
+  unfold swapOut at h
+  split at h
+  · rename_i n a _
+    split_ifs at h
+    exact swapRunV_ok D hD n a (outFirst a e)
+      (fun F _ x ρ ↦ (outFirst_val x ρ a e).symm) e ans h
+  · cases h
+
+/-- (a213) **Is the top of the tower of the parsed order an exponential?** (untrusted gate: over
+a logarithm on top the criteria of `frontRootAutoSer` give `none`, after the compilation of every
+component). -/
+def topExpU (e : UE) : Bool :=
+  match e.nodes.eraseDups.filter fun s ↦ !s.isExpLog with
+  | [.root n a] =>
+    match toEEt a, toSEr (.root n a) e with
+    | some ae, some s =>
+      let E := rspE ae (s.splitN n ae) []
+      match E.nodesOf.length with
+      | 0 => false
+      | m + 1 =>
+        match ksOf (lineC [0, -1]) E m with
+        | .exp _ => true
+        | .prim _ => false
+    | _, _ => false
+  | _ => false
+
+/-- `uDecideKumST` behind the gate `topExpU`. -/
+def uDecideKumSG (N : ℕ) (e : UE) : Option Bool :=
+  if topExpU e then uDecideKumST N e else none
+
+theorem uDecideKumSG_ok (N : ℕ) : UOK (uDecideKumSG N) := by
+  intro e ans h
+  unfold uDecideKumSG at h
+  split_ifs at h
+  exact uDecideKumST_ok N e ans h
+
 /-- **The Kummer case over a tower, negative side**: `uDecideKumST` in the parsed order, then
 with the exponentials of the radicand last (`swapE`: the exponential on top of the tower). -/
 def uDecideKumSX (N : ℕ) (e : UE) : Option Bool :=
-  match uDecideKumST N e with
+  match uDecideKumSG N e with
   | some b => some b
-  | none => swapE (uDecideKumST N) e
+  | none =>
+    match swapEV (uDecideKumSG N) e with
+    | some b => some b
+    | none => swapOut (uDecideKumSG N) e
 
 theorem uDecideKumSX_ok (N : ℕ) : UOK (uDecideKumSX N) := by
   intro e ans h
@@ -449,8 +764,12 @@ theorem uDecideKumSX_ok (N : ℕ) : UOK (uDecideKumSX N) := by
   split at h
   · rename_i b hb
     obtain rfl := Option.some.inj h
-    exact uDecideKumST_ok N e b hb
-  · exact swapE_ok (uDecideKumST N) (uDecideKumST_ok N) e ans h
+    exact uDecideKumSG_ok N e b hb
+  · split at h
+    · rename_i b hb
+      obtain rfl := Option.some.inj h
+      exact swapEV_ok (uDecideKumSG N) (uDecideKumSG_ok N) e b hb
+    · exact swapOut_ok (uDecideKumSG N) (uDecideKumSG_ok N) e ans h
 
 /-- **`uDecideKumSX` is correct** (the shape of `uDecideS_spec`): whenever it answers, the answer
 is the decision of the elementary integrability of the value of `e`, in every differential field

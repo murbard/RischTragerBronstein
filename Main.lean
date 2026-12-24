@@ -7,6 +7,7 @@ import RischTragerBronstein.CLI.Eig193
 import RischTragerBronstein.CLI.Read196
 import RischTragerBronstein.CLI.Read206
 import RischTragerBronstein.CLI.Where202
+import RischTragerBronstein.CLI.KRed212
 import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.Trig198
@@ -83,13 +84,51 @@ def eitherLimitA (ms : Nat) (f g : Unit → Bool) : IO (Option Bool × Bool) := 
     if step < 20 then step := step + 1
   return (none, true)
 
+/-- (a213) `f ()` in its own thread for at most `ms` milliseconds, beside the task `T` (the
+criteria of a190 and a213 on a deep tower, `a190KumText`: "not elementary" or nothing), which is
+given `msD` milliseconds: the answer of `T` as soon as it has one (`inj`); the value of `f` when
+it is a decision (`decided`), or when `T` has ended without an answer or has used its time;
+`none` when neither has answered in time. Both are certified decisions of the same question, so
+whichever comes first is the answer. `true` if a computation is left running. -/
+def withLimitRace {α : Type} (ms msD : Nat) (T : Task (Option (List String)))
+    (inj : List String → α) (decided : α → Bool) (f : Unit → α) : IO (Option α × Bool) := do
+  let task := Task.spawn (prio := .dedicated) fun _ ↦ f ()
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  repeat
+    let dT ← IO.hasFinished T
+    let dF ← IO.hasFinished task
+    if dT then
+      if let some r := T.get then return (some (inj r), !dF)
+    if dF then
+      let r := task.get
+      if decided r || dT || (← IO.monoMsNow) - t0 > msD then return (some r, !dT)
+    else
+      let el := (← IO.monoMsNow) - t0
+      if el > ms && (dT || el > msD) then return (none, true)
+    IO.sleep step
+    if step < 20 then step := step + 1
+  return (none, true)
+
 /-- (a202) `f ()`; on one root over a tower of at least two exponentials and logarithms
 (`a202TowerGate`) with `lim`, in its own thread for at most `ms` milliseconds: then the refusal
 `no answer within the budget` (the thread is not interrupted). `true` if a computation is left
 running. -/
 def a202Bud (s : String) (ms : Nat) (lim : Bool) (f : Unit → List String) :
     IO (List String × Bool) := do
-  if lim && a202TowerGate s then
+  -- (a213) a deep tower (`a213DeepText`): the criteria of `a190KumText` beside `f`
+  -- (`withLimitRace`; `RTB_MSD` milliseconds, 6000)
+  if lim && a213DeepText s then
+    let msD := ((← IO.getEnv "RTB_MSD").bind String.toNat?).getD 6000
+    let T := Task.spawn (prio := .dedicated) fun _ ↦ a190KumText s
+    match ← withLimitRace (if a202TowerGate s then ms else 1000000000) msD T id
+        (fun (ls : List String) ↦ ls.any fun (l : String) ↦
+          l.trimLeft.startsWith "not elementary" || l.trimLeft.startsWith "elementary") f with
+    | (some r, l) => pure (r, l)
+    | (none, _) => pure ([s!"no answer within the budget of the reference function for one root " ++
+        s!"over a tower of several exponentials and logarithms ({ms / 1000} s, RTB_MSR; " ++
+        "--no-limit removes it)"], true)
+  else if lim && a202TowerGate s then
     match ← withLimitA ms f with
     | some r => pure (r, false)
     | none => pure ([s!"no answer within the budget of the reference function for one root " ++
@@ -317,6 +356,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let msE := ((← IO.getEnv "RTB_MSE").bind String.toNat?).getD 4000
   -- (a196) the time given to the routes of a182 and a187 before the others (milliseconds)
   let msK := ((← IO.getEnv "RTB_MSK").bind String.toNat?).getD 3000
+  -- (a213) the time given to the criteria of a190 and a213 on a deep tower, beside these
+  -- routes (milliseconds)
+  let msD := ((← IO.getEnv "RTB_MSD").bind String.toNat?).getD 6000
   -- (a202) the budget of `--ref` and `--nocert` for one root over a tower of at least two
   -- exponentials and logarithms (milliseconds; `a202Bud`)
   let msR := ((← IO.getEnv "RTB_MSR").bind String.toNat?).getD 15000
@@ -350,7 +392,10 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       | none =>
         match a202RadEigText s with
         | some r => some r
-        | none => algTextR s anti srch (!nocert) budC
+        | none =>
+          -- (a212) a `where` curve `yⁿ = G(x)` with `G` not squarefree: `a212WhereText` after
+          -- the quick routes of `algTextR`, before the general curve integrator (`a212AlgTextR`)
+          a212AlgTextR s anti srch (!nocert) budC
   let whereMs : Option Nat :=
     if !limit || anti || (s.splitOn " where ").length != 2 then none
     else if !reference && !nocert then some 16000
@@ -370,6 +415,16 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       | some ms => withLimitA ms whereF
       | none => pure (some (whereF ()))
   if whereR.isNone then late := true
+  -- (a212) eigen-terms on `yⁿ = G` that a189/a193 refuse, some power of the radical on a
+  -- radical of lower order (`a212RootGate`): `Uni.KR212.uDecideKRT` (`a212RootText`), in its own
+  -- thread for at most `RTB_MS212` milliseconds (4000; `--no-limit`: no limit); when it has not
+  -- ended then, the other routes follow
+  let ms212 := ((← IO.getEnv "RTB_MS212").bind String.toNat?).getD 4000
+  let a212E ←
+    if anti || whereR != some none || !a212RootGate s then pure (some none)
+    else if limit then withLimitA ms212 (fun _ ↦ a212RootText s srch (!nocert))
+    else pure (some (a212RootText s srch (!nocert)))
+  if a212E.isNone then late := true
   let lines ←
     -- (a183) a non-Kummer curve over a logarithm (`… where y^3 + y = x*log(x)`): the verified
     -- front end `frontNKLogW`, the same in every mode (`a183NKText`); (a189) `frontNKLogR`:
@@ -384,6 +439,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else if whereR.isNone then
       pure [s!"no answer within the time limit ({whereMs.getD 0 / 1000} s; --no-limit removes " ++
         "it): the curve front end"]
+    else if let some (some r) := a212E then pure r
     -- (a193) a sum of eigen-terms on `yⁿ = G` that `Uni.uDecideEigSum` refuses, read on the
     -- radical of lower order (`a193EigRedText`, `Uni.uDecideEigRed_ok`)
     -- (a202) a radical `where` curve with such a sum: `a202RadEigText` (in `whereF`)
@@ -439,6 +495,10 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       -- skipped, the time spent is taken from the 16 s of the default and strict modes, and
       -- their computation is left running (`towerText` and the reference decision beside the
       -- full answer still run)
+      -- (a213) a deep tower (`a213DeepText`): the criteria of `a190KumText` in their own
+      -- thread beside the three, for at most `msD` milliseconds (`withLimitRace`), and not
+      -- after them
+      let deep := !anti && limit && a213DeepText s
       let kumF : Unit → Option (List String) := fun _ ↦
         match a182KumText s with
         | some r => some r
@@ -450,12 +510,19 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
             -- (a190) such a root, one component refuted by the coefficient criterion along a
             -- rational branch (`a190KumText`: "not elementary" only), where the two above give
             -- none
-            match a190KumText s with
+            match (if deep then none else a190KumText s) with
             | some r => some r
             | none => (a196TwStr s).map fun (r : List String) ↦ r ++ ["a196"]
       let tK ← IO.monoMsNow
-      let kum ← if anti then pure (some none)
-        else if limit then withLimitA msK kumF else pure (some (kumF ()))
+      let (kum, leftK) ← if anti then pure (some none, false)
+        else if deep then
+          withLimitRace msK msD (Task.spawn (prio := .dedicated) fun _ ↦ a190KumText s)
+            (fun (r : List String) ↦ some r) (fun (r : Option (List String)) ↦ r.isSome) kumF
+        else if limit then do
+          let r ← withLimitA msK kumF
+          pure (r, false)
+        else pure (some (kumF ()), false)
+      if leftK then late := true
       let tK2 ← IO.monoMsNow
       let spentK := if kum.isNone then tK2 - tK else 0
       if kum.isNone then late := true
@@ -581,6 +648,9 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else pure (some none)
   if a211R.isNone then late := true
   let lines := (a211R.getD none).getD lines
+  -- (a212) an elementary sum of eigen-terms with a rational part: the antiderivative of the
+  -- rational part added (`a212RatAnti`)
+  let lines := a212RatAnti lines
   -- (a139) the radicals of the input in the printed antiderivative (`CLI/RadSign.lean`): `y`
   -- defined from the radical of the input; a radical read up to a sign that disappears or is
   -- shared: the answer for the other sign too, each with its domain
