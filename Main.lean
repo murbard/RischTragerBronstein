@@ -118,6 +118,38 @@ def withLimitRace {α : Type} (ms msD : Nat) (T : Task (Option (List String)))
     if step < 20 then step := step + 1
   return (none, true)
 
+/-- (a220) The value of a task, awaited for at most `ms` milliseconds; `true` if it is left
+running. -/
+def waitTask (T : Task (Option (List String))) (ms : Nat) :
+    IO (Option (List String) × Bool) := do
+  let t0 ← IO.monoMsNow
+  repeat
+    if ← IO.hasFinished T then return (T.get, false)
+    if (← IO.monoMsNow) - t0 > ms then return (none, true)
+    IO.sleep 5
+  return (none, true)
+
+/-- (a220) The first answer of two tasks: a task that ends with the answer of the one of `T1`,
+`T2` that first ends with one; without an answer when both have ended without (`both`), or as
+soon as `T1` has (`both = false`: `T2` is then not awaited). -/
+def firstSome2 (T1 T2 : Task (Option (List String))) (both : Bool) :
+    IO (Task (Option (List String))) := do
+  let t ← IO.asTask (prio := .dedicated) do
+    let mut r : Option (List String) := none
+    repeat
+      let d1 ← IO.hasFinished T1
+      let d2 ← IO.hasFinished T2
+      if d2 && T2.get.isSome then
+        r := T2.get
+        break
+      if d1 && T1.get.isSome then
+        r := T1.get
+        break
+      if d1 && (d2 || !both) then break
+      IO.sleep 5
+    return r
+  return t.map fun (r : Except IO.Error (Option (List String))) ↦ r.toOption.join
+
 /-- (a202) `f ()`; on one root over a tower of at least two exponentials and logarithms
 (`a202TowerGate`) with `lim`, in its own thread for at most `ms` milliseconds: then the refusal
 `no answer within the budget` (the thread is not interrupted). `true` if a computation is left
@@ -126,9 +158,18 @@ def a202Bud (s : String) (ms : Nat) (lim : Bool) (f : Unit → List String) :
     IO (List String × Bool) := do
   -- (a213) a deep tower (`a213DeepText`): the criteria of `a190KumText` beside `f`
   -- (`withLimitRace`; `RTB_MSD` milliseconds, 6000)
-  if lim && a213DeepText s then
-    let msD := ((← IO.getEnv "RTB_MSD").bind String.toNat?).getD 6000
-    let T := Task.spawn (prio := .dedicated) fun _ ↦ a190KumText s
+  -- (a220) beside them in a third thread, and on every input under the gate `a220GateText`
+  -- (`RTB_MSH` milliseconds, 3000), the Hermite shift of the components (`a220RaceText`,
+  -- either answer)
+  let deep := lim && a213DeepText s
+  if deep || (lim && a220GateText s) then
+    let msD0 := ((← IO.getEnv "RTB_MSD").bind String.toNat?).getD 6000
+    let msH := ((← IO.getEnv "RTB_MSH").bind String.toNat?).getD 3000
+    let msD := if deep then msD0 else msH
+    let T220 := Task.spawn (prio := .dedicated) fun _ ↦ a220RaceText s true
+    let T ← if deep then
+        firstSome2 (Task.spawn (prio := .dedicated) fun _ ↦ a190KumText s) T220 true
+      else pure T220
     match ← withLimitRace (if a202TowerGate s then ms else 1000000000) msD T id
         (fun (ls : List String) ↦ ls.any fun (l : String) ↦
           l.trimLeft.startsWith "not elementary" || l.trimLeft.startsWith "elementary") f with
@@ -142,7 +183,13 @@ def a202Bud (s : String) (ms : Nat) (lim : Bool) (f : Unit → List String) :
     | none => pure ([s!"no answer within the budget of the reference function for one root " ++
         s!"over a tower of several exponentials and logarithms ({ms / 1000} s, RTB_MSR; " ++
         "--no-limit removes it)"], true)
-  else pure (f (), false)
+  else
+    let r := f ()
+    -- (a220) without the limits: after the reference function, when it has not decided
+    if !lim && !(r.any fun (l : String) ↦
+        l.trimLeft.startsWith "not elementary" || l.trimLeft.startsWith "elementary") then
+      if let some r' := a220RaceText s true then return (r', false)
+    pure (r, false)
 
 /-- Is the answer "not elementary"? Such an answer of the decision routes is final: the full
 computation has no antiderivative to add to it. -/
@@ -168,7 +215,8 @@ def isEigAnti (ls : List String) : Bool :=
 start — or the full one, if it finishes first after all. A certified "elementary" of `g` is
 taken from `msE` milliseconds on. `(answer, was it the quick one)`, and whether a computation is
 left running in its thread. -/
-def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String) :
+def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String)
+    (tx : Option (Task (Option (List String))) := none) :
     IO (Option (List String × Bool) × Bool) := do
   let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
   let t0 ← IO.monoMsNow
@@ -189,6 +237,14 @@ def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String) :
         if isNotElem t.get || isEigAnti t.get then return (some (t.get, false), true)
         -- a certified "elementary": taken from `msE` (only an antiderivative is awaited)
         if dt > msE && isCertElem t.get then return (some (t.get, true), true)
+    -- (a220) the answer of the route run beside the chain (`tx`: the Hermite shift of the
+    -- components of one root over a tower, `a220RaceText`), as that of the quick computation:
+    -- "not elementary" at once, a certified "elementary" from `msE` on
+    if let some t := tx then
+      if ← IO.hasFinished t then
+        if let some r := t.get then
+          if isNotElem r then return (some (r, false), true)
+          if dt > msE && isCertElem r then return (some (r, true), true)
     if dt > ms1 then
       match tg with
       | some t => if ← IO.hasFinished t then return (some (t.get, true), true)
@@ -203,7 +259,8 @@ started with the quick one: when the full answer is not ready, an answer of `h` 
 `ms0` milliseconds after the start, before the quick answer (`(answer, false)`: it is complete);
 a certified "elementary" of the quick one from `msE` on, after `h`. -/
 def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
-    (h : Unit → Option (List String)) (early : Bool := false) :
+    (h : Unit → Option (List String)) (early : Bool := false)
+    (tx : Option (Task (Option (List String))) := none) :
     IO (Option (List String × Bool) × Bool) := do
   let tf := Task.spawn (prio := .dedicated) fun _ ↦ f ()
   let t0 ← IO.monoMsNow
@@ -245,6 +302,14 @@ def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
       if let some t := tg then
         if ← IO.hasFinished t then
           if isCertElem t.get then return (some (t.get, true), true)
+    -- (a220) the answer of the route run beside the chain (`tx`: the Hermite shift of the
+    -- components of one root over a tower, `a220RaceText`), as that of the quick computation:
+    -- "not elementary" at once, a certified "elementary" from `msE` on
+    if let some t := tx then
+      if ← IO.hasFinished t then
+        if let some r := t.get then
+          if isNotElem r then return (some (r, false), true)
+          if dt > msE && isCertElem r then return (some (r, true), true)
     if dt > ms1 then
       if let some t := tg then
         if ← IO.hasFinished t then return (some (t.get, true), true)
@@ -563,6 +628,23 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
       -- thread beside the three, for at most `msD` milliseconds (`withLimitRace`), and not
       -- after them
       let deep := !anti && limit && a213DeepText s
+      -- (a220) beside the three and beside the full answer below, in its own thread
+      -- (`t220`, under the gate `a220GateText`): the Hermite shift of the components
+      -- (`a220RaceText`). It never delays this step (the step ends when the three have ended,
+      -- as before, or when it has an answer). "Not elementary": taken at once. "Elementary":
+      -- where the gate below would refuse, taken at once (in the default mode with the
+      -- antiderivative of `towerText` when it has one within `msK`: the step of a196 below);
+      -- elsewhere it only ends this step, and below it is a decision beside the full answer
+      -- (`tx` of `withTwo`, `withThree`: the full answer is awaited for its antiderivative
+      -- until `msE`)
+      let t220 : Option (Task (Option (List String))) :=
+        if !anti && limit && a220GateText s then
+          some (Task.spawn (prio := .dedicated) fun _ ↦ a220RaceText s true)
+        else none
+      let inj220 : List String → Option (List String) := fun (r : List String) ↦
+        some (if r.getD 1 "" != "elementary" then r
+          else if (xlRefuseText s).isSome then (if total then r else r ++ ["a196"])
+          else r ++ ["a220E"])
       let kumF : Unit → Option (List String) := fun _ ↦
         match a182KumText s with
         | some r => some r
@@ -580,12 +662,24 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
       let tK ← IO.monoMsNow
       let (kum, leftK) ← if anti then pure (some none, false)
         else if deep then
-          withLimitRace msK msD (Task.spawn (prio := .dedicated) fun _ ↦ a190KumText s)
-            (fun (r : List String) ↦ some r) (fun (r : Option (List String)) ↦ r.isSome) kumF
+          let T190 := Task.spawn (prio := .dedicated) fun _ ↦ a190KumText s
+          withLimitRace msK msD
+            (← match t220 with
+              | some T2 => firstSome2 T190 T2 false
+              | none => pure T190)
+            inj220 (fun (r : Option (List String)) ↦ r.isSome) kumF
+        else if let some T2 := t220 then
+          withLimitRace msK 0 T2 inj220 (fun (r : Option (List String)) ↦ r.isSome) kumF
         else if limit then do
           let r ← withLimitA msK kumF
           pure (r, false)
-        else pure (some (kumF ()), false)
+        else pure (some ((kumF ()).orElse fun _ ↦
+            (a220RaceText s true).map fun (r : List String) ↦
+              if !total && r.getD 1 "" == "elementary" then r ++ ["a196"] else r), false)
+      -- (a220) an "elementary" of the Hermite shift that only ends the step
+      let kum := match kum with
+        | some (some r) => if r.getLast? == some "a220E" then some none else kum
+        | _ => kum
       if leftK then late := true
       let tK2 ← IO.monoMsNow
       let spentK := if kum.isNone then tK2 - tK else 0
@@ -605,7 +699,25 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
               pure (r ++ [s!"(the search for a certified antiderivative was abandoned after " ++
                 s!"{((← IO.monoMsNow) - t0) / 1000} s)"])
       -- (a89) a root over x, log x, exp(k x) in a denominator, not light (`xlRefuseText`)
-      else if let (false, some r, true) := (anti, xlRefuseText s, kum.isSome) then pure r
+      else if let (false, some r, true) := (anti, xlRefuseText s, kum.isSome) then
+        -- (a220) before the refusal, the answer of the route beside when it is still running:
+        -- awaited for at most `msK` milliseconds more
+        match t220 with
+        | none => pure r
+        | some T2 =>
+          let (r2, l2) ← waitTask T2 msK
+          if l2 then late := true
+          match r2 with
+          | none => pure r
+          | some r2 =>
+            if total || r2.getD 1 "" != "elementary" then pure r2
+            else match ← withLimitA msK (fun _ ↦ towerText s) with
+              | some (some r') => pure r'
+              | some none => pure r2
+              | none =>
+                late := true
+                pure (r2 ++ [s!"(the search for a certified antiderivative was abandoned " ++
+                  s!"after {((← IO.monoMsNow) - t0) / 1000} s)"])
       else if quickOnly then pure (if total then totalText s false true else integrateTextQuick s)
       else if anti || (total && !limit) then
         -- (a139) a long sum: its terms first (`CLI/LongSum.lean`)
@@ -614,7 +726,7 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
         -- strict mode: the full answer and the decision by certificates, side by side
         let (r, left) ← withTwo msG msE 8000 (16000 - spentK)
           (fun _ ↦ (longSumTotal s).getD (totalText s))
-          (fun _ ↦ refOr s fun _ ↦ totalText s false true)
+          (fun _ ↦ refOr s fun _ ↦ totalText s false true) t220
         late := left
         refTried := true
         match r with
@@ -632,7 +744,7 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
         -- (a139) a long sum: its terms first (`CLI/LongSum.lean`), then the whole
         let (r, left) ← withThree msG msH msE 8000 (16000 - spentK)
           (fun _ ↦ (longSumText s).getD (integrateText s))
-          (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s) earlyE
+          (fun _ ↦ refOr s fun _ ↦ integrateTextQuick s) (fun _ ↦ towerText s) earlyE t220
         late := left
         refTried := true
         match r with

@@ -318,6 +318,7 @@ import RischTragerBronstein.Mixed.EigSumUni189
 import RischTragerBronstein.Mixed.KumTower
 import RischTragerBronstein.Mixed.KumTowerK
 import RischTragerBronstein.Mixed.KumTowerS
+import RischTragerBronstein.Mixed.KumTowerH
 import RischTragerBronstein.Mixed.TrigExp2SumC
 import RischTragerBronstein.Mixed.LaurentExp2Decide
 import RischTragerBronstein.Mixed.TrigExp2SumL
@@ -9998,6 +9999,95 @@ def a213DeepText (s : String) : Bool :=
 /-- (a190) `PE.a190Kum?` on a string, for `rtb`'s default and strict modes. -/
 def a190KumText (s : String) : Option (List String) :=
   (parse s).toOption.bind fun (p : PE) ↦ p.a190Kum?
+
+/-- (a220) **One root of any order over a tower of exponentials and logarithms: the Hermite
+shift of a component** (`Uni.uDecideKumH`, `Mixed/KumTowerH.lean`, `Mixed/KumHerm.lean`), both
+answers. A component `(B/D) θʲ`, `D` any polynomial in
+the top exponential `t`: a certificate `y = N/E` and a shifted component `B₂/D₂` are proposed
+(Hermite steps at a moving pole `t = τ` of any order and at the zeros of `A` of any
+multiplicity, then the polynomial part by Risch equations one level down) and
+`B/D − B₂/D₂ = y′ + (j/n)(A′/A) y` is checked exactly. "Elementary" when every component has
+`B₂ = 0` (no condition on `gcd(n, deg A)`: `(x⁻²(eˣ + log x)^{−4/3})′`,
+`((e^{2x} + log x)^{−3/2})′`, `(x (eˣ + log log x)^{−1/3})′`); "not elementary" when a shifted
+component has a simple pole at `t = τ` with a residue that a213's criterion refutes
+(`log x/(∛(e^{x²} + 1) − 2)²`), or by a187's checker on the proposal when the pole at the zeros
+of `A` has order at most `cl` (that checker takes 9 s and more on a pole of order 3). Under the
+gates of `PE.a190Kum?` at either of its two places in the chain, and under `Uni.kumGateH` (one
+exponential, the radicand with `x` outside it: `1/(∛(x + eˣ) − x)`) (`PE.a220Gate`). Not in the
+chain: run beside it, in its own thread (`a220RaceText`, `Main.lean`), because it is of no use
+after `PE.a190Kum?`, which does not end on the elementary inputs, and before it it would cost
+its time on the inputs it does not answer. -/
+def PE.a220Gate (p : PE) : Option Uni.UE := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.isEmpty ∨ 2 < p.radicands.length then none
+  let ue ← p.toUE
+  -- as `PE.a190Kum?`: no logarithm and no exponential of an exponential: left to the routes of
+  -- the exponentials of the multiples of x, but for the gate `Uni.kumGateH` (one exponential,
+  -- the radicand with `x` outside it)
+  if p.logArgs.isEmpty && p.expArgs.all (fun (e : PE) ↦ e.expArgs.isEmpty) &&
+      !Uni.kumGateH ue then none
+  if Uni.xlRefuse ue || Uni.kumGate ue || Uni.kumGateK ue || Uni.kumGateR ue || Uni.kumGateH ue then
+    some ue
+  else none
+
+@[inherit_doc PE.a220Gate]
+def PE.a220Kum? (p : PE) (cl : ℕ := 2) : Option (List String) := do
+  let ue ← p.a220Gate
+  -- the gate of a196 (two factors of the denominators with the root: `elM` on the component
+  -- without the root does not end in a reasonable time): then that component by the Hermite
+  -- shift only (the bound 0)
+  let N0 : ℕ := if a196KumOK ue then 3 else 0
+  let r : Option (Bool × String) :=
+    let g := Uni.xlRefuse ue || Uni.kumGate ue
+    if g || Uni.kumGateK ue || Uni.kumGateH ue then
+      match Uni.uDecideKumH cl N0 ue with
+      | some b => some (b, "uDecideKumH on the parsed expression")
+      | none => do
+        let es ← p.expArgs.mapM PE.polyArg?
+        if es.dedup.length < 2 then none
+        let bE ← polyBase es
+        let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+        let bU ← (PE.ofPoly bE).toUE
+        let up ← p.toUP kE
+        let b ← Uni.uDecideKumH cl N0 (up.read bU)
+        pure (b, "uDecideKumH on the expression with exp(k*b) the k-th power of exp(b)")
+    else if Uni.kumGateR ue then
+      (Uni.uDecideKumHR cl N0 ue).map fun (b : Bool) ↦
+        (b, "uDecideKumHR on the parsed expression (w = x^(1/k) the variable, the derivation " ++
+          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumHR_spec)")
+    else none
+  let (b, rd) ← r
+  pure [s!"integrand = {p.str}", if b then "elementary" else "not elementary",
+    "[certified decision: the value of " ++ rd ++ ": one root " ++
+      "theta^n = A over a tower of exponentials and logarithms of any height (in the parsed " ++
+      "order, or with the exponentials of the radicand last, or with the nodes outside the " ++
+      "radicand first: swapRunV_ok), A squarefree of positive degree in the top t, an " ++
+      "exponential; the components e_j theta^j decouple (kl_componentsW) and each is decided: " ++
+      "e_j = B/D with any " ++
+      "denominator D, shifted by an exact derivative: y = N/E and B2/D2 proposed, " ++
+      "B/D - B2/D2 = y' + (j/n)(A'/A) y checked as an identity of polynomials in t, so " ++
+      "(B/D) theta^j - (B2/D2) theta^j = (y theta^j)' (krShift_hei; no condition on " ++
+      "gcd(n, deg A), gcd(j, n) or A(0)); then B2 = 0 and y theta^j is an antiderivative " ++
+      "(krShift_elem), or D2 = (t - tau) D1 with a simple pole at a moving t = tau one level " ++
+      "down, A(tau) = beta^n, and the residue B2(tau) beta^j/D1(tau) divided by " ++
+      "g' tau - tau' is not a constant (pole_criterion, krPole_correct), or D = c t^k A^l, " ++
+      "deg A prime to n, and a187's checker on the proposal (krCert_correct); e_0, when its " ++
+      "shift gives no answer, over the tower (elM_sound, frontRoot0K_sound): the answer is " ++
+      (if b then "\"elementary\" for every component" else "\"not elementary\" for one component") ++
+      " (krHAuto_correct, frontRootAutoH_sound, uDecideKumH_spec)]"]
+
+/-- (a220) `PE.a220Kum?` on a string, for `rtb`. -/
+def a220KumText (s : String) (cl : ℕ := 2) : Option (List String) :=
+  (parse s).toOption.bind fun (p : PE) ↦ p.a220Kum? cl
+
+/-- (a220) The gate of `PE.a220Kum?` on a string (no decision is computed). -/
+def a220GateText (s : String) : Bool :=
+  ((parse s).toOption.bind fun (p : PE) ↦ p.a220Gate).isSome
+
+/-- (a220) **The route run beside the chain** (`Main.lean`, `withLimitRace`): `a220KumText`;
+an "elementary" only with `eOK` (without it, no answer). -/
+def a220RaceText (s : String) (eOK : Bool) : Option (List String) :=
+  (a220KumText s).bind fun (r : List String) ↦
+    if eOK || r.getD 1 "" != "elementary" then some r else none
 
 /-- (a92) **A root over `x`, `log x`, `exp(k x)` in a denominator, by the degree lemma**
 (`Uni.uDecideXLD`, gated by `Uni.xlFamily`): `∫ B √A / A` with `A` of odd degree in the

@@ -1182,3 +1182,197 @@ was not done.
 * **a187's `krCert` proposer** (task item 2 as written): not extended. The input it was meant
   for is N by §1 in 2.9 s, with one Risch equation one level down and no Hermite reduction.
 * **Shared compilation of the components** (§4): `g017` stays at 4.2–4.5 s.
+
+<!-- Continues notes/survey174.md, after the section "a213 (2026-12-24): one root over an exp/log
+tower — the branch over `Fₘ(ⁿ√A(0))`, the residue at a pole (`g017`), and the order of the routes
+on deep towers" (its list "Not done": positive answers / the E side with `gcd(n, deg A) ≠ 1`,
+poles of order ≥ 2 at `t = τ`, a proposer for a187's `krCert` on three levels). It also closes
+part of item 7 of notes/survey208.md (a216's analysis: w034, w190, w211). -->
+
+## a220 (2026-12-24): one root over an exp/log tower — the Hermite shift of a component (both answers, any denominator), run beside the chain
+
+Files: `Mixed/KumHerm.lean`, `Mixed/KumTowerH.lean` (new); `Mixed/KumTowerS.lean` (the docstring
+of `frontRootEPole` only); `CLI/Parse.lean` (one import; `PE.a220Gate`, `PE.a220Kum?`,
+`a220KumText`, `a220GateText`, `a220RaceText`; **no chain edit**); `Main.lean` (`waitTask`,
+`firstSome2`, the argument `tx` of `withTwo` and `withThree`, `a202Bud`, the step of
+a182/a187/a190 in `answer`, the refusal of `xlRefuseText`); `RischTragerBronstein.lean` (two
+imports).
+
+### 1. One identity for the five items
+
+`θⁿ = A(t)`, `t = exp g` on top of a certified tower, `A ∈ Fₘ[t]` squarefree of positive degree,
+a component `(B/D) θʲ` of the integrand. For `y = N/E ∈ Fₘ(t)`:
+`(y θʲ)′ = (y′ + (j/n)(A′/A) y) θʲ` (`deriv_mul_radical`). So if
+
+`B/D − B₂/D₂ = y′ + (j/n)(A′/A) y`            (*)
+
+then `(B/D) θʲ − (B₂/D₂) θʲ` is the derivative of `y θʲ`, and `∫ (B/D) θʲ` is elementary iff
+`∫ (B₂/D₂) θʲ` is: `MTower.krShift_hei`. (*) is the vanishing of the polynomial
+`krShiftNum = (B D₂ − B₂ D) E² A − D D₂ ((N′E − N E′) A + (j/n) A′ N E)` in `t`: straight-line
+arithmetic and one zero test (`krShift`; also `n > 0`, `D, D₂, E ≠ 0`). Nothing else is assumed:
+not `gcd(n, deg A) = 1` (a187), not a rational or algebraic branch over `t = 0` (a190, a213), not
+`D = tᵏAˡ`, not `j ≥ 1`. The proof is the identity; all the work is in the untrusted proposer.
+
+Three conclusions, all in `MTower.krHAuto_correct` (an iff for whatever `krHAuto` returns):
+
+* **`B₂ = 0` ⇒ elementary** (`krShift_elem`). This is item 1 (a190's E side with
+  `gcd(n, deg A) ≠ 1`: a187's theorem needed the coprimality only for its N side; here the E
+  side has its own statement), the poles of order ≥ 3 at the zeros of `A` of item 5 (w034) and
+  the three levels of item 3.
+* **`D₂ = (t − τ) D₁` ⇒ a213's residue criterion on the shifted component** (`krPoleTry`,
+  `krPole_correct`): item 2. A pole of order `r ≥ 2` at a moving `t = τ` is lowered to a simple
+  pole by `r − 1` Hermite steps; the criterion then reads the residue of `B₂/D₂`. No new
+  analysis: the Laurent recursion that a direct proof would need is the Hermite reduction.
+* **`D = c tᵏ Aˡ`, `gcd(n, deg A) = 1`, the residual `B₁/A ≠ 0` ⇒ a187's checker `krCert`** on
+  `(Y, B₁)` of the proposal (`krCert_correct`, either answer), when `l ≤ cl` (`cl = 2` in
+  `rtb`): item 3. a187's `krPropose` did one Hermite step for `deg A = 1` on two levels; this
+  proposer is not limited in `l`, `deg A` or the height.
+
+### 2. The proposer (`krHPropose`, untrusted)
+
+* the component in lower terms: the powers of `A` common to `B` and `D` are removed first
+  (`B Dᵣ = Bᵣ D` is checked by `krHAuto`); without it the compiled component of w034 has
+  `deg D = 12` and `l = 11` and the proposer took 6–64 s;
+* `D = c tᵏ Aˡ (t − τ)ʳ`, `τ = −d_{r−1}/(r d_r)` of the cofactor (any element of `Fₘ`: `8 − log x`,
+  `x³ − x`, `7/x`); `r − 1` steps `c_s/(t − τ)ˢ`, `−s (g′τ − τ′) c_s = R(τ)/(τᵏ A(τ)^λ)`
+  (`krTauH`); if `R(τ) = 0` at the end the pole is gone and the proposer goes on;
+* Hermite steps at the zeros of `A` for any `deg A`: `(j/n − s) A′ N ≡ R` modulo `A` by an
+  extended Euclid in `Fₘ[t]` (`krHermH`, `divModHU`);
+* the polynomial part from the top coefficient down: a Risch equation one level down with the
+  potential `((deg R − deg A − k) + j deg A/n) g′ + (j/n) a′/a` (`krPeelH`, the tower's
+  `rdeSolFr`);
+* **reduction of the codes**: with `redL` (the executable Euclid on nested fractions) the second
+  Hermite step of `1/(eˣ + log x)^{5/2}` took 21 s (7 s in `lNumU`, 14 s in the exact division);
+  with the unchecked candidate of `Mixed/MTRedFast.lean` (`rFU`) and a division that reduces at
+  each step (`divModR`) the whole proposal takes 0.9 s. The checker does not depend on it.
+
+### 3. The front end (`Mixed/KumTowerH.lean`)
+
+a187's `KumTowerK` front end with `krHAuto` for the components, and three changes:
+
+* `j = 0` goes through `krHAuto` first too (`krHAuto_correct` has no hypothesis on `j`): on
+  `(x/(∛(eˣ + log x) − 2)²)′` the component without the root has the denominator
+  `(eˣ + log x − 8)³` and `elM` over the tower did not end in 100 s; the shift decides it
+  (the input: no answer → E 7.2 / 4.2 s in the default and strict modes; in `--ref`/`--nocert`
+  the thread is cut at `RTB_MSH`, 3 s on the VM). `elM` (`frontRoot0K`) only when the shift has no answer, and not at all when the caller
+  passes the bound `N = 0` (`rtb` does when a196's gate `a196KumOK` fails);
+* `frontRootSumH` decides the components `j ≥ 1` first and answers "not elementary" as soon as
+  one is refuted (every component compiling), without the component `j = 0`: on
+  `log log x/(√(eˣ + 1) + 2)²` that component took 6 s in `elM`, the refutation 0.9 s;
+* `Uni.kumGateH` (a gate for `rtb`): one root in a denominator over exactly one exponential, the
+  radicand containing it and `x` outside it — the inputs of item 5 that the gates of
+  a182/a187/a190 (two exponentials or logarithms) leave out.
+
+### 4. In `rtb`: beside the chain, not in it
+
+First attempts, measured on the VM:
+
+* after `PE.a190Kum?` in the chain: useless for the E inputs, because a190's criteria do not
+  end on them (w034: > 55 s) and a182/a187 take 14–16 s on the three-level ones;
+* before `PE.a182Kum?`: w034 E in 1.3 s, but every input it does not answer pays its time:
+  `1/(eˣ + x + log x)^{7/3}` N 2.1 s → 11.4 s, `g017` N 4.0 s → no answer in the default mode
+  (the 3 s of `RTB_MSK` used up). Rejected.
+
+So the route has no place in the chain. `Main.lean` starts it in its own thread
+(`t220 = a220RaceText s true`, under `a220GateText`) and
+
+* the step of a182/a187/a190 ends when these have ended, **as before**, or when `t220` has an
+  answer (`withLimitRace msK 0`; on a deep tower `firstSome2 T190 t220 false`: a190's thread is
+  awaited as before, `t220` is not);
+* "not elementary" from `t220`: the answer;
+* "elementary" from `t220`: the answer where `xlRefuseText` would refuse (default mode: with
+  the antiderivative of `towerText` if it has one within `RTB_MSK`, a196's step); elsewhere it
+  only ends the step, and `withTwo`/`withThree` take it as a decision beside the full answer
+  (`tx`): the full answer is awaited for its antiderivative until `RTB_MSE` (4 s), as for the
+  reference decision. A first version that printed the decision at once lost the
+  antiderivative of a dozen vectors of the suite in `--total` (`(eˣ + 1)/√(eˣ + x)`: E with
+  `2√(eˣ + x)` → E alone) and made `x² e^{x²}/(…(x e^{x²} + x)^{3/4}…)` 2.3 s slower in the default
+  mode; with `tx`, on the 246 vectors of the suite under the gate: default 379 s → 349 s,
+  `--total` 410 s → 378 s (main binary → a220, same machine and load), no answer loses its
+  antiderivative, none is more than 1 s slower;
+* before the refusal of `xlRefuseText` the thread, if still running, is awaited for at most
+  `RTB_MSK` (3 s) more (`waitTask`);
+* `--ref`/`--nocert` (`a202Bud`): beside the reference function with `RTB_MSH` = 3 s
+  (`withLimitRace`; on a deep tower beside a190's thread too, `firstSome2 … true`, `RTB_MSD`);
+* `--no-limit`: after the routes, when they have no answer.
+
+Budgets, as asked: the route costs no wall time to an input that the others answer; an input
+that was refused at once and is under the gate waits at most 3 s (`RTB_MSK`, `RTB_MSH`) for the
+thread before the same refusal.
+
+### 5. Results (VM, seconds; `-` no answer, `O` outside the class, `T` over 30 s)
+
+| | input | before (main faf1f18): default / `--total` / `--ref` / `--nocert` | after (a220) | vector |
+|---|---|---|---|---|
+| E | `(-4*exp(x)/3 - 4/(3*x))/(x**2*(exp(x) + log(x))**(7/3)) - 2/(x**3*(exp(x) + log(x))**(4/3))` = (x**-2*(exp(x)+log(x))**(-4/3))′ | - 16.5 / - 16.5 / - 15.1 / - 15.1 | E 4.8 / E 1.8 / E 1.3 / E 1.3 | yes |
+| E | `(-7*exp(x)/3 - 7/(3*x))/(exp(x) + log(x))**(10/3)` = ((exp(x)+log(x))**(-7/3))′ | - 11.5 / - 11.5 / - 4.7 / - 4.7 | E 4.1 / E 1.1 / E 0.7 / E 0.7 | yes |
+| E | `x*(-exp(x)/3 - 1/(3*x*log(x)))/(exp(x) + log(log(x)))**(4/3) + (exp(x) + log(log(x)))**(-1/3)` = (x*(exp(x)+log(log(x)))**(-1/3))′ | - 16.3 / - 16.3 / - 15.3 / - 15.3 | E 5.5 / E 5.5 / E 1.5 / E 1.5 | yes |
+| E | `(-4*exp(x)/3 - 4/(3*x*log(x)))/(exp(x) + log(log(x)))**(7/3)` = ((exp(x)+log(log(x)))**(-4/3))′ | - 16.5 / - 16.4 / - 15.4 / - 15.4 | E 6.0 / E 6.0 / E 2.0 / E 2.0 | no |
+| E | `x*(2*exp(x)/3 + 2/(3*x*log(x)))/(exp(x) + log(log(x)))**(1/3) + (exp(x) + log(log(x)))**(2/3)` = (x*(exp(x)+log(log(x)))**(2/3))′ | E 7.1 / - 16.2 / - 15.2 / - 15.2 | E 2.2 / E 5.2 / E 1.2 / E 1.2 | yes |
+| E | `(exp(x)/3 + 1/(3*x*log(x)))*log(x)/(exp(x) + log(log(x)))**(2/3) + (exp(x) + log(log(x)))**(1/3)/x` = (log(x)*(exp(x)+log(log(x)))**(1/3))′ | E 7.1 / - 16.2 / - 15.2 / - 15.2 | E 2.4 / E 5.3 / E 1.2 / E 1.3 | yes |
+| E | `(-5*exp(2*x) - 5/(2*x))*log(x)/(exp(2*x) + log(x))**(7/2) + 1/(x*(exp(2*x) + log(x))**(5/2))` = (log(x)*(exp(2*x)+log(x))**(-5/2))′ | - 17.3 / - 17.4 / - 15.1 / - 15.1 | E 2.5 / E 2.0 / E 0.8 / E 1.0 | yes |
+| E | `(-5*exp(3*x) - 5/(3*x))/(x*(exp(3*x) + log(x))**(8/3)) - 1/(x**2*(exp(3*x) + log(x))**(5/3))` = ((exp(3*x)+log(x))**(-5/3)/x)′ | - 16.7 / - 16.7 / - 15.1 / - 15.1 | E 2.5 / E 1.9 / E 1.4 / E 1.4 | yes |
+| E | `x*(-3*exp(2*x) - 3/(2*x*log(x)))/(exp(2*x) + log(log(x)))**(5/2) + (exp(2*x) + log(log(x)))**(-3/2)` = (x*(exp(2*x)+log(log(x)))**(-3/2))′ | - 16.6 / - 16.5 / - 15.5 / - 15.5 | E 6.0 / E 6.2 / E 2.0 / E 1.9 | no |
+| E | `(-3*exp(2*x) - 3/(2*x))*exp(-x)/(exp(2*x) + log(x))**(5/2) - exp(-x)/(exp(2*x) + log(x))**(3/2)` = (exp(-x)*(exp(2*x)+log(x))**(-3/2))′ | E 18.0 / E 18.0 / E 15.2 / E 15.2 | E 4.8 / E 4.9 / E 0.9 / E 0.9 | yes |
+| E | `(-3*exp(2*x) - 3*exp(x)/2 - 3/(2*x))/(exp(2*x) + exp(x) + log(x))**(5/2)` = ((exp(2*x)+exp(x)+log(x))**(-3/2))′ | E 7.7 / E 7.7 / E 15.4 / E 15.4 | E 2.6 / E 2.1 / E 0.8 / E 0.9 | yes |
+| E | `x*(-6*x*exp(2*x**2) - 3/(2*x))/(exp(2*x**2) + log(x))**(5/2) + (exp(2*x**2) + log(x))**(-3/2)` = (x*(exp(2*x**2)+log(x))**(-3/2))′ | E 6.9 / E 7.0 / E 3.6 / E 3.6 | E 4.6 / E 4.6 / E 0.5 / E 0.5 | yes |
+| E | `(-4*exp(x)*exp(exp(x))/3 - 4/(3*x))*log(x)/(exp(exp(x)) + log(x))**(7/3) + 1/(x*(exp(exp(x)) + log(x))**(4/3))` = (log(x)*(exp(exp(x))+log(x))**(-4/3))′ | - 17.0 / - 17.0 / - 16.0 / - 15.9 | E 6.5 / E 6.5 / E 2.5 / E 2.4 | no |
+| E | `-2*x*(exp(x)/3 + 1/(3*x))/(((exp(x) + log(x))**(1/3) - 2)**3*(exp(x) + log(x))**(2/3)) + ((exp(x) + log(x))**(1/3) - 2)**(-2)` = (x/((exp(x)+log(x))**(1/3)-2)**2)′ | - 3.2 / - 3.3 / - 3.2 / - 2.5 | E 7.2 / E 4.2 / - 3.2 / - 3.1 | no |
+| E | `-3*(exp(x)/3 + 1/(3*x))*log(x)/(((exp(x) + log(x))**(1/3) + 1)**4*(exp(x) + log(x))**(2/3)) + 1/(x*((exp(x) + log(x))**(1/3) + 1)**3)` = (log(x)/((exp(x)+log(x))**(1/3)+1)**3)′ | - 11.4 / - 11.4 / - 5.1 / - 4.3 | - 11.4 / - 11.4 / - 5.5 / - 4.5 | no |
+| E | `-2*exp(x)*log(x)/(3*((exp(x) + 1)**(1/3) - 2)**3*(exp(x) + 1)**(2/3)) + 1/(x*((exp(x) + 1)**(1/3) - 2)**2)` = (log(x)/((exp(x)+1)**(1/3)-2)**2)′ | - 23.0 / - 23.1 / - 22.3 / - 20.8 | E 6.3 / E 6.3 / E 2.3 / E 2.3 | no |
+| E | `-2*x*(exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)**3*sqrt(exp(x) + log(x))) + (sqrt(exp(x) + log(x)) + 1)**(-2)` = (x/(sqrt(exp(x)+log(x))+1)**2)′ | - 17.7 / - 17.7 / - 15.1 / - 15.1 | E 5.8 / E 5.8 / E 1.9 / E 1.9 | no |
+| E | `(1 - (exp(x)/3 + 1/3)/(x + exp(x))**(2/3))/(-x + (x + exp(x))**(1/3))**2` = (1/((x+exp(x))**(1/3)-x))′ | E 13.8 / E 16.1 / T 30.0 / T 30.0 | E 4.1 / E 4.1 / E 1.3 / E 1.3 | yes |
+| E | `-(exp(x)/3 + 1/3)/((x + exp(x))**(2/3)*((x + exp(x))**(1/3) - 1)**2)` = (1/((x+exp(x))**(1/3)-1))′ | E 11.5 / E 11.6 / E 11.7 / E 11.4 | E 4.1 / E 4.1 / E 0.3 / E 0.3 | yes |
+| E | `x*(2 - 2*(exp(x)/3 + 1/3)/(x + exp(x))**(2/3))/(-x + (x + exp(x))**(1/3))**3 + (-x + (x + exp(x))**(1/3))**(-2)` = (x/((x+exp(x))**(1/3)-x)**2)′ | - 16.1 / - 16.1 / T 30.0 / T 30.0 | E 12.8 / E 12.6 / E 12.5 / E 12.2 | no |
+| E | `-2*(exp(x)/3 + 1/3)*log(x)/((x + exp(x))**(2/3)*((x + exp(x))**(1/3) - 1)**3) + 1/(x*((x + exp(x))**(1/3) - 1)**2)` = (log(x)/((x+exp(x))**(1/3)-1)**2)′ | E 10.3 / E 10.6 / E 7.6 / E 6.7 | E 7.1 / E 7.1 / E 4.3 / E 4.3 | no |
+| E | `x*(-4*exp(x)/3 - 4/3)/(x + exp(x))**(7/3) + (x + exp(x))**(-4/3)` = (x*(x+exp(x))**(-4/3))′ | E 1.1 / E 2.7 / E 0.2 / E 0.2 | E 1.1 / E 2.7 / E 0.2 / E 0.2 | yes |
+| E | `x*(-3*exp(2*x) - 3/2)/(x + exp(2*x))**(5/2) + (x + exp(2*x))**(-3/2)` = ((x+exp(2*x))**(-3/2)*x)′ | E 1.6 / E 1.9 / E 0.9 / E 0.8 | E 1.6 / E 1.9 / E 0.2 / E 0.2 | yes |
+| N | `log(x)/((exp(x^2)+1)^(1/3)-2)^2`  | - 3.9 / O 3.7 / O 1.9 / O 1.9 | N 0.8 / N 0.7 / N 0.8 / N 0.7 | yes |
+| N | `(x+log(x))/((exp(x)+1)^(1/4)+2)^2`  | - 6.7 / O 6.8 / O 3.4 / O 3.4 | N 1.3 / N 1.4 / N 1.3 / N 1.4 | yes |
+| N | `log(x)/((exp(x^2)+1)^(1/3)+3)^3`  | - 6.4 / O 6.5 / O 3.1 / O 3.1 | N 1.6 / N 1.6 / N 1.6 / N 1.6 | yes |
+| N | `log(x+1)/((exp(x)+1)^(1/4)-3)^2`  | - 7.2 / O 7.5 / O 3.7 / O 3.7 | N 1.5 / N 1.5 / N 1.4 / N 1.4 | yes |
+| N | `(log(x)+log(x+1))/(sqrt(exp(x^2)+1)+2)^2`  | - 17.5 / - 17.5 / - 15.1 / - 15.1 | N 1.7 / N 1.7 / N 1.7 / N 1.7 | yes |
+| N | `log(log(x))/(sqrt(exp(x)+1)+2)^2`  | N 14.4 / N 14.5 / N 9.1 / N 7.4 | N 1.5 / N 1.4 / N 1.4 / N 1.5 | yes |
+| N | `log(x)/((exp(x^2)+1)^(1/3)-2)^3`  | - 6.6 / O 6.6 / O 3.2 / O 3.2 | N 1.5 / N 1.5 / N 1.6 / N 1.6 | yes |
+| N | `log(x)/((exp(x)+x)^(1/3)-2)^2`  | - 4.2 / O 4.2 / O 2.2 / O 2.1 | N 0.9 / N 0.9 / N 0.9 / N 0.9 | yes |
+| N | `x*log(x)/((exp(x)+1)^(1/3)-2)^2`  | N 4.8 / N 4.7 / N 2.8 / N 2.7 | N 0.7 / N 0.7 / N 0.7 / N 0.7 | yes |
+| N | `1/((x+exp(x))^(1/3)-1)^2`  | - 4.8 / O 5.3 / O 4.0 / O 3.8 | N 0.2 / N 0.2 / N 0.2 / N 0.2 | yes |
+| N | `1/(root(x+exp(x),3)-x)`  | N 0.9 / N 0.9 / N 0.8 / N 0.9 | N 0.8 / N 0.8 / N 0.8 / N 0.8 | yes |
+| N | `log(x)/(root(x+exp(x),3)-x)^2`  | - 4.8 / O 4.7 / O 2.3 / O 2.3 | - 4.6 / O 4.5 / O 2.2 / O 2.2 | no |
+| N | `x/((x+exp(x))^(1/3)-1)^2`  | - 5.3 / O 5.2 / O 4.1 / O 3.9 | N 0.3 / N 0.3 / N 0.3 / N 0.3 | yes |
+| N | `1/(x+exp(x))^(7/3)`  | N 0.5 / N 0.5 / N 0.6 / N 0.6 | N 0.5 / N 0.5 / N 0.5 / N 0.6 | no |
+| N | `log(x)/((x*exp(x)+1)^(1/3)-2)^2`  | - 4.7 / O 4.6 / O 2.3 / O 2.3 | N 0.9 / N 0.9 / N 0.9 / N 0.9 | yes |
+
+### 6. Item 5 (survey208 item 7, a216's analysis)
+
+| input | after a220 |
+|---|---|
+| w034 `(x⁻²(eˣ + log x)^{−4/3})′` | E in the four modes (pole of order 3 at the zero of `A`: three Hermite steps, `B₂ = 0`) |
+| w190 `(1/(∛(x + eˣ) − x))′` | E in the four modes (4.1 / 4.1 / 1.3 / 1.3 s; before E 13.5 / 16.2 s and no answer in `--ref`/`--nocert`): the pole `t = x³ − x` of order 2 on each component, removed by one step at `τ`; `Uni.kumGateH` |
+| w211 `(eˣ/(∛(x + eˣ) − 1))′` | E 1.1 / 2.7 / 0.2 / 0.2 s already before (not by this route); `(1/(∛(x + eˣ) − 1))′`: E 11.5 s → 4.1 / 4.1 / 0.3 / 0.3 s |
+| w038 = w034 `+ √(log x)` | not done: two different radicals in a sum; `Uni.uDecideKumH` takes one root. Needs a term-wise split with a proof that the two parts cannot cancel (the two radicals generate linearly disjoint extensions), which is not in the library for towers |
+| w042 `(1/3 + 1/(3x))/((x + log x)^{2/3}(∛(x + log x) − 2)) + eˣ/√x` | not done: the first term is a root over a **logarithm** on top (`θ³ = t + x`, `t = log x`); `krShift_hei` is proved for either kind of top level (`krShiftNum` uses the derivation of the level), but the decoupling `kl_componentsW`, the proposer's peeling and a213's residue criterion are for `t = exp g`; and it is again a sum with another radical (`√x`) |
+
+### 7. Not done, and why
+
+* **No antiderivative is printed** for the new E answers: the checker holds `y = N/E` with
+  `(y θʲ)′` the component, but `rtb` prints the decision and its theorem; printing needs the
+  codes shown as expressions (`showLC`) and the statement about the printed text.
+* **N side, `β = ⁿ√A(τ)` not rational** (a213's proposer `krPoleTry` looks for a rational `β`):
+  `log x/(∛(x + eˣ) − x)²` (`β = x`) stays without answer (4.6 s / outside the class 2.2 s).
+  (`1/(∛(x + eˣ) − x)`, a simple pole, was and is N by the search of `uSearchAns`.)
+* **Several moving poles**, or `τ` algebraic over `Fₘ` (a factor of degree ≥ 2 of `D` that is
+  not a power of a linear one): the proposer handles `D = c tᵏ Aˡ (t − τ)ʳ` only;
+  `log x/((∛(eˣ + 1) − 2)²(∛(eˣ + 1) − 3)²)`: no answer 16 s / outside the class 16 s /
+  N 11.8 / N 10.8 s, before and after.
+* **a187's checker on `l ≥ 3`** (`cl = 2`): `krCert` took 9 s on `1/(eˣ + log x)^{5/2}`
+  (5.7 s in one zero test on unreduced nested fractions) where a190's criterion answers in
+  0.4 s; a pole of order ≥ 3 at the zeros of `A` with a non-zero residual is left to a190/a213.
+  The E answers are not concerned (`B₂ = 0` needs `krShift` only).
+* **Speed of the shift on `deg A = 2`, `l = 4`**: `(x (e^{2x} + eˣ + log x)^{−7/3})′` E in
+  7.8 s in `--ref`/`--nocert`, no answer in the default and strict modes (the thread is cut at
+  `RTB_MSK`); also `(log x/(∛(eˣ + log x) + 1)³)′` (no answer, pole of order 4).
+* **A pre-existing default-mode timeout**, not caused by a220 and not fixed:
+  `(1/(∛(eˣ + log x) − 2))′` typed as sympy prints it: E 0.2 s in `--total`/`--ref`/`--nocert`,
+  over 30 s in the default mode (main binary too).
+* **w038, w042**: above.

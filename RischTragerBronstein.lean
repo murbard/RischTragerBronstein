@@ -2572,6 +2572,8 @@ import RischTragerBronstein.Mixed.KumSeriesInf
 import RischTragerBronstein.Mixed.KumSeriesAlg
 import RischTragerBronstein.Mixed.KumSeriesPole
 import RischTragerBronstein.Mixed.KumTowerS
+import RischTragerBronstein.Mixed.KumHerm
+import RischTragerBronstein.Mixed.KumTowerH
 import RischTragerBronstein.Mixed.TorsReduce
 import RischTragerBronstein.Mixed.SupFrontK2
 import RischTragerBronstein.Mixed.TrigExp2SumC

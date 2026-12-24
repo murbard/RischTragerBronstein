@@ -62,8 +62,12 @@ def frontRootESer (n j : ℕ) (E a e1 : EE) : Option Bool :=
     | _, _ => none
 
 /-- **The negative front end for `∫ e₁ θʲ` at a normal pole** (a213): `e₁ = B/D` with any
-denominator `D`, refuted by the residue criterion `krPoleAuto` at a rational pole `t = τ ≠ 0`
-with a rational unramified branch. -/
+denominator `D`, refuted by the residue criterion `krPoleAuto` at a simple pole `t = τ` that
+moves (`g′ τ ≠ τ′`): for `D` of degree `1` in `t`, its root `τ`, any element of the field one
+level down (`−28 e^{−√x}` for `g017`); otherwise a non-zero rational root of `D`, when `D` divided
+by its leading coefficient has rational coefficients and degree at most `11`. The branch over
+the pole is rational and unramified: `A(τ)` is the `n`-th power of a non-zero rational (the
+checker `krPole` accepts any `β` one level down; the proposer finds the rational ones). -/
 def frontRootEPole (n j : ℕ) (E a e1 : EE) : Option Bool :=
   match E.nodesOf.length with
   | 0 => none
