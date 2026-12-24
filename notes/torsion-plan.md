@@ -6354,3 +6354,100 @@ BENCH
 4. **w2 at 6–8 s** (positive certificates at 17 and 79; at the good prime between them the
    relations found do not reach `Γ̄` within 6 rounds, and the pair (17, 79) needs a third prime
    for `t = 1`): not added to `tests/integrals.txt` (over ~5 s); a target nonetheless.
+
+<!-- continues notes/torsion-plan.md (new section at the end) -->
+
+## a234 — T7: Mordell–Weil leftovers (pole-free square roots with a part `e₀`; cube roots at an irrational ordinate; the isotrivial sentence)
+
+Clone `rtb-a234` on the VM at faf1f18 + four new modules; nothing existing changed; library only.
+
+### (a) The three "not yet" of the pole-free square-root decider
+
+Two were already done and only the README sentence was stale: `A(0) = 0` (`KEBranch`,
+`UnifiedSqrtBranch`; with poles `KXBranch`) and even degree (`KEEven`, `KEEvenG`, `KEEvenW`,
+`KEEvenWK`, `UnifiedSqrtEvenK`). The third, a part `e₀` beside `e₁θ`, was done only for the
+torsion-oracle decider (`KEFull.ke_full_decides`) and for `kxDecide` (`frontSqrtSumP`); every
+`runSqrtK*` asked `(s.split ae).1 = EE.cst 0`.
+
+`Mixed/UnifiedSqrtSumG.lean`:
+
+* `sumWith` / `sumWith_sound`: generic in the solver. The proof is `kl_componentsW` (both
+  components of an elementary integrand over a quadratic extension are elementary) and `elM`
+  on `e₀`.
+* `keAllSolve`: one solver for the three shapes. `keDecidePell` needs odd degree in its
+  contract (`hcop`), so it is guarded by a parity test (`kePellSolveO`) and the chain meets
+  `SqrtPoleExpSoundE`; `SqrtPoleExpSoundE.orElse` composes solvers.
+* `runSqrtSumG` builds the tower of `pre + ae + e₁ + e₀` in this order: `pre` (any expression;
+  `preOf` = the exponentials and logarithms of `e` that are not nodes of the radicand) puts
+  the nodes of `e₀` below the exponential of the radicand when they do not depend on it.
+  `uDecideKS` = no prefix, `uDecideKSP` = `preOf`. Correct for every `pre`
+  (`uDecideKSW_spec`).
+
+Measured (one process per example, 100 s, 6 GB; `checks_evs.out`; 11 s of each is imports):
+
+| integrand | decider | answer | time |
+|---|---|---|---|
+| `1/√(e⁵ˣ−e³ˣ+x²)` | `uDecideKP` | not elementary | 12 s |
+| `x + 1/√(e⁵ˣ−e³ˣ+x²)` | `uDecideKP` | none | 11 s |
+| the same | `uDecideKS` | not elementary | 13 s |
+| `eˣ/x + 1/√(e⁵ˣ−e³ˣ+x²)` | `uDecideKS` | not elementary | 12 s |
+| `x + (√(e⁵ˣ−e³ˣ+x²))′` | `uDecideKS` | elementary | 13 s |
+| `eˣ/x + (√(…))′` | `uDecideKS` | not elementary | 14 s |
+| `x eˣ + 1/√(e²ˣ−eˣ+x²)` | `uDecideKS` | not elementary | 14 s |
+| `x eˣ + (√(e²ˣ−eˣ+x²))′`, `eˣ/x + (…)′` | `uDecideKS` | elementary, not elementary | 14 s |
+| `x + √(e³ˣ+x eˣ)` | `uDecideKS` | not elementary | 12 s |
+| `x eˣ + (√(e³ˣ+x eˣ))′`, `eˣ/x + (…)′` | `uDecideKS` | elementary, not elementary | 12 s |
+| `log x + 1/√(e⁵ˣ−e³ˣ+x²)`, `x log x + (…)′` | `uDecideKS` | none (at once) | 12 s |
+| `log x + √(e³ˣ+x eˣ)` | `uDecideKSP` | not elementary | 13 s |
+| `x log x + (√(e³ˣ+x eˣ))′`, `1/log x + (…)′` | `uDecideKSP` | elementary, not elementary | 64 s |
+| `log x + 1/√(e²ˣ−eˣ+x²)`, `x log x + (…)′`, `1/log x + (…)′` | `uDecideKSP` | no answer in 100 s | — |
+| `log x + 1/√(e⁵ˣ−e³ˣ+x²)` (first version, prefix on) | | no answer in 100 s; 7.6 GB after 8 min uncapped | — |
+
+So with a logarithm below the exponential only the branch case (`A(0) = 0`) is practical: the
+Manin search (odd degree) and the even-degree certificates are slow above level 0. This is the
+reason for the two deciders: `uDecideKS` never hangs.
+
+Left: `e₀` with a node above the radicand's exponential; an antiderivative for the `true`
+answers; a CLI hook (none: pure library task).
+
+### (b) `ky3OK` relaxed
+
+* `deg A = 3` with `n = 3` is not a relaxation of `ky3OK`: `ky_decided_rel3` (and all of `ky`)
+  has `Nat.Coprime n (deg A)`; `θ³ = cubic` has three places at infinity and belongs to the
+  several-places framework. For `n = 3` genus 1 forces `deg A = 2`; `n = 4, 6` coprime shapes
+  have genus 0 or ≥ 3.
+* Data outside `ℚ`, `ℚ·ζʲ`. Two sub-cases.
+  1. Coefficients or poles in a field `k` without `ζ` (the tower field): `cm_key` holds word
+     for word (`Ell3CMSub.cm_key_sub`, for any `k ⊂ K` with `ζ ∉ k`; `iotaK`). What is missing
+     is the certificate itself: heights on `W_B(k)` for `k = Kₘ` (the `recKF` machinery of the
+     `kx` side on `Y² = X³ + B`), and ports of `Ell3Cert`, `Ell3PM`, `Ell3Rel`, `KYIndep3`,
+     `KYIndep3Main` (~1600 lines). Not M-sized.
+  2. The frequent case: rational `A`, rational pole `c`, `d = A(c)` not a cube. The points
+     over `c` are `[ζ]ᵏ P₀`, `P₀ = (a₂δ, Y₀)`, `δ³ = d`, `Y₀ = a₂²c + a₂a₁/2`, and
+     `P₀ = twHom(P′)`, `P′ = (a₂d, dY₀) ∈ W_{Bd²}(ℚ)`. `Ell3Twist.twist_indep`: with `σ`
+     fixing `ζ` and `σδ = ζδ`, a relation `n(u + v[ζ])P₀ + (a + b[ζ])e = 0` with `e` rational
+     gives, applying `σ − 1`, `3n(u² − uv + v²)P₀ = 0`, so `P′` is torsion. Hence: `P′` not
+     torsion (one `recQ1` certificate over `ℚ` on the twist) ⇒ independence from the fibre
+     over 0. `exists_sigma`: the field `ℚ(ζ)(δ)` and `σ` exist. `Ell3Abel.abel3_points`:
+     `PrincipalMulN` ⇒ `∑ mᵢψᵢ = 0` in `W_B(F̄)` for points with any coordinates (the first
+     half of `pm3_sound`, which was private to rational points).
+
+     **What remains, exactly**: (i) the glue `PrincipalMulN` on points `(c, ζᵏδ)`, `(0, r₀ζʲ)`
+     ⇒ the relation of `twist_indep` (embed `ℚ(ζ)(δ)` in `F̄` by two `AdjoinRoot.lift`, pull
+     the sum back by the injective `Point.map`, `mulZ² = −1 − mulZ`); ~200 lines, no new idea.
+     (ii) a check `ky3OKT` + `kyIndep3T` (cube test of `d`, `recQ1` on `Y² = X³ + Bd²`) and
+     its completeness (the converse, `P′` torsion ⇒ a relation, is not
+     written), then `ky_decided_rel3` with `ky3OK ∨ ky3OKT`; (iii) the
+     reading of the points of `kyDecideRC` in `Kₘ ⊗ N`; (iv) several poles: cube classes
+     `d₁, d₂` with `d₁/d₂` not a cube are handled by two automorphisms, equal classes need
+     the rank-2 certificate on one twist; (v) a fibre over 0 with `a₀` not a cube (then the
+     points over 0 are on a twist too, and the statement is about two twists).
+
+### (c) Isotrivial non-constant curves
+
+Closed in the sources for every `j`, not only quadratic twists: `EllIsoGram.hgap_exists`
+(`A = aD²`, `B = bD³`), `EllIso0.hgap_exists_0`, `EllIso1728.hgap_exists_1728`,
+`EllIsoGen.hgap_exists_gen`, `ExHFinal.certQ_exists_nc` (every curve that is not `ConstScale`),
+descent on `ConstScale` curves (`stepI_complete`), and `KXAllLevels.kxDecideNC_decides` has no
+hypothesis on `j`. The sentence "Open: isotrivial non-constant curves" in the README is the
+opening of a paragraph that goes on to close it; corrected text in `README-paragraph.md`.

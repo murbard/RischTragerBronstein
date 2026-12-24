@@ -1673,3 +1673,128 @@ Mac, load 8–19 during the runs): `root(2x^6+1, 6)`, the two `sqrt(exp…+log(x
 0.2–0.5 s under the clock on the VM: `(11 - 55*x)^(3/2)*(3*asin(5*x) + 2)^2/(35*x + 7)^(3/2)`
 (`--total`: 15.5 s of 16) and `sqrt(exp(7*x)-x*exp(3*x)+(x-1)*exp(x)+x^2)/(x*(exp(x)-1))`
 (`--ref`: 14.8 s of 15).
+
+## a219 (2026-12-24): the residue criterion beyond simple finite poles over a logarithm — Hermite reduction on the curve, an exponential as the top generator, one reduction checked without fractions
+
+Continues `notes/survey194.md` after the a209 section (a209 "Not done": poles of order > 1,
+ramified places and places at infinity, an exponential on top, the 22 s of the level-2 input).
+Files (new): `Mixed/NKResGen219.lean`, `Mixed/NKResTower219.lean`, `Mixed/NKRedChk219.lean`,
+`Mixed/NKResProp219.lean`, `Mixed/FrontNKRes219.lean`, `CLI/NK219.lean`. Changed:
+`CLI/Where202.lean` (one import; `a202NKText` calls `a219NKText` in the place of
+`a193NKText`), `RischTragerBronstein.lean` (six imports). a193's and a209's modules are not
+changed; `a193NKText` stays, unused by the chain.
+
+### What is proved
+
+1. `NKResGen219`: a209's two branch statements for any polynomial derivation `x′ = ω(x)` with
+   constant coefficients in the sense used there (`residue_quot_gen`, `residue_trunc_genD`: the
+   residue is `ρ · ω(a) ·` the coefficient of the denominator), and
+   `Differential.not_const_of_bezoutE`: `A(α)/E(α)` is not a constant at a root `α` of `μ` when
+   `U (A^δ E − A E^δ) + V μ = 1` (`E` any polynomial; a209 had `E = η D`).
+2. `MTower.nk_not_elem_finResW` (`NKResTower219`): the tower statement for a top generator of
+   either kind, `ω = wKC` (`[η]` for a logarithm, `[0, u′]` for `t = exp u`), `E = ω(pa) D′(pa)`.
+   The certificate is a209's `FinPl`; the checker `FR.finResChkW` asks in addition (through the
+   Bezout identity for `E`) that `ω(t₀) ≠ 0`, i.e. `t₀ ≠ 0` over an exponential. The proof is
+   a209's with `ω` in the place of `η` (generated from it; `gen_tower.py` in the scratch dir).
+3. `MTower.nkTrP_eq` (`NKRedChk219`): the reduction certificate `Red = (Ṽ, R, fp, D)`, all
+   polynomials in `t`, with `De · Ṽ ≡ R`, `De · ∑ fpⱼ Yʲ ≡ D · Nu` modulo the curve, `R, D ≠ 0`,
+   gives `De(θ) ≠ 0` and `Nu(θ)/De(θ) = ∑ⱼ (fpⱼ/D) θʲ`. The checks use the operations without
+   normalization (`MO`, `zeroModC` of the unit deciders): on the input of item 4 below the two
+   checks take 56 + 129 ms against 880 + 1140 ms with the reduced operations (`zeroModR`), whose
+   every sum takes a gcd over `ℚ(x)`.
+4. `FrontNKRes219`: `frontNK219_sound`, `frontNK219_valid`. The chain (`nkBody`):
+   `nkShape`; over a logarithm a193's proposal at the rational places (`nkFirst`, `nkTry`,
+   unchanged, `θ′` computed only when there is a proposal); `P219.redQ` + `nkTrChkP`; over an
+   exponential nothing more unless `D` has a multiple root `≠ 0` or `finResFindW` finds a
+   place (`P219.expGate`, before the check: the refusal is then immediate and a210's route
+   follows; on a210's four vectors with a denominator in `y` this costs 40–130 ms of 0.9–1.7 s, measured side by side); `nkHerm` when `D` has a multiple root that is a
+   finite place (`P219.hermNeeded`); otherwise, and when there is no checked Hermite proposal,
+   `nkRed` on the reduced pair. `nkRed` (over an exponential the residue criterion comes before the trace test): a189's
+   route `nkRunV` (over a logarithm, `D`
+   squarefree, and `P219.resGate`: `Bⁿ ≡ 0` modulo the curve and `D`, which a residue-free
+   certificate `Bᵏ ≡ U D`, `k ≤ n`, implies — so the gate loses nothing and saves `nkResK`), the
+   trace test, the residue criterion. After a Hermite proposal the coordinates of `f − W′` are
+   checked by `nkTrChkP` (the denominator of `f − W′` is the constant `D · Wd²`, so the
+   certificate needs no inverse), then: zero coordinates give the answer `W` (`elMWFR` on the
+   zero trace part supplies the trivial witness), otherwise `nkRed`. Soundness of the Hermite
+   step needs nothing about `W`: `MTower.nkSubW_spec` (`W′` has an elementary integral).
+
+### What is not proved (unverified proposals, each checked by the function)
+
+`P219.redQ` (remainder sequence with cofactors in `Fₘ[t][Y]`, contents removed with a gcd whose
+remainders are made monic — the plain Euclid of `GPoly.egcd` over `ℚ(x)` took 2.2 s on one
+gcd), `P219.finResFindW` (a209's search; the Bezout identities over `ℚ` when the polynomial to
+invert is a scalar times a rational polynomial, and then the place is not re-checked by the
+proposer), `P219.hermProp`, the gates `resGate`, `poleGate`, `expGate`, `hermNeeded` (a wrong gate can
+only lose an answer).
+
+### Times (VM, `--ref --no-limit`, ms; baseline faf1f18 → a219)
+
+| input | before | after |
+|---|---|---|
+| `1/(y-1) - 4/(3(log(x)^2-2)) - 2log(x)/(x(3y^2+1)(y-1)^2) where y^3+y=log(x)^2` | no answer in 120 s | N, 1780 |
+| `-2log(x)/(x(3y^2+1)(y-1)^2) where y^3+y=log(x)^2` | refused, ~4000 | E, 820 |
+| `x/y - x/(3(exp(x)^2+exp(x))) where y^3+y=exp(x)^2+exp(x)` | refused, 380 | N, 90 |
+| `1/(y-1) - 4/(3(log(log x)^2-2)) where y^3+y=log(log x)^2` | N, 20800 | N, 7100 |
+| `1/y - 1/(3log(x)(log(x)+1)) where y^3+y=log(x)^2+log(x)` (a209) | N, 2500 | N, 290 |
+| `1/(x(y-1)) where y^3+y=log(x)^2` | refused, 4500 | refused, 580 |
+| `y/(2y^2+1)^2 where y^4+y^2=log(x)^3+log(x)` | refused, 4900 | refused, 900 |
+| `1/(x(y-1)^2) where y^3+y=log(x)` (a193, by `nkFirst`) | E, 8400 | E, 8100 |
+| `1/y where y^3+y=exp(x)^2+1` | refused, 160 | refused, 210 |
+
+The level-2 input: `finResFindW` 2.1 s and `finResChkW` 2.3 s (arithmetic of `F₁[X]`,
+`F₁ = ℚ(x)(log x)`, in the Bezout checks of a209), `redQ` 1.1 s, `resGate` 0.9 s, the trace
+test 0.5 s. The last refusal of the table is slower because the route now reduces the integrand and
+searches a place where it refused on the kind of `t`.
+
+### Where the time was (profiles with a stage timer, `Prof219.lean` in the scratch dir)
+
+* `nkTrChk` (a193/a189) cost 1.9 s per call on `y³ + y = log(x)²` inputs with a denominator of
+  degree 5 in `y`, and a193's/a209's chain called it once per route (`nkRChk`, `nkTrace`,
+  `finResChk`), each after its own `invModU` (1.5–3 s) and `nkRedR` (did not finish in 60 s on
+  the first input of the table: sums of fractions in `t` with denominators never reduced).
+* `nkResK` (the search of the residue-free certificate) 3.2–3.6 s, replaced by `resGate` as a
+  gate (17–400 ms at level 1) — `nkResK` runs only when the gate passes.
+* On a non-squarefree `D` the trace test took 12 s (`elMWFR` on a trace with a denominator of
+  degree 8): the Hermite reduction now comes first, and the trace test runs on `f − W′` (150 ms).
+* a189's exact part `exactTLSWF` takes 8–15 s on these curves whatever the integrand (14.5 s on
+  the zero integrand on `y³ + y = log(x)²`). Not changed. Consequence: an input with a multiple
+  pole whose remainder `f − W′ ≠ 0` passes `resGate` now reaches it, e.g.
+  `2log(x)/(x(3y^2+1)) - 2log(x)/(x(3y^2+1)(y-1)^2) where y^3+y=log(x)^2` is elementary in 18 s
+  with `--no-limit` (exact part `y`, polar part `1/(y − 1)`), no answer at the 15 s clock;
+  before it was refused in 4 s. The zero remainder is answered without `exactTLSWF`.
+
+### Not done
+
+1. **Ramified places.** Not implemented. What is needed and when: a pole at a ramified place
+   matters only when the trace test and every unramified place are silent, e.g.
+   `y/(2y^2+1)^2 where y^4+y^2=log(x)^3+log(x)` (refused). Two things are missing.
+   (a) The criterion there: `CurveData.residue_fin` is already stated along `x = a + Tᴺ`; what
+   is missing is the branch from a certificate — for `e = 2`, `θ = β + T Z` with `Z₀` a simple
+   root of `F(a + T², β + T Z)/T²` at `T = 0` (Hensel as in `branch_of_trunc`), then the tower
+   statement and a checker (a209's `NKResFinTower209` is 530 lines for `e = 1`).
+   (b) The Hermite reduction in the basis `θʲ`: `W′` contains `θ′ = −F_t t′/F_y`, so the
+   coordinates of `f − W′` get the factors of the discriminant in `D` (e.g.
+   `1/(x(y-1)^2) where y^3+y=log(x)^2`: `D′ = (t² − 2)(t⁴ + 4/27)`), although `(f − W′) dx` has
+   no pole at the ramified places. `resGate` then fails (the numerator does not vanish at the
+   ramified point to the order the certificate `Bᵏ ≡ U D` asks) and the input is refused. A
+   local integral basis at the roots of the discriminant (or a189's exact part on a basis that
+   is integral there) is needed; this input is a differential of the second kind on a curve
+   of genus 1 and should be "not elementary".
+2. **Places at infinity.** Not done, no criterion was written. With the shape the front end
+   accepts (`nkShape`: `gcd(n, d) = 1`) the single place at infinity is totally ramified
+   (`e = n`), so this is the ramified case of item 1 with a branch in `t = T⁻ⁿ`; and over a
+   logarithm `t′ = 1/x` has order `n + 1` there, so the statement to prove is not
+   `residue_fin` (which needs `a′ ≠ ω(a)` at a finite `a`). What a189's exact part decides
+   when `D` is squarefree and residue-free already covers the behaviour at infinity for those
+   inputs.
+3. **Exponentials the reading does not certify**: `exp(2*x) + exp(x)` in the curve gives two
+   generators and `certC` refuses the tower (10 ms); written `exp(x)^2 + exp(x)` the input is
+   decided. The reading of a193 is not changed.
+4. **Over an exponential** there is no exact part: the answers are "not elementary" by the
+   residue criterion or, after it, the trace test, and "elementary" only when `f = W′` after
+   the Hermite reduction. The place `t = 0` (and `∞`) of an exponential is not a finite place;
+   an input where the gate finds neither a multiple root `≠ 0` of `D` nor a place with a
+   non-constant residue is refused at once (a210's route follows), so the trace test alone
+   never answers over an exponential.
+5. The level-2 input takes 7 s, not under 5: the two Bezout stages above.

@@ -14,6 +14,7 @@ import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.EC223
 import RischTragerBronstein.CLI.Trig198
 import RischTragerBronstein.CLI.Mono216
+import RischTragerBronstein.CLI.Multi229
 import RischTragerBronstein.CLI.Exact211
 import RischTragerBronstein.CLI.EC210
 import RischTragerBronstein.CLI.EC218
@@ -398,6 +399,11 @@ def a217Read2 (s : String) (pre0 : List String) : String × List String × Strin
   -- `x^(1/3)/(1 - 3*x^(3/2))^(1/6)`): the variable `t = x^(1/L)`, `x = t^L`, in every mode
   -- (`a206Pre`, `Uni.PW.hei_powRead`)
   let (s, pre) := match a206Pre s with
+    | some r => (r.1, pre ++ [r.2])
+    | none => (s, pre)
+  -- (a229) a constant factor made of radicals of rational numbers (`121*sqrt(11)`) beside at
+  -- least two radicals, set aside (`a229ConstPre`, `Uni.CF.constFactor_real`), in every mode
+  let (s, pre) := match a229ConstPre s with
     | some r => (r.1, pre ++ [r.2])
     | none => (s, pre)
   (s, pre, sU, preU)
@@ -838,6 +844,19 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     else pure (some none)
   if a223K.isNone then late := true
   let lines := (a223K.getD none).getD lines
+  -- (a229) an input left undecided whose nodes are two radicals, nested or not: read on one
+  -- curve by a proposed and checked primitive element (`a229MultiPre`, `Uni.MC.mRead_real`) when
+  -- a quick curve route reads the curve, and decided there (`a229Text`), in every mode, in its
+  -- own thread for at most `RTB_MS229` milliseconds (3000; `--no-limit`: no limit)
+  let ms229 := ((← IO.getEnv "RTB_MS229").bind String.toNat?).getD 3000
+  let a229R ←
+    if !anti && lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+        l.startsWith "outside the class" || l.startsWith "no answer") then
+      if limit then withLimitA ms229 (fun _ ↦ a229Text s srch (!nocert) budC)
+      else pure (some (a229Text s srch (!nocert) budC))
+    else pure (some none)
+  if a229R.isNone then late := true
+  let lines := (a229R.getD none).getD lines
   -- (a212) an elementary sum of eigen-terms with a rational part: the antiderivative of the
   -- rational part added (`a212RatAnti`)
   let lines := a212RatAnti lines

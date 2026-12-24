@@ -2099,6 +2099,7 @@ import RischTragerBronstein.CLI.RadSign
 import RischTragerBronstein.CLI.LongSum
 import RischTragerBronstein.CLI.NK189
 import RischTragerBronstein.CLI.NK193
+import RischTragerBronstein.CLI.NK219
 import RischTragerBronstein.CLI.Eig193
 import RischTragerBronstein.CLI.Read196
 import RischTragerBronstein.CLI.Read206
@@ -2561,6 +2562,11 @@ import RischTragerBronstein.Mixed.NKResFinBr209
 import RischTragerBronstein.Mixed.NKResFinTower209
 import RischTragerBronstein.Mixed.NKResProp209
 import RischTragerBronstein.Mixed.FrontNKRes209
+import RischTragerBronstein.Mixed.NKResGen219
+import RischTragerBronstein.Mixed.NKResTower219
+import RischTragerBronstein.Mixed.NKRedChk219
+import RischTragerBronstein.Mixed.NKResProp219
+import RischTragerBronstein.Mixed.FrontNKRes219
 import RischTragerBronstein.Mixed.EigRed193
 import RischTragerBronstein.Mixed.KumTowerDeg
 import RischTragerBronstein.Mixed.KumTower
@@ -2639,3 +2645,13 @@ import RischTragerBronstein.CLI.EC223
 import RischTragerBronstein.Mixed.CompleteXR
 import RischTragerBronstein.Mixed.CompleteXP
 import RischTragerBronstein.Mixed.CompleteX
+import RischTragerBronstein.Mixed.CurveNodes229
+import RischTragerBronstein.Mixed.MultiCurve229
+import RischTragerBronstein.Mixed.MultiProp229
+import RischTragerBronstein.Mixed.MultiCurve229Examples
+import RischTragerBronstein.Mixed.ConstFactor229
+import RischTragerBronstein.CLI.Multi229
+import RischTragerBronstein.Mixed.UnifiedSqrtSumG
+import RischTragerBronstein.Mixed.Ell3CMSub
+import RischTragerBronstein.Mixed.Ell3Twist
+import RischTragerBronstein.Mixed.Ell3Abel

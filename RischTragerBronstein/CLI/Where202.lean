@@ -1,4 +1,5 @@
 import RischTragerBronstein.CLI.NK193
+import RischTragerBronstein.CLI.NK219
 import RischTragerBronstein.CLI.Eig193
 import RischTragerBronstein.Mixed.Where202
 
@@ -102,7 +103,7 @@ when it decides; when it refuses, the reading of `a202LogSwapText` if it decides
 refusal. -/
 def a202NKText (s : String) (search : Bool := true) (cert : Bool := true)
     (bud : Option A161Bud := none) : Option (List String) :=
-  match a193NKText s with
+  match a219NKText s with
   | some r =>
     if r.any (fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary")
     then some r
