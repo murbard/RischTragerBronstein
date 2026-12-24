@@ -979,3 +979,226 @@ the scratch directory of a225.
 * `AP.propOf` called directly by `APD.apRunP`, `UnifiedIndepNZ`, `UnifiedAntiPrint` still uses
   the slow `termD` (only `apProps` is replaced).
 * None of the other causes of the list above was worked on.
+
+## Follow-up a233 (2026-12-24): the exponential written as a curve — a decision in the variable `θ` (`y where y³ + y = x + eˣ`)
+
+(Continues `notes/survey208.md`, after the a223 section: a223's "not done" items 1–3, scope-round10
+T4. Files: `Mixed/ThetaStruct233.lean`, `Mixed/ThetaIrr233.lean`, `Mixed/ThetaDec233.lean`,
+`Mixed/ThetaTower233.lean`, `Mixed/ThetaRead233.lean`, `CLI/Th233.lean`, one hunk of `Main.lean`.
+They import a223's `Mixed/ExactLin223.lean`, `Mixed/ExactRead223.lean` and `CLI/EC223.lean`, not
+a223's `Main.lean` hunks. Built and measured on the Hyperstack VM in `/ephemeral/src/rtb-a233`,
+sources of faf1f18 plus a223's four modules; the VM had a load of 40–65 on 32 cores during the whole
+session, so the times are upper bounds.)
+
+### The setting
+
+Tower `F₀ ⊆ … ⊆ F_m = K`, top generator `t = exp(a)` (`t′ = η t`, `η = a′ ∈ K`), curve
+`A₀(Y) + c₁ t = 0` with `A₀ ∈ K[Y]`, `c₁ ∈ K` nonzero. Then `t = P(θ)`, `P = −A₀/c₁`, `θ` is
+transcendental over `K` (a223: `hyp_of_chk`), `L = K(θ)`, and `θ′·Gd(θ) = Gn(θ)` with
+`Gd = P_Y`, `Gn = η P − P^D` (a223's `L223.gd`, `L223.gn`). On `K[X]` put
+`Δ = Gd·(coefficientwise ′) + Gn·d/dX` (`Th233.dl`): `(g(θ))′·Gd(θ) = (Δ g)(θ)` and
+`Δ P = η Gd P`. Everything is done in `K[X]` with `Δ`; `t` is never used again.
+
+### The structure theorem (`Mixed/ThetaStruct233.lean`)
+
+* `Th233.dvd_of_darboux`: if `Gd`, `Gn` are coprime and `y′ = jηy` has no solution in `K` for
+  `j ≥ 1`, an irreducible `q` with `q ∣ Δq` divides `P`. (At a root `β` of `q` in the algebraic closure,
+  `Gd(β) ≠ 0` and `β′ = Gn(β)/Gd(β)` (`root_deriv`), so `P(β)` is an algebraic solution of
+  `y′ = ηy`; a nonzero one would give a nonzero solution of `y′ = jηy` in `K`, `alg_hom_zero`.) So the special primes are
+  the factors of `P`: the places above `t = 0`.
+* `Th233.liouville_theta`: in the fraction field with `Δ`, with a single monic irreducible `q₀ ∣ P`
+  and `Δq₀ = q₀Λ₀`: `G = ∑ cᵢ Δuᵢ/uᵢ + Δv`, `G` a polynomial, gives `v = w ∈ K[X]` and
+  `G = Δw + Gd·∑ cᵢ eᵢ′/eᵢ + γ Λ₀` (`eᵢ ∈ K`, `γ′ = 0`). Proof: at a normal prime `q` (`q ∤ Δq`) a
+  pole of `v` of order `k` gives one of order `k + 1` of `Δv` that nothing cancels (`regular_special`
+  does the same at `q₀`, where the order stays `k` and the leading coefficient solves a homogeneous
+  equation), and the residue `∑ cᵢ ord_q(uᵢ)` at `q` must vanish.
+* **`Differential.theta_liouville`**: the same for an ambient differential field `L ⊇ K`, `θ ∈ L`
+  transcendental with `θ′·Gd(θ) = Gn(θ)`, `(P(θ))′ = η P(θ)`, `P = p q₀^μ`: a Liouville form of
+  `Fp(θ)` with `uᵢ, v ∈ K⟮θ⟯` and constants `cᵢ ∈ K` gives
+  `Gd·Fp = Δw + Gd·C(∑ cᵢ eᵢ′/eᵢ + γ (η − p′/p)/μ)`.
+* `Th233.rde_of_form`, `const_of_form`, `top_ratio`, `natDegree_le_of_dl`: for
+  `G = Δw + Gd·C(r)`, `deg w ≤ deg G − deg Gd` unless `w` is constant, the coefficient `wᵢ` solves
+  `b′ + i·(Gn_{ν+1}/Gd_ν)·b = (G − Δ(higher terms))_{ν+i}/Gd_ν` and
+  `Gn_{ν+1}/Gd_ν = (η − pₙ′/pₙ)/n` (`ν = deg Gd = n − 1`, `pₙ` the leading coefficient of `P`): the
+  homogeneous equation has no solution (it would give one of `y′ = iηy` after the `n`-th power), so
+  each `wᵢ`, `i ≥ 1`, is unique.
+
+### Irreducibility (`Mixed/ThetaIrr233.lean`)
+
+**`Th233.irr_const_add_x`**: `k` a field, `K = k(x)` (`x` transcendental, every element a quotient
+of polynomials in `x`), `α ∈ k[Y]` monic of degree ≥ 1, `d ≠ 0`: `α(Y) + d·x` is irreducible in
+`K[Y]`. (`α(Y) + d X ∈ k[X][Y]` is primitive; exchanged it is `d X + α(Y) ∈ k[Y][X]`, of degree one
+with a unit leading coefficient, irreducible; Gauss's lemma.) This is what makes the answer hold
+for every field of constants: the constant term of `α` absorbs `c`.
+
+### The decision (`Mixed/ThetaDec233.lean`, `Mixed/ThetaTower233.lean`, `Mixed/ThetaRead233.lean`)
+
+* `T233.thGate` (codes): `c₁ ≠ 0`, `Gd ≠ 0`, a Bezout identity for `Gd`, `Gn` (proposed, checked),
+  `deg P = n ≥ 1`, the denominator of the integrand free of `Y`; `thLoop` for `i = deg … 1` asks the
+  solver `slv` for `wᵢ`; `thFin` checks `Gd·Fp − ΔW = Gd·r` exactly and returns `(W, some r)`, or
+  `(W, none)` when the loop stopped or the remainder is not of that form.
+* **`T233.th_E`**: `some (W, some r)` ⇒ `f = (W(θ))′ + r` (no hypothesis on the solver).
+  **`T233.th_form`**: if `slv` refuses only when the equation has no solution, `P = κ q` with `q`
+  monic irreducible and `κ` a nonzero constant, and `f` has a Liouville form over `K⟮θ⟯`, then the
+  answer is `some (W, some r)` and `r = b₀′ + ∑ cᵢ eᵢ′/eᵢ + γη` over `K`.
+* Over the tower: **`thT`** with `slvT` = `prdeC` on `⟨(i/n)·a, [(−i/n, pₙ)]⟩` (`slvT_none`:
+  `MSpecs.rde`); `MTower.thT_E`; **`MTower.thT_nec`** — an elementary integral of `f` over the tower
+  extended by `θ` (`T.exists_lift`, `liouville_strong` over `F_{m+1}⟮θ⟯ = F_m⟮θ⟯`) gives
+  `some (W, some r)` with `HasElementaryIntegral r` (the term `γη = (γa)′`); `thT_not`, `thT_iff`,
+  **`thT_decides`** (`elMWFR` on `r` as a code of level `m + 1`), `thT_pos`.
+* The gate for N, `thIrr`: level 0, the base a line, `P = κ(α(Y) + c + d·x)` read on the codes
+  (leading coefficient nonzero, coefficients of `Yʲ`, `j ≥ 1`, of derivative zero, constant term
+  with a nonzero derivative and a zero second derivative); **`MTower.thIrr_spec`**.
+* **`Front.frontThG`**, **`frontThG_sound`**, `frontThGLine_sound`: the coefficients as typed
+  (`EE` lists, a223's `nkR_vals`); `HasElementaryIntegral (∑ eⱼθʲ / ∑ dⱼθʲ) ↔ b = true` for every
+  root `θ` generating the field, for every display function.
+
+### The command line
+
+`a233ThetaText` (`CLI/Th233.lean`) reads the input with a223's `a223Read`, asks for one node
+`exp(a)` and a denominator without `y`, and prints `W(y)` and the pieces of `∫ r` or the N answer.
+`Main.answer` calls it after a211's route when the lines so far start with `unsupported`,
+`outside the class` or `no answer` and the input has one ` where `: own thread, `RTB_MS233`
+(5000 ms; `--no-limit`: none). No answered input changes; a refused `where` input pays the reading
+(`a223Read`) and, with one exponential node and no `y` in the denominator, the decision itself
+(the refusals of the table below: same times as before within the noise of the loaded VM).
+
+| input (`where y^3 + y = x + exp(x)` unless stated) | before | after (VM) |
+|---|---|---|
+| `y` | unsupported, 0.3 s | N, 0.34 s |
+| `y^2` | unsupported | N, 0.35 s |
+| `x*y` | unsupported | N, 0.32 s |
+| `y/x` | unsupported | N, 0.30 s |
+| `exp(x)*y` | unsupported | N, 0.35 s |
+| `y where y^5 + y = x + exp(x)` | unsupported | N, 0.37 s |
+| `y where y^3 + y = x + exp(x^2)` | unsupported | N, 0.30 s |
+| `y where 2*y^3 + y = x + exp(x)` | unsupported | N, 0.31 s |
+| `y*(1 - exp(x)) + x^2*exp(x) where y^3 + y = x - exp(x)` | unsupported | E, 0.45 s |
+| `y^6 + 2*y^4 + y^2 - 2*x*y^3 - 2*x*y` (`= e^{2x}`) | unsupported | E, 0.9 s |
+| `y/x where y^3 - y*exp(x) = x` | unsupported, 0.4 s | unsupported, 0.4 s |
+| `y where y^3 + y^2 = x^2*exp(x)` | unsupported, 0.3 s | unsupported, 0.3 s |
+
+Hand check of the flagship: `P = θ³ + θ − x`, `Gd = 3θ² + 1`, `Gn = θ³ + θ − x + 1`. For `f = θ`:
+the top equation gives `w₁ = 3` (`Δ(3θ) = 3θ³ + 3θ − 3x + 3`, `Gd·θ = 3θ³ + θ`), the remainder
+`−2θ + 3x − 3` is not `Gd·r`: N.
+
+### What is not done
+
+1. `y³ − y eˣ = x`: the coefficient of `t` has `Y`, `t = (θ³ − x)/θ` is a rational function of `θ`;
+   the special primes are then the factors of numerator and denominator of `t` (two places at
+   infinity of the curve over `t`), and `liouville_theta` needs the form with several special
+   primes and their relation `∑ μ_q Λ_q = η Gd`. Not written.
+2. `y³ + y² = x² eˣ`: `P = (θ³ + θ²)/x²` has two prime factors `θ`, `θ + 1`: the Liouville form has
+   `γ₁Λ₁ + γ₂Λ₂` and the Risch equations at the top are the same, but the final step is a problem
+   in two constants. Not written. Both inputs stay the fast refusals they were.
+3. `y` in the denominator of the integrand: the Hermite reduction at the normal primes of `K[θ]`
+   under `Δ` and the residue criterion (Rothstein–Trager in `θ`), and the polar part at `q₀`.
+   `liouville_theta` is stated for a polynomial `G` only.
+4. "Not elementary" above level 0, over a base curve that is not a line, or for `P` not of the form
+   `κ(α(Y) + c + d x)`: `th_form` and `thT_nec` are proved for any level with the irreducibility of
+   `P/κ` as a hypothesis; only the certificate is missing (`thIrr` is `false` there, so the tool
+   gives "elementary" answers only, by `thT_pos`). Without irreducibility the Risch equations of
+   `rde_of_form` are still forced (they do not use it), so an N at a refusal of the solver could be
+   proved for every `P` from a version of `liouville_theta` with several special primes and a
+   degree bound on `∑ γ_q Λ_q`; not done.
+5. `Gd`, `Gn` not coprime (the gate refuses), a curve of degree ≥ 2 in `t`, a logarithm on top
+   (a193's front end decides `y where y^3 + y = x + log(x)`; `Δ P = η Gd` there, no special prime).
+6. The two-node case (w022): not started.
+
+<!-- a231: continues notes/survey208.md (rows 270–285, "trigonometric functions of these
+arguments") and a198's section of notes/survey194.md (line 779). Append to notes/survey208.md. -->
+
+## a231 — T5: trigonometric functions of tower arguments, the N side
+
+### What was missing
+
+The trigonometric deciders up to a211 read `sin u`, `cos u` through `t = exp(i u)` and then need
+a decider of the read expression. The available ones take `u` a polynomial in `x`
+(`tDecide`…), `u ∈ ℚ(x)[t₁]` with ONE generator (`tDecideAE`, shapes `expArgExp`/`expArgPrim` of
+`Tower.decide3`), or produce only "elementary" (a211's exact derivatives). An argument in two or
+more generators (`exp(x) + exp(x^2)`, `x log x + exp(x)`) had no decider at all, so every
+non-elementary input of that kind was refused.
+
+### The decider
+
+*Complex coefficients without a new tower.* `MTower Fc ks Cc L` is coded over ℚ; `i` is a
+constant of the field (`Cc = constants L` in `natTower_aux`, which makes no assumption on the
+constants), but no code has the value `i`. `CField.cplx` (`Mixed/CplxModel231.lean`) makes a
+computable model of the same field on pairs of codes, `(a, b) ↦ sem a + κ sem b`, valid as soon
+as `sem a + κ sem b = 0 → sem a = 0 ∧ sem b = 0`; for a tower that is `MTower.pair_inj`
+(`Mixed/TrigTopCore231.lean`): a relation `a + κ b = 0` with `b ≠ 0` would make `κ = −a/b` a
+constant in the image of the codes, i.e. a rational number (`mrel_complete`/`hom_const`), and
+`κ² = −1` has no rational solution (`no_rat_sqrt`).
+
+*The Risch equation at the top level.* For `g = i n u′`, of degree `≥ 1` in the last generator
+`θ` (so there is no cancellation: `deg(g y) > deg(y′)`), and `c = A/D` with coefficients in the
+level below: `rdeTop` (`Mixed/TrigTopEq231.lean`) is `GPoly.rdeNC` — division from the top —
+for `θ` a logarithm (`rdeP`), and the same after splitting the powers of `θ` for `θ` an
+exponential (`rdeE`, `Mixed/TrigTopRde231.lean`). `MTower.rdeTop_iff`: a solution exists in
+`F(k+1)` iff `rdeTop` returns one. (The generic statements `rdeP_sound/complete`,
+`rdeE_sound/complete` are for any `CField` model.)
+
+*The level `t = e^{iu}`.* `MTower.trigTop_sound` (`Mixed/TrigTopDecide231.lean`): for a tower of
+height `k + 1`, `τ′ = κ u′ τ`, `L = F(k+1)(τ)`, and an answer `trigTopD … = some b`,
+`HasElementaryIntegral (c₀ + Σ (Aⱼ/Dⱼ) τʲ) ↔ b = true`. Proof: `expGen_decides` (a generic
+exponential level over any base, `Mixed/ExpGen.lean`) with the transcendence of `τ` and the
+absence of new constants from `hom_const` applied to the certificate `indepOK`; the term without
+`τ` by `elM` (`elM_decides_any`).
+
+*Expressions.* `lau` (`Mixed/TrigTopLau231.lean`) normalises an expression of `Uni.UE` to a
+Laurent polynomial in `τ = exp(κ b)` with coefficients `re + κ im` (`lau_val`); `trigTopU`
+(`Mixed/TrigTop231.lean`) compiles `b`, the coefficients and the constant term in the natural
+tower of the nodes (`toEEt`, `comp`), requires the denominator of `b` in the last generator to
+be constant (`bPoly`) and the imaginary part of the constant term to be zero as a code
+(`GPoly.isZero` on its numerator, proved), and calls `trigTopD`.
+`trigTopU_ok : UOK (trigTopU b pre N)`. On `sin`, `cos`: `tDecideTop_spec`
+(`Mixed/TrigTopSpec231.lean`, through `runTrigG_spec`).
+
+*Tool.* `a231TrigTopText` (`CLI/Trig231.lean`): the input as a211 reads it (`exp(k b)` as
+`exp(b)^k`; the reading and its germ-field line printed), each node of the argument tried as the
+last generator (the other nodes first, by `pre`), `N = 12` for `elM`. One hunk of `Main.lean`
+after a211's (and after a231b's), on lines "unsupported"/"outside the class"/"no answer", only
+when the syntactic gate `a231GateS` passes, in its own thread for at most 2.5 s.
+
+### What it decides, and what it does not
+
+Decided (see `newvectors.txt`; all refused before in the four modes): `sin(exp(x)+exp(x^2))`,
+`sin(x*log(x)+exp(x))`, `sin(log(x)*exp(x))`, `cos(x*exp(x)+log(x))/x`, `sin(exp(x)+log(x))^2`,
+`sin(log(log(x))+exp(x))`, `sin(exp(exp(x))+log(x))`, `sin(exp(x)+log(x))/(exp(x)+1)` — N; and
+three exact derivatives that a211's proposer does not find — E.
+
+Of the targets of T5 (survey208:270–285): t018 and r4004 are decided by the two cheap readings
+(a231b, below). None of g020, o034, o040, o049, w148, w157, w175, w177, o048, t081, w140, w176
+is decided by this decider: they are radicals of trigonometric functions (o034, o040, o049, w148,
+w157, w175, w177, o048: the radical is over the level `τ`, a curve over the tower — a220/a222's
+side), a quotient in two different arguments (w140, w176), `tan` of `log(x²+1)/2` as one fraction
+(t081: a denominator in `τ`), or `sin` of an argument with a square root (g020). The decider
+covers the case stated in the task that had no decider — `u` in several generators — for
+Laurent polynomials in one `τ`.
+
+Not covered, in order of expected value:
+1. **Denominators in `τ`** (`tan(u)`, `1/(cos u + 2)`): needs the Hermite/residue part at the
+   level `τ` over the pair model (the generic `expGen` has it only for Laurent polynomials).
+2. **Several trigonometric arguments** (`sin(exp(x)+exp(x^2)) + cos(x*log(x))`, w140): each
+   `e^{iu_j}` a level over the previous ones; the pair model would have to be iterated (the
+   coefficients of the second level are no longer in a real tower).
+3. **`u` not a polynomial in the last generator, or `u′` of degree 0 in it**
+   (`sin(log(x + log(x)))`, `cos(log(x^2+1))·exp(x)` with `θ = exp x`): the cancellation /
+   non-polynomial cases of the Risch equation over the pair model. (`u = log v` alone is
+   `τ = v^i`, decided before by `tDecideAE` for one generator.)
+4. **Two slow non-answers** found while testing (derivatives with `1/(x²+1)` coefficients over
+   `x log x + exp x`, and with `log(x)^3` over `exp(x) log x`; `work/cand2.txt` lines 5, 7): the
+   route does not finish in its 2.5 s (it did not finish in 15 minutes interpreted); cause not
+   identified (suspect: `elM` on the constant term or coefficient growth in `rdeNC` over
+   fractions). They were not instant refusals before (2.5 s and 4.3 s) and now take about 2.5 s
+   more.
+
+### a231b: the two cheap readings
+
+* t018, `tanh(log(x) + 1)*tanh(2*log(x) + 2)/x`: `exp(k log x + c) = e^c x^k`.
+  `Uni.llDecide_spec` (`Mixed/LogLin231b.lean`): every node without `x` or `exp(k log x + c)`,
+  `k` an integer ⇒ the value is in `K(x)` ⇒ elementary. No `Gen` hypothesis.
+* r4004, `cos(3*x + 2)^3/sin(6*x + 4)^(11/2)`: the base `3x + 2` from `polyBase`, `sin(k b)`,
+  `cos(k b)` written by `csT k` (`csT_val`), then `Uni.subTXG` (`subTXG_spec`). The
+  identification of `sin(k u)` with the addition formula is not inside the theorem; it is stated
+  on the answer line (as `PE.toTE` does for `k x`).

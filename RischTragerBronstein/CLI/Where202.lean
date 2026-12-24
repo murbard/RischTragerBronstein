@@ -59,6 +59,28 @@ def PE.a202EE : PE → Option EE
   | .log .x => some (.log .x)
   | _ => none
 
+/-- (a232) **The antiderivative of a reading that is an expression in exponentials and
+logarithms**: when the answer `r` of the reference function is *elementary* without
+antiderivative and the total integrator `Front.integrateTF` answers on the tree of `pe`
+(`lineTotal`: `integrateTF_some`, and `integrateTF_some_nat` in any field in which the nodes are
+exponentials and logarithms of their arguments), its answer `elementary; tower: …` with its
+certificate line replaces the line `elementary`; the lines of `r` are kept. Nothing is searched:
+the integrator is total on the certified class, and `r` is returned unchanged outside it. -/
+def a232TowerAnti (pe : PE) (r : List String) : List String :=
+  if !r.contains "elementary" || r.any (fun (l : String) ↦
+      l.startsWith "[certified: decision and antiderivative" ||
+      l.startsWith "[certified antiderivative") then r
+  else
+    match pe.toEE.bind fun e ↦ lineTotal e true with
+    | some (l0 :: ls) =>
+      if l0.startsWith "elementary" then
+        r.flatMap fun (l : String) ↦
+          if l == "elementary" then
+            "elementary; antiderivative of the reading, in the variable written x; tower:" :: ls
+          else [l]
+      else r
+    | _ => r
+
 /-- (a202) **A curve `log x = Q(y)` read in the variable `y`** (`1/(x*y) where y^3 + y =
 log(x)`): `x = exp(Q(y))`, `dx/dy = exp(Q(y)) Q′(y)`; the integrand times `dx/dy`, an expression
 in `u = y` (written `x`) and `exp(Q(u))`, is the reading `Uni.LS202.lsRead` (checked: the parsed
@@ -85,6 +107,7 @@ def a202LogSwapText (s : String) (search : Bool := true) (cert : Bool := true)
         let r := refTextE (.ok pe') search cert bud
         if !(r.any fun (l : String) ↦ l.startsWith "elementary" ||
             l.startsWith "not elementary") then none
+        let r := a232TowerAnti pe' r
         let Qs := polyStr Q
         let dQs := polyStr (CPoly.trim (CPoly.deriv Q))
         pure ((s!"read in the variable y (written x below): the curve is log(x) = {Qs} in y, " ++

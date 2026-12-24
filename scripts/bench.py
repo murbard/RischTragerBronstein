@@ -66,6 +66,32 @@ def answer_line(out):
     return "(no answer line)"
 
 
+ANTI = ("[certified: decision and antiderivative", "[certified antiderivative:")
+
+
+def has_anti(out):
+    """(a232) Does an elementary answer come with its antiderivative? A tag of `ANTI` on the
+    answer itself (indented by two spaces). When the answer is a sum of parts decided apart
+    (`  part k: <expr>: elementary`, the lines of a part indented by four spaces), a tag inside
+    a part covers that part alone: the answer is complete only if every part has one, or the
+    answer itself has one. (Before a232 a tag anywhere counted, so a sum with the
+    antiderivative of one part was counted complete.)"""
+    top, parts, cur = False, [], None
+    for l in out.splitlines():
+        if l.startswith("  part ") and l.rstrip().endswith(": elementary"):
+            cur = [False]
+            parts.append(cur)
+        elif l.startswith("    ") and cur is not None:
+            if any(t in l for t in ANTI):
+                cur[0] = True
+        else:
+            if l.startswith("  ") and not l.startswith("   "):
+                cur = None
+            if cur is None and any(t in l for t in ANTI):
+                top = True
+    return top or (bool(parts) and all(p[0] for p in parts))
+
+
 ok = bad = slow = unk = full = eonly = chg = outside = 0
 tsum = 0.0
 worst = (0.0, "")
@@ -90,8 +116,7 @@ for line in open(path, encoding="utf-8"):
         if old != got:
             changed.append((want, old, got, f, answer_line(out)))
     if "[certified" in out:
-        if got == "N" or "[certified: decision and antiderivative" in out \
-                or "[certified antiderivative:" in out:
+        if got == "N" or has_anti(out):
             full += 1
         else:
             eonly += 1

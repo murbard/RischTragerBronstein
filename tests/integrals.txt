@@ -7322,3 +7322,108 @@ E | (1 + 2*log(x)/x)/(x + log(x)**2) + (x/(sqrt(x**2 + 1)*(log(x) + 2)) - sqrt(x
 N | (log(x) + 1)/sqrt(x**2*log(x)**2 + 1) + exp(x)*log(x)
 N | (log(x) + 1)/sqrt(x**2*log(x)**2 + 1) + x*tan(x)
 N | (log(x) + 1)/sqrt(x**2*log(x)**2 + 1) + exp(x**2)
+
+# a232
+E | exp(x)/sqrt(exp(2*x)+4)
+E | exp(2*x)/sqrt(exp(4*x)+1)
+E | exp(x)/sqrt(exp(2*x)+exp(x)+1)
+E | 3*exp(x)/sqrt(4*exp(2*x)+9)
+E | exp(-x)/sqrt(exp(-2*x)+1)
+E | exp(x)/sqrt(exp(2*x)-1)
+E | exp(x)/sqrt(exp(2*x)+3*exp(x)+1)
+E | (exp(8*x)-4*exp(4*x)-2*exp(2*x))/((exp(4*x)-2)*sqrt(exp(8*x)+2*exp(6*x)+2))
+E | 5*(exp(4*x)-4*exp(2*x)-2*exp(x))/(3*(exp(2*x)-2)*sqrt(exp(4*x)+2*exp(3*x)+2))
+E | 3*(2*x*exp(x) - x - 2*exp(x) + 2)/((exp(x) - 1)*sqrt(x^2 + exp(2*x) - exp(x)))
+E | -(8*x*exp(x) - 6*exp(x) - 2)/((4*x - 1)*sqrt(x + exp(2*x) + exp(x)))
+E | (-exp(-5*x)-2*exp(-4*x)+6*exp(-2*x)+3*exp(-x))/((exp(-4*x)+3)*sqrt(2*exp(-3*x)+3*exp(-2*x)+2*exp(-x)-2))
+E | (4*exp(6*x)-46*exp(4*x)+110*exp(2*x))/((4*exp(4*x)-25*exp(2*x)+38)*sqrt(4*exp(6*x)-32*exp(4*x)+80*exp(2*x)-60))
+E | (2*x + 4*exp(2*x) + 1)*exp(2*x)/(2*sqrt((x*exp(2*x) + exp(4*x) - 1)^2 + 1))
+E | 1/(x*(y + 2)) where y^3 + y = log(x)
+E | y^2/(x*(y - 1)) where y^3 + 2*y = log(x)
+E | (y + 3)/(x*y) where y^5 + y = log(x)
+E | 1/(x*(y^2 + 4)) where y^3 + y = log(x)
+
+# a233: where-curves of degree one in one exponential, exp(a) = P(y): the decision in the variable y
+# (frontThG, frontThGLine_sound); integrands polynomial in y; refused before ("unsupported: a curve of degree 3 in y ...")
+N | y where y^3 + y = x + exp(x)
+N | y^2 where y^3 + y = x + exp(x)
+N | x*y where y^3 + y = x + exp(x)
+N | y/x where y^3 + y = x + exp(x)
+N | y^3 where y^3 + y = x + exp(x)
+N | exp(x)*y where y^3 + y = x + exp(x)
+N | y^4 where y^3 + y = x + exp(x)
+N | y where y^5 + y = x + exp(x)
+N | y where y^3 + y = 2*x + exp(x)
+N | y where y^3 + y = x + exp(2*x)
+N | y where y^3 + y = x + exp(x^2)
+N | y where y^4 + y^2 + y = x + 1 + exp(x)
+N | x*y^2 where y^3 - 2*y = 1 - x + exp(-x)
+N | y + exp(x)/x where y^3 + y = x + exp(x)
+N | (y^3 + y - x)/x where y^3 + y = x + exp(x)
+N | y where y^3 + y = x - 3*exp(x)
+N | y where 2*y^3 + y = x + exp(x)
+N | x*y where y^3/2 - y = 3*x - exp(x)/5
+N | y*(exp(x)+1) + x*exp(x) where y^3 + y = x - exp(x)
+N | y^2 + x*exp(x) where y^5 - y^2 = x + exp(x)
+N | (x^2 + 1)*y^2 - y where y^3 + 3*y = 2 - x + exp(3*x)
+E | x*exp(x)*y^0 where y^3 + y = x + exp(x)
+E | exp(x)*y^0 where y^3 + y = x + exp(x)
+E | y*(exp(x)+1) + x*exp(x) where y^3 + y = x + exp(x)
+E | exp(x)^2 + y^0 where y^3 + y = x + exp(x)
+E | y^3 + y where y^3 + y = x + exp(x)
+E | y^3 + y - x where y^3 + y = x + exp(x)
+E | x*(y^3 + y - x) where y^3 + y = x + exp(x)
+E | y^6 + 2*y^4 + y^2 - 2*x*y^3 - 2*x*y where y^3 + y = x + exp(x)
+N | x^2*exp(x) + y^5 where y^5 + y = x + exp(x)
+E | y*(1 - exp(x)) + x^2*exp(x) where y^3 + y = x - exp(x)
+N | y^2*(2*x*exp(x^2) + 1) + exp(x^2) where y^3 + y = x + exp(x^2)
+N | y*(2*exp(2*x) + 1) + y^3 where y^3 + y = x + exp(2*x)
+N | exp(x)*y^0/3 + y^3 where 2*y^3 + y = x + exp(x)
+
+# a231: sines and cosines of an argument in several generators of a tower of exponentials and
+# logarithms (Uni.TT231.trigTopU_ok: both answers theorems); undecided before a231 in the four modes
+N | sin(exp(x)+exp(x^2))
+N | sin(x*log(x)+exp(x))
+N | sin(log(x)*exp(x))
+N | cos(x*exp(x)+log(x))/x
+N | cos(exp(x)+log(x))
+N | cos(exp(x)+log(x))/x
+N | sin(exp(x)+log(x))^2
+N | x*sin(exp(x)+exp(x^2))
+N | cos(x*log(x)+exp(x))/x
+N | sin(log(x)^2+exp(x))
+N | cos(exp(x)*log(x)+x)*log(x)
+N | sin(log(log(x))+exp(x))
+N | sin(exp(exp(x))+log(x))
+N | sin(exp(x)+log(x))/(exp(x)+1)
+N | exp(x)*cos(exp(x)+log(x))
+N | sin(exp(x)+log(x))*cos(exp(x)+log(x))
+E | -2*x^2*exp(x^2)*sin(exp(x) + exp(x^2)) - x*exp(x)*sin(exp(x) + exp(x^2)) + 4*x*exp(x^2)*log(x)*sin(exp(x) + exp(x^2))*cos(exp(x) + exp(x^2)) + 2*exp(x)*log(x)*sin(exp(x) + exp(x^2))*cos(exp(x) + exp(x^2)) + cos(exp(x) + exp(x^2)) + sin(exp(x) + exp(x^2))^2/x
+E | 2*x*exp(x)*sin(x*log(x) + exp(x))*cos(x*log(x) + exp(x)) + 2*x*log(x)*sin(x*log(x) + exp(x))*cos(x*log(x) + exp(x)) + 2*x*sin(x*log(x) + exp(x))*cos(x*log(x) + exp(x)) - exp(x)*log(x)^2*sin(x*log(x) + exp(x)) - log(x)^3*sin(x*log(x) + exp(x)) - log(x)^2*sin(x*log(x) + exp(x)) + sin(x*log(x) + exp(x))^2 + 2*log(x)*cos(x*log(x) + exp(x))/x
+E | 3*x*exp(x)*sin(exp(x) + log(x))^2*cos(exp(x) + log(x)) + 3*exp(x)*log(x)*sin(exp(x) + log(x))^2*cos(exp(x) + log(x)) + sin(exp(x) + log(x))^3 + 3*sin(exp(x) + log(x))^2*cos(exp(x) + log(x)) + 3*log(x)*sin(exp(x) + log(x))^2*cos(exp(x) + log(x))/x + sin(exp(x) + log(x))^3/x
+N | 2*log(x)/x*sin(exp(x)+log(x)) + log(x)^2*(exp(x)+1/x)*cos(exp(x)+log(x)) - x*(exp(x)+1/x)*sin(exp(x)+log(x))
+# a231 (sub-agent a231b): exp/tanh/... of k log x + c read as rational functions (Uni.llDecide_spec); sines and
+# cosines of integer multiples of one polynomial argument (Uni.subTXG_spec, the reading stated on the answer line)
+E | tanh(log(x) + 1)*tanh(2*log(x) + 2)/x
+E | cosh(2*log(x)-1/2)/(x^2+1)
+E | exp(3*log(x)+2)/(exp(-log(x)+1)+x)
+E | tanh(log(x)+1)^2
+E | exp(2*log(x)+exp(1))/(x+1)
+E | coth(2*log(x)+3)*x
+E | sech(log(x)-1)^2
+E | coth(log(x)-1)/x^2
+E | sinh(2*log(x)+1)/(x+2)
+E | 1/(x+cosh(log(x)+1))
+E | csch(log(x)-3)/(x+1)
+E | cos(3*x + 2)^3/sin(6*x + 4)^(11/2)
+E | cos(5*x-1)^3/sin(10*x-2)^(7/2)
+E | cos(x-3)^3/sin(2*x-6)^(5/2)
+E | cos(2*x+1)^5/sin(4*x+2)^(7/2)
+E | sin(3*x+2)^3/sin(6*x+4)^(5/2)
+E | cos(7*x+3)^3/sin(14*x+6)^(3/2)
+E | sin(2*x+6)^(3/2)/cos(x+3)^5
+E | cos(x/3+1)^3/sin(2*x/3+2)^(7/2)
+E | cos(x+1)/sin(2*x+2)^(5/2)
+E | sin(x-4)^5/sin(2*x-8)^(9/2)
+E | cos(4-2*x)^3/sin(8-4*x)^(7/2)
+E | atan(sin(x+1))*sin(2*x+2)

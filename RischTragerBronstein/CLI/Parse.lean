@@ -335,6 +335,7 @@ import RischTragerBronstein.Mixed.RadTransShare225
 import RischTragerBronstein.Mixed.NestFlagsShare225
 import RischTragerBronstein.Mixed.AntiPropInv225
 import RischTragerBronstein.Mixed.NestAnti221
+import RischTragerBronstein.CLI.Anti10
 /-!
 # Text input for the integrator
 
@@ -9213,15 +9214,16 @@ pair `(S_T, Y₀)`, defined over `ℚ`): `U = p + q θ` vanishing on it found by
 `ℚ`, `e = c (U′/U − Ū′/Ū)/2 + e′` checked in normal forms. The field of the poles is never built.
 Tried after `constTrace?`. -/
 def PE.constRelM? (p : PE) (u : Uni.UE) : Option (List String) := do
-  let b ← Uni.uDecideRelMX u
-  pure [s!"integrand = {p.str}, an expression in the exponentials of x",
-    if b then "elementary" else "not elementary",
+  let bA ← Uni.RA232.uRelMXA u
+  pure (s!"integrand = {p.str}, an expression in the exponentials of x" ::
+    Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
+      "Uni.RA232.uRelMXA_anti (uRelMXA_fst: the decision is that of uDecideRelMX)" ++ [
     "[certified decision: the value of uDecideRelMX on the expression with exp(k*x) the k-th " ++
       "power of exp(x): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), U " ++
       "vanishing on a pole orbit given by a Mumford pair over Q (proposed by relPropM: linear " ++
       "algebra over Q modulo the orbit's polynomial, untrusted), checked in normal forms " ++
       "reduced by the relation of the radical (relCheck_iff, lgUE_hei); e' = 0, or decided by " ++
-      "rtDecideE, uDecideS or uDecideTw (relRun_spec, uDecideRelM_ok, uDecideRelMX_spec)]"]
+      "rtDecideE, uDecideS or uDecideTw (relRun_spec, uDecideRelM_ok, uDecideRelMX_spec)]"])
 
 /-- (a109) **A constant curve, elementary by a sum of Mumford pairs with multiplicities**
 (`Uni.uDecideRelMNX`): several pole orbits `Sₖ = 0` (rational poles among them) whose ordinates
@@ -9230,16 +9232,17 @@ lift of each `Yₖ`, the Chinese remainder theorem), `U = p + q θ` vanishing on
 algebra over `ℚ` (all untrusted), `e = c (U′/U − Ū′/Ū)/2 + e′` checked in normal forms. Tried after
 `constRelM?`. -/
 def PE.constRelMN? (p : PE) (u : Uni.UE) : Option (List String) := do
-  let b ← Uni.uDecideRelMNX u
-  pure [s!"integrand = {p.str}, an expression in the exponentials of x",
-    if b then "elementary" else "not elementary",
+  let bA ← Uni.RA232.uRelMNXA u
+  pure (s!"integrand = {p.str}, an expression in the exponentials of x" ::
+    Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
+      "Uni.RA232.uRelMNXA_anti (uRelMNXA_fst: the decision is that of uDecideRelMNX)" ++ [
     "[certified decision: the value of uDecideRelMNX on the expression with exp(k*x) the " ++
       "k-th power of exp(x): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), U " ++
       "vanishing on a sum of pole orbits with multiplicities, a Mumford pair over Q (proposed " ++
       "by relPropMN: Hensel lifts, the Chinese remainder theorem and linear algebra over Q, " ++
       "untrusted), checked in normal forms reduced by the relation of the radical " ++
       "(relCheck_iff, lgUE_hei); e' = 0, or decided by rtDecideE, uDecideS or uDecideTw " ++
-      "(relRun_spec, uDecideRelMN_ok, uDecideRelMNX_spec)]"]
+      "(relRun_spec, uDecideRelMN_ok, uDecideRelMNX_spec)]"])
 
 /-- (a122) **A constant curve, elementary by a torsion relation read off the residues**
 (`Uni.uDecideRelTX`): every pole orbit `Sₖ` (rational poles included) carries ordinates `±Yₖ(t)`
@@ -9251,9 +9254,10 @@ remainder theorem, linear algebra over `ℚ`; all untrusted); checked:
 nonzero; *elementary* when the remainder `e′` is `0`, else the remainder decided by the tool's
 deciders. Tried before `constRelM?`. -/
 def PE.constRelT? (p : PE) (u : Uni.UE) : Option (List String) := do
-  let b ← Uni.uDecideRelTX u
-  pure [s!"integrand = {p.str}, an expression in the exponentials of x",
-    if b then "elementary" else "not elementary",
+  let bA ← Uni.RA232.uRelTXA u
+  pure (s!"integrand = {p.str}, an expression in the exponentials of x" ::
+    Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
+      "Uni.RA232.uRelTXA_anti (uRelTXA_fst: the decision is that of uDecideRelTX)" ++ [
     "[certified decision: the value of uDecideRelTX on the expression with exp(k*x) the " ++
       "k-th power of exp(x): e = c (U'/U - V'/V), U = p + q sqrt(a), V = p - q sqrt(a), U " ++
       "vanishing on m times the divisor read off the residues, a Mumford pair over Q (proposed " ++
@@ -9262,7 +9266,7 @@ def PE.constRelT? (p : PE) (u : Uni.UE) : Option (List String) := do
       "checked in normal forms reduced by the relation of the radical without inverting U: " ++
       "(e - e') U V = c (U' V - V' U), U V = c0 prod S_k(exp x)^e_k, each S_k(exp x) " ++
       "nonzero (zeroNFK_val, nzNF_ne, relCheckT_iff); e' = 0, or decided by rtDecideE, " ++
-      "uDecideS or uDecideTw (uDecideRelT_ok, uDecideRelTX_spec)]"]
+      "uDecideS or uDecideTw (uDecideRelT_ok, uDecideRelTX_spec)]"])
 
 /-- (a122) **`PE.constRelT?` after a twist by a constant** (`Uni.uDecideRelTK`): `√a = √κ √(a/κ)`
 with `κ` the squarefree part of a constant value of `a` modulo a pole orbit (`kapCandsT`,
@@ -9306,9 +9310,10 @@ def relPE (p : PE) : Option (List String) := do
   -- a radicand with branch points above `exp(b) = 0` and at infinity (`Uni.brGate`): the
   -- same proposals, the remainder decided first by the pole-free deciders, among them
   -- `uDecideKB` (no logarithm at a branch point: a Risch equation)
-  match (if Uni.brGate bU (up.read bU) then Uni.uDecideRelB (up.read bU) else none) with
-  | some b =>
-    pure [hd, if b then "elementary" else "not elementary",
+  match (if Uni.brGate bU (up.read bU) then Uni.RA232.uRelBA (up.read bU) else none) with
+  | some bA =>
+    pure (hd :: Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
+      "Uni.RA232.uRelBA_anti (uRelBA_fst: the decision is that of uDecideRelB)" ++ [
     "[certified decision: the value of uDecideRelB on the expression with exp(k*b) the k-th " ++
       "power of exp(b): e = c U'/U + e' (U = (sqrt(a) - h)/(sqrt(a) + h) proposed by relProp), " ++
       "or e = c (U'/U - V'/V) + e' (U = p + q sqrt(a) proposed by relPropE), untrusted and " ++
@@ -9316,11 +9321,12 @@ def relPE (p : PE) : Option (List String) := do
       "remainder e' has), then e' = 0 or the value on e' of uDecideKP, uDecideKEK, " ++
       "uDecideKB (no pole, a branch point above t = 0: no logarithm, logsIn_branch, and a " ++
       "Risch equation), rtDecideE, uDecideS or uDecideTw (pRun_spec, relRun_ok, " ++
-      "uDecideRelG_ok, uDecideRelE_ok, uDecideRelB_spec)]"]
+      "uDecideRelG_ok, uDecideRelE_ok, uDecideRelB_spec)]"])
   | none =>
-  match Uni.uDecideRelK (fun _ _ _ ↦ none) (up.read bU) with
-  | some b =>
-    pure [hd, if b then "elementary" else "not elementary",
+  match Uni.RA232.uRelKA (fun _ _ _ ↦ none) (up.read bU) with
+  | some bA =>
+    pure (hd :: Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
+      "Uni.RA232.uRelKA_anti (uRelKA_fst: the decision is that of uDecideRelK)" ++ [
     "[certified decision: the value of uDecideRelK on the expression with exp(k*b) the k-th " ++
       "power of exp(b): e = c U'/U + e', U = (sqrt(a) - h)/(sqrt(a) + h) proposed by " ++
       "relProp (h through the points of the curve above the poles; untrusted) and checked " ++
@@ -9328,17 +9334,19 @@ def relPE (p : PE) : Option (List String) := do
       "elementary integral iff the remainder e' has, lgUE_hei), then e' = 0 or the value " ++
       "of uDecideKP (the Manin certificate at the point above exp(b) = 0, then the Risch " ++
       "equation of the remainder), uDecideS or uDecideTw on the remainder (pRun_spec, " ++
-      "relRun_spec, uDecideRelK_spec)]"]
+      "relRun_spec, uDecideRelK_spec)]"])
   | none =>
     -- `U = p + q sqrt(a)`: a multiple of the class of the poles, the orders above `t = 0` and
     -- at infinity free (even degree), Pell units, genus 0 (`Uni.RelPE.relPropE`)
     -- (a88: when the points above a pole need `sqrt(kappa)`, `a(c) = kappa s^2`, the same on
     -- `e[sqrt(a) -> sqrt(a/kappa)]`, `Uni.uDecideKapRel`)
-    match (Uni.uDecideRelXEWK (up.read bU)).orElse fun _ ↦ Uni.uDecideKapRel (up.read bU) with
+    match (Uni.RA232.uRelXEWKA (up.read bU)).orElse fun _ ↦
+        (Uni.uDecideKapRel (up.read bU)).map fun b ↦ (b, none) with
     | none => (((p.constRelT? (up.read bU)).orElse fun _ ↦ p.constRelTK? (up.read bU)).orElse
         fun _ ↦ p.constRelM? (up.read bU)).orElse (fun _ ↦ p.constRelMN? (up.read bU))
-    | some b =>
-    pure [hd, if b then "elementary" else "not elementary",
+    | some bA =>
+    pure (hd :: Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
+      "Uni.RA232.uRelXEWKA_anti (uRelXEWKA_fst: the decision is that of uDecideRelXEWK)" ++ [
     "[certified decision: the value of uDecideRelXEWK (or of uDecideKapRel: the same on " ++
       "e[sqrt(a) -> sqrt(a/kappa)], kappa a rational constant proposed from the values of a at " ++
       "the poles; e[sqrt(a) -> sqrt(kappa) sqrt(a/kappa)] = sqrt(kappa) e[sqrt(a) -> " ++
@@ -9362,7 +9370,7 @@ def relPE (p : PE) : Option (List String) := do
       "keDecideEvW_correct), rtDecideE, uDecideS or uDecideTw, then uDecideKEWK (W0 over " ++
       "Q(sqrt(kappa)), keDecideEvWK_correct) on the " ++
       "remainder, or the same once more on the remainder (pRun_spec, relRun_ok, " ++
-      "uDecideRelE_ok, keDecideEvenG_correct, uDecideRelXEWK_spec)]"]
+      "uDecideRelE_ok, keDecideEvenG_correct, uDecideRelXEWK_spec)]"])
 
 /-- (a88) **The constant curves whose poles are irrational** (`Uni.constRefuse`, an untrusted
 gate): one square root over the powers of `exp x` of a polynomial with rational coefficients of
@@ -17873,6 +17881,12 @@ def a158ExpShiftText (p : PE) (dec : PE → List String) : Option (List String) 
   if g.toUE != some (Uni.RM.readS σ ue) then none
   let r := dec g
   if !a155Decided r then none
+  -- (a232) an antiderivative printed by `dec` is that of `g`: say so on its line
+  let r := r.map fun (l : String) ↦
+    if l == "elementary; antiderivative:" then
+      "elementary; antiderivative of g, in y written x (by the reading, that of the input is " ++
+        (if D = 0 then "" else s!"exp({qStr D}) times ") ++ s!"it at y = x - {qStr σ}):"
+    else l
   pure ((s!"read with x = y + {qStr σ}: the integrand is " ++
       (if D = 0 then "" else s!"exp({qStr D})*") ++ "g(y), g = " ++ g.str ++ " (y written x)") ::
     r ++

@@ -18,6 +18,9 @@ import RischTragerBronstein.CLI.Multi229
 import RischTragerBronstein.CLI.Exact211
 import RischTragerBronstein.CLI.Exact222
 import RischTragerBronstein.CLI.EC210
+import RischTragerBronstein.CLI.Th233
+import RischTragerBronstein.CLI.Read231
+import RischTragerBronstein.CLI.Trig231
 import RischTragerBronstein.CLI.EC218
 
 /-!
@@ -859,6 +862,46 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     else pure (some none)
   if a229R.isNone then late := true
   let lines := (a229R.getD none).getD lines
+  -- (a233) a `where` input refused: a curve of degree one in its one exponential with the
+  -- coefficient of the exponential free of `y` (`exp(a) = P(y)`), the integrand a polynomial in
+  -- `y`: the decision in the variable `y` (`a233ThetaText`, `frontThGLine_sound`), in every
+  -- mode, in its own thread for at most `RTB_MS233` milliseconds (5000; `--no-limit`: no
+  -- limit); `none` at once for any other input
+  let ms233 := ((← IO.getEnv "RTB_MS233").bind String.toNat?).getD 5000
+  let a233R ←
+    if (s.splitOn " where ").length == 2 &&
+        lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+          l.startsWith "outside the class" || l.startsWith "no answer") then
+      if limit then withLimitA ms233 (fun _ ↦ a233ThetaText s) else pure (some (a233ThetaText s))
+    else pure (some none)
+  if a233R.isNone then late := true
+  let lines := (a233R.getD none).getD lines
+  -- (a231b) an input left undecided: exponentials of `k log x + c`, `k` an integer (a rational
+  -- function of `x`; `a231LogLinText`, `Uni.llDecide_spec`), or sines and cosines of integer
+  -- multiples of one polynomial argument (`a231TrigMultText`, `Uni.subTXG_spec`), in every
+  -- mode, in its own thread for at most `RTB_MS231` milliseconds (3000; `--no-limit`: no limit)
+  let ms231 := ((← IO.getEnv "RTB_MS231").bind String.toNat?).getD 3000
+  let a231R ←
+    if lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+        l.startsWith "outside the class" || l.startsWith "no answer") then
+      if limit then withLimitA ms231 (fun _ ↦ a231Text s srch (!nocert))
+      else pure (some (a231Text s srch (!nocert)))
+    else pure (some none)
+  if a231R.isNone then late := true
+  let lines := (a231R.getD none).getD lines
+  -- (a231) an input left undecided: the sine and the cosine of one argument that is a polynomial
+  -- in the last generator of a tower of exponentials and logarithms (`a231TrigTopText`,
+  -- `Uni.TT231.trigTopU_ok`: both answers), only behind the cheap gate `a231GateS`, in every
+  -- mode, in its own thread for at most `RTB_MS231T` milliseconds (2500; `--no-limit`: no limit)
+  let ms231T := ((← IO.getEnv "RTB_MS231T").bind String.toNat?).getD 2500
+  let a231T ←
+    if lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+        l.startsWith "outside the class" || l.startsWith "no answer") && a231GateS s then
+      if limit then withLimitA ms231T (fun _ ↦ a231TrigTopText s)
+      else pure (some (a231TrigTopText s))
+    else pure (some none)
+  if a231T.isNone then late := true
+  let lines := (a231T.getD none).getD lines
   -- (a212) an elementary sum of eigen-terms with a rational part: the antiderivative of the
   -- rational part added (`a212RatAnti`)
   let lines := a212RatAnti lines

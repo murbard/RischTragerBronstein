@@ -1976,3 +1976,82 @@ and this one in turn they behave the same); details in a222's final-report.md.
 * **Time of the new answers**: the route runs after the whole chain. w474 takes 11.3 s on the VM,
   of which the route is 3.3 s; w497 20 s (route 6 s, the chain 14 s). The vectors added are the
   ones under 6 s on the VM.
+
+<!-- continues notes/survey194.md (append after the a221 section) -->
+
+## a232 (2026-12-24): antiderivatives read off the certificates of the relation routes; curves `log x = Q(y)`; what the other classes need
+
+Built and measured on the Hyperstack VM, on faf1f18 + a221.diff. Files: `Mixed/RelAnti232.lean`,
+`CLI/Anti10.lean`; edits in `CLI/Parse.lean` (import, six call sites, one label),
+`CLI/Where202.lean` (one function, one call), `scripts/bench.py`.
+
+### 1. Relation routes (`uDecideRelTX` 96, `uDecideRelXEWK` 64, and the five other instances)
+
+* What the decision checks. `relRun D Ls e′ e` is `relCheck e e′ Ls && D e′`; `relCheck` is an
+  equality of normal forms `e = ∑ c D′/D + e′`. For the proposals of `relPropE`/`relPropM`/
+  `relPropMN` the leaf is `dF D F`: `e′ = 0`, or `exactK e′ F` (`e′ = q F′`, the `q` hidden in a
+  cross multiplication), or `D e′`. `uDecideRelT` checks `relCheckT` (a unit `U` and its
+  conjugate) and then runs `uDecideRelE` on the remainder.
+* The theorems. `REL.exactKQ` returns the `q` (`RTX.propQ` on the same normal forms; nothing more
+  is computed) and `exactKQ_isSome` says it answers exactly when `exactK` does; `exactKQ_eq :
+  e = (q F)′`; `relCheck_eq`, `relCheckT_eq` are the identities as equations in the field. The
+  deciders `RA232.uRel…A` return `Option (Bool × Option Anti)`, `Anti = UE × List (ℚ × UE)`;
+  `…_fst` is the equality with the old decider after `.map Prod.fst` (so `UOK`, totality and the
+  call order are inherited, and the tool's decision cannot change), `…_anti` the identity
+  `val e = (val G)′ + ∑ c (val D)′ (val D)⁻¹`. The field of the `_anti` statements is any
+  differential field of characteristic 0 with `x′ = 1` realizing the nodes: no generation
+  hypothesis, no constants hypothesis (they are needed for *not elementary* only).
+* Generic part: `uRelPA P DA` for any proposer `P` and any carrying decider `DA`
+  (`uRelPA_fst`, `uRelPA_aok`), `liftA` (a decider without antiderivative: the second component
+  is `none`), `orA`; a new relation route gets its antiderivative by instantiating these.
+* When the antiderivative is `none`: the remainder was decided by a decider that solves a Risch
+  equation on the curve (`uDecideKEK`, `uDecideKEW`, `uDecideKEWK`, `uDecideKP`, `uDecideKB`)
+  or by `rtDecideE`, `uDecideS`, `uDecideTw`. These do find a solution, but return a `Bool`.
+  Giving them the `…A` shape is the next step for the 5 vectors left (and for the routes
+  `uDecideKEK` etc. called directly).
+* The twist `uDecideKapRel`/`uDecideRelTK` (3 vectors): the relation holds after `√κ`; the
+  antiderivative has coefficients in `ℚ(√κ)`, so `Anti` needs constants `a + b γ` and the
+  statement a field with `γ² = κ` (the argument of `kap_core`, about 150 lines).
+* Census on the VM (189 vectors of the family): 161 decision-only answers now print the
+  antiderivative, 5 do not, 23 are N; no decision changed; total time 102 s → 98.5 s (the
+  A-versions do the same work). All 161 checked by sympy.
+* The reading `x = y + s` of a158 prints the antiderivative of `g(y)`, not of `e^D g`: the line
+  now says so. (A printed antiderivative under a reading is always that of the reading; the
+  checker `checks/check_rel.py` multiplies by `e^D` and substitutes.)
+
+### 2. Curves `c log x = F(y)` (a202), 25 vectors
+
+The reading is an expression in `y` and `exp(Q(y))`, i.e. in the class of the total integrator.
+`a232TowerAnti pe r` replaces the line `elementary` of the reference answer by the answer of
+`lineTotal` when there is one; no search, no clock (33–200 ms measured on the read integrands).
+The answer is in the variable `y`, written `x`, as the reading header says. Checked by sympy from
+the input alone (`checks/check_where.py`). `(y/x + 1)/(3*y^2 - log(x)) where y^3 - y*log(x) = x`
+is not of this shape and stays a decision.
+
+### 3. What the other classes of a221's census need (not done)
+
+* `akcDecideA` (42): correctness is `conic_elem`, an existence theorem on a conic with algebraic
+  constants (a rational parametrization exists, so the integral is elementary); the decision
+  computes no certificate. An antiderivative needs an integrator: the parametrization over
+  `ℚ(α)` explicitly, partial fractions there, and `Anti` with algebraic coefficients.
+* `tDecideT4` (36): the route is `runTrigN t4SumS`; the leaves `t4PairX`/`t4PairL` do check a
+  `GAnti` by `gCheck`, and `gCheck_spec` is an identity, so `t4_el` can be restated as
+  `tf.ev g = (A.v)′ + ∑ c D′/D` over `g4 x v τ₁ i τ₂`. What is long: (i) the same for the
+  Hermite leaves (`hTestE`, `hElCore`), (ii) `t4SumS`/`t4SumP`/`dXP`/`dXH` return `Bool`s through
+  five layers, (iii) the statement lives in `E(i)` with `τⱼ = Cⱼ + i Sⱼ`, so the transport of
+  `runTrigN_spec` has to be redone for an identity, and the printer needs `exp(i b)` back in
+  sines and cosines.
+* `uDecideEulerK` (25): an Euler substitution, then the inner chain; 24 of 25 already try the
+  integrator and print "abandoned after N s" (4 s on the VM). The antiderivative is that of
+  the inner decider pulled back, so it needs the `…A` shape for the whole inner chain.
+* `uDecideS` (41): 16 are the where-curves of §2 (done); the rest are readings (`ueGuard`,
+  `ProdBranch`) whose integrator is abandoned on its clock (log powers, cube roots).
+* By route, where-curves still decision only (a221's census): 10 of degree one in `x`
+  (`linCurveText`), 10 of the a210 tower route, 5 `uDecideKA`, 5 `uDecideKRT`, 3 `chebDecide`,
+  3 `uDecideORX`.
+
+### 4. `scripts/bench.py`
+
+`has_anti`: a tag inside a `part k: …: elementary` block covers that part; an answer is
+complete with a tag at top level or one in every part. On a221's outputs 5 answers counted
+complete are not (two parts, one tag).
