@@ -2229,3 +2229,167 @@ the slow rows. Measured (`work/Box237.lean`): `y³ + eˣ y = eˣ + e²ˣ` 2.6 s 
 **Not done.** `frontNKExpWhy` (a210, `Mixed/FrontNKE210.lean`) is not ported: neither Main nor
 CLI refers to it. `frontNKExpCQ` is not wired into the tool. A completeness proof of the
 candidates of the tool's route (a230 "Not done" 1) is untouched.
+
+<!-- continues notes/survey194.md (append after the a230 section) -->
+
+## a239 (2026-12-24): the answers "elementary" without an antiderivative, counted by route; the exact route, the radical curve and the binomial substitution print what their checks prove
+
+Built and measured on the Hyperstack VM on 05ba615. Files: `Mixed/KAAnti239.lean`,
+`Mixed/RatSubAnti239.lean`, `Mixed/ExactAnti239.lean`, `CLI/Anti239.lean`; three hunks in
+`Main.lean` (one import, the hook at the end of `answerCore0`, the answer of the raced exact
+route in `answerCore`).
+
+### 1. Which route answers the decision-only vectors
+
+`tools/census.py` (scratch directory) runs every vector and keeps the output; the answers that
+`scripts/bench.py` counts as "elementary certified without its antiderivative" are grouped by
+the route named in their first `[certified decision: …]` tag. The count depends on the machine:
+the routes run under clocks, so the speed of the machine changes which route answers (the
+exact route of a222 is raced beside the core). `tests/baseline.txt` has 876; the unmodified
+binary of 05ba615 on the VM of this round (about 2.4 times slower than the baseline run, by
+the total time) gives 906 in the census and 918 in `scripts/bench.py` under load. Census of the
+unmodified binary against the final one, same machine, same hour (old vectors only; all 148
+groups in `checks/route-table.tsv`):
+
+| route (first tag) | without antiderivative before | gained | still without |
+|---|---|---|---|
+| `Uni.NZ222.epDecideG` | 65 | 53 | 12 |
+| `akcDecideA` | 42 | 5 | 37 |
+| `tDecideT4` | 36 | 0 | 36 |
+| `uDecideS` | 27 | 0 | 27 |
+| `uDecideEulerK` | 25 | 0 | 25 |
+| `cbDecideT` | 20 | 0 | 20 |
+| `subTXG` | 19 | 3 | 16 |
+| `uRun0_spec` | 18 | 3 | 15 |
+| `sfDecide` | 18 | 9 | 9 |
+| `Uni.trigSinCosTan` | 17 | 0 | 17 |
+| `kumDecide_spec` | 17 | 10 | 7 |
+| `uDecideHL` | 15 | 10 | 5 |
+| `axQ1` | 14 | 2 | 12 |
+| `axB` | 14 | 0 | 14 |
+| `brDecide` | 13 | 0 | 13 |
+| `nestDecide` | 13 | 4 | 9 |
+| `acsDecide3` | 13 | 1 | 12 |
+| `daDecide` | 13 | 0 | 13 |
+| `tDecideLX` | 12 | 3 | 9 |
+| `uDecideKA` | 12 | 11 | 1 |
+| `cfDecide` | 12 | 0 | 12 |
+| `rexDecide` | 12 | 11 | 1 |
+| `decideExp_spec_subst` | 11 | 0 | 11 |
+| `kumHypMob_spec` | 11 | 0 | 11 |
+| `nestXDecide` | 11 | 2 | 9 |
+| `conicDecide_spec` | 11 | 0 | 11 |
+| `Uni.llDecide` | 11 | 0 | 11 |
+| `linDecide_spec` | 10 | 0 | 10 |
+| `lamDecide` | 10 | 0 | 10 |
+| `decideExpExp_spec_subst` | 9 | 1 | 8 |
+| `rtDecideE` | 9 | 1 | 8 |
+| `asBr` | 9 | 0 | 9 |
+| 116 more groups of fewer than 9 | 357 | 80 | 277 |
+| **all** | **906** | **209** | **697** |
+
+(4 more answers are complete after that were not in this class before — 3 without a
+certificate, 1 display — by timing; none went the other way: the census counts 5473 → 5686
+complete answers on the old vectors.) How the 209 were gained: 55 by `epCert_anti` as the check of the
+deciding route (§2), 25 by `radCert_anti` (§3), 8 by `kum_ratSub_anti` and 1 conic (§4), 116 by
+a certificate of its own (§5: 109 exact, 7 nested radical), 4 by timing alone.
+
+### 2. The exact route (`Mixed/ExactAnti239.lean`)
+
+* What the decision checks. `epDecideG ps e` accepts a proposal `p = (F, R, Ls, hints, S)` when
+  `chk1 p e`: with `L = ∑_{(c,D) ∈ Ls} c D′/D`, either `axCheckG` / `rtCheckG` (the normal forms
+  of `e − L − R` and `F′` cross-multiplied: `e − L − R = q F′` for a rational `q` that the
+  check never names) or `axCheckH` / `rtCheckH` (the identity with `q = 1`, as a polynomial in
+  the inverse of a sum). `chkN` adds the normalization steps `RNG.step`, `RNG.stepD`.
+* The theorems. `axQ222`, `rtQ222` are the two cross-multiplying checks returning the ratio
+  (`RTX.propQ` on the same normal forms: nothing more is computed), with `axQ222_chk`,
+  `rtQ222_chk` (they answer when `axCheckG`, `rtCheckG` do) and `axQ222_eq`, `rtQ222_eq`
+  (`val e − L = q · (val F)′`). `axCheckH_eq`, `rtCheckH_eq` are the equations behind the two
+  other checks (the proof of `axCheckH_hei` stopped one step before it concludes; the file is
+  generated from the repository's proof by `tools/gen_exact.py`, kept in the scratch directory).
+  `chk1A p e : Option ℚ` is `chk1` returning the ratio; `chk1A_dec : chk1A p e = some q →
+  chk1 p e = true`; `epCert p e` asks in addition `gate1 e`, no normalization step applicable
+  (`RNG.step e = none`, `RNG.stepD e = none`) and `R = 0`; `epCert_dec : epCert p e = some _ →
+  epDecideG [p] e = some true`; `epCert_anti : val e = (q · val F)′ + ∑ c (val D)′ (val D)⁻¹`.
+  The field is any differential field of characteristic 0 with `x′ = 1` realizing the nodes.
+* Lean detail worth keeping: two definitions written with the same `match` do not share a
+  matcher, so `rw` between `chk1` and `chk1A` fails with "motive is not type correct"; the proof
+  that works is `cases hL : lgUE …`, `split at h`, `split_ifs with c1 c2 c3` and casts
+  `have c1' : (!gate1 …) = true := c1`.
+* In the tool (`a239ExactPE`): the same reading, gates and proposals as `a222ExactText`; the
+  first of the first eight proposals with a certificate. The exact route is raced beside the
+  core in `answerCore`, so its answer does not pass through the end of `answerCore0`: the
+  second hunk of `Main.lean` is there for that.
+* Not covered: `R ≠ 0` and sums `S` (the antiderivative then needs `ldSum`/`atSum` terms printed
+  from the hints), and an integrand on which a normalization step applies (the proposal is
+  checked against the normalized expression; `RNG.rnRun_ok` relates the two decisions, and the
+  equation between the two values, which the antiderivative needs, is inside its proof and
+  not stated). In the census 12 answers of this route stayed decisions
+  for these reasons or because the clock ran out.
+
+### 3. The candidate on the radical curve (`Mixed/KAAnti239.lean`)
+
+`uDecideKA` and `uDecideHLF` build the tower of the reading (`Prep.run`, `uAuto`), take a
+candidate (`KX.exactCand`: an exact derivative; `HL.hypLogCandF`: a logarithm
+`log((U + V y)/(U − V y))` and the rest) and run `antiCheckR`. `antiCheckR_spec` is what the
+check proves, as an equation: `e = v′ + ∑ c u′/u + ∑ U′ · r(U)/s(U)`. `radCert gen e` returns
+the candidate together with the reading; `radCert_run` says that the decision ran exactly this
+check; `kaCert_dec`, `hlCert_dec` give back the decision; `radCert_anti` is the identity for the
+parsed expression, the radical being `evRaw x (ρ (.root n a))`. In the tool this also answers
+curves given by `where` that `radFind` reads as a radical, with the shift (`y² + 3y = x⁵`:
+`y = √(9/4 + x⁵) − 3/2`). `uDecideNeg` (the twist `w = i y`) is not covered.
+
+### 4. The binomial substitution (`Mixed/RatSubAnti239.lean`)
+
+`kumDecide_spec` with the certificate `ratSub` checks `c u′ = 1` and `c e D(u) = A(u)` by the
+zero test of the curve. `kum_ratSub_anti` composes this with `integrateRational` and
+`rationalCheck_integrateRational`: `e = (gn(u)/gd(u) + Q(u))′ + (r/s)(u) · u′`, `s(u) ≠ 0`,
+`s` squarefree, `deg r < deg s` — the logarithmic part is the sum over the roots of `s`, which
+the tool prints as such (`hasElementaryIntegral_rootSum`). `PE.canon` wants the radicand as
+`PE.ofPoly s`: the certificate is computed on the `simpRad` reading and checked on the input
+tree (`a239Tree`), with the convention `treeOK` of the other displays. A conic shown through
+its parametrization gets the tag only when the existing `checkCand` passes on the input tree;
+the displays whose radical the reader rewrote (10 of the 11 in the census) stay displays,
+because the reading is only guarded numerically (`signGuard`).
+
+### 5. Certificates "of its own"
+
+For an answer of another route the hook tries `a239ExactPE … false` and `a239Nest`
+(`Uni.NE.nestQCert`) on the parsed input. The identity printed is proved (`epCert_anti`,
+`nestQ_spec`), and the tag says "a certificate of its own": it is not what the deciding route
+checked. This is how the gains outside §2–§4 come (116 of 209 in the census). It
+is honest as an antiderivative and as a second proof of "elementary"; it says nothing about
+the route that decided, and it is the part of this round to drop first if the cost matters:
+`RTB_MS239G=0` turns it off.
+
+### 6. Not done, and what each needs
+
+* `akcDecideA` (42), `uRun0` with constants (18), `uDecideEulerK`/`PKK` (31): the decisions go
+  through a field `ℚ(α)`; the theorems are existence statements (`ratK`: a rational function
+  over a field has an elementary integral). An antiderivative needs the rational integrator
+  over `ℚ(α)` as a function with its identity (Hermite and the Rothstein–Trager resultant over
+  the number field), then the transport through the substitution of each route. Largest
+  remaining block; a round of its own.
+* `tDecideT4` (24) and the trigonometric substitution routes (`subTXG`, `tDecideSN`, `trxH`):
+  the decision is on the image under `t = tan(a/2)` or `exp(i a)`; an antiderivative of the
+  image exists in the tool only when the inner decider prints one. Needs the `…A` shape of
+  a232 (`Option (Bool × Option Anti)`) for `tDecideT4` and the transfer lemma of the
+  substitution for values, not only for decisions.
+* `uDecideNeg`: the identity lives on the twisted curve `w² = −p`; `Anti` needs the constant
+  `i`.
+* The exact route after `RNG.step`, and proposals with `R ≠ 0` or sums (§2).
+* Displays under a reading of the radical (§4): needs the reading proved (`simpRad` as an
+  equation of values, with the sign), not guarded.
+
+### 7. Cost
+
+Two clocks: `RTB_MS239` (2000 ms) when the answer is one of the routes of §2–§4,
+`RTB_MS239G` (600 ms) for §5. The hook runs only on an answer that is elementary, certified,
+and without an antiderivative tag (`a239Gate`, text only), never with `--ref` or `--nocert`.
+With 1500 ms for §5, 39 vectors that stay decisions were slower by more than 1 s (the clock
+spent without a result); of the 128 certificates of their own found with 1500 ms, 124 are
+found with 600 ms and 120 with 300 ms, hence 600. Census of the final binary against the
+unmodified one (6542 vectors, 6 at a time): total time 6328 s → 6201 s; 7 vectors slower by
+more than 1 s (largest +2.2 s, a conic display whose candidate takes the 2000 ms clock), 54
+slower by more than 0.5 s, 47 faster by more than 0.5 s (noise of the machine in both
+directions).

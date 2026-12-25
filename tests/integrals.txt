@@ -7490,3 +7490,16 @@ N | exp(x)/(x+1) + sqrt(exp(3*x)+x*exp(x))
 N | exp(x)/x + sqrt(exp(3*x)-x*exp(x))
 N | x*exp(x)/(x+2) + sqrt(exp(3*x)+x*exp(2*x)+exp(x))
 N | exp(x)/x + sqrt(exp(x))*sqrt(exp(2*x)+x)
+
+# a239
+E | 5*x^4/(2*y+3) where y^2 + 3*y = x^5
+E | 1/cbrt(3*x^3+7)
+E | 1/root(2*x^4+3,4)
+E | (tan(cos(2*x))^2 + 1)*sin(2*x)
+E | sqrt(2)*sqrt(5)*x/sqrt(x^2+3)
+E | exp(3*x)*atan(x) + exp(3*x)/(3+3*x^2) + log(x)*sin(log(x)^2)/x
+E | (3^x*log(3) + 7^x*log(7))/(3^x + 7^x)
+E | log(x)^2*sin(log(x)^3)/x
+E | tan(exp(exp(2*x)))*exp(exp(2*x))*exp(2*x)
+E | sin(log(x))*cos(log(5*x))/x
+E | x^2*sqrt(x^3 + sqrt(5))

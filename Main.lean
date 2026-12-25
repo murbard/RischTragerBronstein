@@ -9,6 +9,7 @@ import RischTragerBronstein.CLI.Read206
 import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.KRed212
 import RischTragerBronstein.CLI.KRed221
+import RischTragerBronstein.CLI.Anti239
 import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.EC223
@@ -998,6 +999,26 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     | some (some ls) => lines := ls
     | some none => pure ()
     | none => late := true
+  -- (a239) an elementary answer still without a certified antiderivative: the proposal of
+  -- a222's route with the ratio of its check (`a239ExactPE`, `Uni.NZ222.epCert_anti`), also
+  -- part by part in a sum; the candidate that the decision checked on the radical curve of
+  -- the reading (`a239Rad`, `Uni.KA239.radCert_anti`); an exact derivative (`a239Nest`,
+  -- `Uni.NE.nestQ_spec`); or, for an antiderivative shown as a display through a
+  -- substitution, the binomial substitution (`a239RatSub`, `kum_ratSub_anti`) or the
+  -- candidate of the conic (`a239Conic`); not with `--ref` or `--nocert`; in its own thread for at most
+  -- `RTB_MS239` milliseconds (2000) when the answer is one of these routes (`a239Own`), else
+  -- `RTB_MS239G` (600: the certificates of their own on the answers of other routes;
+  -- `--no-limit`: no limit); the answer is unchanged when it has not ended
+  if !nocert && !reference && a239Gate lines then
+    let ms239o := ((← IO.getEnv "RTB_MS239").bind String.toNat?).getD 2000
+    let ms239g := ((← IO.getEnv "RTB_MS239G").bind String.toNat?).getD 600
+    let ms239 := if a239Own lines then ms239o else ms239g
+    let r239 ← if limit then withLimitA ms239 (fun _ ↦ a239Anti s lines)
+      else pure (some (a239Anti s lines))
+    match r239 with
+    | some (some ls) => lines := ls
+    | some none => pure ()
+    | none => late := true
   return (pre ++ lines, late)
 
 /-- (a217) **A reading beside the input as typed**: `A` (the answer for the read input) and `B`
@@ -1088,7 +1109,17 @@ def answerCore (s : String) (pre : List String) (sU : String) (preU : List Strin
       (do
         IO.sleep 100
         match a222Text s srch (!nocert) with
-        | some ls => pure (pre ++ ls, false)
+        | some ls =>
+          -- (a239) the antiderivative of the proposal that this route checked, with the
+          -- ratio of the check (`a239Anti`, `Uni.NZ222.epCert_anti`), for at most `RTB_MS239`
+          -- milliseconds (2000); not with `--ref` or `--nocert`
+          let ms239 := ((← IO.getEnv "RTB_MS239").bind String.toNat?).getD 2000
+          let r239 ← if nocert || reference || !a239Gate ls then pure (some none)
+            else withLimitA ms239 (fun _ ↦ a239Anti s ls)
+          match r239 with
+          | some (some ls') => pure (pre ++ ls', false)
+          | some none => pure (pre ++ ls, false)
+          | none => pure (pre ++ ls, true)
         | none => pure (["no answer"], false))
       core (if reference || nocert then 1000 else max msE 1)
 
