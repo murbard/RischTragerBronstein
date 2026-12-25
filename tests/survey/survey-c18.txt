@@ -1,0 +1,458 @@
+# Survey c18 (2026-12-25): 448 transcendental integrands not in tests/integrals.txt: expected answer | formula
+# E = elementary, N = not elementary. Expected verdicts are independent of the tool (never run); evidence per line in survey-c18-checks.tsv.
+# --- c18: literature: Bronstein SI-I, Geddes-Czapor-Labahn, Davenport, sympy risch documentation (7)
+E | 36/(x^5 - 2*x^4 - 2*x^3 + 4*x^2 + x - 2)
+E | (8*x^9 + x^8 - 12*x^7 - 4*x^6 - 26*x^5 - 6*x^4 + 30*x^3 + 23*x^2 - 2*x - 7)/(x^10 - 2*x^8 - 2*x^7 - 4*x^6 + 7*x^4 + 10*x^3 + 3*x^2 - 4*x - 2)
+E | (x^5 - x^4 + 4*x^3 + x^2 - x + 5)/(x^4 - 2*x^3 + 5*x^2 - 4*x + 4)
+N | (2*log(x)^2 - log(x) - x^2)/(log(x)^3 - x^2*log(x))
+E | (x^2 + 2*x + 1 + (3*x + 1)*sqrt(x + log(x)))/(x*sqrt(x + log(x))*(x + sqrt(x + log(x))))
+N | (1 + 2*x^2 + x^4 + 2*x^3*exp(2*x^2))/(x^4*exp(x^2) + 2*x^2*exp(x^2) + exp(x^2))
+E | 2*x^3*exp(x^2)/(x^2+1)^2
+# --- c18: special-function borderline (erf, Ei, li, Si/Ci, Fresnel, dilog) and Risch-equation counterexamples (186)
+E | exp(x)*(x^2 + 1)/(x + 1)^2
+N | exp(x)/(x + 1)^2
+E | exp(x)*(x - 2)/x^3
+N | exp(x)*(x - 1)/x^3
+E | (x^2 + x - 1)*exp(x + 1/x)/x
+N | exp(x + 1/x)
+E | (1 - 1/x^2)*exp(x + 1/x)
+N | exp(x - 1/x)/x
+E | (2*x^3 + x + 1)*exp(x^2 - 1/x)/x
+N | x^2*exp(-x^2)
+N | x^4*exp(-x^2)
+E | (4*x^4 - 12*x^2 + 3)*exp(-x^2)
+N | (4*x^4 - 12*x^2 + 4)*exp(-x^2)
+N | exp(-x^2)/x^2
+E | exp(-x^2)*(2*x^2 + 1)/x^2
+N | exp(-x^2)/x
+E | (2*x + 1)*exp(x^2 + x)
+N | x*exp(x^2 + x)
+N | exp(-x^2/2 + 3*x)
+N | exp(-1/x^2)/x^2
+E | exp(-1/x^2)/x^3
+E | exp(-1/x^2)*(x^2 + 2)/x^2
+E | sqrt(log(x)) + 1/(2*sqrt(log(x)))
+N | exp(-x)/sqrt(x)
+E | exp(x)*(2*x + 1)/sqrt(x)
+E | exp(x)*(2*x - 1)/(x*sqrt(x))
+N | exp(x)/(x*sqrt(x))
+E | exp(sqrt(x))*(sqrt(x) - 1)/(x*sqrt(x))
+N | exp(x^2)/x^3
+E | exp(x^2)*(2*x^2 - 1)/x^2
+E | exp(x^2)*(x^2 - 1)/x^3
+N | exp(1/x)
+E | exp(1/x)*(x - 1)/x
+E | exp(1/x)*(2*x^2 - 1)/x
+N | exp(1/x)*(2*x^2 - x - 1)/x
+N | exp(x)/(x^2 - 1)
+N | exp(x)/(x^2 + 1)
+N | exp(x)/(x*(x + 1))
+E | exp(2*x)*(2*x - 1)/x^2
+E | exp(x)*(log(x) + 2/x - 1/x^2)
+N | exp(x)*(log(x) - 1/x^2)
+N | exp(x)*log(x)^2
+E | exp(x)*(log(x)^2 + 2*log(x)/x)
+N | exp(x)*log(x + 1)/x
+N | exp(x)/log(x)
+E | exp(x)*(x*log(x) - 1)/(x*log(x)^2)
+N | x^2/log(x)
+N | 1/log(x)^2
+N | 1/log(x)^3
+E | (2*log(x) - 1)*x/log(x)^2
+E | log(x)/(log(x) + 1)^2
+N | 1/(log(x) + 1)
+N | 1/(log(x)^2 - 1)
+N | 1/(log(x)^2 + 1)
+N | 1/log(x^2)
+N | 1/(x + log(x))
+E | (x + 1)/(x*(x + log(x)))
+N | log(x)/(x + log(x))
+N | log(x)/(log(x) - 1)
+N | x^3/log(x)^2
+E | (log(x) + 1)/(x^2*log(x)^2)
+N | log(log(x))/x^2
+N | log(log(x))/x + 1/log(x)
+E | log(x)*log(log(x)) + log(log(x)) + 1
+N | sin(x)/x^2
+N | sin(x)^2/x^2
+N | sin(x)^3/x
+E | (x*cos(x) - sin(x))/x^2
+E | cos(x)/x^2 - 2*sin(x)/x^3
+N | cos(x)*log(x)
+E | sin(1/x) - cos(1/x)/x
+N | sin(x)/(x + 1)
+N | cos(x)/(x^2 + 1)
+E | x^3*sin(x^2)
+E | sin(x^2) + 2*x^2*cos(x^2)
+N | cos(x)*sqrt(x)
+E | (2*x*cos(x) + sin(x))/sqrt(x)
+N | sin(exp(x))*exp(-x)
+N | cos(log(x))/log(x)
+N | sin(log(x))/log(x)^2
+N | x^2/sin(x)^2
+N | x*cos(x)/sin(x)
+N | log(cos(x))
+N | log(1 + tan(x))
+E | tan(x)*log(cos(x))
+E | sin(x)*log(sin(x))
+E | cos(x)*log(sin(x))
+E | log(sin(x))/sin(x)^2
+N | x^2*cos(x)/sin(x)
+N | log(1 - x)/x
+N | log(x)/(1 - x)
+N | log(x)/(x - 2)
+N | log(x + 1)/(x + 2)
+E | log(x + 2)/(x + 2)
+N | log(x)/(x^2 - 1)
+N | log(x)/(x^2 + 1)
+N | log(x^2 + 1)/x
+N | log(x)/(x*(x + 1))
+E | log(x)/(x + 1)^2
+N | log(x)*log(x + 1)
+N | log(x)*log(1 - x)/x
+N | log(x)^2/(x + 1)
+N | log(x)^2/(x^2 + 1)
+N | log(x + 1)/x^3 - log(x+1)/x
+E | log(x + 1)/x^3
+N | log(x^2 + x + 1)/x
+E | log(x^2 + x + 1)/x^2
+N | log(1 + x^2)/(1 + x^2)
+N | log(x)/sqrt(1 - x^2)
+E | log(1 + exp(x))*exp(-x)
+E | exp(x)*log(1 + exp(x))
+N | log(1 + exp(x))/(1 + exp(x))
+N | x^2/(exp(x) - 1)
+E | x*exp(x)/(exp(x) + 1)^2
+N | x^2*exp(x)/(exp(x) + 1)^2
+N | x/(exp(x) + exp(-x))
+E | atan(x)/x^3
+N | atan(x)/(x + 1)
+N | x^2*atan(x)^2
+E | atan(exp(x))*exp(-x)
+N | asin(x)^2/x^2
+N | atan(x)/(1 - x^2)
+E | exp(atan(x))/(1 + x^2)^(3/2)
+E | x*exp(atan(x))/(1 + x^2)^(3/2)
+E | exp(x)*(tan(x) + 1/cos(x)^2)
+E | exp(x)*(1 + sin(x))/(1 + cos(x))
+E | exp(x)*(1 - sin(x))/(1 - cos(x))
+E | exp(x)*(cos(x) + sin(x))/cos(x)^2
+E | tan(log(x))/x
+E | (tan(log(x)) + 1/cos(log(x))^2)
+E | x*tan(x)^2 + tan(x)
+E | x*tan(x)/cos(x)^2
+N | x/(1 + tan(x))
+E | tan(x)*log(x) - log(cos(x))/x
+E | atan(log(x)) + 1/(1 + log(x)^2)
+N | 1/atan(x)
+E | 1/((1 + x^2)*atan(x))
+N | x/atan(x)
+N | x*atan(x)/(1 + x^2)
+N | atan(x)/(x*(1 + x^2))
+E | atan(1/x) + x/(1 + x^2)
+N | x/(x + exp(x))
+N | exp(x)/(x + exp(x))
+N | 1/(exp(x) - x)
+E | exp(x)*log(x)/(exp(x) + 1)^2 - 1/(x*(exp(x) + 1))
+E | log(x + exp(x)) + (x*exp(x) + x)/(x + exp(x))
+E | exp(sin(x))*sin(2*x)
+E | exp(sin(x))*(x*cos(x) + 1)
+E | exp(tan(x))*(x + cos(x)^2)/cos(x)^2
+N | sin(tan(x))
+N | log(x)*exp(-x^2)
+E | exp(-x^2)*(1/x - 2*x*log(x))
+N | sin(pi*x^2/2)
+E | sin(x)*sin(pi*x)
+E | exp(sqrt(2)*x)*cos(sqrt(3)*x)
+E | log(x - e)/(x - e)
+N | exp(x)/(x^2 - 2)
+N | log(x)/(x^2 - 2)
+E | log(x)^log(x)*(log(log(x)) + 1)/x
+E | log(x)^x*(log(log(x)) + 1/log(x))
+N | log(x)^x
+N | x^log(x)
+E | x^log(x)*(2*log(x) + 1)
+E | exp(x*exp(x)*log(x))*exp(x)*(x*log(x) + log(x) + 1)
+E | exp(x)*(log(log(x)) + 1/(x*log(x)))
+E | 1/sqrt(tan(x))
+N | 1/(tan(x) + x)
+N | tan(x)/(x^2 + 1)
+E | log(tan(x))/(sin(x)*cos(x))
+N | exp(x)*log(1 + x^2)
+N | x*exp(-x^2)*log(x)
+N | sin(x)*cos(x)/x
+N | sin(x)/(x^2 - 1)
+N | cos(x)^2/x^2
+N | sin(x^2)/x^2
+N | cos(x^2)/x
+E | (2*x^2*cos(x^2) - sin(x^2))/x^2
+N | log(1 + x^3)/x
+N | log(x)/(x^3 + 1)
+E | log(x^2 + 1)/x^2
+N | x*log(x)/(x^2 - 1)
+E | x*log(x^2 - 1)/(x^2 - 1)
+N | exp(x)*(x^2 + 1)/x
+N | x^3/log(x)
+N | 1/log(x)^4
+N | sqrt(x)/log(x)
+# --- c18: mixed exp / log / tan / atan (26)
+N | log(log(x))^2
+E | log(x^2 + x + 1)
+N | exp(x)*tan(x)
+N | exp(x)/(1 + cos(x))
+N | exp(x)/cos(x)
+N | tan(log(x))
+N | tan(sqrt(x))
+N | x*tan(x)^3
+N | tan(x)*log(x)
+N | log(atan(x))
+E | x*atan(x)/(1 + x^2)^2
+E | atan(x)/(x^2*(1 + x^2))
+E | atan(exp(x) + x)*(exp(x) + 1)
+E | (1 + exp(x))/(x + exp(x))
+E | (x - 1)/(x + exp(x))
+E | (x*exp(x) + 1)/(x*(exp(x) + log(x)))
+N | log(x)/(exp(x) + 1)
+N | exp(x)*log(x)/(exp(x) + 1)
+E | log(x)*exp(x)/(exp(x)+1) + log(exp(x)+1)/x
+N | log(exp(x) + 1)/x
+N | log(x)^log(x)
+N | x^(1/x)
+N | exp(x)*log(log(x))
+E | (tan(x)^2 + 2)/(tan(x) + x)
+N | log(1 + tan(x)^2)
+E | atan(x)*log(x) + x*log(x)/(1 + x^2) + atan(x)
+# --- c18: hyperbolic and inverse hyperbolic (66)
+N | (cosh(x) - 1)/x^2
+E | (x*sinh(x) - cosh(x))/x^2
+E | x*cosh(x^2)
+N | x^2*cosh(x^2)
+N | x*tanh(x)
+E | x*tanh(x)^2
+N | x^2*tanh(x)^2
+N | x*coth(x)
+E | x/sinh(x)^2
+E | x/cosh(x)^2
+N | x/cosh(x)
+N | x^2/cosh(x)^2
+E | x*sinh(x)/cosh(x)^2
+E | x*sinh(x)/cosh(x)^3
+N | log(cosh(x))
+N | log(sinh(x))
+E | tanh(x)*log(cosh(x))
+E | log(cosh(x))/cosh(x)^2
+N | tanh(sqrt(x))
+E | tanh(sqrt(x))/sqrt(x)
+E | 1/(2 + cosh(x))
+E | 1/(sinh(x) + 2*cosh(x))
+E | 1/cosh(x)^3
+E | tanh(x)^5
+E | cosh(x)*cos(x)
+E | sinh(x)*sin(x)*x
+N | sinh(x)*sin(x)/x
+N | cos(x)/cosh(x)
+N | 1/(x*cosh(x))
+E | tanh(log(x))
+E | 1/cosh(log(x))
+N | exp(x^2)*sinh(x)
+E | exp(x^2)*(2*x*sinh(x) + cosh(x))
+E | asinh(x)/x^2
+E | asinh(x)^3/sqrt(x^2 + 1)
+E | asinh(x)/(x^2 + 1)^(3/2)
+N | asinh(x)/(x^2 + 1)
+N | asinh(x)^2/x^2
+E | acosh(x)/x^2
+E | atanh(x)/x^2
+E | atanh(x)/(1 - x^2)
+N | atanh(x)^2
+E | x*atanh(x)^2
+N | atanh(x)/(x + 2)
+E | atanh(x)/(x + 1)^2
+N | atanh(x)/(1 + x^2)
+N | atan(x)*atanh(x)
+E | acoth(x)/x^2
+E | exp(2*asinh(x))
+E | exp(-asinh(x))
+N | exp(x)*asinh(x)
+E | exp(x)*(asinh(x) + 1/sqrt(x^2 + 1))
+N | exp(x)*atanh(x)
+N | asinh(exp(x))
+E | exp(x)*asinh(exp(x))
+N | asinh(log(x))
+E | asinh(log(x))/x
+E | asinh(x)*log(x)
+N | sinh(x)/(x + 1)
+N | x/(2 + cosh(x))
+E | tanh(x)^3
+N | log(1 + cosh(x))
+N | 1/(x*sinh(x))
+N | cosh(x)/(x^2 + 1)
+N | exp(-x)*sinh(x)/x
+N | tanh(x)^2/x
+# --- c18: parametric constants (pi, e, sqrt 2) (48)
+E | exp(x)/cosh(x)^2
+E | x^pi
+N | x^pi*exp(x)
+E | x^(pi - 1)*exp(x^pi)
+E | x^pi*log(x)
+N | x^pi/(x + 1)
+N | x^pi/(x^pi + 1)
+E | x^(pi - 1)/(x^pi + 1)
+E | x^e*(e + 1)
+N | x^e*exp(-x)
+E | x^sqrt(2)*(x + 1 + sqrt(2))*exp(x)
+N | x^sqrt(2)*exp(x)
+E | pi^x
+E | x*pi^x
+N | pi^x/x
+N | pi^(x^2)
+E | x*pi^(x^2)
+E | pi^x*e^x
+E | pi^x*sin(x)
+N | exp(-pi*x^2)
+E | x*exp(-pi*x^2)
+N | sin(pi*x)/x
+E | x*sin(pi*x)
+N | exp(x)/(x - pi)
+E | 1/(exp(x) + pi)
+E | exp(x)/(exp(2*x) + pi)
+E | 1/(x^2 + pi)
+E | 1/(x^2 - e)
+N | log(x)/(x - e)
+N | log(x + pi)/x
+E | log(x^2 + pi)
+E | 1/(pi + cos(x))
+E | 1/(1 + pi*sin(x)^2)
+N | x/(e + cos(x))
+N | cos(x)/(x^2 - pi^2)
+E | x^log(2)
+E | log(2)^x*x
+E | e^(pi*x)*x^2
+N | exp(e*x)/(x^2 + pi)
+N | x^x*pi^x
+E | x^x*pi^x*(log(x) + 1 + log(pi))
+E | x^(1/pi)
+N | exp(pi*x)/x
+N | exp(-x^2/pi)
+N | log(x)/(x + pi)
+E | exp(pi*x)*sin(e*x)
+N | sin(x)/(x - e)
+E | log(x)^e/x
+# --- c18: deep towers (height 2-5) (56)
+N | exp(atan(x))/x
+N | 1/(exp(x) + log(x))
+N | sin(x)/(exp(x) + 1)
+E | exp(x)*sin(x)/(exp(x)+1)^2 - cos(x)/(exp(x) + 1)
+N | pi^(pi^x)
+E | pi^(pi^x)*pi^x
+N | log(log(log(x)))/x
+E | log(log(log(x))) + 1/(log(x)*log(log(x)))
+N | 1/(x*log(log(x)))
+N | 1/(x*log(x)*log(log(log(x))))
+E | exp(exp(exp(exp(x))))*exp(exp(exp(x)))*exp(exp(x))*exp(x)
+E | exp(exp(x) + 3*x)
+N | exp(exp(x))*exp(x)/(exp(x) + 1)
+N | x*exp(exp(x))
+E | exp(exp(x))*(x*exp(x) + 1)
+N | exp(exp(x))/x
+N | exp(exp(x) + exp(-x))
+E | exp(exp(x) + exp(-x))*(exp(x) - exp(-x))
+E | x^(x^x)*x^x*(log(x)^2 + log(x) + 1/x)
+N | x^(x^x)*x^x*(log(x)^2 + log(x) + 1/x) + x^x
+E | log(1 + log(1 + log(x)))/(x*(1 + log(x)))
+N | log(exp(exp(x)) + 1)
+N | log(exp(exp(x)) + 1)*exp(x)
+E | exp(x)*exp(exp(x))/(1 + exp(2*exp(x)))
+N | atan(exp(exp(x)))*exp(x)
+E | atan(log(log(x)))/(x*log(x))
+N | atan(log(log(x)))/x
+E | exp(atan(log(x)))/(x*(1 + log(x)^2))
+N | exp(atan(log(x)))/x
+E | log(log(x) + exp(x))*(1/x + exp(x))
+E | exp(exp(x)/log(x))*exp(x)*(x*log(x) - 1)/(x*log(x)^2)
+E | tan(log(log(x)))/(x*log(x))
+N | tan(exp(exp(x)))*exp(x)
+N | tan(x)/x
+E | log(x)^2*exp(exp(x))*exp(x) + 2*log(x)*exp(exp(x))/x
+E | sin(log(log(x)))/x
+N | sin(log(log(x)))
+N | log(log(log(log(x))))/(x*log(x))
+E | log(log(log(log(x))))/(x*log(x)*log(log(x)))
+N | exp(exp(exp(exp(x))))
+N | exp(exp(exp(x)))*exp(exp(x))*exp(2*x)
+E | log(log(exp(x) + x))*(exp(x) + 1)/((exp(x) + x)*log(exp(x) + x))
+N | exp(-log(x)^2)/x
+E | log(x)*exp(-log(x)^2)/x
+E | log(exp(x) + 1)^2*exp(x)/(exp(x) + 1)
+E | exp(log(exp(x) + 1)^2)*log(exp(x) + 1)*exp(x)/(exp(x) + 1)
+N | exp(log(exp(x) + 1)^2)*exp(x)/(exp(x) + 1)
+E | sinh(exp(x))*exp(x)
+N | sinh(exp(x))
+N | exp(-exp(2*x))*exp(x)
+E | exp(-exp(2*x))*exp(2*x)
+N | exp(x)/log(exp(x) + 1)
+E | exp(x)/((exp(x) + 1)*log(exp(x) + 1))
+N | log(x)^pi
+N | atanh(exp(x))
+E | asinh(tan(x))/cos(x)^2
+# --- c18: Hardy, The integration of functions of a single variable (30)
+E | (x + sin(x))/(1 + cos(x))
+E | (x - sin(x))/(1 - cos(x))
+E | x^2/(x*sin(x) + cos(x))^2
+E | x^2/(x*cos(x) - sin(x))^2
+E | (x*cos(x) - sin(x))/(x^2 + sin(x)^2)
+E | (sin(x) - x*cos(x))/(x^2 - sin(x)^2)
+N | x/(2 + cos(x))
+N | x/(1 + sin(x)^2)
+E | x*sin(x)/(1 + cos(x))^2
+E | x*cos(x)/sin(x)^2
+E | x^3*sin(x)^2
+E | x^2*exp(2*x)*cos(3*x)
+E | 1/(5 + 4*cos(x))
+E | 1/(2*sin(x) + 3*cos(x) + 4)
+E | (2*sin(x) + 3*cos(x))/(3*sin(x) + 4*cos(x))
+E | 1/(sin(x)^4 + cos(x)^4)
+E | 1/(exp(2*x) + exp(x) + 1)
+E | (exp(3*x) + 1)/(exp(2*x) - exp(x) + 2)
+E | x^3*log(x)^2
+E | log(x)^2/x^3
+E | log(x)^4
+E | log(x)/(x*(1 + log(x)^2))
+N | 1/((1 + x^2)*sqrt(1 + x^4))
+E | x/sqrt(x^4 + 10*x^2 - 96*x - 71)
+N | 1/sqrt(x^4 + 10*x^2 - 96*x - 71)
+E | 1/(5 + 4*sin(x))
+E | 1/(1 + sin(x) + cos(x))
+E | 1/(1 + cos(x)^2)
+E | x*exp(2*x)*sin(3*x)
+E | x*exp(x)*cos(x)^2
+# --- c18: elliptic integrals in disguise (29)
+N | 1/sqrt(1 - sin(x)^2/2)
+N | sqrt(1 - sin(x)^2/2)
+N | 1/sqrt(1 + sin(x)^2)
+E | cos(x)/sqrt(1 + sin(x)^2)
+E | sin(x)/sqrt(1 + sin(x)^2)
+E | sin(2*x)/sqrt(1 + sin(x)^2)
+N | sin(x)^2/sqrt(1 + sin(x)^2)
+E | cos(x)/sqrt(sin(x))
+N | 1/sqrt(cos(2*x))
+N | 1/sqrt(2 + cos(x))
+E | sin(x)/sqrt(2 + cos(x))
+E | sqrt(1 + cos(x))
+E | 1/sqrt(exp(4*x) + 1)
+N | exp(x)/sqrt(exp(3*x) + 1)
+E | 1/sqrt(exp(3*x) + 1)
+N | 1/(x*sqrt(1 - log(x)^4))
+E | log(x)/(x*sqrt(1 - log(x)^4))
+N | 1/sqrt(cosh(x))
+N | sqrt(cosh(x))
+E | sinh(x)/sqrt(cosh(x))
+N | 1/sqrt(sinh(x))
+N | sqrt(1 + cosh(x)^2)
+N | 1/sqrt(1 + cosh(x)^2)
+N | 1/sqrt(1 + atan(x)^4)/(1 + x^2)
+N | 1/sqrt(x*(1 - x)*(2 - x))
+N | sqrt(x)/sqrt((1 - x)*(2 - x))
+N | 1/sqrt(1 + tan(x)^4)
+N | 1/(x*sqrt(log(x)^3 - log(x)))
+E | sin(x)^2*cos(x)/sqrt(1 + sin(x)^3)
