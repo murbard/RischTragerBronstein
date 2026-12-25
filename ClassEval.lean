@@ -2,6 +2,7 @@ import RischTragerBronstein.CLI.Parse
 import RischTragerBronstein.Mixed.Complete0K
 import RischTragerBronstein.Mixed.CompleteRootG
 import RischTragerBronstein.Mixed.CompleteX
+import RischTragerBronstein.Mixed.CompleteNX
 import RischTragerBronstein.Mixed.CompleteXY
 import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.EC215
@@ -16,6 +17,8 @@ time limit of the caller shows which checks were reached). No decider runs: the 
 on the input. `clseval --run "<formula>"` prints the value of the total decision `ProblemX.run`
 on an input of the class (`run=E`, `run=N`): the decision that `ProblemX.decideClass_spec`
 certifies, to be compared with the expected answer of the test vector.
+`clseval --nx "<formula>"` (a236) prints the class `NE.clsNX` of `Mixed/CompleteNX.lean` and
+whether the route `nestQCert` of the tool answers.
 
 * a formula without `sin`, `cos`: `Problem.uni e`, `e = PE.toUE`;
 * with `sin`, `cos` of integer multiples of `x`: `Problem.trig e`, `e = PE.toTE`;
@@ -263,6 +266,16 @@ def main (args : List String) : IO UInt32 := do
         | none => IO.println "run=none done=1"
       else runW s
     | none => runW s
+    return 0
+  | ["--nx", s] =>
+    -- (a236) the class `NE.clsNX` of `Mixed/CompleteNX.lean` (the exact search for an exact
+    -- derivative, no floating point), then whether the route of the tool (`nestQCert`) answers
+    match parse s with
+    | .ok p =>
+      put "clsNX" (NE.clsNX p.toNE)
+      put "nestQ" (NE.nestQCert p.toNE).isSome
+      IO.println "done=1"
+    | .error _ => IO.println "kind=parse-error done=1"
     return 0
   | [s] =>
     match s.splitOn " where " with

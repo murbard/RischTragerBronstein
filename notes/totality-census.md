@@ -260,3 +260,163 @@ per vector: **147 give the expected answer, 0 another answer, 0 no answer, 6 exc
 * The class of `clsExp` asks for an integrand written with `x`, `y`, `exp(j x)`, `j ∈ ℤ`; the tool
   also accepts `exp` of other arguments there.
 * `Main.lean` is not changed: the tool does not print "in the total class".
+
+<!-- a236. This section CONTINUES `notes/totality-census.md` (append at its end). -->
+
+## The route `nestXDecideN`, and the class line of the tool (2026-12-24/25, a236, tree 05ba615)
+
+### 1. Why `nestXDecideN` has no theorem of existence, and what it has instead
+
+The census lists `nestXDecideN` as the second largest route outside the classes (195 vectors with
+the tag `nestXDecideN 1`, 12 with the depth-5 search `nestXDecide`) and asks for "a class for
+nested exponentials and sines". Read from the proofs and not from the docstrings, the situation
+is this.
+
+* **Depth 1 is the route `nestQ` of the tool** (`Uni.NE.nestQCert`, a221). Its only certificates
+  are the exact derivatives `f = q F′` without remainder. The candidates `F` come from
+  `NE.exCands`: products `(t/u′)·u` for a term `t` and a node `u`, **combined by a least squares
+  fit in floating point** (`solveQ`, `lsq`, `rowsX`), with a floating-point test of
+  proportionality in the cancellation (`ratioQ`) and rational reconstruction (`ratOfF`).
+* The operations of `Float` are opaque to the kernel. No theorem can say that `exCands f`
+  contains anything, for any `f`. **So no class of inputs, however small, can be proved to be
+  answered by `nestXDecideN`**: the obstacle is not the size of the proof.
+* What is proved (`Mixed/CompleteNX.lean`):
+  - `nestXDecideN_one_iff`: `(nestXDecideN 1 search cert f).isSome ↔ ∃ FR ∈ exCands (push f),
+    FR.2 = 0 ∧ exROK (push f) FR.1 FR.2`. The domain of depth 1 is *exactly* "the proposer lists
+    a candidate without remainder that passes the exact check".
+  - `nestQCert_isSome_iff`, `nestQCert_iff_nestXDecideN_one`: the same for the tool's `nestQCert`;
+    the two answer on the same inputs (`idCheckQ_of`, `exROKQ_of`: the checks that return their
+    ratio answer wherever the Boolean checks hold — the converse of a221's `idCheckQ_spec`).
+  - `nestXDecideN_of_cand`: at every depth `n + 1`, such a candidate is enough.
+  The floats are therefore the *only* unproved link of the existence.
+
+* **A proposer without floats** (`exCandsX`, `exFindX`, `nestQX`): the same candidates
+  `(t/u′)·u`; the factors of `u′` cancelled against equal factors of `t`, or against factors
+  proportional to them **by the exact identity check** (`ratioX`: `idCheckQ` on the two factors,
+  tried when one of them is a sum; `4x + exp x` against `2·2x + exp x`); a factor that does not
+  cancel goes to the denominator, and the exact check decides whether it may be inverted. In
+  place of the least squares, one combination: when every term of a sum is itself an exact
+  derivative found this way, the sum of the antiderivatives (`exSumX`). Every proposal is checked
+  by the same `exROKQ` as before. At most 12 candidates for the integrand and for each term.
+* **The class `NE.clsNX f := (nestQX f).isSome`** and the decider `nxDecide` (`nestQX`, else
+  `nestQCert`): `nxDecide_total` (answers on `clsNX`), `nxDecide_spec` (every answer is the
+  decision), `nxCert_spec` (with the antiderivative `q F`), `nxDecideClass_spec`,
+  `nxDecide_of_nestXDecideN` (`nxDecide` answers wherever `nestXDecideN 1` does).
+* **What kind of class this is.** `clsNX` is a Boolean function of the input computed in exact
+  arithmetic, but it is *the run of a search with a check*, not a syntactic description of a
+  family (as `clsXP` runs a decider on its terms of character zero). A syntactic class ("every
+  `H(g)·g′` with `H` in a class") needs the **completeness of the normal form `EX.nf3`** on a
+  family of atoms: equal values ⟹ the identity check passes. That is a structure theorem
+  (algebraic independence of the atoms over the tower) which the library does not have for nested
+  sines; with it, the existence would follow for the syntactic derivatives `dNE F`, and still not
+  for an integrand written differently from `dNE F`. Not attempted.
+* **Measure** (`clseval --nx`, 90 s per vector, the input as parsed, the 207 vectors of the
+  census with a `nestX…` tag at faf1f18):
+
+  | census route | vectors | `nestQCert` answers | in `clsNX` | both |
+  |---|---|---|---|---|
+  | `nestXDecideN 1` | 195 | 182 | **151** | 150 |
+  | `nestXDecide` (depth 5) | 12 | 0 | 0 | 0 |
+
+  (13 of the 195 are not answered by `nestQCert` on the input as parsed: the tool reaches the
+  route on one part of a sum that it splits into parts without common nodes; the first census tag
+  is then that of the part. One vector is in `clsNX` and not answered by `nestQCert`.)
+  Without the exact proportionality test: 144 of 207; with it: 149; with the term-by-term sums:
+  151. The 44 outside are derivatives of a combination of candidates (`exp(x²) x sin(x²)`:
+  `F = exp(x²)(sin x² − cos x²)/4`, two candidates, coefficients from a linear system), or need
+  more than 12 candidates (164 of 207 with 40), or a cancellation of two factors against one.
+* **Cost.** The exact search is slower than the float route whenever its first candidate is not
+  the right one: every failed candidate costs a normal form (median 0.16 s, 90 % under 2.2 s,
+  worst 35 s for the 12 candidates on a VM at load 60; the float route: median 0.03 s). This is
+  why `clsNX` is **not** printed by the tool (below) and `nxDecide` is not a route of the tool.
+
+### 2. The class line of the tool
+
+`rtb` now appends, to an answer with a verdict, the line
+
+```
+[total class: the input as parsed is in Uni.ProblemX.cls (a236Find_cls; ProblemX.run_total: the
+ total decision answers on it without certificate search, ProblemX.decideClass_spec: its answer
+ is the decision)]
+```
+
+when `RTB.CLI.a236Find s` returns a problem (`CLI/Class236.lean`); **`a236Find_cls`** proves that
+this problem is in `ProblemX.cls` and that `ProblemX.run` answers on it. The readings of the
+input are those of `ClassEval.lean` (a unified expression; `sin x`, `cos x`; the multiples of one
+argument; several arguments). No `where` curve.
+
+**The brief asked for a syntactic test under 5 ms. The class functions are not that cheap**, and
+this is the main finding of the wiring. Measured in process (`uClass`, `clsUX` per vector, VM at
+load 50–60, so perhaps 1.5–2× a quiet machine):
+
+| nodes of the input | vectors | `uClass` median / worst | `clsUX` median / worst | not done in 1.5 s |
+|---|---|---|---|---|
+| none (rational functions) | 12 | 0.04 / 0.1 ms | 0.03 / 0.1 ms | 0 |
+| one `exp` | 25 | 1.2 / 2.8 ms | 1.2 / 10 ms | 0 |
+| one `log` | 13 | 4.4 / 13 ms | 4.3 / 12 ms | 0 |
+| one square root | 112 | 2.4 / 19 ms | 2.4 / 17 ms | 0 |
+| one cube root | 68 | 7.8 / 345 ms | 11 / 379 ms | 1 |
+| one `√` over `exp`s, 3–4 nodes | 541 | — / 64 ms | 817 / 1316 ms | 154 |
+| one root of order 6 | 21 | 600 ms and more | — | 21 |
+
+(the first 2837 vectors of `tests/integrals.txt`, each check timed apart with a limit of 1.5 s per
+vector; data and script in a236's deliverables: `cls-partial.jsonl`, `files/gate_an.py`,
+`files/NxEval.lean`). Of the 1283 unified vectors of that part that are in the class and whose
+checks ended, **445 have a class test under 5 ms** even in the cheapest order.
+A syntactic gate that guarantees 5 ms would keep the
+rational functions and little else.
+
+**What is implemented instead.** The class test runs **beside** the answer: `a236Start` starts it
+in its own thread when the answer starts, `a236Finish` consults it when the answer is ready, gives
+it at most 5 ms more, and otherwise abandons it (the tool then leaves without waiting, as for its
+other abandoned computations). So:
+
+* the answer waits at most 5 ms for the test. Measured against the binary of 05ba615 on 297
+  vectors (every 22nd of the test file), three runs each, the best taken, VM at load 30–60: on
+  the 35 answers under 50 ms, +0 ms median, +9 ms at the 90th percentile, +21 ms at worst; on
+  the sum of the 297, +0.9 % (280.1 s → 282.7 s); the output without the class line was
+  identical to an output of the old binary for all 297;
+* no verdict can change: the test reads the input string alone and is consulted after the answer;
+* the order of the checks is the cheapest first (`a236QuickU`: `uClass`; `depOK` and `clsU0` of
+  the normal form; then `clsUX` — equivalent to `clsUX`, `a236QuickU_cls`);
+* a syntactic gate bounds the abandoned work (`a236GateS`, `a236GateU`: no `where`, at most 300
+  characters, at most 6 distinct nodes, no root of order above 4, at most 4 trigonometric
+  arguments). Inside the gate the slowest class tests seen take 1–5 s and 90 MB.
+
+**Consequences, to be read with the count.** *No line does not mean outside the class*: the
+input may be outside the gate, or its class test slower than its answer. And the line is **not
+deterministic** for the inputs whose class test and answer take about the same time: it can
+appear in one run and not in the next. The count of vectors that print the line therefore
+depends on the mode and on the machine (a faster answer leaves less time for the test).
+
+**Count** (the four benchmark runs of a236 on the VM, 6531 vectors, load 30–75; a copy of
+`scripts/bench.py` that also records the vectors whose answer carries the line):
+
+| mode | vectors with the line | of them *elementary* / *not elementary* |
+|---|---|---|
+| default | **2975** | 1495 / 1480 |
+| `--total` | 2977 | 1494 / 1483 |
+| `--ref` | 2833 | 1379 / 1454 |
+| `--nocert` | 2819 | 1368 / 1451 |
+
+2772 distinct formulas carry it in all four modes, 3002 in at least one (the faster modes leave
+the class test less time). On a sample of 297 vectors run three times in the default mode: 132,
+131, 131 lines; 130 formulas in all three runs, 133 in at least one. Against the census of a227
+(6296 vectors, 3373 in `ProblemX.cls`): of the vectors its data put in the class, 2947 print
+the line in the default mode (about 87 %); no vector that the census puts outside the class
+prints it; 28 of the 235 vectors added since print it. Not printed although in the class: the
+`where` curves (43 in `clsCurve`; the gate), and the inputs whose class test is slower than
+their answer or outside the gate.
+
+**In REPL mode** an abandoned class test keeps its thread until it ends (seconds); the tool does
+not wait for it.
+
+### 3. What a next step would need
+
+* A cheap class: the cost is in `uAuto`/`baseCerts` (certificates of the curve of a radical) and
+  in the readings of `clsU1`, `clsU2` (each runs `clsU0` on the expression read). A class test
+  that only *checks shapes* would need the classes restated without building the certificates.
+* `clsNX` in the tool: only with a search whose failures are cheap (a numerical filter before the
+  exact check is harmless to the theorem — it can only remove candidates — but then the class is
+  again a function of floats; an exact filter modulo a prime would do).
+* The completeness of `EX.nf3` on a family of atoms, for a syntactic class of nested sines.

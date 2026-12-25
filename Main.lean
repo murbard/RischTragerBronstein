@@ -23,6 +23,7 @@ import RischTragerBronstein.CLI.Read231
 import RischTragerBronstein.CLI.Trig231
 import RischTragerBronstein.CLI.EC218
 import RischTragerBronstein.CLI.EC230
+import RischTragerBronstein.CLI.Class236
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -1091,6 +1092,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     (nocert : Bool := false) : IO Bool := do
   IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
+  -- (a236) the test of the total class, started beside the answer (`a236Start`)
+  let cls236 ← a236Start s
   -- (a223) a `where` curve of degree at most one in its one exponential or logarithm: an
   -- antiderivative proposed by unverified code and checked on the curve (`a223ExactText`,
   -- `frontExLine_valid`; "elementary" only), in every mode, on the input as typed, before the
@@ -1123,11 +1126,15 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
       raceRead ms215 limit (answerRest s1 pre0 total anti limit quickOnly reference nocert)
         (answerRest s [] total anti limit quickOnly reference nocert) 0 true
     else answerRest s1 pre0 total anti limit quickOnly reference nocert
+  -- (a236) the line of the total class: appended to an answer with a verdict when the input as
+  -- parsed is in `Uni.ProblemX.cls` (`a236Find_cls`); the test ran beside the answer and is
+  -- given at most 5 ms more (`a236Finish`); it reads the input alone: no verdict changes
+  let (lines, late236) ← a236Finish cls236 lines
   for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush
-  return late || a223R.isNone
+  return late || a223R.isNone || late236
 
 partial def repl (timing total anti limit quickOnly reference nocert : Bool)
     (h : IO.FS.Stream) : IO Unit := do

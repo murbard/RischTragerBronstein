@@ -2694,3 +2694,5 @@ import RischTragerBronstein.CLI.EC230
 import RischTragerBronstein.Mixed.CompleteXW
 import RischTragerBronstein.Mixed.CompleteXS
 import RischTragerBronstein.Mixed.CompleteXY
+import RischTragerBronstein.Mixed.CompleteNX
+import RischTragerBronstein.CLI.Class236
