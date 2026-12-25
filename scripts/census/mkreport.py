@@ -15,9 +15,10 @@ if len(argv) > 4 and os.path.exists(argv[4]):
 N = len(rs)
 cls = {r[1]: ct.cl(r) for r in rs}
 order = ['Problem.cls', 'Problem.clsR', 'Problem.clsRP', 'Problem.clsRG', 'Problem.clsD', 'Problem0.cls',
-         'Problem0.clsK', 'ProblemX.cls', 'unknown']
+         'Problem0.clsK', 'ProblemX.cls', 'ProblemW.cls', 'unknown']
 c = collections.Counter(cls.values())
-print(f"vectors: {N}\n")
+print(f"vectors: {N} lines, {len(cls)} distinct formulas; the first table and the totals count distinct "
+      f"formulas, the tables by kind and by route count lines\n")
 print("| theorem (first that applies) | sub-class | vectors |\n|---|---|---|")
 tot = collections.Counter()
 for th in order:
@@ -26,12 +27,13 @@ for th in order:
             print(f"| `{th}` | {k[1]} | {v} |"); tot[th] += v
 print(f"| — | outside every class | {c[None]} |")
 print()
-old = sum(tot[t] for t in order[:7]); new = tot['ProblemX.cls']
+old = sum(tot[t] for t in order[:7]); new = tot['ProblemX.cls']; neww = tot['ProblemW.cls']
 print(f"in a class of faf1f18: {old}; added by ProblemX.cls: {new}; in ProblemX.cls: {old + new}; "
+      f"added by ProblemW.cls (a235): {neww}; in ProblemW.cls: {old + new + neww}; "
       f"unknown: {tot['unknown']}; outside: {c[None]}\n")
 # kinds
 kinds = collections.Counter((r[2].get('kind') or 'unknown', 'in' if cls[r[1]] and cls[r[1]][0] != 'unknown' else 'out') for r in rs)
-print("| input kind | vectors | in `ProblemX.cls` | outside |\n|---|---|---|---|")
+print("| input kind | vectors | in `ProblemW.cls` | outside |\n|---|---|---|---|")
 for k in ['uni', 'trig', 'where', 'unknown']:
     print(f"| {k} | {kinds[(k,'in')] + kinds[(k,'out')]} | {kinds[(k,'in')]} | {kinds[(k,'out')]} |")
 print()
@@ -43,16 +45,16 @@ def table(routes, title, tag, top=40):
         if b and not b[4]: rt = '(no certificate tag: no answer, or an answer without tag)'
         p = per[rt]; p[0] += 1
         if k is None or k[0] == 'unknown': p[3] += 1; p[4] = p[4] or r[1]
-        elif k[0] == 'ProblemX.cls': p[2] += 1
+        elif k[0] in ('ProblemX.cls', 'ProblemW.cls'): p[2] += 1
         else: p[1] += 1
     full = sum(1 for p in per.values() if p[3] == 0); none = sum(1 for p in per.values() if p[1] + p[2] == 0)
     with open(f'census-by-route-{tag}.tsv', 'w') as f:
-        f.write('route\tvectors\tin a class of faf1f18\tadded by ProblemX.cls\toutside\texample outside\n')
+        f.write('route\tvectors\tin a class of faf1f18\tadded by ProblemX.cls or ProblemW.cls\toutside\texample outside\n')
         for k, p in sorted(per.items(), key=lambda t: -t[1][0]):
             f.write(f'{k}\t{p[0]}\t{p[1]}\t{p[2]}\t{p[3]}\t{p[4]}\n')
     print(f"**{title}** ({len(per)} routes: {full} with every vector in the class, {none} with none; "
           f"the {top} with most vectors outside; all in `census-by-route-{tag}.tsv`)\n")
-    print("| route (first certificate tag) | vectors | in a class of faf1f18 | added by `ProblemX.cls` | outside | example outside |\n|---|---|---|---|---|---|")
+    print("| route (first certificate tag) | vectors | in a class of faf1f18 | added by `ProblemX.cls` or `ProblemW.cls` | outside | example outside |\n|---|---|---|---|---|---|")
     for k, p in sorted(per.items(), key=lambda t: -t[1][3])[:top]:
         kk = k.replace('|', '\\|')[:60]
         print(f"| `{kk}` | {p[0]} | {p[1]} | {p[2]} | {p[3]} | `{p[4][:70]}` |")

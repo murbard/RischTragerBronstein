@@ -2691,3 +2691,6 @@ import RischTragerBronstein.Mixed.NKCand230
 import RischTragerBronstein.Mixed.FrontNKE230
 import RischTragerBronstein.Mixed.FrontNKC230
 import RischTragerBronstein.CLI.EC230
+import RischTragerBronstein.Mixed.CompleteXW
+import RischTragerBronstein.Mixed.CompleteXS
+import RischTragerBronstein.Mixed.CompleteXY

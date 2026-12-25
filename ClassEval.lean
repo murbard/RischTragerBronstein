@@ -2,6 +2,9 @@ import RischTragerBronstein.CLI.Parse
 import RischTragerBronstein.Mixed.Complete0K
 import RischTragerBronstein.Mixed.CompleteRootG
 import RischTragerBronstein.Mixed.CompleteX
+import RischTragerBronstein.Mixed.CompleteXY
+import RischTragerBronstein.CLI.Where202
+import RischTragerBronstein.CLI.EC215
 
 /-!
 # The class evaluator (a227): which inputs are in the classes decided totally
@@ -19,6 +22,20 @@ certifies, to be compared with the expected answer of the test vector.
 * with `sin`, `cos` of the multiples of one argument `b` (proportional polynomials, or one
   argument): `Problem0.trigB b e`, `e = PE.toUTrig`;
 * `<e> where <F> = <G>`: `Problem.curve F e` (`curveOf`, `PE.toEExy`).
+
+(a235) The classes added by `ProblemW.cls` (`Mixed/CompleteXY.lean`), printed as `W_…` on an input
+outside the classes above:
+
+* `W_pf`, `W_sq`, `W_sqr`: `clsOf pfRd clsU2` (a product of two square roots read as one fresh
+  square root, then `clsU2`), `clsSQC` and `clsSQR` (the two parts of `clsSQ`), on one of the
+  readings `uniReads`: the unified expression `PE.toUE`, the same with the products of two square
+  roots grouped (`PE.a155Assoc`), and the expression with `exp(k b)` read as the `k`-th power of
+  `exp(b)` (the reading on which the tool runs `uDecideSQ`: `PE.toUP`, `UP.read`);
+* `W_log`: `<e> where <F(y)> + c log(x) = …`, the curve `log x = Q(y)` read as the tool does
+  (`PE.a202LinLog`, `PE.a202EE`), `CW.clsLog Q e`;
+* `W_exp`: `<e> where <A(y)> + exp(x) <B(y)> = 0`, the coefficients read as the tool does
+  (`PE.a179YC`, `PE.a197Lin`), the integrand an expression in `x`, `y`, `exp(j x)`
+  (`peToEEx`), `CW.clsExp N M e`.
 -/
 
 open RTB.CLI Uni Uni.CX Curves.MT.Front
@@ -57,6 +74,85 @@ def uniFlags (e : UE) : IO Unit := do
     put "rd2" (clsOf rdX clsU1 e)
     if depOK e then
       put "depU2" (clsU2 (normDep e))
+
+/-- (a235) The expression with `exp(k b)` read as the `k`-th power of `exp(b)`: the reading on
+which the tool runs `uDecideSQ` (one square root, exponentials of the multiples of one
+polynomial, one exponential or logarithm node after the reading). -/
+def sqRead (p : PE) : Option UE := do
+  if !p.trigArgs.isEmpty ∨ p.radicands.length ≠ 1 then none
+  if p.radicands.any (fun (r : ℕ × PE) ↦ r.1 != 2) then none
+  let es ← p.expArgs.mapM PE.polyArg?
+  let bE ← polyBase es
+  let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+  let bU ← (PE.ofPoly bE).toUE
+  let up ← p.toUP kE
+  let ue := up.read bU
+  if (ue.nodes.eraseDups.filter fun (s : Uni.UE) ↦ s.isExpLog).length ≠ 1 then none
+  pure ue
+
+/-- (a235) The readings of a formula without `sin`, `cos` as a unified expression on which the
+classes of `ProblemW.uni` are evaluated: `PE.toUE`; the same after the products of two square
+roots are grouped (`PE.a155Assoc`, the tree on which the tool looks for a fresh product); the
+reading `sqRead`. -/
+def uniReads (p : PE) : List UE :=
+  [p.toUE, p.a155Assoc.toUE, sqRead p].filterMap id
+
+/-- (a235) The problem `ProblemW.uni` of a formula without `sin`, `cos`: the first reading of
+`uniReads` in `clsW`. -/
+def uniProblem (p : PE) : Option UE := (uniReads p).find? clsW
+
+/-- (a235) An integrand in `x`, `y` and exponentials as an expression `EE` (`CW.evX`). -/
+def peToEEx : PE → Option EE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← peToEEx a) (← peToEEx b))
+  | .mul a b => do pure (.mul (← peToEEx a) (← peToEEx b))
+  | .neg a => do pure (.neg (← peToEEx a))
+  | .inv a => do pure (.inv (← peToEEx a))
+  | .root 0 .x => some .y
+  | .exp a => do pure (.exp (← peToEEx a))
+  | _ => none
+
+/-- (a235) The curve `log x = Q(y)` and the integrand, read as `a202LogSwapText` does. -/
+def logCurveOf (pe pl pr : PE) : Option (CPoly ℚ × EE) := do
+  let (F, c) ← (PE.add pl (.neg pr)).a202LinLog
+  if c = 0 then none
+  let Q := CPoly.trim (CPoly.smul (-1 / c) F)
+  if Q.length < 3 then none
+  let e ← pe.a202EE
+  pure (Q, e)
+
+/-- (a235) The curve `N(y) = exp(x) M(y)` and the integrand: the coefficients read as
+`a215ExpCurvePre` does (`N = −A`, `M = B` for the equation `A(y) + exp(x) B(y) = 0`). -/
+def expCurveOf (pe pl pr : PE) : Option (CPoly ℚ × CPoly ℚ × EE) := do
+  let cs0 ← (PE.add pl (.neg pr)).a179YC
+  let lins0 ← cs0.mapM PE.a197Lin
+  let lins := (lins0.reverse.dropWhile fun (l : ℚ × ℚ) ↦ l.1 = 0 ∧ l.2 = 0).reverse
+  if lins.length < 3 then none
+  let pn : CPoly ℚ := CPoly.trim (lins.map fun (l : ℚ × ℚ) ↦ -l.1)
+  let pm : CPoly ℚ := CPoly.trim (lins.map fun (l : ℚ × ℚ) ↦ l.2)
+  if pm.isEmpty || pn.isEmpty then none
+  let e ← peToEEx pe
+  pure (pn, pm, e)
+
+/-- (a235) The problem of `ProblemW` that is not one of `ProblemX`, read from the input. -/
+def problemW (s : String) : Option ProblemW :=
+  match s.splitOn " where " with
+  | [es, cs] =>
+    match cs.splitOn "=" with
+    | [ls, rs] =>
+      match parseXY es, parseXY ls, parseXY rs with
+      | .ok pe, .ok pl, .ok pr =>
+        match logCurveOf pe pl pr with
+        | some (Q, e) => some (.logCurve Q e)
+        | none => (expCurveOf pe pl pr).map fun (c : CPoly ℚ × CPoly ℚ × EE) ↦
+            .expCurve c.1 c.2.1 c.2.2
+      | _, _, _ => none
+    | _ => none
+  | _ =>
+    match parse s with
+    | .ok p => if p.trigArgs.isEmpty then (uniProblem p).map ProblemW.uni else none
+    | .error _ => none
 
 def trigBase (p : PE) : Option (PE × (PE → Option ℚ)) :=
   match p.trigArgs.mapM PE.polyArgC? with
@@ -138,6 +234,20 @@ def problemOf (s : String) : Option ProblemX :=
         [c1, c2, c3].findSome? fun c ↦ c.bind fun q ↦ if q.cls then some q else none
     | .error _ => none
 
+/-- (a235) `--run` on a problem of `ProblemW` outside `ProblemX.cls`. -/
+def runW (s : String) : IO Unit := do
+  match problemW s with
+  | some q =>
+    if q.cls then
+      IO.print "cls=1 clsW=1 "
+      (← IO.getStdout).flush
+      match q.run with
+      | some true => IO.println "run=E done=1"
+      | some false => IO.println "run=N done=1"
+      | none => IO.println "run=none done=1"
+    else IO.println "cls=0 done=1"
+  | none => IO.println "cls=0 done=1"
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["--run", s] =>
@@ -151,8 +261,8 @@ def main (args : List String) : IO UInt32 := do
         | some true => IO.println "run=E done=1"
         | some false => IO.println "run=N done=1"
         | none => IO.println "run=none done=1"
-      else IO.println "cls=0 done=1"
-    | none => IO.println "cls=0 done=1"
+      else runW s
+    | none => runW s
     return 0
   | [s] =>
     match s.splitOn " where " with
@@ -168,6 +278,13 @@ def main (args : List String) : IO UInt32 := do
             put "curveCert" (curveCertC Fq).isSome
             put "clsCurve" (clsCurve Fq e)
           | _, _ => put "curveRead" false
+          -- (a235) the curves read in the variable `y`
+          match logCurveOf pe pl pr with
+          | some (Q, e) => put "W_log" (CW.clsLog Q e)
+          | none => put "W_log" false
+          match expCurveOf pe pl pr with
+          | some (pn, pm, e) => put "W_exp" (CW.clsExp pn pm e)
+          | none => put "W_exp" false
         | _, _, _ => put "curveRead" false
       | _ => put "curveRead" false
     | _ =>
@@ -179,6 +296,11 @@ def main (args : List String) : IO UInt32 := do
           match p.toUE with
           | some e => uniFlags e
           | none => put "UE" false
+          -- (a235) the classes of `ProblemW.uni` beyond `clsU2`, on the readings `uniReads`
+          -- (the table counts them only outside the classes above)
+          put "W_pf" ((uniReads p).any fun e ↦ clsOf pfRd clsU2 e)
+          put "W_sq" ((uniReads p).any clsSQC)
+          put "W_sqr" ((uniReads p).any clsSQR)
         else
           IO.print "kind=trig "
           (← IO.getStdout).flush
