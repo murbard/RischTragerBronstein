@@ -55,6 +55,18 @@ def modInv (u f : CPoly ℚ) : CPoly ℚ :=
   let e := egcd u f
   (divMod (smul (lead (trim e.1))⁻¹ e.2.1) f).2
 
+/-- (a238) `modInv` by Euclid's loop with the first cofactor only (`CPoly.egcd1`). The inverse
+of the number fields `NF f` is `modInv`. -/
+def modInvG (u f : CPoly ℚ) : CPoly ℚ :=
+  let e := egcd1 u f
+  (divMod (smul (lead (trim e.1))⁻¹ e.2) f).2
+
+/-- (a238) **`modInv` is `modInvG`**; the compiled code runs the second. -/
+@[csimp] theorem modInv_eq_G : @modInv = @modInvG := by
+  funext u f
+  unfold modInv modInvG
+  rw [egcd1_eq]
+
 /-- One Cantor step at the irreducible factor `f` of `D`. -/
 def orbitStep (p A D f : CPoly ℚ) : Option OStep :=
   let R := (divMod D f).1

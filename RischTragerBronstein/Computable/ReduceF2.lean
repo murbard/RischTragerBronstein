@@ -30,6 +30,21 @@ def normCoeff (q : GFrac R) : GFrac R :=
     let c := (CPoly.lead d)⁻¹
     (CPoly.smul c (CPoly.divMod q.1 g).1, CPoly.smul c d)
 
+/-- (a238) `normCoeff` with the gcd computed without Bézout cofactors (`CPoly.gcdG`). -/
+def normCoeffG (q : GFrac R) : GFrac R :=
+  if CPoly.isZero q.2 then ([], [1])
+  else
+    let g := CPoly.gcdG q.1 q.2
+    let d := CPoly.trim (CPoly.divMod q.2 g).1
+    let c := (CPoly.lead d)⁻¹
+    (CPoly.smul c (CPoly.divMod q.1 g).1, CPoly.smul c d)
+
+/-- (a238) **`normCoeff` is `normCoeffG`**; the compiled code runs the second. -/
+@[csimp] theorem normCoeff_eq_G : @normCoeff = @normCoeffG := by
+  funext R _ _ q
+  unfold normCoeff normCoeffG
+  rw [CPoly.egcd_fst]
+
 /-- Normalise every coefficient of numerator and denominator, and return `0 / 1` when the
 numerator (or the denominator) is zero. (A gcd of numerator and denominator as polynomials in
 `t₁` is *not* taken: the Euclidean algorithm over unreduced fractions of `R(x)` blows up.) -/

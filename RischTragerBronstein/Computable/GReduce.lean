@@ -27,6 +27,26 @@ def redFrac (q : GPoly α × GPoly α) : GPoly α × GPoly α :=
       (smul O c a.1, smul O c b.1)
     else q
 
+variable (O) in
+/-- (a238) `redFrac` with the gcd computed by Euclid's loop on the remainders alone
+(`GPoly.gcdG`): `redFrac` reads the gcd of `egcd` and never its cofactors. -/
+def redFracG (q : GPoly α × GPoly α) : GPoly α × GPoly α :=
+  if isZero O q.2 then q else
+    let g := gcdG O q.1 q.2
+    let a := divMod O q.1 g
+    let b := divMod O q.2 g
+    if isZero O a.2 && isZero O b.2 && !isZero O b.1 then
+      let c := O.inv (lead O (trim O b.1))
+      (smul O c a.1, smul O c b.1)
+    else q
+
+/-- (a238) **`redFrac` is `redFracG`**: the same pair of lists of codes, for any operations; the
+compiled code runs the second. -/
+@[csimp] theorem redFrac_eq_G : @redFrac = @redFracG := by
+  funext α O q
+  unfold redFrac redFracG
+  rw [egcd_fst]
+
 /-- **The reduced fraction has the same value.** -/
 theorem redFrac_spec (q : GPoly α × GPoly α) (hq : toPoly M q.2 ≠ 0) :
     toPoly M (redFrac O q).1 * toPoly M q.2 = toPoly M q.1 * toPoly M (redFrac O q).2 ∧

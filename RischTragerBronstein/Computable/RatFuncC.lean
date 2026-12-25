@@ -92,6 +92,21 @@ def normPair (p q : CPoly K) : CPoly K × CPoly K :=
     let c := lead (trim q')
     if c = 0 then (p, q) else (smul c⁻¹ p', smul c⁻¹ q')
 
+/-- (a238) `normPair` with the gcd computed without Bézout cofactors (`CPoly.gcdG`). -/
+def normPairG (p q : CPoly K) : CPoly K × CPoly K :=
+  let g := trim (gcdG p q)
+  if isZero g then (p, q) else
+    let p' := (divMod p g).1
+    let q' := (divMod q g).1
+    let c := lead (trim q')
+    if c = 0 then (p, q) else (smul c⁻¹ p', smul c⁻¹ q')
+
+/-- (a238) **`normPair` is `normPairG`**; the compiled code runs the second. -/
+@[csimp] theorem normPair_eq_G : @normPair = @normPairG := by
+  funext K _ _ p q
+  unfold normPair normPairG
+  rw [egcd_fst]
+
 lemma normPair_spec (p q : CPoly K) (hq : toPoly q ≠ 0) :
     toPoly (normPair p q).2 ≠ 0 ∧
       toPoly (normPair p q).1 * toPoly q = toPoly p * toPoly (normPair p q).2 := by

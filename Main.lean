@@ -26,6 +26,7 @@ import RischTragerBronstein.CLI.Trig231
 import RischTragerBronstein.CLI.TrigMulti240
 import RischTragerBronstein.CLI.EC218
 import RischTragerBronstein.CLI.EC230
+import RischTragerBronstein.CLI.Gate238
 import RischTragerBronstein.CLI.Class236
 
 /-!
@@ -192,6 +193,16 @@ def a202Bud (s : String) (ms : Nat) (lim : Bool) (f : Unit → List String) :
     | some r => pure (r, false)
     | none => pure ([s!"no answer within the budget of the reference function for one root " ++
         s!"over a tower of several exponentials and logarithms ({ms / 1000} s, RTB_MSR; " ++
+        "--no-limit removes it)"], true)
+  -- (a238) one radical over `ℚ(x)` whose changes of variable `x = (α + β v^k)/(γ + δ v^k)` are
+  -- many and of high degree (`a238CovGate`): the candidates of `Uni.covCandsL` are all computed
+  -- before one is tried, without clock (`root(x^4*(x+1)^6*(x+2)^3*(x+3),12)^4 + root(…,12)^6`
+  -- ended "outside the class" after 427 s with `--nocert`)
+  else if lim && a238CovGate s then
+    match ← withLimitA ms f with
+    | some r => pure (r, false)
+    | none => pure ([s!"no answer within the budget of the reference function for one radical " ++
+        s!"with many changes of variable of high degree ({ms / 1000} s, RTB_MSR; " ++
         "--no-limit removes it)"], true)
   else
     let r := f ()

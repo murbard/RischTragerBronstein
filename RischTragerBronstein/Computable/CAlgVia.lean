@@ -35,6 +35,21 @@ def algInv (P a : GPoly α) : GPoly α :=
     let g := egcd O (algRed O P a) P
     algRed O P (smul O (O.inv (lead O (trim O g.1))) g.2.1)
 
+/-- (a238) `algInv` by Euclid's loop with the first cofactor only (`GPoly.egcdAux1`): the
+inverse never reads the second cofactor. -/
+def algInvG (P a : GPoly α) : GPoly α :=
+  if isZero O (algRed O P a) then []
+  else
+    let g := egcdAux1 O ((algRed O P a).length + P.length + 2) (algRed O P a, [O.one]) (P, [])
+    algRed O P (smul O (O.inv (lead O (trim O g.1))) g.2)
+
+/-- (a238) **`algInv` is `algInvG`**: the same list of codes, for any operations; the compiled
+code runs the second. -/
+@[csimp] theorem algInv_eq_G : @algInv = @algInvG := by
+  funext α O P a
+  unfold algInv algInvG egcd
+  rw [egcdAux1_eq O _ _ _ ([] : GPoly α) _ _ [O.one]]
+
 /-- The derivative of the generator: `y′ = −P^D(y) / P_Y(y)`. -/
 def algYd (P : GPoly α) : GPoly α :=
   algRed O P (mul O (neg O (mapD O P)) (algInv O P (derivX O P)))

@@ -23,6 +23,17 @@ def modInvK (u f : CPoly K) : CPoly K :=
   let e := egcd u f
   (divMod (smul (lead (trim e.1))⁻¹ e.2.1) f).2
 
+/-- (a238) `modInvK` by Euclid's loop with the first cofactor only (`CPoly.egcd1`). -/
+def modInvKG (u f : CPoly K) : CPoly K :=
+  let e := egcd1 u f
+  (divMod (smul (lead (trim e.1))⁻¹ e.2) f).2
+
+/-- (a238) **`modInvK` is `modInvKG`**; the compiled code runs the second. -/
+@[csimp] theorem modInvK_eq_G : @modInvK = @modInvKG := by
+  funext K _ _ u f
+  unfold modInvK modInvKG
+  rw [egcd1_eq]
+
 lemma modInvK_spec (u f : CPoly K) (hf : toPoly f ≠ 0) (hcop : IsCoprime (toPoly u) (toPoly f)) :
     toPoly f ∣ toPoly u * toPoly (modInvK u f) - 1 := by
   obtain ⟨hg1, hg2⟩ := egcd_dvd u f

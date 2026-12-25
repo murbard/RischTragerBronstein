@@ -73,6 +73,51 @@ def divMod (p d : CPoly R) : CPoly R × CPoly R :=
   let d := trim d
   divModAux d (p.length + 1) [] p
 
+/-- (a238) The division loop with the inverse `c` of the leading coefficient of the divisor
+given. -/
+def divModAuxI (d : CPoly R) (c : R) : ℕ → CPoly R → CPoly R → CPoly R × CPoly R
+  | 0, acc, p => (acc, p)
+  | fuel + 1, acc, p =>
+    let p := trim p
+    if p.length < d.length ∨ p.length = 0 then (acc, p)
+    else
+      let m := monomial (p.length - d.length) (lead p * c)
+      divModAuxI d c fuel (add acc m) (sub p (mul m d))
+
+theorem divModAuxI_eq (d : CPoly R) (fuel : ℕ) (acc p : CPoly R) :
+    divModAuxI d (lead d)⁻¹ fuel acc p = divModAux d fuel acc p := by
+  induction fuel generalizing acc p with
+  | zero => rfl
+  | succ n ih =>
+    rw [divModAuxI, divModAux]
+    simp only [div_eq_mul_inv]
+    split_ifs
+    · rfl
+    · exact ih ..
+
+/-- (a238) `divMod` with the inverse of the leading coefficient of the divisor computed once, and
+only when a step is made. `divModAux` divides by that coefficient at every step: over a number
+field (`NF f`, where an inverse is an extended Euclidean algorithm over `ℚ`) the repeated
+inverses were a third of the run on `eˣ/(e³ˣ + sin x)`. -/
+def divModI (p d : CPoly R) : CPoly R × CPoly R :=
+  let d := trim d
+  let p' := trim p
+  if p'.length < d.length ∨ p'.length = 0 then ([], p')
+  else
+    let c := (lead d)⁻¹
+    let m := monomial (p'.length - d.length) (lead p' * c)
+    divModAuxI d c p.length (add [] m) (sub p' (mul m d))
+
+/-- (a238) **`divMod` is `divModI`** (`a / b = a b⁻¹`); the compiled code runs the second. -/
+@[csimp] theorem divMod_eq_I : @divMod = @divModI := by
+  funext R _ _ p d
+  unfold divMod divModI
+  rw [divModAux]
+  simp only [div_eq_mul_inv]
+  split_ifs
+  · rfl
+  · rw [divModAuxI_eq]
+
 lemma divModAux_spec (d : CPoly R) (fuel : ℕ) (acc p : CPoly R) :
     toPoly (divModAux d fuel acc p).1 * toPoly d + toPoly (divModAux d fuel acc p).2 =
       toPoly acc * toPoly d + toPoly p := by
@@ -103,6 +148,67 @@ def egcdAux : ℕ → (CPoly R × CPoly R × CPoly R) → (CPoly R × CPoly R ×
 /-- Extended Euclidean algorithm: returns `(g, s, t)` with `s * p + t * q = g`. -/
 def egcd (p q : CPoly R) : CPoly R × CPoly R × CPoly R :=
   egcdAux (p.length + q.length + 2) (p, [1], []) (q, [], [1])
+
+/-! ### Euclid's loop without the cofactors that are not read (a238)
+
+`egcdAux` carries both Bézout cofactors. Normal forms of fractions (`normCoeff`) only read the gcd
+and modular inverses (`modInv`, `modInvK`) only the first cofactor. `gcdAux` is the loop on the
+remainders alone and `egcdAux1` the loop with one cofactor; they return the same lists as the
+components of `egcdAux` (`egcdAux_fst`, `egcdAux1_eq`), so that those callers are replaced by
+`@[csimp]` equalities. -/
+
+/-- (a238) Euclid's loop on the remainders alone. -/
+def gcdAux : ℕ → CPoly R → CPoly R → CPoly R
+  | 0, r₀, _ => r₀
+  | fuel + 1, r₀, r₁ =>
+    if isZero r₁ then r₀ else gcdAux fuel r₁ (divMod r₀ r₁).2
+
+/-- (a238) **The first component of the extended loop is the loop on the remainders.** -/
+theorem egcdAux_fst (fuel : ℕ) (r₀ s₀ t₀ r₁ s₁ t₁ : CPoly R) :
+    (egcdAux fuel (r₀, s₀, t₀) (r₁, s₁, t₁)).1 = gcdAux fuel r₀ r₁ := by
+  induction fuel generalizing r₀ s₀ t₀ r₁ s₁ t₁ with
+  | zero => rfl
+  | succ n ih =>
+    rw [egcdAux, gcdAux]
+    split_ifs
+    · rfl
+    · exact ih ..
+
+/-- (a238) The gcd of `egcd`, without the cofactors. -/
+def gcdG (p q : CPoly R) : CPoly R := gcdAux (p.length + q.length + 2) p q
+
+theorem egcd_fst (p q : CPoly R) : (egcd p q).1 = gcdG p q :=
+  egcdAux_fst _ _ _ _ _ _ _
+
+/-- (a238) Euclid's loop with the first cofactor only. -/
+def egcdAux1 : ℕ → CPoly R × CPoly R → CPoly R × CPoly R → CPoly R × CPoly R
+  | 0, x, _ => x
+  | fuel + 1, (r₀, s₀), (r₁, s₁) =>
+    if isZero r₁ then (r₀, s₀)
+    else
+      let qr := divMod r₀ r₁
+      egcdAux1 fuel (r₁, s₁) (qr.2, sub s₀ (mul qr.1 s₁))
+
+/-- (a238) **The loop with one cofactor returns the first two components of the extended
+loop.** -/
+theorem egcdAux1_eq (fuel : ℕ) (r₀ s₀ t₀ r₁ s₁ t₁ : CPoly R) :
+    egcdAux1 fuel (r₀, s₀) (r₁, s₁) =
+      ((egcdAux fuel (r₀, s₀, t₀) (r₁, s₁, t₁)).1,
+        (egcdAux fuel (r₀, s₀, t₀) (r₁, s₁, t₁)).2.1) := by
+  induction fuel generalizing r₀ s₀ t₀ r₁ s₁ t₁ with
+  | zero => rfl
+  | succ n ih =>
+    rw [egcdAux, egcdAux1]
+    split_ifs
+    · rfl
+    · exact ih ..
+
+/-- (a238) The gcd and the first cofactor of `egcd`. -/
+def egcd1 (p q : CPoly R) : CPoly R × CPoly R :=
+  egcdAux1 (p.length + q.length + 2) (p, [1]) (q, [])
+
+theorem egcd1_eq (p q : CPoly R) : egcd1 p q = ((egcd p q).1, (egcd p q).2.1) :=
+  egcdAux1_eq _ _ _ _ _ _ _
 
 lemma egcdAux_spec (P Q : R[X]) (fuel : ℕ) (x y : CPoly R × CPoly R × CPoly R)
     (hx : toPoly x.2.1 * P + toPoly x.2.2 * Q = toPoly x.1)

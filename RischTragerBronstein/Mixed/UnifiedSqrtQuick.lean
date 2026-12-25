@@ -360,6 +360,65 @@ def uDecideSPAQ (e : UE) : Option Bool :=
   (((uSPPLq (sqrtRedQ e) e).orElse fun _ ↦ uSPPDq (sqrtRedQ e) e).orElse fun _ ↦
     uSPPEq (sqrtRedQ e) e).orElse fun _ ↦ uKq (sqrtRedQ e) e
 
+/-! (a238) Each front end of `uDecideSPAQ` runs behind `runSqrtG`, whose conditions (`towerOK`,
+`compsAgree`: the given coefficient compiled in the tower and compared) do not depend on the
+front end: they were computed again for each of the six front ends tried (three of 1.5 s each
+under `uDecideHP2` on `√(e³ˣ − eˣ + x²)/((eˣ − 2)⁵(eˣ + 1))`). `sqrtGate` is these conditions;
+`uDecideSPAQF` computes `sqrtRedQ` and the gate once. -/
+
+/-- The conditions of `runSqrtG` (the radicand as an `EE` when they hold). -/
+def sqrtGate (aU : UE) (e1 : EE) (cs : List EE) (e : UE) : Option EE :=
+  (toEEt aU).bind fun ae ↦ (toSEr (.root 2 aU) e).bind fun s ↦
+    if (s.split ae).1 = EE.cst 0 ∧ towerOK 2 aU e ae s (spE ae e1 cs) = true ∧
+        compsAgree (lineC [0, -1]) (spE ae e1 cs) 1 [(s.split ae).2] [e1] = true then
+      some ae
+    else none
+
+lemma runSqrtG_eq_gate (F : EE → EE → List EE → Option Bool) (aU : UE) (e1 : EE) (cs : List EE)
+    (e : UE) : runSqrtG F aU e1 cs e = (sqrtGate aU e1 cs e).bind fun ae ↦ F ae e1 cs := by
+  unfold runSqrtG sqrtGate
+  rcases toEEt aU with _ | ae
+  · rfl
+  rcases toSEr (.root 2 aU) e with _ | s
+  · rfl
+  simp only [Option.bind_some]
+  split_ifs <;> rfl
+
+/-- **`uDecideSPAQ` with `sqrtRedQ` and the conditions of `runSqrtG` computed once.** -/
+def uDecideSPAQF (e : UE) : Option Bool :=
+  if sqrtHeavy e then none else
+  let c := sqrtRedQ e
+  match c with
+  | none => uKq c e
+  | some d =>
+    if d.2.2.isEmpty then uKq c e else
+    match sqrtGate d.1 d.2.1 d.2.2 e with
+    | none => uKq c e
+    | some ae =>
+      (((frontSqrtPellL [0, -1] ae d.2.1 d.2.2).orElse fun _ ↦
+        (frontSqrtPellD [0, -1] ae d.2.1 d.2.2).orElse fun _ ↦
+          [1, 2, 3].findSome? fun N ↦ frontSqrtPPell [0, -1] ae d.2.1 d.2.2 N).orElse fun _ ↦
+        frontSqrtPellE [0, -1] ae d.2.1 d.2.2).orElse fun _ ↦ uKq c e
+
+theorem uDecideSPAQF_eq (e : UE) : uDecideSPAQF e = uDecideSPAQ e := by
+  unfold uDecideSPAQF uDecideSPAQ
+  split_ifs with hH
+  · rfl
+  simp only [uSPPLq, uSPPDq, uSPPD1q, uSPPPq, uSPPEq, withPoles, runSqrtG_eq_gate]
+  rcases sqrtRedQ e with _ | d
+  · rfl
+  simp only [Option.bind_some]
+  by_cases hE : d.2.2.isEmpty = true
+  · simp [hE]
+  simp only [hE, if_false, Bool.false_eq_true]
+  rcases sqrtGate d.1 d.2.1 d.2.2 e with _ | ae
+  · simp
+  · simp
+
+@[csimp] theorem uDecideSPAQ_eq_F : @uDecideSPAQ = @uDecideSPAQF := by
+  funext e
+  exact (uDecideSPAQF_eq e).symm
+
 /-- **`uDecideLauF` with `uDecideSPAQ`.** -/
 def uDecideLauFQ (b e : UE) : Option Bool :=
   match e.nodes.eraseDups.filter fun s ↦ !s.isExpLog with

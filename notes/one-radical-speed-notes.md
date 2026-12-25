@@ -495,3 +495,114 @@ front end that answers (≈0.85 s). A canonical form computed without going thro
 `sudo -n /usr/lib/linux-tools/6.8.0-60-generic/perf record --call-graph dwarf -p <pid>` on one's
 own process works; uprobes do not. Fold with any stack-collapse script; count calls with an
 instrumented copy of the function in a scratch executable.
+
+<!-- continues notes/one-radical-speed-notes.md (after the section of a224) -->
+
+## a238 (2026-12-25): the slowest vectors after a224 — Euclid's cofactors, repeated inverses, three recomputations
+
+### Method
+`perf record --call-graph dwarf` on the build VM, the command started under `perf`
+(`sudo -n …/perf record -F 150 --call-graph dwarf,16384 -o X.data -- ./rtb …`; attaching with
+`-p` gave no usable samples here), stacks folded, then three small scripts (kept in the agent
+directory, `vm-scripts/`): inclusive share per function, a top-down tree with the runtime frames
+removed, and "who is the innermost caller of F / what does the innermost F call". The last one is
+what separated the Euclidean loop's own divisions from its cofactor arithmetic. One trap: the
+linker folds identical specialisations, so a frame named `EllAlgo.modInv` or
+`…squarefreeCheck…sqfQ…` can be any function with the same body; the callers tell which.
+
+### What the profiles said (seconds on the loaded VM, the Mac is ≈ 2.7 times faster)
+
+1. **Unused Bézout cofactors.** `GPoly.redFrac` (the normal form of every fraction at every
+   level of a tower, `Computable/GReduce.lean`), `CPoly.normCoeff` and `Tower.normCoeff` (the
+   same for `R(x)`), `RFC.normPair` (`RatFuncC`), and `GPoly.squarefreeCheck` call the *extended*
+   Euclidean algorithm and read only the gcd. `GPoly.algInv` (inverse in an algebraic
+   extension), `EllAlgo.modInv` and `NFK.modInvK` (inverses in the number fields `NF f`) read the
+   gcd and the first cofactor only. In the innermost `egcdAux` frame of the profile of
+   `√(e⁷ˣ − x e³ˣ + (x−1)eˣ + x²)/(x(eˣ−1))`: 17 % of the run in the division, 32 % in the
+   products and differences of the cofactors; `1/√(e⁵ˣ − …)`: 21 % against 40 %. `redFrac` alone
+   was 47–64 % of the square-root-over-an-exponential vectors.
+2. **The inverse of the leading coefficient of the divisor at every step of a division.**
+   `CPoly.divModAux` computes `lead p / lead d` and `GPoly.divModAux`
+   `O.mul (lead p) (O.inv (lead d))` at each step. Over a number field an inverse is an extended
+   Euclidean algorithm over `ℚ`; at a level of a tower the inverse of a fraction is put in normal
+   form by a gcd. On `eˣ/(e³ˣ + sin x)` (arithmetic of `ℚ(i)(x)`), 60 % of the run was
+   `modInv`, more than half of it called from the division loop.
+3. **`uDecideQ4E` on `1/((x+2)(y+1))`, `y² = 3x⁴+2x²−x+3`** (the slowest vector, 16–17 s):
+   80 % under `supPtsE`. (a) `torsJ` recomputed the common denominator `denJ` of the residue
+   divisor for every point (33 %): `superLogDecideG` now runs as `superLogDecideGL`, on the list
+   forms `torsJL`/`logJTL` with the denominator computed once per component
+   (`superLogDecideG_eq_GL`, `@[csimp]`). (b) The instance `coordsOf M T us` is
+   `if coordsChk … then … else nfCoords`; the compiler specialises the functions under `supPtsE`
+   on the instance *term* and evaluates it where a coordinate is read, so the check ran again at
+   every reading (≈ 17 %): `supPtsEF` runs the check once and passes the structure built from its
+   proof (`supPtsE_eq_F`, `@[csimp]`).
+4. **`uDecideHP2` on `√(e³ˣ − eˣ + x²)/((eˣ−2)⁵(eˣ+1))`**: `uDecideSPAQ` is a chain of five
+   front ends, each of which recomputed `sqrtRedQ e` and the gate of `runSqrtG` (`compsAgree`,
+   two compilations of the integrand): 24–50 % of the run. `uDecideSPAQF` computes both once
+   (`uDecideSPAQ_eq_F`, `@[csimp]`; `runSqrtG_eq_gate` is the lemma that a front end behind
+   `runSqrtG` is `(sqrtGate …).bind F`). In the same vector the untrusted proposal `HP.hpProp2`
+   divided out `T − c` with the general `tpDivMod` (a monomial added to the whole quotient at
+   every step, each through the gcd of `QF.mk'`): `HP.tpDivLin` is Horner's rule and returns the
+   same list (compared on 20 580 cases in a scratch executable; the proposal is untrusted and its
+   result is checked as before).
+
+### What was done for 1 and 2
+In `Computable/Euclid.lean` and `Computable/GEuclid.lean`, for `CPoly` and for `GPoly` over any
+`COps`:
+
+* `divModAuxI d c` — the division loop with the inverse `c` given; `divModI` computes
+  `c = (lead d)⁻¹` once and only if a step is made; `divModAuxI_eq`, and
+  `@[csimp] divMod_eq_I : @divMod = @divModI`. For `GPoly` the two sides are the same lists of
+  codes for any operations (no model, no law of the operations is used); for `CPoly` the only
+  law is `a / b = a * b⁻¹`.
+* `gcdAux`, `gcdG` — Euclid's loop on the remainders; `egcdAux_fst`, `egcd_fst`:
+  `(egcd p q).1 = gcdG p q`.
+* `egcdAux1`, `egcd1` — the loop with the first cofactor; `egcdAux1_eq`, `egcd1_eq`.
+* `@[csimp]` equalities for the callers: `GPoly.redFrac_eq_G`, `GPoly.squarefreeCheck_eq_G`,
+  `GPoly.algInv_eq_G`, `CPoly.normCoeff_eq_G`, `Tower.normCoeff_eq_G`, `RFC.normPair_eq_G`,
+  `NFK.modInvK_eq_G`, `EllAlgo.modInv_eq_G`.
+
+Nothing else changes: `egcd` itself is untouched (a few dozen other definitions read
+`(egcd …).1`; they keep the extended loop, and each can be given the same two-line equality when
+a profile asks for it). All theorems are about the old names; the kernel never sees the new code.
+The whole library below `rtb` recompiles (Euclid.lean is at the bottom of the import graph).
+
+### The `--nocert` input of 427 s
+`root(x^4*(x+1)^6*(x+2)^3*(x+3),12)^4 + root(x^4*(x+1)^6*(x+2)^3*(x+3),12)^6`. The time is in
+`Uni.covCandsL` (`UnifiedCoverAuto.lean`): the list of changes of variable
+`x = (α + β vᵏ)/(γ + δ vᵏ)` between the rational zeros and poles of the radicand, `2 ≤ k ≤ n`,
+computes for *every* candidate the radicand in `v` and its factors by multiplicity
+(`KS.rootSplit`) before one is tried: here 110 polynomials of degree up to 168; and the list is
+made three times (`uDecideSC → uDecideCovF`, `uDecideCovS` in `refTextE`, a212's thread). The
+reference function has no clock of its own; `a202Bud` (`Main.lean`) puts the inputs of a gate
+under the budget `RTB_MSR`. New gate `a238CovGate` (`CLI/Gate238.lean`): one radical over
+`ℚ(x)` with `(r + r(r−1)/2)(n−1) n deg ≥ 6000` (`r` rational zeros and poles). On the vectors
+of `tests/integrals.txt` the measure is at most 1800 except for
+`root(x^4*(x+1)^6*(x+2)^3,12)^4/(x+5)` and `…/(x+7)` (10 296), which answer in under a second
+by another route, before the budget matters. The input now ends at the clock in the four modes.
+Making `covCandsL` lazy (candidates produced as they are tried) would remove the cause; it is
+used by proved routes whose theorems unfold it, so it was not done here.
+
+### Measured and dropped
+* The untrusted Pell search `pellDSearch` at the levels above `ℚ(x)` (84 % of
+  `√(e⁵ˣ − e³ˣ + log²x)/(log x (eˣ−1))`): a variant keeping the rows in echelon form
+  (12.5 s against 13.8 s in a scratch executable), `pellDSearchC` (18.6 s), and no normal form of
+  the coefficients (the search then fails). The time is in the coefficient arithmetic itself;
+  the changes of 1 and 2 are what moved this vector.
+* A Bézout certificate for squarefreeness computed in fast arithmetic and checked generically:
+  superseded by `squarefreeCheck_eq_G`.
+
+### What remains (see the table in a238/final-report.md)
+* `1/((x+2)(y+1))` on the quartic: the torsion oracle `torsNegNF` (group law modulo primes,
+  `goodPrime`) and `compData`, which is computed twice — once by `PF.residuesR` to adapt the
+  coordinates, once inside `superFrontFG` in the adapted coordinates. Removing the second needs
+  the lemma that `compData` does not depend on the coordinates.
+* The trigonometric family `eˣ/(e³ˣ + sin x)`, `log(x) tan³(x²+x)`: generic nested fractions
+  over `ℚ(i)(x)` (`GPoly.residueCheck`, `hPreG`, `remLogOK`). No recomputation was found; a
+  dedicated arithmetic for `ℚ(i)` (inverse by the norm instead of Euclid) would be the next step.
+* The cube-root vector `(…)^(1/3)/(3x−1)`: the chain hints of the torsion oracle
+  (`ChainProp.search`, `kerModP`), and the route is run twice (once under `a161Decide → uSearch`,
+  once by the main chain).
+* The long sums of exponentials times polynomials at ≈ 5.0–5.2 s in the default mode only: the
+  time is the same on the VM and on the Mac, i.e. a clock, not arithmetic (`gaussM` runs twice,
+  in two threads, with the same input).

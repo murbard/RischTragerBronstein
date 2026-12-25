@@ -26,6 +26,21 @@ def normCoeff (q : CPoly R × CPoly R) : CPoly R × CPoly R :=
     let c := (lead d)⁻¹
     (smul c (divMod q.1 g).1, smul c d)
 
+/-- (a238) `normCoeff` with the gcd computed without Bézout cofactors (`CPoly.gcdG`). -/
+def normCoeffG (q : CPoly R × CPoly R) : CPoly R × CPoly R :=
+  if isZero q.2 then ([], [1])
+  else
+    let g := gcdG q.1 q.2
+    let d := trim (divMod q.2 g).1
+    let c := (lead d)⁻¹
+    (smul c (divMod q.1 g).1, smul c d)
+
+/-- (a238) **`normCoeff` is `normCoeffG`**; the compiled code runs the second. -/
+@[csimp] theorem normCoeff_eq_G : @normCoeff = @normCoeffG := by
+  funext R _ _ q
+  unfold normCoeff normCoeffG
+  rw [egcd_fst]
+
 end Defs
 
 variable {R K : Type*} [Field R] [DecidableEq R] [Field K]

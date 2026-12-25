@@ -33,13 +33,33 @@ namespace HP
 
 open TW HM
 
-/-- `T − c` divided out of `N` and `D` while both vanish at `c` (at most `fuel` times). -/
+/-- (a238) **The quotient of `P` by `T − c`** by Horner's rule: the list
+`(tpDivMod P [−c, 1]).1` (one coefficient per degree below the degree of `P`, each in the normal
+form of `QF.mk'`), in `deg P` additions. `tpDivMod` adds a monomial to the whole quotient and to
+the whole remainder at every step, each addition of a zero through the gcd of `QF.mk'`: on a
+numerator of degree `d` that is `d²` gcds for `d` coefficients (21 % of the run on
+`√(e³ˣ − eˣ + x²)/((eˣ − 2)⁵(eˣ + 1))`). Untrusted, as `tpDivMod`. -/
+def tpDivLin (P : TP) (c : ℚ) : TP :=
+  let a := tpTrim P
+  if a.length < 2 then [] else
+  let one := (QF.ofPoly [1]).inv
+  let cq := QF.ofPoly [c]
+  -- `go j q acc`: `acc` the coefficients of degrees `≥ j` of the quotient, `q` the last one
+  let rec go : ℕ → QF → TP → TP
+    | 0, _, acc => acc
+    | j + 1, q, acc =>
+      let q' := QF.add QF.zero (QF.mul (QF.add (tget a (j + 1)) (QF.mul q cq)) one)
+      go j q' (q' :: acc)
+  let top := QF.add QF.zero (QF.mul (tget a (a.length - 1)) one)
+  go (a.length - 2) top [top]
+
+/-- `T − c` divided out of `N` and `D` while both vanish at `c` (at most `fuel` times).
+(a238) The quotients by `tpDivLin`. -/
 def cancelLinGo (c : ℚ) : ℕ → TP × TP → TP × TP
   | 0, nd => nd
   | fuel + 1, nd =>
     if !(tpTrim nd.1).isEmpty && (tpEval nd.1 c).isZ && (tpEval nd.2 c).isZ then
-      cancelLinGo c fuel ((tpDivMod nd.1 [QF.ofPoly [-c], QF.ofPoly [1]]).1,
-        (tpDivMod nd.2 [QF.ofPoly [-c], QF.ofPoly [1]]).1)
+      cancelLinGo c fuel (tpDivLin nd.1 c, tpDivLin nd.2 c)
     else nd
 
 /-- `HM.cancelLin` with the candidates without repetition and a stop at the first failure (the

@@ -71,6 +71,57 @@ theorem superLogDecideG_eq {m : ℕ} (f : CPoly F) (n : ℕ) (ζ : F)
   unfold superLogDecideG superLogDecideF
   simp only [getD_map_finRange]
 
+/-! (a238) `superLogDecideG` asks `torsJ`, whose multiplicities `mqJ` recompute the common
+denominator `denJ` (the coordinates of all the residues) at every point and every root of unity.
+`superLogDecideGL` computes it once per component (`torsJL`, `mqJL` of a175). -/
+
+/-- `logJT` with the common denominator computed once. -/
+def logJTL {m : ℕ} (f : CPoly F) (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F)
+    (t : Option (Option ℕ)) (j : Fin (dim F)) : Option (ℕ × BPoly F) :=
+  match t with
+  | some (some N) =>
+    let L := denJ n ζ a b G j
+    (witW f n (f.length - 1) (ptA n a) (ptB n ζ b) (mqJL n ζ a b G j L) N).map fun W ↦ (N, W)
+  | _ => none
+
+lemma logJTL_eq {m : ℕ} (f : CPoly F) (n : ℕ) (ζ : F) (a b : Fin m → F) (G : Fin m → BPoly F)
+    (t : Option (Option ℕ)) (j : Fin (dim F)) :
+    logJTL f n ζ a b G t j = logJT f n ζ a b G t j := by
+  rcases t with _ | _ | N <;> rfl
+
+/-- **`superLogDecideG` with the common denominator of each component computed once.** -/
+def superLogDecideGL {m : ℕ} (f : CPoly F) (n : ℕ) (ζ : F)
+    (tors : List (F × F × ℕ) → Option (Option ℕ)) (B B₁ : BPoly F) (a b : Fin m → F)
+    (G : Fin m → BPoly F) : Option Bool :=
+  if hn : 0 < n then
+    let ts : List (Option (Option ℕ)) :=
+      (List.finRange (dim F)).map fun j ↦ torsJL n ζ a b G tors j
+    let tj : Fin (dim F) → Option (Option ℕ) := fun j ↦ ts.getD j none
+    if (List.finRange (dim F)).any fun j ↦ (tj j).isNone then none
+    else if (List.finRange (dim F)).any fun j ↦ tj j == some none then some false
+    else
+      let ls : List (Option (ℕ × BPoly F)) :=
+        (List.finRange (dim F)).map fun j ↦ logJTL f n ζ a b G (tj j) j
+      let lj : Fin (dim F) → Option (ℕ × BPoly F) := fun j ↦ ls.getD j none
+      if (List.finRange (dim F)).all fun j ↦ (lj j).isSome then
+        let nw : List (ℕ × BPoly F) := (List.finRange (dim F)).map fun j ↦ (lj j).getD (1, [[1]])
+        let NW : Fin (dim F) → ℕ × BPoly F := fun j ↦ nw.getD j (1, [[1]])
+        let MT := logMT f n ζ a b G B B₁ NW
+        some (exactTest f n hn MT.1 MT.2 (basisN n (f.length - 1) (boundH f n B B₁ G + n))).isSome
+      else none
+  else none
+
+theorem superLogDecideGL_eq {m : ℕ} (f : CPoly F) (n : ℕ) (ζ : F)
+    (tors : List (F × F × ℕ) → Option (Option ℕ)) (B B₁ : BPoly F) (a b : Fin m → F)
+    (G : Fin m → BPoly F) :
+    superLogDecideGL f n ζ tors B B₁ a b G = superLogDecideG f n ζ tors B B₁ a b G := by
+  unfold superLogDecideGL superLogDecideG
+  simp only [torsJL_eq, logJTL_eq]
+
+@[csimp] theorem superLogDecideG_eq_GL : @superLogDecideG = @superLogDecideGL := by
+  funext F _ _ _ _ m f n ζ tors B B₁ a b G
+  exact (superLogDecideGL_eq f n ζ tors B B₁ a b G).symm
+
 /-- `superFrontFF` with `superLogDecideG`. -/
 def superFrontFG (f : CPoly F) (n : ℕ) (ζ : F) (tors : List (F × F × ℕ) → Option (Option ℕ))
     (A : List (CPoly F)) (D : CPoly F) {m : ℕ} (a b : Fin m → F) : Option Bool :=
@@ -134,6 +185,105 @@ def supPtsE (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (rts ods : 
       (fun _ ↦ rts.map (NFC.mk M)) (PF.nthL M ods) (A.map (liftK (K := NF M)))
       (liftK (K := NF M) D)
   else none
+
+/-! ### (a238) The coordinate system checked once
+
+`coordsOf M T us` is `if coordsChk M T us then … else nfCoords`. The compiler specializes the
+functions under `supPtsE` on this instance *term* and evaluates it where a coordinate is read, so
+the check (`deg M` sums of products in the field) ran again at every reading of a coordinate
+(11 % of the samples under `denJ` on `1/((x + 2)(y + 1))`, `y² = 3x⁴ + 2x² − x + 3`).
+`supPtsEF` runs the check once and passes the structure `coordsOfT` built from its proof. -/
+
+/-- The coordinates of the basis `us`, the check `coordsChk` given. -/
+def coordsOfT (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (T : List (List ℚ))
+    (us : List (CPoly ℚ)) (h : coordsChk M T us = true) : QCoords (NF M) where
+  dim := Kron.degC M
+  coord := fun i ↦ ∑ l : Fin (Kron.degC M), ((T.getD i []).getD l 0 : ℚ) • coordNF M l
+  bvec := fun i ↦ NFC.mk M (us.getD i [])
+  repr := fun z ↦ by
+    have hb : ∀ l : Fin (Kron.degC M), NFC.mk M (monomial (l : ℕ) (1 : ℚ)) =
+        ∑ i : Fin (Kron.degC M),
+          ((((T.getD i []).getD l 0 : ℚ)) : NF M) * NFC.mk M (us.getD i []) := by
+      intro l
+      have := (List.all_eq_true.mp h) l (List.mem_finRange l)
+      exact of_decide_eq_true this
+    have h0 := (nfCoords (f := M)).repr z
+    change z = ∑ l : Fin (Kron.degC M), ((coordNF M l z : ℚ) : NF M) *
+      NFC.mk M (monomial (l : ℕ) (1 : ℚ)) at h0
+    conv_lhs => rw [h0]
+    simp only [hb, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, Rat.cast_sum,
+      Rat.cast_mul, Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
+    ring
+
+lemma coordsOf_eq_T (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (T : List (List ℚ))
+    (us : List (CPoly ℚ)) (h : coordsChk M T us = true) :
+    coordsOf M T us = coordsOfT M T us h := by
+  unfold coordsOf coordsOfT
+  rw [dif_pos h]
+
+lemma coordsOf_eq_nf (M : CPoly ℚ) [Fact (Irreducible (toPoly M))] (T : List (List ℚ))
+    (us : List (CPoly ℚ)) (h : ¬ coordsChk M T us = true) :
+    coordsOf M T us = nfCoords (f := M) := by
+  unfold coordsOf
+  rw [dif_neg h]
+
+/-- The body of `supPtsE`, over a coordinate system of the field. -/
+def supPtsEQ (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (rts ods : List (CPoly ℚ))
+    (B np maxOrd : ℕ) [Fact (Irreducible (toPoly M))] [QCoords (NF M)] : Option Bool :=
+  superFrontPtsG (liftK (K := NF M) f) 2 (-1)
+    (torsOr (torsNegNF M (liftK (K := NF M) f) 2)
+      (torsOr (torsSearch (liftK (K := NF M) f) 2 2)
+        (torsOracleF (nfRedAt (M := M) (M.map Rat.num)) (searchCert (liftK (K := NF M) f) 2)
+          (PF.hintT (nfRedAt (M := M) (M.map Rat.num)) (searchCert (liftK (K := NF M) f) 2)
+            (primesBelow B) np maxOrd (liftK (K := NF M) f) 2)
+          (liftK (K := NF M) f) 2)))
+    (fun _ ↦ rts.map (NFC.mk M)) (PF.nthL M ods) (A.map (liftK (K := NF M)))
+    (liftK (K := NF M) D)
+
+/-- `supPtsEQ` in the coordinates `coordsOf M T us`, the check run once. -/
+def supPtsEC (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (rts ods : List (CPoly ℚ))
+    (B np maxOrd : ℕ) [Fact (Irreducible (toPoly M))] (T : List (List ℚ))
+    (us : List (CPoly ℚ)) : Option Bool :=
+  if hc : coordsChk M T us = true then
+    letI : QCoords (NF M) := coordsOfT M T us hc
+    supPtsEQ M f A D rts ods B np maxOrd
+  else
+    letI : QCoords (NF M) := nfCoords (f := M)
+    supPtsEQ M f A D rts ods B np maxOrd
+
+lemma supPtsEC_eq (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (rts ods : List (CPoly ℚ))
+    (B np maxOrd : ℕ) [Fact (Irreducible (toPoly M))] (T : List (List ℚ))
+    (us : List (CPoly ℚ)) :
+    supPtsEC M f A D rts ods B np maxOrd T us =
+      @supPtsEQ M f A D rts ods B np maxOrd _ (coordsOf M T us) := by
+  unfold supPtsEC
+  split_ifs with hc
+  · rw [coordsOf_eq_T M T us hc]
+  · rw [coordsOf_eq_nf M T us hc]
+
+/-- **`supPtsE` with the check of the coordinates run once.** -/
+def supPtsEF (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ) (rts ods : List (CPoly ℚ))
+    (B np maxOrd : ℕ) : Option Bool :=
+  if hM : Kron.irredQ M = true then
+    haveI : Fact (Irreducible (toPoly M)) := ⟨Kron.irredQ_sound M hM⟩
+    let TU := (adaptBasis (Kron.degC M) (PF.residuesR M f A D rts ods)).getD ([], [])
+    supPtsEC M f A D rts ods B np maxOrd TU.1 TU.2
+  else none
+
+theorem supPtsEF_eq (M f : CPoly ℚ) (A : List (CPoly ℚ)) (D : CPoly ℚ)
+    (rts ods : List (CPoly ℚ)) (B np maxOrd : ℕ) :
+    supPtsEF M f A D rts ods B np maxOrd = supPtsE M f A D rts ods B np maxOrd := by
+  unfold supPtsEF supPtsE
+  split_ifs with hM
+  · simp only [supPtsEC_eq]
+    rfl
+  · rfl
+
+@[csimp] theorem supPtsE_eq_F : @supPtsE = @supPtsEF := by
+  funext M f A D rts ods B np maxOrd
+  exact (supPtsEF_eq M f A D rts ods B np maxOrd).symm
 
 universe u
 

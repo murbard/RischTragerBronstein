@@ -57,6 +57,15 @@ def hermite (A D : GPoly α) : HermiteResult α :=
 /-- Certificate of squarefreeness. -/
 def squarefreeCheck (s : GPoly α) : Bool := (trim O (egcd O s (derivX O s)).1).length == 1
 
+/-- (a238) `squarefreeCheck` with the gcd computed without Bézout cofactors (`GPoly.gcdG`). -/
+def squarefreeCheckG (s : GPoly α) : Bool := (trim O (gcdG O s (derivX O s))).length == 1
+
+/-- (a238) **`squarefreeCheck` is `squarefreeCheckG`**; the compiled code runs the second. -/
+@[csimp] theorem squarefreeCheck_eq_G : @squarefreeCheck = @squarefreeCheckG := by
+  funext α O s
+  unfold squarefreeCheck squarefreeCheckG
+  rw [egcd_fst]
+
 /-- Certificate for `A / D = (gn / gd)′ + b / s`, `s` squarefree. -/
 def hermiteCheck (A D : GPoly α) (r : HermiteResult α) : Bool :=
   !isZero O D && !isZero O r.gd && !isZero O r.s &&

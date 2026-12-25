@@ -1,22 +1,22 @@
 ok       E        0.059s  exp(2*x)*atan(exp(x))
-ok       E        0.130s  (x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(exp(2*x) + 1)
-ok       E        0.131s  2*exp(x)*atan(exp(x))/(exp(2*x) + 1)
-ok       E        0.164s  (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
+ok       E        0.129s  (x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(exp(2*x) + 1)
+ok       E        0.130s  2*exp(x)*atan(exp(x))/(exp(2*x) + 1)
+ok       E        0.146s  (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
 ok       E        0.146s  2*exp(2*x)/((x + 1)*(exp(4*x) + 1)) - atan(exp(2*x))/(x + 1)**2
-ok       E        0.146s  ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
+ok       E        0.130s  ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
 ok       E        0.146s  exp(x)/((exp(2*x) + 1)*(atan(exp(x)) + 2))
 ok       E        0.115s  -exp(-x)*atan(exp(x)) + 1/(exp(2*x) + 1)
 ok       E        0.130s  exp(x)*atan(exp(x))/(1 + exp(2*x))
 ok       E        0.203s  acos(x)*asin(x)
-ok       E        0.294s  (2*(3*x*(-4*x**2 + 3*x - 4) - 10*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))*(-3*x**3 + 3*x**2 - 2*x + 2) + 5*(-2*x + (-x**4 + x**3 - 2*x**2 + 1)**(3/5) - 1)*(9*x**2 - 6*x + 2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))/(10*(-3*x**3 + 3*x**2 - 2*x + 2)**(3/2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))
+ok       E        0.292s  (2*(3*x*(-4*x**2 + 3*x - 4) - 10*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))*(-3*x**3 + 3*x**2 - 2*x + 2) + 5*(-2*x + (-x**4 + x**3 - 2*x**2 + 1)**(3/5) - 1)*(9*x**2 - 6*x + 2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))/(10*(-3*x**3 + 3*x**2 - 2*x + 2)**(3/2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))
 ok       E        1.071s  (3*x**2 - 2*x + 3*(x**3 + 2)**(2/3))/((x**2 + 3)**(3/2)*(x**3 + 2)**(2/3))
-ok       E        0.694s  exp(x)/(sqrt(exp(x) + log(x)) + 1) - (exp(x)/2 + 1/(2*x))*exp(x)/((sqrt(exp(x) + log(x)) + 1)**2*sqrt(exp(x) + log(x)))
-ok       E        0.992s  exp(x)/(x + sqrt(exp(x) + log(x))) + (-(exp(x)/2 + 1/(2*x))/sqrt(exp(x) + log(x)) - 1)*exp(x)/(x + sqrt(exp(x) + log(x)))**2
-ok       E        3.397s  (exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)*sqrt(exp(x) + log(x))) - (exp(x)/2 + 1/(2*x))/(sqrt(exp(x) + log(x)) + 1)**2
-ok       E        1.547s  exp(x)/((exp(x) + log(x))**(1/3) + 1) - (exp(x)/3 + 1/(3*x))*(exp(x) + 1)/(((exp(x) + log(x))**(1/3) + 1)**2*(exp(x) + log(x))**(2/3))
-ok       E        0.997s  x*exp(x)/(sqrt(exp(x) + log(x)) + 1) - x*(exp(x)/2 + 1/(2*x))*exp(x)/((sqrt(exp(x) + log(x)) + 1)**2*sqrt(exp(x) + log(x))) + exp(x)/(sqrt(exp(x) + log(x)) + 1) + 1/x
-ok       E        0.292s  root(1+sqrt(x^3+1),3)
+ok       E        0.666s  exp(x)/(sqrt(exp(x) + log(x)) + 1) - (exp(x)/2 + 1/(2*x))*exp(x)/((sqrt(exp(x) + log(x)) + 1)**2*sqrt(exp(x) + log(x)))
+ok       E        0.893s  exp(x)/(x + sqrt(exp(x) + log(x))) + (-(exp(x)/2 + 1/(2*x))/sqrt(exp(x) + log(x)) - 1)*exp(x)/(x + sqrt(exp(x) + log(x)))**2
+ok       E        3.320s  (exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)*sqrt(exp(x) + log(x))) - (exp(x)/2 + 1/(2*x))/(sqrt(exp(x) + log(x)) + 1)**2
+ok       E        1.345s  exp(x)/((exp(x) + log(x))**(1/3) + 1) - (exp(x)/3 + 1/(3*x))*(exp(x) + 1)/(((exp(x) + log(x))**(1/3) + 1)**2*(exp(x) + log(x))**(2/3))
+ok       E        0.950s  x*exp(x)/(sqrt(exp(x) + log(x)) + 1) - x*(exp(x)/2 + 1/(2*x))*exp(x)/((sqrt(exp(x) + log(x)) + 1)**2*sqrt(exp(x) + log(x))) + exp(x)/(sqrt(exp(x) + log(x)) + 1) + 1/x
+ok       E        0.223s  root(1+sqrt(x^3+1),3)
 classification changed against the harness before a203 (any line with the words): 0; of them counted correct before and not now: 0, now and not before: 0
 ok 18, wrong 0, timeout(20s) 0, no answer/rejected 0
 complete certified answers: 16; elementary certified without its antiderivative: 2; certified after a change of variable made by the tool: 0
-total time of the correct answers 10.7s, slowest 3.40s ((exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)*sqrt(exp(x) + log(x))) - (exp(x)/2 + 1/(2*x))/(sqrt(exp(x) + log(x)) + 1)**2)
+total time of the correct answers 10.1s, slowest 3.32s ((exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)*sqrt(exp(x) + log(x))) - (exp(x)/2 + 1/(2*x))/(sqrt(exp(x) + log(x)) + 1)**2)
