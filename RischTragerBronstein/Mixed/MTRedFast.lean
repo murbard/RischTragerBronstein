@@ -204,6 +204,16 @@ partial def prem (u v : RFP) : RFP :=
   go (u.coeffs.length + 1) u
 end
 
+/-- The polynomial `1` of the depth of `d ≠ 0`, read along the **leading** coefficients (which
+are non-zero; (a237) the constant coefficients, read before, may be the zero `p []` of any depth,
+and `0 / B` with `B(0) = 0` then got a zero denominator). -/
+partial def oneLike : RFP → RFP
+  | c _ => c 1
+  | p cs =>
+    match cs.getLast? with
+    | some x => p [oneLike x]
+    | none => p []
+
 /-- Reduce `n / d` by the gcd, and scale the leading rational coefficient of `d` to `1`. -/
 def reduce (n d : RFP) : RFP × RFP :=
   if n.isZ then (n, oneLike d) else
@@ -213,11 +223,6 @@ def reduce (n d : RFP) : RFP × RFP :=
     let k := leafLead d'
     if k == 0 then (n, d) else (scale k⁻¹ n', scale k⁻¹ d')
   | _, _ => (n, d)
-where
-  oneLike : RFP → RFP
-    | c _ => c 1
-    | p (x :: _) => p [oneLike x]
-    | p [] => p []
 
 /-- `lcm` up to a rational unit. -/
 def lcm (a b : RFP) : RFP :=

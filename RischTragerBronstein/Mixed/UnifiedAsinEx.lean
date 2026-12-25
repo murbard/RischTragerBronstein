@@ -1369,6 +1369,22 @@ def ratM (q : ℚ) : Option ℕ :=
   if q.den % ell = 0 then none
   else some ((q.num % (ell : ℤ)).toNat * invM q.den % ell)
 
+lemma invM_one : invM 1 = 1 := by decide +kernel
+
+/-- `ratM` without the modular inverse of the denominator `1`. -/
+def ratMF (q : ℚ) : Option ℕ :=
+  if q.den = 1 then some ((q.num % (ell : ℤ)).toNat * 1 % ell) else ratM q
+
+/-- (a243) **`ratM` in the compiled code** (speed only): an integer constant costs no modular
+inverse (a power of 31 squarings, for every constant of every evaluation of the proposer). -/
+@[csimp] theorem ratM_eq_ratMF : @ratM = @ratMF := by
+  funext q
+  unfold ratMF
+  split_ifs with h
+  · unfold ratM
+    rw [h, if_neg (by decide), invM_one]
+  · rfl
+
 /-- The least `i` with `t^(2^i) = 1`. -/
 def ordTwo : ℕ → ℕ → ℕ → ℕ
   | 0, _, i => i

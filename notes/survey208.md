@@ -1390,3 +1390,138 @@ theorem). A thread left running is reported to `Main` (`late`), which then leave
   `e^{iu}` over a real tower.
 * Speed: three generators deep (`exp(exp(x))` with `log(x)` and a coefficient `x`), an exact
   derivative needs 22–35 s, beyond the 2.5 s budget (the N side of the same shape: 2.6 s).
+
+## a243: the slow inputs of the radical routes grouped by cause; rational arithmetic and one more flag table
+
+(This section continues `notes/survey208.md`, after the section of a225. It is written against
+05ba615. All times are from the Hyperstack VM, 2.5–3 times slower than the Mac mini and loaded at
+30–60 on 32 cores during the work: read them as ratios. Before/after times come from interleaved
+runs — the two executables on the same input one after the other — so the load is shared.)
+
+### The inputs and the method
+200 inputs (`a243/work/slow_in.txt`): the 190 of the tables of a225 (survey194 and survey208
+inputs that needed more than about 1 s in some mode) and ten from the reports of a220, a222, a229
+(w466, w502, n233, o031, `sqrt(x+sqrt(x^3+1))` and two more nested radicals, two moving poles,
+r1300). At 05ba615, 40 s cap: 55 of them need 5 s or more in the default mode (27 stop at the
+16 s clock without a decision), 55 with `--ref` (32 need 15 s or more, 21 do not end in 40 s).
+
+Each input over 5 s was profiled in the default mode and with `--ref` (`perf record -F 49
+--call-graph dwarf`, 88 usable profiles), and the samples were attributed twice: to the entry of
+`CLI/Parse.lean` that leads to them (the route), and to the project function nearest the leaf
+with the library function under it (the cost). The second view is the useful one: the routes
+differ, the costs are few.
+
+### The causes (88 profiles; a profile counts for a cause at 15 % of its samples or more; the
+### groups overlap)
+
+| cause | profiles ≥ 15 % | ≥ 30 % | where | state |
+|---|---|---|---|---|
+| arithmetic of `ℚ` in the normal forms of radicals: `LD.pmul`, `LD.redP`, `LD.mred`, `LD.insH` (`Rat.mul`, `Rat.add`, `Rat.pow`: a gcd of big integers per operation) | 38 | 22 | under `TRX.rxDecideF`, `RTX`, `EP211.epDecideL`/`NZ222.epDecideG`, `rpGate`, `NE.idCheck*`, `AX.nf4` | fast paths, proved equal, `@[csimp]` |
+| `CPoly.Kron.basisL`, `CPoly.PrimPolyExample.Iη`, `CPoly.add`/`mul` through the generic instances, `Curves.maxLenB`, `SqfFast.sqfQ` | 34 | 24 | the curve routes (`frontSqrtAutoShow`, `frontRootAutoShow`, `uSearchAns`, `kumCertsAll`, `supPtsFront*`) | not changed: 1100–1600 modules of `rtb` depend on these files |
+| `gaussM`: Gauss–Jordan modulo a prime, in the proposers `towerAnti` / `towerProp` | 20 | 15 | default mode mostly; `--ref` through `a143Text` | rewritten (untrusted code) |
+| the race thread `a222ExactText → NZ222.epDecideG` that does not end | 17 | 9 | refusals that wait for `RTB_MSX` | not changed (its cost is the first row) |
+| `AXS.ratM` → `invM`: a modular inverse (31 squarings) of the denominator `1` of every integer constant, at every evaluation point | 15 | 3 | `AP.apRunS`, `AXS` nonzero tests | fast path, proved equal, `@[csimp]`; the same in `Parse.ratM` |
+| `a143Text → AP.apRunS` | 9 | 5 | `--ref` | the two rows above |
+| `NE.findSX` / `NE.idCheckA`: the flag tables of a context rebuilt at every look-up (the trap of a225, in the search with remainder that a225 did not cover) | 3 | 3 | w177 43–53 %, o048 18 % | tables as values, proved equal, `@[csimp]` |
+| others, one to three profiles each: `dTrigN`, `tgChain`, `depDecide → curveRde218`, `rexDecideN`, `totalRNS`, `uDecideKumSR`, `MultiQuad.normK` (fractions not reduced, g025), `SPX.spxList` | — | — | | not changed |
+
+No library function of `ℚ` reaches 15 % in the *leaf* view by itself in any one profile, which
+is why it was not seen before: the time is spread over `Rat.mul`, `Rat.add`, `Rat.pow`,
+`Nat.gcd`, `Int.ediv` and the GMP calls under them; summed under `LD.pmul`/`redP`/`mred`/`insH`
+it is the largest cause.
+
+### The changes
+
+1. **`Mixed/UnifiedLogDeriv.lean`** (the normal forms of polynomials in the atoms; 381 modules
+   of `rtb` are compiled after it). New definitions next to the old ones, each proved equal and
+   installed with `@[csimp]`, so the compiled code of every caller changes and no theorem does:
+   * `LD.qmul a b`: the product of integers when both denominators are `1`, `a` when `b = 1`,
+     `b` when `a = 1`, else `a * b` (`LD.qmul_eq`); `LD.qadd` (`LD.qadd_eq`) the same for sums.
+     Most coefficients in these normal forms are integers and most factors are `1`
+     (`redP` multiplies every coefficient by the factor of the reduced monomial — 97 % of
+     its samples were in `Rat.mul` — and that factor is `1` whenever no exponent reaches `n`).
+   * `LD.pmulF`, `LD.pscaleF` (`pmul_eq_pmulF`, `pscale_eq_pscaleF`): products with `qmul`.
+   * `LD.mredF` (`mredF_eq`, `mred_eq_mredF`): the reduction of a monomial by the relations
+     `aⱼⁿ = c`; the old code computed `c ^ (k / n)` (a `Rat.pow`) and a product for every
+     exponent, also when `k < n`, where the power is `c⁰ = 1`.
+   * `LD.redPF` (`redP_eq_redPF`), `LD.insHF` (`insH_eq_insHF`): the same with `qmul`, `qadd`.
+   * `LD.relAT`: the table of relations as an array with its default bound once (the proof
+     `relA_eq_relAT` extended).
+2. **`Mixed/UnifiedAsinEx.lean`** (251 modules after it): `AX.AXS.ratMF`
+   (`ratM_eq_ratMF`, with `invM_one : invM 1 = 1` by kernel evaluation): no modular inverse for
+   an integer.
+3. **`Mixed/NestXShare243.lean`** (new; imported by `CLI/Parse.lean` only): the search of exact
+   derivatives with remainder `NE.findSX` (`nestXCert`, `nestXCertN`) and a221's `nestQCert`
+   (`NE.exFindQ`, `NE.idCheckQ`) with the atoms, the base flags and the relations of
+   `f.nodes.eraseDups` computed once (a `Thunk`) and the three flag tables as values:
+   `NE.findSXF_eq`, `nestXCertN_eq_nestXCertNF`, `nestXCert_eq_nestXCertF`,
+   `NE.nestQCert_eq_nestQCertF`, on the pattern of a225's `NestFlagsShare225` (which covered
+   `findSC` only).
+4. **`CLI/Parse.lean`, untrusted code** (the proposers of `towerAnti`/`towerProp`; what they
+   propose is checked by the proved checkers as before): `gaussM` eliminates below the pivot
+   only and on the columns from the pivot on, then substitutes back — the same pivots and the
+   same solution (free unknowns `0`) as the Gauss–Jordan elimination it replaces, about a third
+   of the operations; `ratM` skips the inverse of `1`. Not proved (there is nothing to prove
+   about a proposer); tested: the old and the new `gaussM` agree on 340 random systems modulo
+   the prime (2–32 unknowns, every rank, 128 of the 300 of the second batch consistent).
+
+### Effect (interleaved runs, 200 inputs, 40 s cap; seconds)
+
+| | default, before | after | `--ref`, before | after |
+|---|---|---|---|---|
+| sum over the 200 inputs | 1049 | 963 | 1362 | 1265 |
+| sum over the inputs decided by both | 476 (152) | 439 | 269 (147) | 217 |
+| inputs at 5 s or more | 55 | 49 | 55 | 44 |
+| inputs at 8 s or more | 47 | 35 | 42 | 36 |
+
+No decision (`E`/`N`) is gained or lost in either mode, and none differs. Four non-answers of
+the default mode print another refusal (`no answer within the time limit` → `unsupported:
+several different radicals` and the like, at the 16 s clock): the refusal of a route now arrives
+before the clock.
+
+Largest changes (default / `--ref`):
+
+| input | before | after |
+|---|---|---|
+| s208:o044 | no answer 16.2 / N 30.7 | unsupported 16.2 / N 13.9 |
+| s208:w142 | unsupported 16.2 / E 23.5 | unsupported 16.2 / E 13.3 |
+| s208:r5002 | E 10.2 / E 8.2 | E 5.2 / E 4.0 |
+| s208:t091 | N 7.5 / N 8.3 | N 4.1 / N 4.0 |
+| s208:w168 | N 11.4 / N 4.1 | N 7.8 / N 1.4 |
+| s208:w040 | N 14.5 / N 8.6 | N 10.4 / N 8.2 |
+| s208:w161 | E 12.0 / E 28.1 | E 8.8 / E 26.3 |
+| w502 | unsupported 9.4 / outside 9.1 | unsupported 5.1 / outside 4.8 |
+| w466 | unsupported 5.1 / outside 5.1 | unsupported 3.1 / outside 3.1 |
+| r194:o042 | unsupported 12.9 / outside 6.5 | unsupported 7.2 / outside 4.3 |
+| s208:r5003, r194:r5002 | unsupported 11.2, 9.6 / outside 8.6, 8.2 | unsupported 5.8, 5.0 / outside 4.5, 4.1 |
+| s208:w177 | unsupported 4.4 / outside 3.8 | unsupported 1.0 / outside 0.8 |
+| s208:w150, r194:w487 (default) | E 5.1, E 3.9 | E 2.7, E 2.2 |
+
+The step with `gaussM` and `Parse.ratM` alone (the first executable built, same runs): sums
+1173 → 1132 (default), 1391 → 1373 (`--ref`); the rest is the rational arithmetic and the flag
+tables.
+
+### What is still slow or unanswered, by cause (nothing below was changed)
+
+* **The curve routes** (the second row of the table: 34 profiles). `CPoly.Kron.basisL`
+  (`Computable/Kronecker.lean`), `PrimPolyExample.Iη`, the generic `CPoly.add`/`mul`,
+  `Curves.maxLenB` (`List.length` of coefficient lists at every comparison),
+  `SqfFast.sqfQ`. The same remedy applies (`qmul`/`qadd`-like fast paths with `@[csimp]`, the
+  lengths kept as data), but the definitions sit under 1100–1600 modules of `rtb`
+  (Kronecker 1618, `CurveRde` 1115, `SqfFast` 1137): a rebuild of most of the library, not done
+  here. Inputs: w111, w125, w190, w192, w161, w038, w040, w168, g018, r4005, w366, f002.
+* **The exact-derivative race thread** (`a222ExactText → NZ222.epDecideG`) that does not end on
+  refusals (w466, w502, o042, o035, o041, o044, o045, o047, o048): the refusal still waits for
+  `RTB_MSX`; its normal forms use the faster arithmetic, the search itself is unchanged.
+* **Inputs without an answer in any mode** — no new reading was written for them:
+  r1300, w190, w192, o031 and the nested radicals over a non-quick curve
+  (`sqrt(x + sqrt(x^3+1))`: refused in under 5 s, as before); w038 and the moving poles
+  of a220's report (w038 `--ref` outside at 19 s, default no answer at 16 s; w042 is `N` in
+  the four modes at 05ba615 already, 1.1–4.2 s); w111, w125, w120,
+  f002, r1302, o035, o045, o047, w140, w176, t081, r4005, r6004, w469 (no decision in 40 s with
+  `--ref`; among the 49 default non-answers, `--no-limit` with a cap of 150 s gives an answer only for o034 E 23 s, w023 E 60 s, o041 E 41 s,
+  o044 N 53 s, w142 E 38 s, n233 N 60 s, w171 N 120 s at 05ba615).
+* **`MultiQuad.normK`** keeps fractions unreduced (g025: 8.6–13 s, load dependent, around the
+  clock of its route); `dTrigN` (w140, w176), `tgChain` (t081), `depDecide → curveRde218`
+  (w385, w396 with `--ref`: no end in 40 s; the default mode answers in under 2 s through
+  another route).

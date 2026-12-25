@@ -42,7 +42,7 @@ def exactWREVLSW (m : ℕ) (a : LC m) (solve : SysSolver m)
       GPoly.mul O ((M.getD i []).getD j O1.zero).1 (cofC O q ((M.getD i []).getD j O1.zero).2).2
     if !(zeroOKV Fc ks m a N q A0 C Ci dg0) then none
     else
-    match indBound2 Fc ks m (degG O q) N q (DzLC O O.zero bc q) A0 with
+    match indBound237 Fc ks m (degG O q) N q (DzLC O O.zero bc q) A0 with
     | none => none
     | some B =>
       let R := ((List.range N).map fun i ↦ (-r i).toNat).foldr max 0

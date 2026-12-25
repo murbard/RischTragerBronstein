@@ -73,6 +73,51 @@ def pneg (p : Pol) : Pol := p.map fun t ↦ (t.1, -t.2)
 
 def pscale (c : ℚ) (p : Pol) : Pol := p.map fun t ↦ (t.1, c * t.2)
 
+/-- (a243) **The product in `ℚ`, the cheap cases first** (speed only; `qmul_eq`): two integers
+are multiplied as integers, a factor `1` is dropped. `Rat.mul` computes two gcds and four
+quotients for every product, also for these. -/
+def qmul (a b : ℚ) : ℚ :=
+  if a.den = 1 ∧ b.den = 1 then ((a.num * b.num : ℤ) : ℚ)
+  else if b = 1 then a else if a = 1 then b else a * b
+
+lemma qmul_eq (a b : ℚ) : qmul a b = a * b := by
+  unfold qmul
+  split_ifs with h h1 h2
+  · have ha : ((a.num : ℤ) : ℚ) = a := Rat.coe_int_num_of_den_eq_one h.1
+    have hb : ((b.num : ℤ) : ℚ) = b := Rat.coe_int_num_of_den_eq_one h.2
+    rw [Int.cast_mul, ha, hb]
+  · rw [h1, mul_one]
+  · rw [h2, one_mul]
+  · rfl
+
+/-- (a243) **The sum in `ℚ`, two integers first** (speed only; `qadd_eq`). -/
+def qadd (a b : ℚ) : ℚ :=
+  if a.den = 1 ∧ b.den = 1 then ((a.num + b.num : ℤ) : ℚ) else a + b
+
+lemma qadd_eq (a b : ℚ) : qadd a b = a + b := by
+  unfold qadd
+  split_ifs with h
+  · have ha : ((a.num : ℤ) : ℚ) = a := Rat.coe_int_num_of_den_eq_one h.1
+    have hb : ((b.num : ℤ) : ℚ) = b := Rat.coe_int_num_of_den_eq_one h.2
+    rw [Int.cast_add, ha, hb]
+  · rfl
+
+/-- `pmul` with `qmul`. -/
+def pmulF (p q : Pol) : Pol := p.flatMap fun s ↦ q.map fun t ↦ (mmul s.1 t.1, qmul s.2 t.2)
+
+/-- (a243) **`pmul` in the compiled code** (speed only): the coefficients by `qmul`. -/
+@[csimp] theorem pmul_eq_pmulF : @pmul = @pmulF := by
+  funext p q
+  simp only [pmul, pmulF, qmul_eq]
+
+/-- `pscale` with `qmul`. -/
+def pscaleF (c : ℚ) (p : Pol) : Pol := p.map fun t ↦ (t.1, qmul c t.2)
+
+/-- (a243) **`pscale` in the compiled code** (speed only). -/
+@[csimp] theorem pscale_eq_pscaleF : @pscale = @pscaleF := by
+  funext c p
+  simp only [pscale, pscaleF, qmul_eq]
+
 def ins (t : List ℕ × ℚ) : Pol → Pol
   | [] => [t]
   | s :: r => if s.1 = t.1 then (s.1, s.2 + t.2) :: r else s :: ins t r
@@ -105,6 +150,50 @@ def mred (rl : Rel) : ℕ → List ℕ → List ℕ × ℚ × List ℕ
 
 def redP (rl : Rel) (p : Pol) : Pol :=
   p.map fun t ↦ (mmul (mred rl 0 t.1).1 (mred rl 0 t.1).2.2, t.2 * (mred rl 0 t.1).2.1)
+
+/-- `mred` without arithmetic in `ℚ` for an exponent below the order of its relation (the
+factor is then `c⁰ · q = q`). -/
+def mredF (rl : Rel) : ℕ → List ℕ → List ℕ × ℚ × List ℕ
+  | _, [] => ([], 1, [])
+  | j, k :: m =>
+    let r := mredF rl (j + 1) m
+    match rl j with
+    | some (n, c, mm) =>
+      if 0 < n then (cons0 (k % n) r.1,
+        if k < n then r.2.1 else qmul (c ^ (k / n)) r.2.1, mmul (mpow mm (k / n)) r.2.2)
+      else (cons0 k r.1, r.2)
+    | none => (cons0 k r.1, r.2)
+
+lemma mredF_eq (rl : Rel) : ∀ (m : List ℕ) (j : ℕ), mredF rl j m = mred rl j m
+  | [], _ => by simp only [mredF, mred]
+  | k :: m, j => by
+    unfold mredF mred
+    rw [mredF_eq rl m (j + 1)]
+    cases rl j with
+    | none => rfl
+    | some t =>
+      obtain ⟨n, c, mm⟩ := t
+      simp only
+      split_ifs with hn hk
+      · rw [Nat.div_eq_of_lt hk, pow_zero, one_mul]
+      · rw [qmul_eq]
+      · rfl
+
+/-- (a243) **`mred` in the compiled code** (speed only): a reduced monomial costs no power and
+no product in `ℚ`. In the radical normal forms (`AX.nf4`, `redR`, `RX.radC`) `mred` and `redP`
+run on every term of every reduction, nearly always on reduced monomials. -/
+@[csimp] theorem mred_eq_mredF : @mred = @mredF := by
+  funext rl j m
+  exact (mredF_eq rl m j).symm
+
+/-- `redP` with `mredF` and `qmul`. -/
+def redPF (rl : Rel) (p : Pol) : Pol :=
+  p.map fun t ↦ (mmul (mredF rl 0 t.1).1 (mredF rl 0 t.1).2.2, qmul t.2 (mredF rl 0 t.1).2.1)
+
+/-- (a243) **`redP` in the compiled code** (speed only). -/
+@[csimp] theorem redP_eq_redPF : @redP = @redPF := by
+  funext rl p
+  simp only [redP, redPF, mredF_eq, qmul_eq]
 
 /-- Reduced by the relations of the roots, like terms gathered, zero terms dropped. -/
 def clean (rl : Rel) (p : Pol) : Pol :=
@@ -165,6 +254,18 @@ def insH (st : Std.HashMap (List ℕ) ℕ × Array (List ℕ × ℚ)) (t : List 
   match st.1[t.1]? with
   | some i => (st.1, st.2.modify i fun s ↦ (s.1, s.2 + t.2))
   | none => (st.1.insert t.1 st.2.size, st.2.push t)
+
+/-- `insH` with `qadd`. -/
+def insHF (st : Std.HashMap (List ℕ) ℕ × Array (List ℕ × ℚ)) (t : List ℕ × ℚ) :
+    Std.HashMap (List ℕ) ℕ × Array (List ℕ × ℚ) :=
+  match st.1[t.1]? with
+  | some i => (st.1, st.2.modify i fun s ↦ (s.1, qadd s.2 t.2))
+  | none => (st.1.insert t.1 st.2.size, st.2.push t)
+
+/-- (a243) **`insH` in the compiled code** (speed only): the coefficients by `qadd`. -/
+@[csimp] theorem insH_eq_insHF : @insH = @insHF := by
+  funext st t
+  simp only [insH, insHF, qadd_eq]
 
 lemma foldr_insH (q : Pol) :
     (q.foldr (fun t st ↦ insH st t) (∅, #[])).2.toList = q.foldr ins [] ∧
@@ -302,13 +403,22 @@ computed at most once, in a table of suspended values built where the relations 
 an argument (`macro_inline`). `relA` recomputed `rootRel`, a normal form of the radicand, at
 every look-up of the atom, that is for every monomial of every reduction. -/
 @[macro_inline] def relAT (A : List UE) (f : ℕ → Bool) : Rel :=
-  let tbl := A.map fun u ↦ Thunk.mk fun _ ↦ rootRel A f u
-  fun i ↦ (tbl.getD i (Thunk.mk fun _ ↦ rootRel A f (.cst 0))).get
+  -- (a243) the table as an array and the default suspended once: a look-up no longer walks
+  -- the list of the atoms and no longer allocates the default (`mred` looks the relation of
+  -- every atom of every monomial up)
+  let tbl := (A.map fun u ↦ Thunk.mk fun _ ↦ rootRel A f u).toArray
+  let d := Thunk.mk fun _ ↦ rootRel A f (.cst 0)
+  fun i ↦ (tbl.getD i d).get
 
 @[csimp] theorem relA_eq_relAT : @relA = @relAT := by
   funext A f i
   simp only [relA, relAT]
-  rw [List.getD_map (f := fun u ↦ Thunk.mk fun _ ↦ rootRel A f u)]
+  have h : ((A.map fun u ↦ Thunk.mk fun _ ↦ rootRel A f u).toArray.getD i
+      (Thunk.mk fun _ ↦ rootRel A f (.cst 0))) =
+      (A.map fun u ↦ Thunk.mk fun _ ↦ rootRel A f u).getD i
+        (Thunk.mk fun _ ↦ rootRel A f (.cst 0)) := by
+    simp [Array.getD_eq_getD_getElem?, List.getD_eq_getElem?_getD]
+  rw [h, List.getD_map (f := fun u ↦ Thunk.mk fun _ ↦ rootRel A f u)]
   rfl
 
 /-- `1/(b₁ b₂) = b₁⁻¹/b₂`. -/

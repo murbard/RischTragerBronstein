@@ -7468,3 +7468,25 @@ E | -exp(x)*sin(x*exp(x))*sin(exp(x) + log(x))^2 - exp(x)*sin(x*exp(x))*sin(exp(
 E | -x*exp(x)*log(x)*sin(exp(x)*log(x))^2 + x*exp(x)*log(x)*cos(exp(x)*log(x))^2 - exp(2*x)*log(x)*sin(exp(x)*log(x))^2 + exp(2*x)*log(x)*cos(exp(x)*log(x))^2 + exp(x)*log(x)^3*cos(exp(x)*log(x)) - exp(x)*sin(exp(x)*log(x))^2 + exp(x)*sin(exp(x)*log(x))*cos(exp(x)*log(x)) + exp(x)*cos(exp(x)*log(x))^2 + sin(exp(x)*log(x))*cos(exp(x)*log(x)) - exp(2*x)*sin(exp(x)*log(x))^2/x + exp(2*x)*cos(exp(x)*log(x))^2/x + exp(x)*log(x)^2*cos(exp(x)*log(x))/x + 2*log(x)*sin(exp(x)*log(x))/x
 N | -x*exp(x)*sin(x*exp(x))*sin(exp(x) + log(x)) - exp(x)*sin(x*exp(x))*sin(exp(x) + log(x)) + exp(x)*cos(x*exp(x))*cos(exp(x) + log(x)) + cos(x*exp(x))*cos(exp(x) + log(x))/x + sin(exp(x) + log(x))*sin(x*exp(x))
 N | 2*x*exp(x^2)*sin(exp(x))*cos(exp(x^2)) + exp(x)*sin(exp(x^2))*cos(exp(x)) + sin(exp(x))*cos(exp(x^2))/x
+
+# a237
+N | y where y^3 + exp(x)*y = exp(x) + exp(x)^5
+N | y where y^3 + exp(x)^2*y = exp(x) + exp(x)^5
+N | y where y^3 + exp(x)^3*y = exp(x) + exp(x)^5
+N | y where y^3 + exp(x)*y^2 = exp(x) + exp(x)^5
+E | -exp(x)*y^2/2 + (exp(x) + 5*exp(x)^5)*y where y^3 + exp(x)*y = exp(x) + exp(x)^5
+E | -exp(x)^2*y^2 + (exp(x) + 5*exp(x)^5)*y where y^3 + exp(x)^2*y = exp(x) + exp(x)^5
+
+# a242
+N | exp(x)/x + sqrt(exp(3*x)+x*exp(x))
+N | exp(x)/x + x*sqrt(exp(3*x)+x*exp(x))
+N | exp(2*x)/x + sqrt(exp(3*x)+x*exp(x))
+N | 1/(x*(exp(x)+1)) + sqrt(exp(3*x)+x*exp(x))
+N | exp(x)/x - sqrt(exp(3*x)+x*exp(x))/x
+N | exp(x)/x + sqrt(exp(5*x)+x*exp(x))
+N | exp(x)/x + sqrt(exp(3*x)+x^2*exp(x))
+N | 1/(exp(x)+x) + sqrt(exp(3*x)+x*exp(x))
+N | exp(x)/(x+1) + sqrt(exp(3*x)+x*exp(x))
+N | exp(x)/x + sqrt(exp(3*x)-x*exp(x))
+N | x*exp(x)/(x+2) + sqrt(exp(3*x)+x*exp(2*x)+exp(x))
+N | exp(x)/x + sqrt(exp(x))*sqrt(exp(2*x)+x)

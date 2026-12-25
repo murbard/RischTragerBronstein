@@ -2145,3 +2145,87 @@ and no antiderivative.
 denominator of the matrix has degree 6, 3.4 s at 6 with a larger numerator, 70 s at degree 8
 (`y³ + eˣ y = eˣ + e⁵ˣ`: no answer within the clock, before and after). It interpolates the
 indicial polynomial of degree `n · deg q` at as many points, each a determinant over `F_m`.
+
+<!-- continues notes/survey194.md (after the a230 section "T8 — the exact part over an exponential: fast rows, the candidates, `exactTRE` proposed") -->
+
+## a237 (2026-12-25): R11-3 — the indicial bound inside the exact test over an exponential; `exactTRE` on the fast rows
+
+Inputs: a230 "Not done" 2–4 and "Found on the way". Diff against 05ba615. Times on the shared
+VM under load 20–60 (about twice the Mac mini, and noisy).
+
+**Where the time was.** `indBound2` (`Mixed/SysIndM2.lean`) is
+`intRootBound2 (indCoeffsC …)`; a218 replaced `indCoeffsC` by an interpolation of the indicial
+norm at `d n + 1` integers (`indCoeffsC218`). Each value is `detF` of the `d × d` multiplication
+matrix of `P_k = pdetC(A₀ − k dq I)` modulo `q`. `detF` expands along the first row and
+recomputes the minor of every path: `≈ e d!` products of codes. For
+`y³ + eˣ y = eˣ + e⁵ˣ`: `d = 8`, `n = 3`, 25 values, 77 s of 77 s (`work/Prof237.lean`).
+
+**Path A, an equality (`Computable/DetFast237.lean`).** The minors met by the expansion are
+those of the last `n − r` rows on a set of `n − r` columns. `detTab237` builds, from the last
+row up, the table of them indexed by the bit mask of the columns still present; `detStep237`
+is one row of the expansion reading the table below. Proof of `detF_eq_237`: `detF = detL237`
+(the expansion on the list of remaining columns; `filter_bne_getD237` for the deleted column),
+`detM237` (the same on masks, `bits237` the list of bits of a mask, `bits237_xor`), and
+`detTab237_getD` (the table holds `detM237`). No ring law: both sides are the same expression
+in `add`, `mul`, `neg`, so the equality is of functions and `@[csimp]` applies
+(`detF_eq_detF237`). The csimp lemma replaces compiled code only in declarations compiled after
+it is imported, hence the import in `Computable/SysIndC.lean` (741 modules of Main's closure
+rebuild; the one alternative was to edit `Computable/DetF.lean` itself). Measured: `indBound2`
+2793 → 1246 ms at `d = 6`, 77199 → 3379 ms at `d = 8`.
+
+**Path B, a new function with the same specification (`Computable/IndFast237.lean`,
+`Mixed/SysIndG237.lean`).** After A the time is in the `d` divisions `P Xʲ mod q` (1.3 s) and
+the `d 2ᵈ⁻¹` products (2.8 s). `shiftCols237`: column `j + 1` is `X · col_j mod q`, one
+subtraction of a multiple of `q` (`toPoly_shiftCols237`). `detG237`: elimination on the rows,
+pivot the first row with a non-zero head (exact test `isZ`), `elimRow237`; the sign is counted
+by the position of the pivot. `detG237_spec`: for `n` rows of length `n`,
+`sem (detG237 rows) = det (values)`, by induction on `n` (expansion along the first column
+after the row operations, `Matrix.det_succ_column_zero`; the case of a zero column gives 0).
+`sem_indValG237` is the statement of `sem_indValC`; `sem_indCoeffsG237`, `indCoeffsG237_root`
+those of `sem_indCoeffsC`, `indCoeffsC_root` (the Vandermonde inverse of a218 as before, the
+Lagrange basis computed once, `A₀` as a table). `indBound237 := intRootBound2 (indCoeffsG237 …)`
+with `indBound237_spec`, `indBound237_isSome`: same statements and argument order as
+`indBound2_spec`, `indBound2_isSome`, so the consumers change by renaming only:
+`NKExactWRE` (which imports the new module), `NKExactWRESome`, `NKWitTRE`, `NKExactWREV`,
+`NKExactWREVL`, `NKExactWREVSome`, `NKExactWitE`, `NKCandE210`, `NKCand230`,
+`NKExactTLEVGSome` (105 modules of Main's closure rebuild). The logarithmic exact tests
+(`NKExactWR…`), `SysExp`, `SysPrim` and the files on several places keep `indBound2` (faster
+by A). Measured at `d = 8`: `pdetC` 58 ms, division and shifts 184 ms, elimination 333 ms,
+interpolation 323 ms; `indBound237` 0.95 s against 3.4 s (A) and 77 s; with `e³ˣ y` in the
+curve (larger codes) 1.9 s against 7.0 s.
+
+**Result on a230's scan** (`results/t38-*.txt`, `results/t14-*.txt`; the route's clock is
+`RTB_MS210` = 7 s): the 38 curves of the degree-5 family: 20 answers before, 28 with A alone,
+35 with A and B; the 14 without an answer in a230: 11–12 answer in 2.1–6.6 s (two runs; one
+curve at 6.9 s in one run and over the clock in the other);
+`y³ + eˣ y² + (eˣ + e³ˣ) y = eˣ + e⁵ˣ` is still over it (rows 1.4 s, two `tgW` 1.2 s, bound
+2.1 s, then the exact test); `y³ = e²ˣ + e⁵ˣ` is not this route's bound (three bounds of 85 ms
+each in the profile; a230 already noted it; not investigated).
+
+**`oneLike`.** `RFP.reduce` returns `(0, oneLike d)` for a zero numerator; `oneLike` built the
+polynomial `1` of the depth of `d` by following the constant coefficients, and a zero constant
+coefficient is the empty polynomial `p []` whatever its depth, so `0 / B` with `B(0) = 0` got
+the denominator `p [p []] = 0`, the check of `redFast` failed and the fraction stayed `0/B`.
+It follows the leading coefficients now (`getLast?`; non-zero in a normalised polynomial).
+`oneLike` became a top-level `partial def` (it was a `where` clause); RFP is in no statement,
+no proof changed. `#eval` (`work/One237.lean`): for `B = p [p [], p [c 1]]` the old clause
+gives `[[]]` (a polynomial whose one coefficient is zero), the new one `[[1]]`, and
+`reduce 0 B` now has the denominator `[[1]]`. No change of time or answer was measured from it.
+`redFZ` of a230 (which read a zero numerator before reducing) is left as it is.
+
+**`exactTRE` on the fast rows (`Mixed/NKExactTREQ237.lean`, `Mixed/FrontNKCQ237.lean`;
+library only).** `exactTREQ`: `exactTRE` with the rows `exactTGQ` of a230 (operations `MOq`)
+and the entries reduced by `redQ`; `wexSpec_exactWREQ`, `exactTREQ_correct` (statement of
+`exactTRE_correct`), `nk_sufficientTREQ`, `nk_necessaryTREQ`, `nk_iffTREQ`. For the decision
+theorem no comparison of the two tests is needed: `searchTREPQ` tries the candidates with
+`exactTREQ` and then runs the old enumeration `searchTRE`; `searchTREPQ_sound` (an answer is
+one of `exactTREQ` or of `exactTRE`, both correct), `searchTREPQ_complete` (it answers where
+`searchTRE` does), `nk_decidesTREPQ` (statement of `nk_decidesTREP`). The front end
+`frontNKExpCQ` = `nkCCore` of a230 with the last step `finCQ`; `frontNKExpCQ_sound`,
+`frontNKExpCQ_decides` and the two `Line` forms. The trace check inside `nkCCore` is still on
+the slow rows. Measured (`work/Box237.lean`): `y³ + eˣ y = eˣ + e²ˣ` 2.6 s against 7.1 s for
+`frontNKExpC`, `… = eˣ + e⁵ˣ` 4.7 s against 14.9 s (both `some false`, both after B).
+
+**Not done.** `frontNKExpWhy` (a210, `Mixed/FrontNKE210.lean`) is not ported: neither Main nor
+CLI refers to it. `frontNKExpCQ` is not wired into the tool. A completeness proof of the
+candidates of the tool's route (a230 "Not done" 1) is untouched.

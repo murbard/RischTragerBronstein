@@ -105,7 +105,7 @@ def dgInfE230 (m : ℕ) (a : LC m) (cs : List (LC m)) (N : ℕ) (Mc : List (List
 `shiftsE230`), from the reduced matrix `Mc` of the
 basis and the coordinates `fc` of the integrand (the data `tgW` of `exactTG`), as thunks
 (computed only when tried; the data that do not depend on the shifts once). The indicial
-bound of `exactWREV` (`indBound2`, seconds; the exact test computes it again) is guessed `0`
+bound of `exactWREV` (`indBound237`, seconds; the exact test computes it again) is guessed `0`
 in a first pass and computed only if no candidate of that pass is accepted. -/
 def candsE230 (m : ℕ) (a : LC m) (Pp : List (GPoly (LC m))) (N : ℕ)
     (Mc : List (List (LC (m + 1)))) (fc : List (LC (m + 1))) : List (Unit → Option (CandW m)) :=
@@ -124,7 +124,7 @@ def candsE230 (m : ℕ) (a : LC m) (Pp : List (GPoly (LC m))) (N : ℕ)
   -- the indicial bound of `exactWREV`: guessed `0` in the first pass (the exact test computes
   -- it and refuses a diagonal read with the wrong bound), computed for the second pass
   let preB : Thunk (Option ℕ) := Thunk.mk fun _ ↦
-    indBound2 Fc ks m (degG O q) N q (DzLC O O.zero (O.deriv a) q) A0
+    indBound237 Fc ks m (degG O q) N q (DzLC O O.zero (O.deriv a) q) A0
   ((shiftsE230 Fc ks m Pp).map fun rl ↦ fun _ ↦ do
     let (C, Ci, dg0) ← pre.get
     let r : ℕ → ℤ := fun i ↦ rl.getD i 0

@@ -165,7 +165,7 @@ def candsE (m : ℕ) (a : LC m) (Pp : List (GPoly (LC m))) (N : ℕ)
       let A0 : Fin N → Fin N → GPoly (LC m) := fun j i ↦
         GPoly.mul O ((M.getD i []).getD j O1.zero).1 (cofC O q ((M.getD i []).getD j O1.zero).2).2
       let (C, Ci, dg0) ← gauge0E Fc ks m a N cs q A0
-      let B ← indBound2 Fc ks m (degG O q) N q (DzLC O O.zero (O.deriv a) q) A0
+      let B ← indBound237 Fc ks m (degG O q) N q (DzLC O O.zero (O.deriv a) q) A0
       pure (q, hq, B, C, Ci, dg0)
   (shiftsE N).map fun rl ↦ fun _ ↦ do
     let (q, hq, B, C, Ci, dg0) ← pre.get

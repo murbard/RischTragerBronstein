@@ -1,4 +1,5 @@
 import RischTragerBronstein.Computable.DetF
+import RischTragerBronstein.Computable.DetFast237
 import RischTragerBronstein.Computable.GEuclidDegree
 
 /-!

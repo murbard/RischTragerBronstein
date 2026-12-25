@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.NKExactWEE
+import RischTragerBronstein.Mixed.SysIndG237
 import RischTragerBronstein.Mixed.NKExactWR
 import RischTragerBronstein.Computable.SysDenAnn
 import RischTragerBronstein.Mixed.NKExactTG
@@ -108,7 +109,7 @@ def exactWRE (m : ℕ) (a : LC m) (rdeD : LC m → List (LC m) → List (List �
       GPoly.mul O ((M.getD i []).getD j O1.zero).1 (cofC O q ((M.getD i []).getD j O1.zero).2).2
     if !(zeroOKE Fc ks m bc N N0 q A0 C Ci) then none
     else
-    match indBound2 Fc ks m (degG O q) N q (DzLC O O.zero bc q) A0 with
+    match indBound237 Fc ks m (degG O q) N q (DzLC O O.zero bc q) A0 with
     | none => none
     | some B =>
       let R := ((List.range N).map fun i ↦ (-r i).toNat).foldr max 0
@@ -608,7 +609,7 @@ theorem exactWRE_correct (hm : m < T.n) {a : LC m} (hk : ks m = .exp a)
     have hindB : ∀ (p : (T.F m)[X]) (e : ℕ), Irreducible p → p ∣ qs →
         p ∣ (Matrix.of fun i j ↦ semMat M A0f i j - if i = j then
           Polynomial.C (e : T.F m) * DzL 0 b qs else 0).det → e ≤ B :=
-      fun p e hp hpq hdet ↦ T.indBound2_spec m h0 (degG O q) N q (DzLC O O.zero ((MO Fc ks m).deriv a) q)
+      fun p e hp hpq hdet ↦ T.indBound237_spec m h0 (degG O q) N q (DzLC O O.zero ((MO Fc ks m).deriv a) q)
         A0f hqM (degG_eq M q).symm B hB e p hp hpq (by rwa [toPoly_DzLC, M.sem_zero])
     have hbval : b = (T.val m a)′ := by
       rw [hb, M.sem_deriv, T.sem_MP_F m h0]

@@ -50,7 +50,7 @@ def exactWREW (m : ℕ) (a : LC m) (rdeD : LC m → List (LC m) → List (List �
       GPoly.mul O ((M.getD i []).getD j O1.zero).1 (cofC O q ((M.getD i []).getD j O1.zero).2).2
     if !(zeroOKE Fc ks m bc N N0 q A0 C Ci) then none
     else
-    match indBound2 Fc ks m (degG O q) N q (DzLC O O.zero bc q) A0 with
+    match indBound237 Fc ks m (degG O q) N q (DzLC O O.zero bc q) A0 with
     | none => none
     | some B =>
       let R := ((List.range N).map fun i ↦ (-r i).toNat).foldr max 0
@@ -69,7 +69,7 @@ theorem exactWREW_isSome (m : ℕ) (a : LC m) (rdeD : LC m → List (LC m) → L
   dsimp only
   split_ifs
   all_goals try rfl
-  rcases indBound2 Fc ks m (degG (MO Fc ks m) _) N _ _ _ with _ | B
+  rcases indBound237 Fc ks m (degG (MO Fc ks m) _) N _ _ _ with _ | B
   · rfl
   · dsimp only
     rw [map_map_isSome, exactWLEW_isSome, exactWE_eq]

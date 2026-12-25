@@ -1,4 +1,5 @@
 import RischTragerBronstein.Mixed.NKInf0ExpRD
+import RischTragerBronstein.Mixed.NKInf0ExpMR
 import RischTragerBronstein.Mixed.NKUnits0D
 import RischTragerBronstein.Mixed.NKMultiRUnits0
 import RischTragerBronstein.Mixed.NKMultiRShape
@@ -26,23 +27,6 @@ variable {Cc L : Type u} [Field Cc] [Field L] [Algebra Cc L] [Differential Cc]
   [Differential L] [DifferentialAlgebra Cc L] [CharZero Cc] [CharZero L]
 
 namespace MTower
-
-lemma nPlacesR_pos {Fc : BPoly ℚ} {ks : (m : ℕ) → KindC m} (m : ℕ) (Pp : List (GPoly (LC m)))
-    (segs : List (SegRC m)) (hms : multiShapeRC Fc ks m Pp segs = true) : 0 < nPlacesR segs := by
-  unfold multiShapeRC at hms
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hms
-  obtain ⟨⟨⟨⟨hn0, -⟩, hsum⟩, -⟩, -⟩ := hms
-  by_contra h0
-  have h0' : nPlacesR segs = 0 := by omega
-  unfold nPlacesR at h0'
-  have : (segs.map fun sg ↦ sg.1 * sg.2.2.2.2.length).sum = 0 := by
-    rw [List.sum_eq_zero_iff] at h0' ⊢
-    intro x hx
-    obtain ⟨sg, hsg, rfl⟩ := List.mem_map.mp hx
-    have := h0' _ (List.mem_map.mpr ⟨sg, hsg, rfl⟩)
-    simp [this]
-  omega
-
 
 variable (T : MTower Fc ks Cc L)
 

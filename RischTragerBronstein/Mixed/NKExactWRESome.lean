@@ -268,7 +268,7 @@ theorem exactWRE_isSome (hm : m < T.n) {a : LC m} (hk : ks m = .exp a)
     rw [GPoly.toPoly_mul, mul_coeff_zero, hqe, mul_coeff_zero, he, hz j j.2 i i.2]
     ring
   obtain ⟨B, hB⟩ := Option.isSome_iff_exists.mp
-    (T.indBound2_isSome m h0 (degG O q) N q (DzLC O O.zero (O.deriv a) q) A0 hqm (degG_eq P q).symm
+    (T.indBound237_isSome m h0 (degG O q) N q (DzLC O O.zero (O.deriv a) q) A0 hqm (degG_eq P q).symm
       (T.hpd_exp m h0 hm hk htr q hsq hq0))
   set R := ((List.range N).map fun i ↦ (-r i).toNat).foldr max 0 with hR
   set E := GPoly.mul O (GPoly.mul O hh (sysPowC O q B)) (sysPowC O (tX Fc ks m) R) with hE

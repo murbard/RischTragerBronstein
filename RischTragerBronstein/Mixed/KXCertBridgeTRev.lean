@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.KXCertBridgeT
 import RischTragerBronstein.Mixed.KXCertBridgeC
+import RischTragerBronstein.Mixed.KXRepS
 
 /-!
 # The converse of the twisted bridge check
@@ -13,18 +14,6 @@ open Polynomial Differential IntermediateField WeierstrassCurve WeierstrassCurve
 namespace Differential.SuperData
 
 open scoped Classical
-
-/-- A relation between images under `toShort` is a relation on the curve. -/
-theorem rel_of_toShort {C : Type*} [Field C] [CharZero C] {k : Type*} [Field k] [CharZero k]
-    (φ : C ≃+* RatFunc k) (c3 c2 c1 c0 : C) (u : RatFunc k) (hu : u ≠ 0) (A B : k[X])
-    (hA : algebraMap k[X] (RatFunc k) A = u ^ 4 * (φ (c1 * c3) - φ c2 ^ 2 / 3))
-    (hB : algebraMap k[X] (RatFunc k) B =
-      u ^ 6 * (φ (c0 * c3 ^ 2) - φ c2 * φ (c1 * c3) / 3 + 2 * φ c2 ^ 3 / 27))
-    (D Z : (WG c3 c2 c1 c0).Point) (m n : ℤ)
-    (h : m • toShort φ c3 c2 c1 c0 u hu A B hA hB D = n • toShort φ c3 c2 c1 c0 u hu A B hA hB Z) :
-    m • D = n • Z := by
-  apply toShort_injective φ c3 c2 c1 c0 u hu A B hA hB
-  rw [map_zsmul, map_zsmul, h]
 
 /-- `toShort` has trivial kernel. -/
 theorem zero_of_toShort {C : Type*} [Field C] [CharZero C] {k : Type*} [Field k] [CharZero k]

@@ -6451,3 +6451,117 @@ Closed in the sources for every `j`, not only quadratic twists: `EllIsoGram.hgap
 descent on `ConstScale` curves (`stepI_complete`), and `KXAllLevels.kxDecideNC_decides` has no
 hypothesis on `j`. The sentence "Open: isotrivial non-constant curves" in the README is the
 opening of a paragraph that goes on to close it; corrected text in `README-paragraph.md`.
+
+## a242 — R11-8: housekeeping with proofs (continues notes/torsion-plan.md, after the section a234)
+
+Clone `rtb-a242` on the VM at 05ba615. Changed: `RischTragerBronstein.lean`, `CLI/Parse.lean`,
+`Mixed/KXCertBridgeTRev.lean`, `Mixed/NKInf0ExpMRD.lean`. New: `Mixed/SqrtSumGate242.lean`,
+`Mixed/PowReadT242.lean`, `Mixed/Ell3TwistGlue.lean`, `Mixed/KYIndep3T.lean`.
+
+### The duplicates
+
+Found by listing the fully qualified names of the declarations of every module and looking for
+a name declared twice: `Differential.SuperData.rel_of_toShort` (`KXRepS`, `KXCertBridgeTRev`)
+and `Curves.MT.MTower.nPlacesR_pos` (`NKInf0ExpMR`, `NKInf0ExpMRD`), as a226 reported; no other
+pair. Direction of the import, chosen from the import graph: both `KXRepS` and
+`KXCertBridgeTRev` are imported by the tool (about 190 modules of the tool depend on each), so
+either direction rebuilds the same part of the tool; `KXCertBridgeTRev` keeps its second lemma
+`zero_of_toShort`, which `KXRepS` does not have, and imports `KXRepS`. `NKInf0ExpMR(D)` are not
+imported by the tool; `NKInf0ExpMRD` imports `NKInf0ExpMR`. The two copies of each pair had the
+same statement (checked on the text), so nothing downstream changes.
+
+Rebuilt after the change: the tool (`lake build rtb`) and the modules outside the tool that
+import a changed module, one by one (list in final-report.md). Not rebuilt: the root module
+`RischTragerBronstein` (the brief forbids it on the shared VM); a file importing the four
+modules of the two pairs together compiles (`work/ax.lean`).
+
+### The hook for `uDecideKS`
+
+* The gate. `uDecideKS` with `e₀ = 0` repeats the solvers of the routes that precede it. The
+  gate `Uni.ksGate` computes the split `SE.split` (cheap: a normal form of `e` as `e₀ + e₁θ`)
+  and asks `e₀ ≠ 0` syntactically (`EE.cst 0`). `uDecideKSg N e = if ksGate e then uDecideKS N e
+  else none`, so `UOK` and the specification are those of `uDecideKS`.
+* The place. Tried first: after `powP` (early). Then the route answers before `powB`, `powL`
+  and the others on inputs they decide; verdicts equal but answer lines change, and an
+  `elementary` answer of `uDecideKS` has no antiderivative. Final: the last route of `refTextE`
+  (after `a178TrigGenText`). The decision term by term (`termwiseRef`) runs after `refTextE`
+  has failed on the whole expression, so it cannot be put before the hook without restructuring;
+  the vectors it answered with one non-elementary part and a sum on a square root over an
+  exponential are now answered by the hook (same verdicts). In the benchmark file the hook
+  answers one old vector, `1/y where y^2 + 2*y*exp(x) = x + 1`, with the verdict it had; no
+  `elementary` answer of the hook occurs there (final-report.md, section 3).
+* What the hook adds over `termwiseRef`: two parts that are both not elementary. For a general
+  sum that case is open (the sum of two non-elementary integrands can be elementary); here the
+  two parts are the components over a quadratic extension, and `kl_componentsW` says each
+  component of an elementary integrand is elementary.
+* The fuel `N = 3` of `uDecideKS` is the value a234 measured with.
+
+### The glue for `twist_indep`
+
+a234 proved `twist_indep` over the field `K = ℚ(ζ, δ)` built by `exists_sigma` and
+`abel3_points` over any algebraically closed field; the decider `kyDecideRC3` works over
+`NFM Fc m M` (`Kₘ ⊗ N`). The glue (`twist_glue`) works over any field `F` of characteristic 0
+with `ζ` and `δ`:
+
+1. `exists_sigma_lift`: the field `K` of `exists_sigma`, with a ring homomorphism into any
+   field that has a `ζ′` and a `δ′` (`K` is a simple extension of a simple extension; the map is
+   `AdjoinRoot.lift` twice). So `K → F → F̄`.
+2. `mapP`: the map on the points of `Y² = X³ + B` (`B` rational) along a `ℚ`-algebra map,
+   injective, a group homomorphism (Mathlib's `Point.map`); the points `(c, ζᵏδ)`, `(0, r₀ζᵏ)`
+   of the cubic go, through `quadF` and `mulZ`, to the images of `twHom P′` and of the rational
+   point `p0`, each moved by `mulZᵏ`.
+3. `abel3_points` in `F̄` turns the principal divisor into a relation among these points;
+   pulled back to `K` by injectivity; `twist_indep` gives that the coefficients of `twHom P′`
+   and `ζ·twHom P′` vanish, which are the two weighted sums.
+
+The step "not torsion" is `nt_of_recQ1` on the rational twist `Y² = X³ + B d²` (the height
+recursion of the existing certificate `kyIndep3`, at the rational point `P′`).
+
+What made the Lean work: the selector `s : Fin R → Bool` (above the pole or above `0`) instead
+of two index types, so the statement has the shape of `rel3_sound` and `ky_rel_neg` applies
+unchanged; `some_eq_of` (two points with equal coordinates, the proof of non-singularity
+transported) outside the section that fixes the fields, or its section variables leak into the
+statement; `nt_of_recQ1` needs its implicit `p` given.
+
+`ky3TOK` reads the data of `kyDecide`: `c` from `cs` (one pole, rational, `ky3Tc`), `δ` as
+`kyRBe` at the first point above the pole (`ky3Td`), `r₀` from the first point above `0`
+(`ky3Tr0`), and checks every point against `(c, ζ^(i mod 3) δ)` or `(0, r₀ζᵏ)`.
+
+Example by `#eval` (`work/tw_ex2.lean`): `θ³ = t² + 8t − 1`, pole `t = 2`, `d = 19`, `B = 17`,
+`M = X⁶ + 3X⁵ + 6X⁴ − 31X³ − 51X² + 60X + 400` (sympy `primitive_element` of `∛19` and `ζ`),
+`γ = δ/2` (`κ = 19/8`: `ρ = 1/2`). `ky3OK` false, `ky3TOK` true, `kyIndep3T` true on the six
+components, `kyIndepBranchT = some false`; `kyIndepBranch = none`.
+
+Not done: the tool. Its cube-root route (`FrontRootSumXF`, `KYFastMain`) is written for the
+fixed `M = [1, 1, 1]`; a route for this case needs `M` computed per input (a primitive element
+of `ℚ(ζ, ∛d)`, its irreducibility by `Kron.irredQ` at run time, the instances
+`Fact (Irreducible (liftQ …))` by `liftQ_irr_linear`), which is a port of those two files, not
+glue.
+
+### The tagged answers
+
+`a228RadTag` fell back to the old tag when `PE.toUE` is `none` (sines, cosines). `PE.toUET`
+keeps them and `UET.toUE` reads them through `exp(i a)`; `fv_toUE` says the complex function is
+the same. So `feq` applies to the two readings (`feqT`). First attempt: `goodChk` on both
+readings; passes for `cos x · asinh(x/2) + …`, fails for the two with a tangent, because
+`goodChk` proves analyticity of the whole expression and wants an enclosure away from 0 under
+every reciprocal, and the value of `(τ + 1/τ)/2` has no real enclosure in the checker (`τ`
+complex). `Good` itself asks nothing of `inv`, and `hei_feq` needs `Good` only: `goodW`
+descends through `+ · − ⁻¹` and calls `goodChk` at the nodes. The function may have a pole at
+the point; the theorem is about the germ field generated by the nodes, where that is
+harmless.
+
+The five left: `RealBranch` plans for `(−x² + x − 2)^(2/3)`, `(−x² − 2x − 1)^(1/4)`. The
+radicand is negative at every real point, `goodChk` wants the argument of a root in the slit
+plane with a positive real enclosure, so no rational point passes. A proof needs a point off
+the real axis and enclosures of complex values (real and imaginary parts), for `gk` and for
+`brOK`: a new checker, not attempted.
+
+### Lessons
+
+* The answer of `refTextE` is not the last word in the default mode: `termwiseRef` and the
+  late readings run after it. A route added "last in `refTextE`" still precedes them.
+* `Uni.RM.goodChk` is stronger than `Uni.RM.Good` (it also gives analyticity and an
+  enclosure). Where a theorem needs `Good` only, a weaker check may pass.
+* Listing duplicate names needs sorted input under one locale (`LC_ALL=C sort -u`) before
+  `comm`.
