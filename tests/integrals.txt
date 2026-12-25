@@ -7435,3 +7435,36 @@ N | y where y^3 + (exp(x)+exp(x)^2)*y = exp(x) + exp(x)^4
 N | y where y^3 + exp(x)*y^2 = exp(x) + exp(x)^4
 N | y^2 where y^3 + x*exp(x)*y = exp(x) + exp(x)^2
 N | y where y^3 + exp(x)^3*y = exp(x)^4 + exp(x)^7
+
+# a241
+E | (y+1)*(x+2)/(2*x) where y^3 + y^2 = x^2*exp(x)
+E | (y+1)*(x+2)/x + 1/x where y^3 + y^2 = x^2*exp(x)
+E | (-y^2*x + 4*y^2 + x^3 - 2*x^2)/(2*x^3) where y^4 - x^2*y^2 = exp(x)
+E | (2*y*x^2 - 3*y + x)/x^2 where y^3 - x*y^2 = exp(x^2)
+N | y where y^3 + y^2 = x^2*exp(x)
+N | y^2 + y where y^3 + y^2 = x^2*exp(x)
+N | y where y^3 - x^2*y = exp(x)
+N | x*y where y^3 - x*y^2 = exp(x^2)
+N | y where y^4 - x^2*y^2 = exp(x)
+E | 2*log(x)/(x*(3*y^2+1)) - 2*log(x)/(x*(3*y^2+1)*(y-1)^2) where y^3+y=log(x)^2
+
+# a240
+N | sin(x*log(x) + exp(x))*cos(exp(x))
+N | sin(exp(x))*cos(exp(x^2))
+N | log(x)*sin(exp(x))*cos(x*exp(x))
+N | sin(log(x)*exp(x))*sin(exp(x))
+N | sin(x*exp(x))*cos(log(x)*exp(x))*sin(exp(x))
+N | sin(exp(x) + log(x))*sin(x*exp(x))
+N | cos(exp(x)*log(x))*cos(exp(x) + x)/x
+N | sin(log(x)^2 + exp(x))*cos(x*log(x))
+N | sin(exp(exp(x)) + log(x))*cos(x*exp(exp(x)))
+N | sin(exp(x) + log(x))^2*cos(x*exp(x))
+N | sin(x*log(x) + exp(x))*cos(exp(x)) + 1/log(x)
+N | sin(exp(x) + exp(x^2))*cos(log(x)*exp(x^2))/x
+E | -x*exp(x)*sin(x*exp(x))*sin(exp(x) + log(x)) - exp(x)*sin(x*exp(x))*sin(exp(x) + log(x)) + exp(x)*cos(x*exp(x))*cos(exp(x) + log(x)) + cos(x*exp(x))*cos(exp(x) + log(x))/x
+E | -exp(x)*sin(x*exp(x))*sin(exp(x) + exp(x^2)) + 2*exp(x^2)*cos(x*exp(x))*cos(exp(x) + exp(x^2)) - exp(x)*sin(x*exp(x))*sin(exp(x) + exp(x^2))/x + exp(x)*cos(x*exp(x))*cos(exp(x) + exp(x^2))/x - sin(exp(x) + exp(x^2))*cos(x*exp(x))/x^2
+E | -x^2*exp(x)*sin(x*exp(x))*sin(exp(x) + log(x)) - x*exp(2*x)*sin(x*exp(x))*sin(exp(x) + log(x)) + x*exp(x)*log(x)^2*cos(x*exp(x)) - x*exp(x)*sin(x*exp(x))*sin(exp(x) + log(x)) + x*exp(x)*cos(x*exp(x))*cos(exp(x) + log(x)) - exp(2*x)*sin(x*exp(x))*sin(exp(x) + log(x)) + exp(2*x)*cos(x*exp(x))*cos(exp(x) + log(x)) + exp(x)*log(x)^2*cos(x*exp(x)) + exp(x)*sin(exp(x) + log(x))*cos(x*exp(x)) + sin(exp(x) + log(x))*cos(x*exp(x)) + cos(x*exp(x))*cos(exp(x) + log(x)) + exp(x)*cos(x*exp(x))*cos(exp(x) + log(x))/x + 2*log(x)*sin(x*exp(x))/x
+E | -exp(x)*sin(x*exp(x))*sin(exp(x) + log(x))^2 - exp(x)*sin(x*exp(x))*sin(exp(x) + log(x))^2/x + 2*exp(x)*sin(exp(x) + log(x))*cos(x*exp(x))*cos(exp(x) + log(x))/x - sin(exp(x) + log(x))^2*cos(x*exp(x))/x^2 + 2*sin(exp(x) + log(x))*cos(x*exp(x))*cos(exp(x) + log(x))/x^2
+E | -x*exp(x)*log(x)*sin(exp(x)*log(x))^2 + x*exp(x)*log(x)*cos(exp(x)*log(x))^2 - exp(2*x)*log(x)*sin(exp(x)*log(x))^2 + exp(2*x)*log(x)*cos(exp(x)*log(x))^2 + exp(x)*log(x)^3*cos(exp(x)*log(x)) - exp(x)*sin(exp(x)*log(x))^2 + exp(x)*sin(exp(x)*log(x))*cos(exp(x)*log(x)) + exp(x)*cos(exp(x)*log(x))^2 + sin(exp(x)*log(x))*cos(exp(x)*log(x)) - exp(2*x)*sin(exp(x)*log(x))^2/x + exp(2*x)*cos(exp(x)*log(x))^2/x + exp(x)*log(x)^2*cos(exp(x)*log(x))/x + 2*log(x)*sin(exp(x)*log(x))/x
+N | -x*exp(x)*sin(x*exp(x))*sin(exp(x) + log(x)) - exp(x)*sin(x*exp(x))*sin(exp(x) + log(x)) + exp(x)*cos(x*exp(x))*cos(exp(x) + log(x)) + cos(x*exp(x))*cos(exp(x) + log(x))/x + sin(exp(x) + log(x))*sin(x*exp(x))
+N | 2*x*exp(x^2)*sin(exp(x))*cos(exp(x^2)) + exp(x)*sin(exp(x^2))*cos(exp(x)) + sin(exp(x))*cos(exp(x^2))/x

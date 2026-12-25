@@ -125,8 +125,8 @@ def a202LogSwapText (s : String) (search : Bool := true) (cert : Bool := true)
 when it decides; when it refuses, the reading of `a202LogSwapText` if it decides, else a193's
 refusal. -/
 def a202NKText (s : String) (search : Bool := true) (cert : Bool := true)
-    (bud : Option A161Bud := none) : Option (List String) :=
-  match a219NKText s with
+    (bud : Option A161Bud := none) (lim : Bool := false) : Option (List String) :=
+  match a219NKText s lim with
   | some r =>
     if r.any (fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary")
     then some r

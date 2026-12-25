@@ -2670,6 +2670,12 @@ import RischTragerBronstein.Mixed.ThetaDec233
 import RischTragerBronstein.Mixed.ThetaTower233
 import RischTragerBronstein.Mixed.ThetaRead233
 import RischTragerBronstein.CLI.Th233
+import RischTragerBronstein.Mixed.ThetaStruct241
+import RischTragerBronstein.Mixed.ThetaDec241
+import RischTragerBronstein.Mixed.ThetaTower241
+import RischTragerBronstein.Mixed.ThetaRead241
+import RischTragerBronstein.CLI.Th241
+import RischTragerBronstein.Mixed.FrontNK241
 import RischTragerBronstein.Mixed.CplxModel231
 import RischTragerBronstein.Mixed.TrigTopRde231
 import RischTragerBronstein.Mixed.TrigTopCore231
@@ -2696,3 +2702,11 @@ import RischTragerBronstein.Mixed.CompleteXS
 import RischTragerBronstein.Mixed.CompleteXY
 import RischTragerBronstein.Mixed.CompleteNX
 import RischTragerBronstein.CLI.Class236
+import RischTragerBronstein.CLI.TrigMulti240
+import RischTragerBronstein.Mixed.MultiExp240
+import RischTragerBronstein.Mixed.NormOps240
+import RischTragerBronstein.Mixed.TrigMulti240
+import RischTragerBronstein.Mixed.TrigMultiDecide240
+import RischTragerBronstein.Mixed.TrigMultiLau240
+import RischTragerBronstein.Mixed.TrigMultiSpec240
+import RischTragerBronstein.Mixed.TrigMultiU240

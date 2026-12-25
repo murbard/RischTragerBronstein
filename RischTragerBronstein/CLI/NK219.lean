@@ -1,5 +1,6 @@
 import RischTragerBronstein.CLI.NK193
 import RischTragerBronstein.Mixed.FrontNKRes219
+import RischTragerBronstein.Mixed.FrontNK241
 
 /-!
 # (a219) Non-Kummer `where` curves over a logarithm or an exponential: one reduction, the residue
@@ -22,8 +23,12 @@ integrand a rational function of `y`** (`1/(x*(y - 1)) where y^3 + y = log(x)`,
 `a193NKText`, the coefficients handed to the verified front end `Curves.MT.Front.frontNK219`
 over the line. Answers: "elementary" with the antiderivative (`frontNK219Line_valid`), "not
 elementary" (`frontNK219Line_sound`), or a refusal naming the first check that fails. `none`
-unless the input is a `where` input of degree at least 2 in `y`. -/
-def a219NKText (s : String) : Option (List String) :=
+unless the input is a `where` input of degree at least 2 in `y`.
+
+(a241) With `lim` (the command line under its time limit) the front end is
+`Curves.MT.Front.frontNK241`: the same function without a189's exact part after a Hermite
+reduction, which has no clock (`frontNK241Line_sound`, `frontNK241Line_valid`). -/
+def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
   if (whereParts s).isSome then none
   else
   match s.splitOn " where " with
@@ -71,7 +76,8 @@ def a219NKText (s : String) : Option (List String) :=
             "] and [" ++ ", ".intercalate (de.map PE.str) ++ "]"
           match ps.mapM PE.toEE, nu.mapM PE.toEE, de.mapM PE.toEE with
           | some psE, some nuE, some deE =>
-            match frontNK219 nkLine psE nuE deE 3 with
+            match (if lim then frontNK241 nkLine psE nuE deE 3
+              else frontNK219 nkLine psE nuE deE 3) with
             | .ans o =>
               match nkPWShow nkLine psE nuE deE 3 o with
               | "elementary; tower:" :: rest =>
@@ -140,5 +146,10 @@ def a219NKText (s : String) : Option (List String) :=
       | _, _, _ => none
     | _ => none
   | _ => none
+
+/-- (a219, a241) `a219NKTextL` with the name of the front end that ran. -/
+def a219NKText (s : String) (lim : Bool := false) : Option (List String) :=
+  (a219NKTextL s lim).map fun (r : List String) ↦
+    if lim then r.map fun (l : String) ↦ l.replace "frontNK219" "frontNK241" else r
 
 end RTB.CLI

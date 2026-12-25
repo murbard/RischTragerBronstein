@@ -1202,3 +1202,191 @@ Not covered, in order of expected value:
   `cos(k b)` written by `csT k` (`csT_val`), then `Uni.subTXG` (`subTXG_spec`). The
   identification of `sin(k u)` with the addition formula is not inside the theorem; it is stated
   on the answer line (as `PE.toTE` does for `k x`).
+
+## Follow-up a241 (2026-12-24): several places above the exponential in the decision in `θ` (`y where y³ + y² = x² eˣ`); a219's exact part moved last
+
+(Continues `notes/survey208.md`, after the a233 section: a233's "not done" item `y³ + y² = x² eˣ`,
+and a219's note on `2log(x)/(x(3y²+1)) − 2log(x)/(x(3y²+1)(y−1)²) where y³+y=log(x)²`. Files:
+`Mixed/ThetaStruct241.lean`, `Mixed/ThetaDec241.lean`, `Mixed/ThetaTower241.lean`,
+`Mixed/ThetaRead241.lean`, `CLI/Th241.lean`, `Mixed/FrontNK241.lean`; hunks of `CLI/NK219.lean`,
+`CLI/Where202.lean`, `Main.lean`. Built and measured on the Hyperstack VM in
+`/ephemeral/src/rtb-a241`, sources of 05ba615; the VM had a load of 45–77 on 32 cores during the
+whole session (the whole-library build ran beside), so the times are upper bounds.)
+
+### The setting
+
+a233: on a curve `A₀(y) + c₁ t = 0`, `t = exp(a)` the top generator of the tower, `c₁` free of
+`y`, a root `θ` is transcendental over the field `K` below `t`, `t = P(θ)` with `P = −A₀/c₁`,
+`θ′ = Gn(θ)/Gd(θ)`, and `Δ = Gd·D` is a derivation of `K[θ]`. The primes `q` of `K[θ]` with
+`q ∣ Δq` (the special primes) are the factors of `P`: the places above `t = 0`. a233 decided the
+case of one such prime. Here `P = p ∏_j (Y − a_j)^{μ_j}` with the `a_j ∈ K` distinct: `k`
+rational places above `t = 0`.
+
+### The Liouville form with a family of special primes (`Mixed/ThetaStruct241.lean`)
+
+`Th241.liouville_theta_multi`, `Differential.theta_liouville_multi`: with a finite family `q_j`
+of pairwise non-associated primes, `Δq_j = q_j Λ_j`, every prime dividing its `Δ` associated to
+one of them, and `Gd`, `Gn` coprime, an elementary integral of `Fp(θ)` over `K(θ)` gives
+
+  `Gd·Fp = ΔW + Gd·C(∑ cᵢ eᵢ′/eᵢ) + ∑_j C(γ_j) Λ_j`,  `W ∈ K[θ]`, `eᵢ ∈ K`, `γ_j′ = 0`.
+
+The proof is a233's (normal primes carry neither pole nor residue; `regular_of_poly`,
+`poly_special`), with the logarithmic derivative of a unit of `K[θ]` localized at the special
+primes written `∑ n_j Λ_j/Gd + e′/e`. The Risch equations for the coefficients of `W` are those
+of a233 with a remainder of degree `≤ ν` (`rde_of_formE`, `const_of_formE`).
+
+### The decision (`Mixed/ThetaDec241.lean`, `Mixed/ThetaTower241.lean`)
+
+* `thGateR`, `gateR_spec`. a233's gate asks `Gd = ∂_Y A₀` and `Gn` coprime; when `P` has a
+  multiple root they share `∏ (Y − a_j)^{μ_j − 1}`. The gate divides both by a proposed common
+  factor `g` (the Euclidean algorithm), checks `Gd₀ = g·Gd`, `Gn₀ = g·Gn` and the Bezout identity
+  of the quotients. `θ′ Gd(θ) = Gn(θ)` follows since `g(θ) ≠ 0`. `ν = deg Gd = k − 1`.
+* `mGate`, `mGate_spec`. Proposed: the roots with multiplicities, `Λ_j = Δ(Y − a_j)/(Y − a_j)`
+  (a division, checked by multiplication), and for `r < k − 1` a linear form `ℓ_r` on the
+  polynomials of degree `≤ ν` with `ℓ_r(Gd) = 0`, `ℓ_r(Λ_j) = δ_rj` for `j < k − 1` (Gauss–Jordan
+  on the `k × k` matrix of `Gd, Λ_0, …, Λ_{k−2}`, checked entry by entry). Checked also:
+  `P = pₙ ∏ (Y − a_j)^{μ_j}`, the `a_j` distinct, `μ_j ≥ 1`, and the relation
+  `∑ μ_j Λ_j = Gd·(η − pₙ′/pₙ)`.
+* `thFinM`. After a233's loop, `R = Gd·Fp − ΔW` has degree `≤ ν`. A Liouville form gives
+  `R = Gd·ρ₀ + ∑_j γ_j Λ_j`; the relation removes `Λ_{k−1}`, so `γ_r − (μ_r/μ_{k−1}) γ_{k−1} =
+  ℓ_r(R)` — a constant — and `R − ∑_{r<k−1} ℓ_r(R) Λ_r = Gd·ρ`. The function checks both
+  (`finOK`) and returns `ρ`; `th_formM` shows that a Liouville form forces these checks and makes
+  `ρ = b₀′ + ∑ cᵢ eᵢ′/eᵢ + g (η − p′/p)`, which has an elementary integral over `K`
+  (`g a − g log p`). `th_EM`: conversely an answer is the identity
+  `f = (W(θ))′ + ρ + ∑ γ_j (θ − a_j)′/(θ − a_j)`.
+* Over the tower: `thTM`, `MTower.thTM_E`, `thTM_suff`, `thTM_form`, `thTM_nec`, `thTM_not`,
+  `thTM_iff`, `thTM_decides` — a233's proofs with the new form; no irreducibility gate is needed
+  (the factors are linear). Any level `m`, any base curve; the command line reads level 0.
+
+### The command line (`Mixed/ThetaRead241.lean`, `CLI/Th241.lean`)
+
+`frontThM` (`frontThM_sound`, `frontThMLine_sound`) takes the roots as expressions. `P241.roots`
+(unverified) finds them over `ℚ(x)`: the equation made monic in `z = lc·y`, its squarefree part
+specialized at an integer point where it stays squarefree, the rational roots there
+(`CPoly.ratRootsQ`) lifted as power series to the degree bound and shifted back; kept when
+`C(z) = 0` exactly, multiplicities by derivatives; `none` unless the multiplicities add up to the
+degree. The hook is a233's (`RTB_MS233`), `a241ThetaText` after `a233ThetaText`.
+
+An elementary answer prints `W(y) + ∑ γ_j log(y − a_j) + ∫ρ`. Its tag says "decision": `thTM_E`
+states the existence of the constants, not that they are the printed ones (they are computed by
+the same function, `gamC`; a statement naming them would make the tag "decision and
+antiderivative" true — not done). The benchmark therefore counts these four vectors under
+"elementary certified without its antiderivative".
+
+### a219's exact part after a Hermite reduction (`Mixed/FrontNK241.lean`)
+
+a219 reported `2log(x)/(x(3y²+1)) − 2log(x)/(x(3y²+1)(y−1)²) where y³+y=log(x)²` as a refusal
+turned into a wait: after the Hermite step the remainder reaches a189's exact part, 8–15 s then.
+At 05ba615 on the VM the input is answered "elementary" in 7.1 s by that route (default mode,
+load 60), so the wait is no longer observed; the route still has no clock and runs before the
+routes of a210. `frontNK241` is `frontNK219` with `nkHerm` called at `oη = none` (no a189 route
+after a Hermite step; the trace test and the residue criterion stay), proved sound and valid by
+a219's proofs (`nkHerm241_spec`, `frontNK241Line_sound`, `frontNK241Line_valid`). Under the time
+limit `whereF` uses it; when the gate of a189's route holds on the remainder the refusal carries
+the words `was left for last`, and if no later route answers, `Main` runs `a219NKText` whole in
+its own thread for `RTB_MS241` (10000) ms. Measured (default mode, base → new): the input above
+7.1 → 4.3 s (now by `a218DrvText`); `log(x)(2log(x)(y−1)² − 2)/(x(y−1)²(3y²+1)) + y/x where
+y³+y=log(x)²`, which only the exact part decides, 7.3 → 9.7 s; refusals with a Hermite step
+(`1/(x(y−1)²) where y³+y=log(x)²`) 3.4–3.9 s both. Dropping the last run would refuse the second
+input in 2.8 s (measured on an intermediate build); it was kept so that no answer is lost.
+
+### Not done
+
+1. `y³ − y eˣ = x`: `t = (y³ − x)/y` is a rational function of `y`; the structure theorem has
+   the hypotheses for it (`hsing`, `hpoly` are abstract) but the gate, the loop and the degree
+   bounds of a233 assume `c₁` free of `y`.
+2. Roots of `P` outside `K` (special primes of degree `> 1`): needs irreducibility certificates
+   over `K` at every level (a233's `thIrr` covers one shape at level 0).
+3. Integrands with `y` in the denominator; two nodes (w022); the ramified and infinite places of
+   a219's list. Not started.
+4. `P241.roots` has no completeness proof (a root that it misses is a refusal, not an error).
+
+<!-- a240: continues notes/survey208.md (rows "trigonometric functions of these arguments") and
+a231's section. Append to notes/survey208.md after a231's section. -->
+
+## a240 — R11-6: products of sines and cosines of different arguments; the slow equations
+
+### What was missing
+
+a231 decides a polynomial in `sin u`, `cos u` of ONE argument `u` in several generators of a
+tower. A product such as `sin(exp(x))*cos(exp(x^2))` or `sin(x*log(x) + exp(x))*cos(exp(x))`
+has two arguments; the older multi-argument deciders (`tDecideN`, `tDecideXBC2`, `trigDep`, …)
+take arguments polynomial in `x` and at most one exponential. Such products over a tower with
+two or more generators in the arguments were refused. And two exact derivatives inside a231's
+class needed 37 s and more than 100 s ("performance hole", cause not identified in a231's
+report).
+
+### Several independent exponentials (`Mixed/MultiExp240.lean`, no tower in it)
+
+`F₁` a differential field inside `E`, constants `C`; a chain `l = [(τ_1, η_1), …, (τ_r, η_r)]`
+with `τ_s ≠ 0`, `τ_s′ = η_s τ_s`, `η_s = b_s′`, `b_s ∈ F₁` (`Good`), independent: for every
+integer vector `m ≠ 0` the equation `z′ = (m·η) z` has no solution `z ≠ 0` in `F₁` (`Indep`).
+`chain F₁ l = F₁(τ_1, …, τ_r)`, `mon l m = Π τ_s^{m_s}`, `om l m = m·η`.
+
+`RTB240.liouP`: if `Σ_{m ∈ S} a_m τ^m = Σ c_i u_i′/u_i + v′` with `a_m ∈ F₁`, `u_i`, `v` in the
+chain and constants `c_i`, then for every `m ∈ S`, `m ≠ 0`, there is `y ∈ F₁` with
+`y′ + (m·η) y = a_m`. Induction on `r`: over `K = F₁(τ_2, …, τ_r)` the first exponential `τ_1`
+is transcendental with no new constant (from `Indep`, `chain_derivClosed`), the exponential
+Liouville step (`Liouville/StepExponentialLaurent`) gives, for every power `τ_1^j`, an element
+`w_j ∈ K` with `w_j′ + j η_1 w_j = (coefficient of τ_1^j)`, which is a sum of the same kind in
+`r − 1` exponentials with the right-hand side `v′` replaced by a Risch equation — the induction
+statement is therefore `rdeP` (an equation `y′ + g y = Σ a_m τ^m` with `g ∈ F₁` solved in the
+chain ⇒ every `y′ + (g + m·η) y = a_m` solved in `F₁`), proved with the Laurent structure of the
+solutions (`laurent_rde_structure`: a solution in `F(t)` of `y′ + g y = A(t)/tⁿ` is a Laurent
+polynomial and the equation is the identity of the coefficients). The converse (solutions ⇒
+elementary) is the explicit antiderivative `Σ y_m τ^m`.
+
+### The tower decider (`Mixed/TrigMulti240.lean`, `TrigMultiDecide240.lean`)
+
+`trigMultiD k bns c0 terms fast N`: `bns` the polynomials `u_s` in the last generator, `terms`
+the `(m, A_m, D_m)`, coefficients pairs of codes (a231's `CField.cplx`). Checks: `indepM` (no
+rational relation among the `u_s′` and the derivatives of the generators involves a `u_s′`, by
+`mrel`: this gives `Indep` for every integer vector, not only for the monomials that occur),
+`mtermsOK` (the `m` distinct, nonzero, `degOK` for `m·u`: `(m·u)′` of positive degree in the
+last generator), the tower certificate. Answer: all `rdeTopB … (m·u) 1 A_m D_m` succeed, and
+`elM` on `c₀`. `MTower.trigMulti_sound`: the answer is `HasElementaryIntegral` of
+`c₀ + Σ (A_m/D_m) τ^m` in `F(k+1)(τ_1, …, τ_r)`. The unified-language layer
+(`TrigMultiLau240.lean`: Laurent polynomials in several variables with `UE` coefficients and
+their value; `TrigMultiU240.lean`: `trigMultiU_ok : UOK`) and `tDecideMulti_spec` (through
+`Uni.runTrigN_spec`, the existing reading of the sines and cosines of the multiples of several
+bases) follow a231's files line by line.
+
+### The slow equations (`Mixed/NormOps240.lean`)
+
+Cause of the hole: `rdeTop` runs `GPoly.rdeNC` with the operations of `(MO k).cplx`, whose
+additions and multiplications of fractions never divide by a gcd (`COps.monomial`); with a
+denominator such as `x² + 1` or a coefficient `log(x)³` the fractions double at every step of
+the division. `MON`: the same operations followed by `GPoly.redFrac` at every level
+(`COps.normalizeBy`); `rdeTopN`: `rdeTop` with them. No second correctness proof of the
+operations is needed for the decision: `GPoly.rdeNC_isSome_congr` — two models of the same
+field with the same semantics succeed on the same inputs, because `rdeNC` is sound and complete
+in each — gives `rdeTopN_isSome` and `rdeTopN_iff'`. Measured in the tool (VM, load about 60):
+one term 20.4 s → 0.34 s; the input of more than 100 s: about 1 s per term. But the reduced
+loop is SLOWER on small data with many terms (a231's vector with `exp(x) + exp(x^2)` and
+`log(x)`: 17 s against 2.8 s): the gcds cost more than they save. `rtb` therefore runs the two
+solvers in two threads and takes the first answer (`a240Race`; `rdeTopB_iff'`: either flag is a
+theorem). A thread left running is reported to `Main` (`late`), which then leaves by
+`IO.Process.exit` — without that the `--ref` and `--nocert` modes waited for the slow thread.
+
+### What is still refused (probes, all 0.3–0.7 s before and after)
+
+* a monomial with `(m·u)′` of degree 0 in the last generator, for every choice of the last
+  generator: `sin(exp(x) + log(x))*cos(exp(x))` (the monomial `exp(i log x) = x^i`, which is
+  integrable: the equation lives in the field below and needs the Risch equation there, down
+  to `ℚ(i)(x)`); `sin(exp(x) + log(x))*cos(2*exp(x))/x` (`indepM` asks independence of the
+  bases themselves; `2(e^x + log x) − 2e^x` is low). The descent lemma for a logarithm on top
+  (`prim_rde_low`: a solution in `F(t)` of `y′ + g y = c`, `g, c ∈ F`, gives one in `F`) is
+  written but not compiled (`wip/MultiExp240-descent-wip.lean`, not in the diff); the missing
+  part is the solver in the lower field and the base case.
+* arguments with an integer relation that are not multiples of one another:
+  `x*sin(x*log(x)) + sin(x*log(x) + exp(x))*cos(exp(x))` (bases `a`, `b`, `a − b`): the reading
+  `UTN` takes each argument as a multiple of ONE base.
+* `tan(exp(x) + log(x))`, `1/(cos(exp(x) + log(x)) + 2)` (denominators in `τ`),
+  `sin(log(x + log(x)))`, nested sines other than the shapes of `tqChain`, more than three
+  bases or four nodes (gate).
+* The 12 survey ids that a231 left (g020, o034, o040, o049, w148, w157, w175, w177, o048, t081,
+  w140, w176): still refused, unchanged — radicals of trigonometric functions, quotients with
+  trigonometric denominators, `tan(log(x²+1)/2)`. None is a Laurent polynomial in independent
+  `e^{iu}` over a real tower.
+* Speed: three generators deep (`exp(exp(x))` with `log(x)` and a coefficient `x`), an exact
+  derivative needs 22–35 s, beyond the 2.5 s budget (the N side of the same shape: 2.6 s).

@@ -19,8 +19,10 @@ import RischTragerBronstein.CLI.Exact211
 import RischTragerBronstein.CLI.Exact222
 import RischTragerBronstein.CLI.EC210
 import RischTragerBronstein.CLI.Th233
+import RischTragerBronstein.CLI.Th241
 import RischTragerBronstein.CLI.Read231
 import RischTragerBronstein.CLI.Trig231
+import RischTragerBronstein.CLI.TrigMulti240
 import RischTragerBronstein.CLI.EC218
 import RischTragerBronstein.CLI.EC230
 import RischTragerBronstein.CLI.Class236
@@ -468,6 +470,8 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   -- most 16 s: the general curve integrator `algText` has no clock (`y^3 where y^6 =
   -- x^2*(x+1)^3` ran for minutes); with `--ref`/`--nocert`, for at most `msR` on a radical curve
   -- `yⁿ = G(x)` with `G` not squarefree (`a202RadWhereGate`)
+  -- (a241) `RTB_NK241=0`: a219's front end unchanged under the time limit as well
+  let lim241 := limit && (← IO.getEnv "RTB_NK241") != some "0"
   let whereF : Unit → Option (List String) := fun _ ↦
     -- (a223) first, an exact derivative on the curve plus terms without `y` that have no
     -- elementary integral (`a223SplitText`, `frontExTrLine_sound`; "not elementary" only;
@@ -475,7 +479,10 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     match a223SplitText s with
     | some r => some r
     | none =>
-    match a202NKText s srch (!nocert) budC with
+    -- (a241) under the time limit, a219's front end without the exact part after a Hermite
+    -- reduction (`frontNK241`, `frontNK241Line_sound`): that route has no clock;
+    -- it is tried last (below, `RTB_MS241`)
+    match a202NKText s srch (!nocert) budC lim241 with
     | some r =>
       -- (a210) when the non-Kummer front ends over a logarithm give no decision: a non-Kummer
       -- curve over an exponential (`a210NKExpText`, `frontNKExpLine_sound`), the derivative
@@ -876,7 +883,13 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     if (s.splitOn " where ").length == 2 &&
         lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
           l.startsWith "outside the class" || l.startsWith "no answer") then
-      if limit then withLimitA ms233 (fun _ ↦ a233ThetaText s) else pure (some (a233ThetaText s))
+      -- (a241) then the same decision when `P` splits over `ℚ(x)` (several places above the
+      -- exponential; `a241ThetaText`, `frontThMLine_sound`; `none` at once otherwise)
+      let f241 : Unit → Option (List String) := fun _ ↦
+        match a233ThetaText s with
+        | some r => some r
+        | none => a241ThetaText s
+      if limit then withLimitA ms233 f241 else pure (some (f241 ()))
     else pure (some none)
   if a233R.isNone then late := true
   let lines := (a233R.getD none).getD lines
@@ -893,6 +906,23 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     else pure (some none)
   if a231R.isNone then late := true
   let lines := (a231R.getD none).getD lines
+  -- (a240) an input left undecided: sines and cosines of the multiples of one, two or three
+  -- arguments, each a polynomial in the last generator of a tower of exponentials and logarithms
+  -- (`a240TrigMultiText`, `Uni.TM240.tDecideMulti_spec`: both answers), only behind the cheap gate
+  -- `a240GateS`, in every mode, in its own threads for at most `RTB_MS240` milliseconds (2500;
+  -- `--no-limit`: no limit), the two solvers of its equations side by side (`a240Race`); before
+  -- the route of a231 for one argument, which it contains (the same criterion, a231's solver in
+  -- one of the two threads): when this one runs out of time, a231's is not tried after it, so
+  -- that a refusal is not 2.5 s later than before. `RTB_MS240=0` switches the route off
+  let ms240 := ((← IO.getEnv "RTB_MS240").bind String.toNat?).getD 2500
+  let (a240T, left240) ←
+    if lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
+        l.startsWith "outside the class" || l.startsWith "no answer") && ms240 != 0 &&
+        a240GateS s then
+      a240Race (if limit then ms240 else 1000000000) s
+    else pure (some none, false)
+  if left240 then late := true
+  let lines := (a240T.getD none).getD lines
   -- (a231) an input left undecided: the sine and the cosine of one argument that is a polynomial
   -- in the last generator of a tower of exponentials and logarithms (`a231TrigTopText`,
   -- `Uni.TT231.trigTopU_ok`: both answers), only behind the cheap gate `a231GateS`, in every
@@ -900,12 +930,25 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   let ms231T := ((← IO.getEnv "RTB_MS231T").bind String.toNat?).getD 2500
   let a231T ←
     if lines.any (fun (l : String) ↦ l.startsWith "unsupported" ||
-        l.startsWith "outside the class" || l.startsWith "no answer") && a231GateS s then
+        l.startsWith "outside the class" || l.startsWith "no answer") && a240T.isSome &&
+        a231GateS s then
       if limit then withLimitA ms231T (fun _ ↦ a231TrigTopText s)
       else pure (some (a231TrigTopText s))
     else pure (some none)
   if a231T.isNone then late := true
   let lines := (a231T.getD none).getD lines
+  -- (a241) last, when a219's front end under the time limit left its exact part aside after a
+  -- Hermite reduction (`frontNK241`; its refusal says `was left for last`) and nothing else
+  -- answered: the whole front end (`a219NKText`, `frontNK219Line_sound`), in its own thread
+  -- for at most `RTB_MS241` milliseconds (10000)
+  let ms241 := ((← IO.getEnv "RTB_MS241").bind String.toNat?).getD 10000
+  let a241L ←
+    if lim241 && lines.any (fun (l : String) ↦ l.startsWith "unsupported" &&
+        (l.splitOn "was left for last").length > 1) then
+      withLimitA ms241 (fun _ ↦ a219NKText s)
+    else pure (some none)
+  if a241L.isNone then late := true
+  let lines := (a241L.getD none).getD lines
   -- (a212) an elementary sum of eigen-terms with a rational part: the antiderivative of the
   -- rational part added (`a212RatAnti`)
   let lines := a212RatAnti lines
