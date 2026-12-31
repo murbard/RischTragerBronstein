@@ -85,7 +85,7 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
                   (rest.map fun (l : String) ↦ "  " ++ l.replace "theta" "y") ++
                   ["[certified: decision and antiderivative, the verified function " ++
                   "Curves.MT.Front.frontNK219 on the coefficients of the curve and of the " ++
-                  "integrand as typed (frontNK219Line_sound: for every root y of the curve in " ++
+                  "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNK219Line_sound: for every root y of the curve in " ++
                   "every differential field generated over its constants by x, the logarithms " ++
                   "and y; frontNK219Line_valid: the integrand is tau + (sum Y_k y^k)' + " ++
                   "sum c U'/U + sum (Wn/Wd)', tau the trace part with the antiderivative " ++
@@ -99,7 +99,7 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
                 some [head, "not elementary",
                   "[certified decision: the value of the verified function " ++
                   "Curves.MT.Front.frontNK219 on the coefficients of the curve and of the " ++
-                  "integrand as typed (frontNK219Line_sound: for every root y of the curve in " ++
+                  "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNK219Line_sound: for every root y of the curve in " ++
                   "every differential field generated over its constants by x, the logarithms " ++
                   "and exponentials and y; a single place at infinity over the top generator, " ++
                   "nkShape; either the integrand minus the logarithmic and polar parts " ++
@@ -113,7 +113,7 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
               some [head, "not elementary",
                 "[certified decision: the value res of the verified function " ++
                 "Curves.MT.Front.frontNK219 on the coefficients of the curve and of the " ++
-                "integrand as typed (frontNK219Line_sound: for every root y of the curve in " ++
+                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNK219Line_sound: for every root y of the curve in " ++
                 "every differential field generated over its constants by x, the logarithms " ++
                 "and exponentials and y; a single place at infinity over the top generator t, " ++
                 "nkShape; the integrand reduced modulo the curve by unverified code, checked " ++
@@ -127,7 +127,7 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
               some [head, "not elementary",
                 "[certified decision: the value resH of the verified function " ++
                 "Curves.MT.Front.frontNK219 on the coefficients of the curve and of the " ++
-                "integrand as typed (frontNK219Line_sound: for every root y of the curve in " ++
+                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNK219Line_sound: for every root y of the curve in " ++
                 "every differential field generated over its constants by x, the logarithms " ++
                 "and exponentials and y; a single place at infinity over the top generator t, " ++
                 "nkShape; Hermite reduction on the curve: a polynomial W in y with " ++

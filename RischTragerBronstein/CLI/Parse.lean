@@ -1,5 +1,6 @@
 import RischTragerBronstein.Computable.RealSign
 import RischTragerBronstein.CLI.Verdict259
+import RischTragerBronstein.CLI.Grade273
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedBudget
 import RischTragerBronstein.Mixed.UnifiedConicPt
@@ -2150,8 +2151,8 @@ def a277Norm2S (pt : Option ℚ) : String :=
 /-- **The total integrator on the certified class** (`Front.integrateTF`: termination and both
 answers are theorems — `frontF_terminates`, `integrateTF_none`, `integrateTF_some`); `none`
 exactly when the tower of `e` is not certified (`frontOK e = false`). -/
-def lineTotal (e : EE) (top : Bool) (norm : ℕ := 0) (orig : Option EE := none) :
-    Option (List String) :=
+def lineTotal (e : EE) (top : Bool) (norm : ℕ := 0) (orig : Option EE := none)
+    (inp : Bool := false) : Option (List String) :=
   if Uni.EXSN.heavyTowerDen (Uni.UE.ofEE e) then none else
   if h : frontOK [0, -1] e = true then
     let cert := if top then
@@ -2159,7 +2160,10 @@ def lineTotal (e : EE) (top : Bool) (norm : ℕ := 0) (orig : Option EE := none)
             if o.normalize2 = e then Uni.FSR.line2Pt o else none)
         else "[certified: decision and antiderivative, total integrator integrateTF" ++
           (if norm = 1 then a277NormS (orig.bind fun (o : EE) ↦
-            if o.normalizeS = e then Uni.FSR.lineSPt o else none) else "]"))
+            if o.normalizeS = e then Uni.FSR.lineSPt o else none)
+          -- (a273) `inp`: `e` is `PE.toEE` of the parse of the input (no reading, merge or
+          -- substitution came before): only then the tag names the input
+          else if inp then " on the parsed expression]" else "]"))
       else "(by the total integrator integrateTF)"
     -- `nodesOK`: the theorems `integrateTF_none_nat` / `integrateTF_some_nat` apply (any field
     -- in which the nodes are exponentials and logarithms of their arguments)
@@ -2217,10 +2221,23 @@ def kumTotal (n : ℕ) (sp : CPoly ℚ) (e : EE) (top : Bool) (fast : Bool := tr
     else none
   else none
 
+/-- (a273) The reading of `EE.normalizeS`, stated (c22 F3, c14 F3). -/
+def a273NormS : String :=
+  a273Unv "normalizeS" ("the integrand equals the expression with the exponentials rewritten, " ++
+    "exp(a + b) = exp(a) exp(b) and exp(q a) a power of one exponential (integrateS_none, " ++
+    "integrateS_some prove the transfer only in a differential field with total maps exp and " ++
+    "log, ExpLog with exp additive, which is not constructed for the functions of the input)")
+
+/-- (a273) The reading of `normalize2`, stated (c21 T21, c22 F13). -/
+def a273Norm2 : String :=
+  a273Unv "normalize2" ("the integrand equals the normalized expression, log(a b) = log(a) + " ++
+    "log(b), exp(a + b) = exp(a) exp(b), exp(q a) as powers of one exponential, compared at " ++
+    "sample points where both have real values and not proved")
+
 /-- Over the line: the expression as it is, then with `exp`/`log` normalized (`exp(a + b)`,
 `log(a b)`, common generators for `exp(q a)`), which removes dependent generators. -/
-def lineShow (e : EE) (top : Bool := false) : List String :=
-  match lineTotal e top with
+def lineShow (e : EE) (top : Bool := false) (inp : Bool := false) : List String :=
+  match lineTotal e top 0 none inp with
   | some r => ("integrand = " ++ e.toStr) :: r
   | none =>
   match withBounds (fun N ↦ integrateShowF Fl e N) [3, 6, 12] with
@@ -3006,7 +3023,14 @@ def radReadMark255 (p0 p : PE) (rs : List Rd255) (ls : List String) : List Strin
     l.replace "on the integrand printed above: uRun_spec"
       "on the integrand printed above (after the reading of the radicals by simpRad): uRun_spec"
   if ls.any (fun (l : String) ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
-    ls ++ radReadNote255 p0 rs
+    -- (a273) the reading is the tool's (`simpRad`, `mergeRoots`; no theorem speaks of `PE`):
+    -- stated in the fixed form, whatever the note says of the signs
+    ls ++ radReadNote255 p0 rs ++ [a273Unv "simpRad" ("the input equals the integrand " ++
+      "decided, its radicals rewritten by simpRad and mergeRoots (perfect powers taken out " ++
+      "of the roots, roots of one radicand merged) with the signs of the note above, where " ++
+      "there is one; the tags that say input tree or input expression speak of the rewritten " ++
+      "integrand (compared with the input at sample points up to the signs of the even " ++
+      "roots, signGuard)")]
   else ls
 
 /-- (a255) No radical of `p` is read on a branch only (every sign is certified or the reading
@@ -4303,7 +4327,17 @@ def logTrigDecide (p0 : PE) : Option (String × Bool × String) :=
       if tg.startsWith "decideExpExp_spec" then
         some ("with u = log(x), x = exp(u), dx = exp(u) du: " ++
             (tw.replace "(x)" "(u)").replace "x)" "u)", b,
-          "decideExpExp_spec_subst, on the tree in u, t1, t2, i with u = log(x), dx = exp(u) du")
+          -- (a273, c02 16) when the Boolean is the value of `uRun0` (`uniExpExpTag`), that
+          -- is the theorem named; the tag still starts with "decide" (tested by the callers)
+          (if a273Has tg "uRun0" then
+            "decided by uRun0 on the substituted expression in u (uRun0_spec; " ++
+              "decideExpExp_spec_subst is not the theorem of this value), with u = log(x), " ++
+              "dx = exp(u) du"
+          else "decideExpExp_spec_subst, on the tree in u, t1, t2, i with u = log(x), " ++
+            "dx = exp(u) du") ++
+          a273Inl "logTrigDecide" ("the input times dx/du equals the substituted expression " ++
+            "at x = exp(u), compared at sample points (substGuard), and the substituted " ++
+            "expression equals its tree in the generators (meGuard)"))
       else none
     | none => none
 
@@ -5554,6 +5588,20 @@ partial def replSub (T U : PE) : PE → PE
     | .cos a => .cos (replSub T U a)
     | .atan a => .atan (replSub T U a)
 
+/-- (a273, c02 12 / c14 F1) **The tags of an antiderivative checked in a tower** (`gCheck`,
+`Lev.spec`, `Lev.elementary`): the theorems speak of the element of the tower, in every
+differential field with elements that satisfy the equations of its generators. That the input
+is that element, with each generator read as the function that names it, and that these
+functions realize the tower (independent generators), is the translation of the tool (`who`),
+compared with the input at sample points (`meGuard`) and not proved: stated as such. -/
+def a273LevTags (who : String) : List String :=
+  ["[certified antiderivative: Lev.spec, of the element of the tower shown above]",
+    "[certified decision: Lev.elementary, for that element of the tower]",
+    a273Unv who ("the input equals the element of the tower shown above, each generator read " ++
+      "as the function that names it, and these functions realize the tower (the translation " ++
+      "is the tool's, compared with the input at sample points by meGuard; no realization is " ++
+      "constructed, and dependent generators are not excluded by a certificate)")]
+
 open GenAnti in
 /-- **A checked antiderivative of a polynomial in `θ = arctan G` or `log G`** with coefficients
 in `ℚ(x, y)`, `y² = p(x)` a conic with a rational parametrisation, `G ∈ ℚ(x, y)`: the
@@ -5632,9 +5680,9 @@ def primRadAnti (p0 : PE) : Option (List String) :=
       A0.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦ (ME.cst 1, t.1, t.2.1, eeToMExy t.2.2)⟩
     let c := cPrim 2 bG.1 gME (cRad 1 2 (ME.polyAt (.atom 0) sp) cBase)
     if gCheck c.O c.atom cand e then
-      pure [s!"elementary; antiderivative, with y^2 = {polyStr sp}, t = {Θ.str}:",
-        "  " ++ " + ".intercalate (st.2.2.1 ++ [antiStr 2 sp A0]),
-        "[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]
+      pure ([s!"elementary; antiderivative, with y^2 = {polyStr sp}, t = {Θ.str}:",
+        "  " ++ " + ".intercalate (st.2.2.1 ++ [antiStr 2 sp A0])] ++
+        a273LevTags "primRadAnti")
     else none
   | _, _ => none
 
@@ -6722,8 +6770,8 @@ def a259ChgTag (chg : Bool) (l : String) : String :=
 
 open Curves CPoly in
 /-- **Integrate a parsed expression** (`d`: the number of substitutions made so far). -/
-partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool := false) :
-    List String :=
+partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool := false)
+    (inp : Bool := false) : List String :=
   let nm := varNames.getD d "u"
   -- answers reached without any unverified substitution carry the name of their theorem
   -- (a259) after substitutions (`d ≠ 0`) the theorem is named as well: `sub` below prints its
@@ -7055,7 +7103,9 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
       if p.hasConstLog then
         ["unsupported: the logarithm of a constant (a new transcendental constant), except " ++
           "as c^(k*x) with x nowhere else"]
-      else lineShow e (d == 0)
+      -- (a273) `inp`: `p0` is the parse of the input (said by `integrateText`); the tag of
+      -- `lineTotal` names the parsed expression only when nothing was rewritten (`p == p0`)
+      else lineShow e (d == 0) (inp && d == 0 && p == p0)
   | [(n, a)] =>
     match a.rat? with
     | some (sp, _) =>
@@ -8276,7 +8326,8 @@ line (`integrateTF_none_sem`, `integrateTF_some_sem`), the same after the verifi
 dependent exponentials (`integrateS_none`, `integrateS_some`), and `integrateKum` over one radical
 `ⁿ√p`, `p` squarefree (`integrateKum_none`, `integrateKum_some`). No substitution, no search
 bound, no rewriting other than `normalizeS`. -/
-def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List String :=
+def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) (inp : Bool := false) :
+    List String :=
   let outside (why : String) : List String :=
     ["outside the class of the total integrators: " ++ why]
   match (if anti then none else ((primRadAnti p0).orElse fun _ ↦
@@ -8365,7 +8416,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
     match p0.toEE with
     | none => outside "the expression"
     | some e =>
-      match lineTotal e true with
+      match lineTotal e true 0 none inp with
       | some r => ("integrand = " ++ e.toStr) :: r
       | none =>
         let eS := e.normalizeS
@@ -8850,9 +8901,16 @@ def rootTrigDecide (p0 : PE) : Option (List String) :=
               | none => []
           some ([s!"integrand = {p0.str}; with x = u^{k}, dx = {k}*u^{k - 1} du: " ++
               renameVar "u" tw, if b then "elementary" else "not elementary",
-            "[certified decision: " ++ (if tg.startsWith "decideExpExp" then
+            "[certified decision: " ++ (if a273Has tg "uRun0" then
+              "the value of uRun0 on the substituted expression in u (uRun0_spec; " ++
+                "decideExpExp_spec_subst is not the theorem of this value)"
+              else if tg.startsWith "decideExpExp" then
               "decideExpExp_spec_subst" else "decideExp_spec_subst over Q(i)") ++
-              s!", on the tree in u, t, i with x = u^{k}]"] ++ anti)
+              s!", on the tree in u, t, i with x = u^{k}" ++
+              a273Inl "rootTrigDecide" (s!"the input times dx/du equals the substituted " ++
+                s!"expression at x = u^{k}, u > 0, compared at sample points (substGuard), " ++
+                "and the substituted expression equals its tree in the generators (meGuard)") ++
+              "]"] ++ anti)
         else none
       | none => none
   | _ => none
@@ -8870,7 +8928,7 @@ def totalText (s : String) (anti : Bool := false) (quick : Bool := false) : List
     match (if !anti then a171TrigSubText p0 true true (!quick) else none) with
     | some ls => ls
     | none =>
-    let r := totalPE p0 anti quick
+    let r := totalPE p0 anti quick (p0 == p000)
     -- outside the classes above, or elementary without its antiderivative: a checked
     -- antiderivative (torsion logarithms, parametrised radical curves, the generic search)
     let r := if !anti ∧ r.any (fun (l : String) ↦ l.startsWith "outside the class") then
@@ -8964,7 +9022,8 @@ def a156BigGate (p : PE) : Option (List String) :=
   let d := p.a156LogDeg
   let b := p.a156Bits
   if d > 250 || b > 120 then
-    some ["outside the class of uDecide (uClass is false)",
+    some ["outside the class of the routes run (refused by a size gate before any decider; " ++
+        "uClass was not evaluated)",
       s!"(a156 size gate: " ++
         (if d > 250 then s!"a logarithm of a polynomial of degree {d} once expanded"
           else s!"a constant of {b} bits") ++
@@ -8980,7 +9039,7 @@ def a164NoAnti (p0 : PE) (r : List String) : Bool :=
     2 ≤ p0.radicands.length && !p0.trigArgs.isEmpty
 
 /-- The answer for a parsed integrand (see `integrateText`). -/
-def integrateCore (p0 : PE) : List String :=
+def integrateCore (p0 : PE) (inp : Bool := false) : List String :=
     -- (a156) the size gate: only the checked antiderivative in the tower (`towerAnti`), which
     -- answers `3 log(c (13x + 11)³²³) + 2` (1944 nodes) in 3 s while the decision routes spend
     -- the whole time limit on such inputs; on larger trees (`(3 log(c (13x + 11)³²³) + 2)⁴`, 7779
@@ -9084,7 +9143,7 @@ def integrateCore (p0 : PE) : List String :=
               "of the curve, checked by substCheck), on the input tree]", a259DisNote]) with
       | some ls => ls
       | none =>
-      let r := integratePE 0 p0
+      let r := integratePE 0 p0 false false inp
       -- nothing decided: one hyperexponential over `ℚ(x)` (`decideHexp_spec`)
       let r := if r.any (fun (l : String) ↦ l.startsWith "unsupported") then
           match hexpDecide p0 with
@@ -9168,7 +9227,7 @@ def integrateText (s : String) : List String :=
     let mb := if (llDecide p00).isSome then none else p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
     List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <| afterMerge mr.2 <|
-    let r0 := integrateCore p0
+    let r0 := integrateCore p0 (p0 == p000)
     -- no certificate: two radicals, one of a linear polynomial (`linRad_spec`)
     let r := if r0.any (fun (l : String) ↦ l.startsWith "[certified") then r0
       else match (twoRadDecide p0).orElse fun _ ↦ ratSplitDecide p0 with
@@ -10379,7 +10438,8 @@ def PE.constCM? (p : PE) (u : Uni.UE) : Option (List String) := do
   let b ← Uni.uDecideCMC 100 400 48 u
   pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
     if b then "elementary" else "not elementary",
-    "[certified decision: the value of uDecideCN on the expression with exp(k*x) the k-th " ++
+    -- (a273, c01 D3) the function evaluated is `uDecideCMC 100 400 48` (was named `uDecideCN`)
+    "[certified decision: the value of uDecideCMC 100 400 48 on the expression with exp(k*x) the k-th " ++
       "power of exp(x): g(exp x) decided as g(v)/v in the field of g (uDecideE0G_spec); a " ++
       "quartic read on a cubic model (biratRun_spec); the field of the poles, the poles and " ++
       "their ordinates proposed and checked; a residue component of infinite order, its " ++
@@ -12860,7 +12920,10 @@ def a142MuText (p : PE) : Option (List String) := do
       -- (a257) for the input itself when the reading is proved at a rational point
       match a257MuPt p (Uni.MF257.nuSqrt h1 h2 m) ue with
       | some t => a257MuText "Uni.MF257.uoks_sqrt_input" what t
-      | none => muProvedText "Uni.RM.uoks_real_sqrt" what
+      -- (a273) no point proves the reading: it is stated as assumed
+      | none => muProvedText "Uni.RM.uoks_real_sqrt" (what ++ a273Inl "a142MuText"
+          ("the input equals the read expression with the node mu replaced by exp(i h) " ++
+            "(Uni.MF257.muChkG proved this at none of the points 1/2, 1/3, -1/2, 1/10)"))
     else
     "[certified decision under the hypothesis that mu = exp(i*h) is transcendental over Q " ++
       "(a hypothesis of the theorem, not an axiom; true for h algebraic nonzero, " ++
@@ -13297,7 +13360,11 @@ def a144ExpMuText (p : PE) : Option (List String) := do
         a257MuText "Uni.MF257.uoks_expRat_input"
           s!"mu = exp(h), h = {qStr η} a nonzero rational," t
       | none =>
-        muProvedText "Uni.RM.uoks_real_expRat" s!"mu = exp(h), h = {qStr η} a nonzero rational,"
+        -- (a273) no point proves the reading: it is stated as assumed
+        muProvedText "Uni.RM.uoks_real_expRat" (s!"mu = exp(h), h = {qStr η} a nonzero rational," ++
+          a273Inl "a144ExpMuText" ("the input equals the read expression with the node mu " ++
+            "replaced by exp(h) (Uni.MF257.muChkG proved this at none of the points 1/2, " ++
+            "1/3, -1/2, 1/10)"))
     else
     "[certified decision under the hypothesis that mu = exp(h) is transcendental over Q " ++
       "(a hypothesis of the theorem, not an axiom; true for h rational nonzero, " ++
@@ -13719,7 +13786,7 @@ def a173TrigEPLogText (p : PE) : Option (List String) := do
     if let some b := rls.findSome? fun (kr : ℕ × Uni.UE) ↦ Uni.tDecideRtXLN kr.1 kr.2 bs e then
       return [hd ++ ", read in the variable w = root(a x + c, k)", ans b,
         "[certified decision: the value of tDecideRtXLN on the parsed expression: the root " ++
-          "w = root(a x + c, k) as the variable (tDecideRtLGN_spec), then tDecideXLP or " ++
+          "w = root(a x + c, k) as the variable (tDecideRtLGN_tok), then tDecideXLP or " ++
           "tDecideXPP over Q(i)(w)(v) (tDecideRtXLN_spec, tDecideRtXLN_tok)]"]
     let b ← Uni.trigDep Uni.tDecideXLP bs e
     pure [hd ++ ", with dependent exponentials normalized (normDep)", ans b,
@@ -14644,7 +14711,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- `uDecideNegF_spec`, `Mixed/PoleGate217.lean`)
         match (Uni.uDecideHLF ue).orElse fun _ ↦ Uni.uDecideNegF ue with
         | some b => some ["integrand = " ++ p.str, ans b,
-            "[certified decision: the value of uDecideHL / uDecideNeg on the parsed expression: " ++
+            -- (a273, c01 D3) the functions evaluated are `uDecideHLF`, `uDecideNegF`
+            "[certified decision: the value of uDecideHLF / uDecideNegF on the parsed expression " ++
+              "(uDecideHLF_spec, uDecideNegF_spec: uDecideHL, uDecideNeg with the generator " ++
+              "hypLogCandF): " ++
               "a logarithm log((U + V y)/(U - V y)) of a principal divisor supported on the poles " ++
               "of the integrand, found by linear algebra over Q (hypLogCand), and the rest, run as " ++
               "the certificate antiR (rawSoundN_hypLogRN); with w = i y on w^2 = -p for a negative " ++
@@ -17442,7 +17512,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         let b ← Uni.TRX.trxH te
         pure [s!"integrand = {p.str}, read with u = tan(x/2): sin x = 2u/(1+u^2), " ++
             "cos x = (1-u^2)/(1+u^2), x = 2 atan(u)", ans b,
-          "[certified decision: the value of trxH on the parsed expression: read in " ++
+          "[certified decision: the value of trxH on the expression in S = sin x, C = cos x " ++
+            "that the tool reads from the input" ++ a273Inl "trxH" ("the input equals the " ++
+            "expression of Uni.TE that PE.toTE writes for it, with S = sin x and C = cos x " ++
+            "(the translation is the tool's, compared with the input at sample points, " ++
+            "teGuard)") ++ ": read in " ++
             "u = tan(x/2) (hDecideG_spec), the radicals normalized to polynomial radicands " ++
             "(rnRun_ok), e - R - T = q F' checked in normal forms over the nodes (ckC_hei), F, " ++
             "R, T proposed by the library (rxCands); R a sum of terms of ldDecide, T of " ++
@@ -17457,7 +17531,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         let b ← Uni.TRX.trxS k te
         pure [s!"integrand = {p.str}, read with u = {b0.str}: x = {xs}, S = sin u, C = cos u, " ++
             "then t = tan(u/2)", ans b,
-          "[certified decision: the value of trxS on the parsed expression: the change of " ++
+          "[certified decision: the value of trxS on the expression in S = sin u, C = cos u " ++
+            "that the tool reads from the input" ++ a273Inl "trxS" ("the input equals the " ++
+            "expression of Uni.TE that PE.toTEb writes for it, with S = sin u, C = cos u, " ++
+            "u the common argument (the translation is the tool's, compared with the input " ++
+            "at sample points, teGuard)") ++ ": the change of " ++
             "variable u = b (subT_spec), then u = tan(w/2) (hDecideG_spec), the radicals " ++
             "normalized to polynomial radicands (rnRun_ok), e - R - T = q F' checked in normal " ++
             "forms over the nodes (ckC_hei), F, R, T proposed by the library (rxCands) " ++
@@ -17485,7 +17563,11 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         let b ← Uni.TRX.trxU bU ut
         pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
             s!"multiples of {bk.1.str}, read through t = exp(i*({bk.1.str})), i = root(-1, 2)", ans b,
-          "[certified decision: the value of trxU on the parsed expression: read through " ++
+          "[certified decision: the value of trxU on the expression in the sines and " ++
+            "cosines of the multiples of b that the tool reads from the input" ++
+            a273Inl "trxU" ("the input equals the expression of Uni.UT that PE.toUTrig " ++
+              "writes for it, read through exp(i b) (the translation is the tool's, compared " ++
+              "with the input at sample points, ueGuard)") ++ ": read through " ++
             "exp(i b) (runTrigG_spec), the radicals normalized to polynomial radicands " ++
             "(rnRun_ok), e - R - T = q F' checked in normal forms over the nodes (ckC_hei), F, " ++
             "R, T proposed by the library (rxCands) (trxU_spec: elementary only)]"]
@@ -17823,7 +17905,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- (a178) sines and cosines of logarithms, arctangents and rational functions beside
         -- other nodes
         a178TrigGenText p)).orElse powKS).getD
-        (["outside the class of uDecide (uClass is false)" ++
+        (["outside the class of the routes tried (none of the deciders of the reference " ++
+          "function answered; uClass was not evaluated)" ++
           (if p.trigArgsAll.isEmpty then "" else
             "; trigonometric functions of the arguments " ++
               ", ".intercalate (p.trigArgsAll.map PE.str))])
@@ -22107,7 +22190,7 @@ def a183NKText (s : String) : Option (List String) :=
               some [head, "not elementary",
                 "[certified decision: the value of the verified function " ++
                 "Curves.MT.Front.frontNKLog on the coefficients of the curve and of the " ++
-                "integrand as typed (frontNKLine_sound, frontNKLineW_dec: for every root y " ++
+                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNKLine_sound, frontNKLineW_dec: for every root y " ++
                 "of the curve in every differential field generated over its constants by x, " ++
                 "the logarithms and y; a single place at infinity over the top logarithm, " ++
                 "nkShape; the power sums by traceCodes, checked by traceC; the exact part on " ++
@@ -22118,7 +22201,7 @@ def a183NKText (s : String) : Option (List String) :=
                 (rest.map fun (l : String) ↦ "  " ++ l.replace "theta" "y") ++
                 ["[certified: decision and antiderivative, the verified function " ++
                 "Curves.MT.Front.frontNKLogW on the coefficients of the curve and of the " ++
-                "integrand as typed (frontNKLine_sound, frontNKLineW_dec: for every root y " ++
+                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNKLine_sound, frontNKLineW_dec: for every root y " ++
                 "of the curve in every differential field generated over its constants by x, " ++
                 "the logarithms and y; frontNKLogW_valid: the integrand is tau + (sum Y_k " ++
                 "y^k)', tau the trace part with the antiderivative above, Y the exact part); " ++

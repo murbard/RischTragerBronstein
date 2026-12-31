@@ -204,7 +204,7 @@ def a210NKExpText (s : String) : Option (List String) := do
   let b ← Curves.MT.Front.frontNKExp Curves.MT.Front.nkLine psE fsE 3
   some [head, if b then "elementary" else "not elementary",
     "[certified decision: the value of the verified function Curves.MT.Front.frontNKExp " ++
-    "on the coefficients of the curve and of the integrand as typed " ++
+    "on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
     "(frontNKExpLine_sound: for every root y of the curve in every differential field " ++
     "generated over its constants by x, the exponentials and y; a single place above " ++
     "t = infinity and above t = 0, t the top exponential, nkShape, nkShape0; the power " ++
@@ -237,7 +237,7 @@ def a210DrvText (s : String) : Option (List String) := do
     s!"  the integrand is R(y) y' with R(u) = {rstr.replace "x" "u"}: the integral is " ++
       "that of the rational function R(u) du at u = y",
     "[certified decision: the value of the verified function Curves.MT.Front.frontDrv " ++
-      "on the coefficients of the curve and of the integrand as typed " ++
+      "on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
       "(frontDrvLine_sound, drv_elem: R proposed by drvFind and checked by drvChk, " ++
       "Nu s(y) = r(y) y' De modulo the curve with y' = dTheta(y), s != 0; then " ++
       "R(y) y' has an elementary integral, by the change of derivation (1/y') d/dx and " ++

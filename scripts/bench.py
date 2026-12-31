@@ -2,7 +2,7 @@
 """Portable version of scripts/bench.sh (no GNU timeout / date needed):
    usage: scripts/bench.py [time limit per formula in seconds, default 20] [test file]
           [--total | --ref | --nocert] [--strict] [--compare <earlier output of this script>]
-          [--old-lines]
+          [--old-lines] [--reasons <file>] [--record <file>]
 Runs every vector of the test file through the `rtb` executable and reports the answer, whether
 it is the expected one, its grade, the wall time, and the counts. `--total`: the
 strict mode; `--ref`: the value of the verified function `Uni.uDecide`, without certificates
@@ -50,7 +50,23 @@ computed: the vectors whose class changes are listed before the summary (`change
   antiderivative lost: reason `noanti`), a new WRONG / CRASH / STDERR / SLOW, a changed label, a
   vector of the earlier run that is missing.
 * Only `--total`, `--ref`, `--nocert` (at most one) are passed to `rtb`; any other flag is an
-  error (before a266 every `--x` was passed on and answered by `rtb` as a formula)."""
+  error (before a266 every `--x` was passed on and answered by `rtb` as a formula).
+
+(a273) The grade line of the tool. `rtb` now ends every answer that has a verdict with one
+top-level line `[grade: A]`, `[grade: B]`, `[grade: C <names>]` or `[grade: D <reasons>]`
+(`CLI/Grade273.lean`, `a273Close`; names and reasons separated by commas, without spaces).
+When that line is there the grade and the reasons are read from it (`grade_line`) and nothing
+else of the answer is interpreted; when it is not (an older executable), the rules of a266 on the
+prose are used (`grade`). The summary says how many grades came from each source. The tool is
+stricter than the prose rules: it also grades D a `[certified …]` tag that does not say that its
+theorem is applied to the parsed input (`object:<name>`), a tag that names another object
+(`tag:<kind>`), and a reading line not followed by `[reading proved: …]` (`reading:<kind>`).
+
+* The exit status of `rtb` is 2 when an input does not parse (a273): such a vector is `REJECT`
+  (counted under `parse error`), not `CRASH`; any other non-zero status is a `CRASH`.
+* `--reasons <file>`: writes a table (tab separated: count, count among E, count among N,
+  reason, an example) of the reasons of the ok answers of grade D, the most frequent first.
+* `--record <file>`: writes one JSON line per vector (`want`, `f`, `out`, `err`, `rc`, `dt`)."""
 import subprocess, sys, time, os, re
 
 # the fixed words of the answer line, in the order they are tested ("not elementary" before
@@ -287,6 +303,26 @@ def grade(out, v=None):
     return ("A" if anti else "B"), extra
 
 
+GRADE_LINE = re.compile(r"^  \[grade: ([ABCD])(?: ([^\]\s]+))?\]\s*$")
+
+
+def grade_line(out):
+    """(a273) The grade line of the tool: the last line of the answer block indented by exactly
+    two spaces, when it is `[grade: X]` or `[grade: X r1,r2,…]` (the timing line `[… ms]` of
+    `--time` after it is skipped). `(letter, reasons)`, or `None` when the answer has no such
+    line (an executable before a273, or an answer without a verdict)."""
+    for l in reversed(out.splitlines()):
+        if not l.startswith("  ") or l.startswith("   "):
+            continue
+        if re.match(r"^  \[\d+ ms\]$", l):
+            continue
+        m = GRADE_LINE.match(l)
+        if not m:
+            return None
+        return m.group(1), (m.group(2).split(",") if m.group(2) else [])
+    return None
+
+
 def grade_token(g, reasons):
     """`A`, `B[abandoned]`, `C[schanuel,noanti]`, … (no space inside)."""
     return g + ("[" + ",".join(reasons) + "]" if reasons else "")
@@ -382,18 +418,22 @@ def compare(base, cur):
 
 MODES = ("--total", "--ref", "--nocert")
 OPTIONS = ("--strict", "--old-lines")
+FILE_OPTIONS = ("--compare", "--reasons", "--record")
 
 
 def usage(msg):
     sys.stderr.write(f"bench.py: {msg}\n"
                      "usage: scripts/bench.py [seconds, default 20] [test file] "
-                     "[--total | --ref | --nocert] [--strict] [--compare <file>] [--old-lines]\n")
+                     "[--total | --ref | --nocert] [--strict] [--compare <file>] [--old-lines] "
+                     "[--reasons <file>] [--record <file>]\n")
     sys.exit(2)
 
 
 def parse_args(argv):
-    """`(limit, test file or None, mode flags for rtb, strict, compare file or None, old lines)`."""
+    """`(limit, test file or None, mode flags for rtb, strict, compare file or None, old lines,
+    reasons file or None, record file or None)`."""
     flags, args, strict, cmp_path, old_lines = [], [], False, None, False
+    extra = {"--reasons": None, "--record": None}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -414,8 +454,21 @@ def parse_args(argv):
                 cmp_path = argv[i]
             if not cmp_path:
                 usage("--compare needs a file")
+        elif a.split("=", 1)[0] in extra:
+            k = a.split("=", 1)[0]
+            if "=" in a:
+                v = a.split("=", 1)[1]
+            else:
+                i += 1
+                if i >= len(argv):
+                    usage(f"{k} needs a file")
+                v = argv[i]
+            if not v:
+                usage(f"{k} needs a file")
+            extra[k] = v
         elif a.startswith("--"):
-            usage(f"unknown flag {a} (flags: {', '.join(MODES + OPTIONS)}, --compare <file>)")
+            usage(f"unknown flag {a} (flags: {', '.join(MODES + OPTIONS)}, --compare <file>, "
+                  "--reasons <file>, --record <file>)")
         else:
             args.append(a)
         i += 1
@@ -431,7 +484,8 @@ def parse_args(argv):
             usage(f"the time limit is not a number: {args[0]}")
         if not lim > 0:
             usage(f"the time limit must be positive: {args[0]}")
-    return lim, (args[1] if len(args) > 1 else None), flags, strict, cmp_path, old_lines
+    return (lim, (args[1] if len(args) > 1 else None), flags, strict, cmp_path, old_lines,
+            extra["--reasons"], extra["--record"])
 
 
 def read_vectors(path):
@@ -471,7 +525,7 @@ def run_one(R, flags, f, lim):
 
 def main(argv):
     here = os.getcwd()
-    lim, path, flags, strict, cmp_path, old_lines = parse_args(argv)
+    lim, path, flags, strict, cmp_path, old_lines, reasons_path, record_path = parse_args(argv)
 
     def find(p):                    # a path as given from the caller's directory, else from the repo
         q = os.path.join(here, p)
@@ -481,6 +535,10 @@ def main(argv):
         path = find(path)
     if cmp_path is not None:
         cmp_path = find(cmp_path)
+    if reasons_path is not None:
+        reasons_path = os.path.join(here, reasons_path)
+    if record_path is not None:
+        record_path = os.path.join(here, record_path)
     os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     if path is None:
         path = "tests/integrals.txt"
@@ -513,9 +571,18 @@ def main(argv):
     gcount = {"E": {g: 0 for g in GRADES}, "N": {g: 0 for g in GRADES}}
     rcount = {}
     cur, seen = {}, {}
+    # (a273) the source of the grades, the full reasons of the answers of grade D
+    from_line = from_prose = 0
+    dreasons = {}
+    rec = open(record_path, "w", encoding="utf-8") if record_path else None
     for want, f in vectors:
         nlab[want] += 1
         out, err, rc, dt = run_one(R, flags, f, lim)
+        if rec is not None:
+            import json
+            rec.write(json.dumps({"want": want, "f": f, "out": out, "err": err, "rc": rc,
+                                  "dt": round(dt, 3)}) + "\n")
+            rec.flush()
         got = "TIMEOUT" if rc is None else None
         word = None
         if got is None:
@@ -537,17 +604,26 @@ def main(argv):
             elif "[certified" not in out and "[after the change of variable" not in out:
                 unvread += 1
         tok = "-"
-        if rc is not None and rc != 0:
+        # (a273) status 2 with a parse error printed is the tool's refusal of the input
+        parse_err = rc == 2 and word == "parse error"
+        if rc is not None and rc != 0 and not parse_err:
             st = "CRASH"; crash_rc += 1
         elif rc == 0 and err.strip():
             st = "STDERR"; crash_err += 1
         elif got == want:
             st = "ok"; ok += 1; tsum += dt
             if dt > worst[0]: worst = (dt, f)
-            g, reasons = grade(out, got)
+            gl = grade_line(out)
+            if gl is not None:
+                g, reasons = gl; from_line += 1
+            else:
+                g, reasons = grade(out, got); from_prose += 1
             tok = grade_token(g, reasons)
             gcount[want][g] += 1
             for r in reasons:
+                if g == "D":
+                    e = dreasons.setdefault(r, [0, 0, 0, f])
+                    e[0] += 1; e[1 if want == "E" else 2] += 1
                 r = r.split(":", 1)[0]
                 rcount[r] = rcount.get(r, 0) + 1
         elif got == "TIMEOUT": st = "SLOW"; slow += 1
@@ -609,6 +685,15 @@ def main(argv):
               + (" (N has no grade B)" if lab == "N" else ""))
     print("reasons among the ok answers (an answer can have several): "
           + (", ".join(f"{r} {rcount[r]}" for r in sorted(rcount)) if rcount else "none"))
+    print(f"grades read from the grade line of the tool: {from_line}; from the prose rules of "
+          f"this script (no grade line): {from_prose}")
+    if rec is not None:
+        rec.close()
+    if reasons_path is not None:
+        with open(reasons_path, "w", encoding="utf-8") as fh:
+            fh.write("count\tE\tN\treason\texample\n")
+            for r, e in sorted(dreasons.items(), key=lambda x: (-x[1][0], x[0])):
+                fh.write(f"{e[0]}\t{e[1]}\t{e[2]}\t{r}\t{e[3]}\n")
     print(f"ok {ok}, wrong {bad}, timeout({lim:g}s) {slow}, no answer/rejected {unk}"
           + (f", outside the class {outside}" if total or outside else ""))
     print(f"complete certified answers: {full}; elementary certified without its antiderivative: "

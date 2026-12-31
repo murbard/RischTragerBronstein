@@ -52,7 +52,7 @@ def a230NKExpText (s : String) : Option (List String) := do
           "the exact test, exactTLEVSWQ_valid, and the witness of elMWFR, elMWFR_validE)]"]
   some ([head, if b then "elementary" else "not elementary"] ++ anti ++
     ["[certified decision: the value of the verified function Curves.MT.Front.frontNKExp230 " ++
-    "on the coefficients of the curve and of the integrand as typed " ++
+    "on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
     "(frontNKExp230Line_sound: for every root y of the curve in every differential field " ++
     "generated over its constants by x, the exponentials and y; a single place above " ++
     "t = infinity and above t = 0, t the top exponential, nkShape, nkShape0; the power " ++

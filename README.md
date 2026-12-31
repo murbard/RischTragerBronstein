@@ -509,7 +509,7 @@ grade. The grade is the third column of the line of a vector (`--old-lines` prin
 **The grade is read from prose, by rules; it is not an audit of the route.** The rules are conservative where
 the wording does not separate two cases (a hypothesis that the same tag says is proved for the real functions
 is still C; a reading with a proof and a sampled check of its display is still D), and a tag worded in a way
-the rules do not know is graded A or B. The grading that a273 built into the tool (delivered, not merged; see
+the rules do not know is graded A or B. The grading that a273 built into the tool (merged on 2026-12-31 after round 14; see
 the round-14 paragraphs) counts a tag as speaking of the typed input only when it says so, and gives far fewer
 A: the counts are with the figures further down.
 
@@ -6989,7 +6989,59 @@ constant (`log(-x)` beside `log(x)`) is refused; `where` inputs and relations wi
 untouched. The search of the reading has a clock (`RTB_MS274`, 5000 ms in the merged tree; a274 measured with
 2000 ms, which was too tight under load for two of its vectors).
 
-**Round 14: delivered, not merged (a250, a246, a273).** *a250* — the total decision extended to fourteen more
+**Merged after round 14 (a273, a283; 2026-12-31).** The two deliveries below are in the tree. Merged run
+(Mac mini, 6525 vectors): wrong 0, timeout 0, no answer 0 in the four modes; default 2468 s, `--total` 2632 s,
+`--ref` 1603 s, `--nocert` 1562 s; slowest 10.8 s; `tests/soundness.txt` (463 inputs) wrong 0 in the four modes.
+Grades printed by the tool itself, default mode: elementary A 430, B 289, C 140, D 2287; not elementary A 2142,
+C 191, D 1046 (`--total`: E A 460, B 326, C 142, D 2218; N A 2152, C 198, D 1029). **Most answers are grade D**:
+their tags do not claim the typed input (a reading compared at sample points, a tag naming another object);
+D is partly a grade of wording — some D answers are proved more than their tags say — and the A and B grades
+were not audited one by one. a273's own paragraph was written for its build on f51a522, whose counts differ
+(the routes added in round 14 were never seen by its classifier and grade D by default).
+
+### The grade line (a273)
+
+Every answer that has a verdict now ends with one line that says how far the verdict is proved
+for the input as typed:
+
+* `[grade: A]`: a theorem covers the input as parsed, and an elementary answer has a certified
+  antiderivative.
+* `[grade: B]`: the same, without a certified antiderivative.
+* `[grade: C <names>]`: under the hypotheses named (`Schanuel`, `LogLin`, `W-nonzero`, ...).
+* `[grade: D <reasons>]`: for a reading of the input that the tool states and does not prove.
+  Each such answer also carries a line `[unverified reading ...]` that says what is assumed.
+
+The grade is computed by `a273Close` (`CLI/Grade273.lean`), the last step before printing. It
+can only lower: a tag is counted as speaking of the input only when it says so in one of a
+fixed list of phrases, and any wording the classifier does not know gives D. A grade A or B
+therefore means "the tags claim the parsed input and nothing on the answer lowers the claim";
+it is not an audit of the route that printed them. No route yet returns its grade as data: the
+routes converted in a273 state their reading in a fixed form (`[unverified reading <name>:
+<identity>]`), the others are graded from the wording of their tags. In the benchmark of
+a273 (6588 answers, default mode): A 2725, B 306, C 342, D 3215; with `--total`: A 2766,
+B 348, C 351, D 3123. Almost half of the verdicts are thus stated for a reading that the tool
+does not prove, or carry tags that do not say what their theorem is applied to. The largest
+groups: antiderivatives checked in an abstract tower whose realization by the functions of the
+input is not constructed (`towerOf`, 754), decisions on an expression read through `exp(i a)`
+(424), radicals rewritten by `simpRad` (334), coefficients of a where-clause expanded by the
+tool (160). The full list is in the notes (section a273).
+
+`scripts/bench.py` reads the grade line when it is there and falls back to its rules on the
+prose otherwise (`--reasons <file>` writes the table of reasons, `--record <file>` the full
+outputs). The exit status of `rtb` is 2 when an input does not parse.
+
+**Towers of logarithms and exponentials over `K(x)`, `K` a computable field of characteristic zero
+(`Mixed/MTK*.lean`).** The algorithm `MTK.elM` (constants in `Rk`: ℚ, a number field, …) is proved to decide
+elementary integrability: `MTK.elM_decides_any` (`Mixed/MTKFinal.lean`) — for a realization of the tower whose
+certificate `certC` holds, `elM` answers for every large bound, the answer is `true` exactly when the integrand
+has an elementary integral, and then it has one over every elementary extension. The proof is the proof over ℚ
+(`Curves.MT.elM_decides_any`) carried to `Rk` by a generator (31 modules, 351 theorems; axioms `propext`,
+`Classical.choice`, `Quot.sound`), with the base level `Rk(x)` written by hand. Limits: the base is the line,
+not a curve; the certificate asks that no exponent be a combination *with coefficients in `Rk`* of the lower
+ones, which rejects some towers that are transcendental (for instance `exp(x)`, `exp(ix)` over `ℚ(i)`) — the
+certificate with rational relations (`certQ`) is not proved; the command-line tool does not use this theorem yet.
+
+**Round 14: delivered, not merged (a250, a246; a273 is merged, see above).** *a250* — the total decision extended to fourteen more
 routes (`ProblemZ`), see after the paragraph on `ProblemV`; held back by a clash of module names. *a246* — a
 speed patch of the arithmetic of the curve routes (fast paths for the arithmetic of `ℚ`, a monic gcd by
 primitive remainders, Euclid without cofactors, all as proved equalities installed with `@[csimp]`); its one

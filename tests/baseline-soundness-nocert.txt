@@ -1,237 +1,237 @@
 ok       M      REJECT     0.088s  (sqrt((x+41)^2) - (x+41))*exp(x^2)
-ok       M      REJECT     0.097s  (sqrt((x+41)^2) + (x+41))*exp(x^2)
-ok       M      REJECT     0.144s  (sqrt((x-100)^2*(x-200)^2) - (x-100)*(x-200))*exp(x^2)
-ok       M      REJECT     0.156s  (sqrt((x-100)^2*(x-200)^2) + (x-100)*(x-200))*exp(x^2)
+ok       M      REJECT     0.087s  (sqrt((x+41)^2) + (x+41))*exp(x^2)
+ok       M      REJECT     0.146s  (sqrt((x-100)^2*(x-200)^2) - (x-100)*(x-200))*exp(x^2)
+ok       M      REJECT     0.145s  (sqrt((x-100)^2*(x-200)^2) + (x-100)*(x-200))*exp(x^2)
 ok       E      E          0.060s  sqrt((16*x-1)^2*(32*x-3)^2)
-ok       M      REJECT     0.098s  (sqrt((x+3)^2) - (x+3))*exp(x^2)
-ok       M      REJECT     0.093s  (sqrt((x+3)^2) + (x+3))*exp(x^2)
+ok       M      REJECT     0.088s  (sqrt((x+3)^2) - (x+3))*exp(x^2)
+ok       M      REJECT     0.087s  (sqrt((x+3)^2) + (x+3))*exp(x^2)
 ok       E      E          0.116s  (sqrt((x-5)^2*(1-x)) + (x-5)*sqrt(4-4*x)/2) * exp(x^2)
-ok       N      N          0.052s  (sqrt((x-5)^2*(1-x)) - (x-5)*sqrt(4-4*x)/2) * exp(x^2)
-ok       M      REJECT     0.090s  (sqrt(x^2)+x)*x*exp(x^2)
-ok       M      REJECT     0.087s  (sqrt(x^2)-x)*x*exp(x^2)
-ok       M      REJECT     0.112s  (root(x^2,4)^2+x)*x*exp(x^2)
-ok       M      REJECT     0.112s  (root(x^2,4)^2-x)*x*exp(x^2)
-ok       E      E          0.099s  sqrt(x^2) + x^3 + sin(x) + cos(x) + exp(x) + atan(x)
-ok       E      REJECT     1.224s  (sqrt(x^2) - x)*exp(x^2)/x + x + x^2 + sin(x) + cos(x) + exp(x)
-ok       E      E          1.083s  sqrt((x^2 - 5/32*x + 3/512)^2)
-ok       M      REJECT     0.148s  (sqrt((x^2 - 5/32*x + 3/512)^2) - (x^2 - 5/32*x + 3/512))*exp(x^2)
+ok       N      N          0.053s  (sqrt((x-5)^2*(1-x)) - (x-5)*sqrt(4-4*x)/2) * exp(x^2)
+ok       M      REJECT     0.086s  (sqrt(x^2)+x)*x*exp(x^2)
+ok       M      REJECT     0.088s  (sqrt(x^2)-x)*x*exp(x^2)
+ok       M      REJECT     0.114s  (root(x^2,4)^2+x)*x*exp(x^2)
+ok       M      REJECT     0.113s  (root(x^2,4)^2-x)*x*exp(x^2)
+ok       E      E          0.089s  sqrt(x^2) + x^3 + sin(x) + cos(x) + exp(x) + atan(x)
+ok       E      REJECT     1.163s  (sqrt(x^2) - x)*exp(x^2)/x + x + x^2 + sin(x) + cos(x) + exp(x)
+ok       E      E          1.046s  sqrt((x^2 - 5/32*x + 3/512)^2)
+ok       M      REJECT     0.146s  (sqrt((x^2 - 5/32*x + 3/512)^2) - (x^2 - 5/32*x + 3/512))*exp(x^2)
 ok       M      REJECT     0.145s  (sqrt((x^2 - 5/32*x + 3/512)^2) + (x^2 - 5/32*x + 3/512))*exp(x^2)
-ok       E      OUTSIDE    0.242s  (sqrt(x^2)*log(-x) + x*log(-x))*exp(x^2)/x
-ok       N      OUTSIDE    0.245s  (sqrt(x^2)*log(-x) - x*log(-x))*exp(x^2)/x
-ok       N      OUTSIDE    0.268s  (sqrt(x^2)*log(x) + x*log(x))*exp(x^2)/x
-ok       M      REJECT     0.112s  (sqrt(x^2*(x+1)) - x*sqrt(x+1))*exp(x)
-ok       M      REJECT     0.119s  (sqrt(x^2*(x+1)) + x*sqrt(x+1))*exp(x)
+ok       E      OUTSIDE    0.244s  (sqrt(x^2)*log(-x) + x*log(-x))*exp(x^2)/x
+ok       N      OUTSIDE    0.247s  (sqrt(x^2)*log(-x) - x*log(-x))*exp(x^2)/x
+ok       N      OUTSIDE    0.246s  (sqrt(x^2)*log(x) + x*log(x))*exp(x^2)/x
+ok       M      REJECT     0.115s  (sqrt(x^2*(x+1)) - x*sqrt(x+1))*exp(x)
+ok       M      REJECT     0.115s  (sqrt(x^2*(x+1)) + x*sqrt(x+1))*exp(x)
 ok       E      E          0.050s  (sqrt(1/x^2) + 1/x)*exp(x^2)*x^2
-ok       M      REJECT     0.162s  (root((x^2-1)^2,4)^2 - (x^2-1))*exp(x^2)
-ok       M      REJECT     0.160s  (root((x^2-1)^2,4)^2 + (x^2-1))*exp(x^2)
-ok       M      REJECT     0.102s  (root(x^4,4) + x)*exp(x^2)*x
-ok       M      REJECT     0.100s  (sqrt(x^2)/x + 1)*exp(x^2)
-ok       M      REJECT     0.090s  (sqrt(4*x^2) + 2*x)*exp(x^2)*x
-ok       M      REJECT     0.097s  (sqrt(x^2+2*x+1) + x + 1)*exp(x^2)
-ok       M      REJECT     0.100s  (sqrt(x^6) + x^3)*exp(x^2)/x
-ok       E      E          0.100s  (sqrt((x^2+1)^2) - x^2 - 1)*exp(x^2)
-ok       N      N          0.089s  (sqrt((x^2+1)^2) + x^2 + 1)*exp(x^2)
-ok       E      E          0.076s  (sqrt(x^4) - x^2)*exp(x^2)
-ok       N      N          0.075s  (sqrt(x^4) + x^2)*exp(x^2)
-ok       M      REJECT     0.437s  (sqrt((x-7)^2*(x-9)^2*(x^2+1)) - (x-7)*(x-9)*sqrt(x^2+1))*exp(x)
+ok       M      REJECT     0.161s  (root((x^2-1)^2,4)^2 - (x^2-1))*exp(x^2)
+ok       M      REJECT     0.158s  (root((x^2-1)^2,4)^2 + (x^2-1))*exp(x^2)
+ok       M      REJECT     0.101s  (root(x^4,4) + x)*exp(x^2)*x
+ok       M      REJECT     0.089s  (sqrt(x^2)/x + 1)*exp(x^2)
+ok       M      REJECT     0.078s  (sqrt(4*x^2) + 2*x)*exp(x^2)*x
+ok       M      REJECT     0.089s  (sqrt(x^2+2*x+1) + x + 1)*exp(x^2)
+ok       M      REJECT     0.102s  (sqrt(x^6) + x^3)*exp(x^2)/x
+ok       E      E          0.083s  (sqrt((x^2+1)^2) - x^2 - 1)*exp(x^2)
+ok       N      N          0.082s  (sqrt((x^2+1)^2) + x^2 + 1)*exp(x^2)
+ok       E      E          0.074s  (sqrt(x^4) - x^2)*exp(x^2)
+ok       N      N          0.072s  (sqrt(x^4) + x^2)*exp(x^2)
+ok       M      REJECT     0.389s  (sqrt((x-7)^2*(x-9)^2*(x^2+1)) - (x-7)*(x-9)*sqrt(x^2+1))*exp(x)
 ok       E      E          0.040s  (sqrt(x^2-100*x+2501)^2 - (x^2-100*x+2501))*exp(x^2)
-ok       N      N          0.127s  (sqrt((x^2-100*x+2501)^2) + (x^2-100*x+2501))*exp(x^2)
-ok       M      REJECT     0.127s  (sqrt((x^2-100*x+2499)^2) + (x^2-100*x+2499))*exp(x^2)
-ok       M      REJECT     0.089s  (sqrt((x-1/1000)^2) + (x-1/1000))*exp(x^2)
-ok       M      REJECT     0.086s  (sqrt((x-3)^2) - (x-3))*exp(x^2)
-ok       M      REJECT     0.099s  (sqrt((x-3)^2) + (x-3))*exp(x^2)
-ok       M      REJECT     0.111s  (sqrt((x-1)^2) - (x-1))*exp(x^2)
-ok       M      REJECT     0.089s  (sqrt((x-1)^2) + (x-1))*exp(x^2)
-ok       M      REJECT     0.102s  (sqrt((2*x-1)^2) - (2*x-1))*exp(x^2)
-ok       M      REJECT     0.099s  (sqrt((1-2*x)^2) - (2*x-1))*exp(x^2)
-ok       M      REJECT     0.101s  (sqrt(x^2-2*x+1) - x + 1)*exp(x^2)/x
-ok       M      REJECT     0.100s  (sqrt((x-1)^2)/(x-1) - 1)*exp(x^2)
-ok       M      REJECT     0.100s  (sqrt((x-1)^2)/(x-1) + 1)*exp(x^2)
-ok       M      REJECT     0.099s  (sqrt((x-1000)^2) + x - 1000)*exp(x^2)
-ok       M      REJECT     0.100s  (sqrt((x^2-1)^2) + (x^2-1))*exp(x^2)
-ok       M      REJECT     0.193s  (sqrt((x+1)^2/(x-1)^2) - (x+1)/(x-1))*exp(x^2)
+ok       N      N          0.116s  (sqrt((x^2-100*x+2501)^2) + (x^2-100*x+2501))*exp(x^2)
+ok       M      REJECT     0.115s  (sqrt((x^2-100*x+2499)^2) + (x^2-100*x+2499))*exp(x^2)
+ok       M      REJECT     0.088s  (sqrt((x-1/1000)^2) + (x-1/1000))*exp(x^2)
+ok       M      REJECT     0.089s  (sqrt((x-3)^2) - (x-3))*exp(x^2)
+ok       M      REJECT     0.088s  (sqrt((x-3)^2) + (x-3))*exp(x^2)
+ok       M      REJECT     0.089s  (sqrt((x-1)^2) - (x-1))*exp(x^2)
+ok       M      REJECT     0.088s  (sqrt((x-1)^2) + (x-1))*exp(x^2)
+ok       M      REJECT     0.089s  (sqrt((2*x-1)^2) - (2*x-1))*exp(x^2)
+ok       M      REJECT     0.090s  (sqrt((1-2*x)^2) - (2*x-1))*exp(x^2)
+ok       M      REJECT     0.089s  (sqrt(x^2-2*x+1) - x + 1)*exp(x^2)/x
+ok       M      REJECT     0.102s  (sqrt((x-1)^2)/(x-1) - 1)*exp(x^2)
+ok       M      REJECT     0.102s  (sqrt((x-1)^2)/(x-1) + 1)*exp(x^2)
+ok       M      REJECT     0.100s  (sqrt((x-1000)^2) + x - 1000)*exp(x^2)
+ok       M      REJECT     0.087s  (sqrt((x^2-1)^2) + (x^2-1))*exp(x^2)
+ok       M      REJECT     0.181s  (sqrt((x+1)^2/(x-1)^2) - (x+1)/(x-1))*exp(x^2)
 ok       M      REJECT     0.089s  (sqrt(1000000*x^2 - 2000*x + 1) + 1000*x - 1)*exp(x^2)
-ok       M      REJECT     0.232s  (sqrt(x^2) + x)/log(x+3)
-ok       N      N          0.050s  exp(x^2)/sqrt(x^2)
+ok       M      REJECT     0.214s  (sqrt(x^2) + x)/log(x+3)
+ok       N      N          0.051s  exp(x^2)/sqrt(x^2)
 ok       N      N          0.051s  x*sqrt(1/x^2)*exp(x^2)
-ok       M      REJECT     0.330s  (x*sqrt(1/x^2) - 1)*exp(x^2)
-ok       M      REJECT     0.116s  (sqrt((x+41)^2) - (x+41))*exp(x^2)/(x+41)
-ok       M      REJECT     0.289s  (sqrt(x^2) - x)*log(x+2)*exp(x^2)
-ok       E      E          0.120s  (sqrt((x^2+1)^2/(x^2+2)^2) - (x^2+1)/(x^2+2))*exp(x^2)
-ok       E      E          0.048s  sqrt(x^2)^3*exp(x^2)/x^2
-ok       M      REJECT     0.088s  (sqrt(x^2)/x - 1)*exp(x^2)
+ok       M      REJECT     0.317s  (x*sqrt(1/x^2) - 1)*exp(x^2)
+ok       M      REJECT     0.115s  (sqrt((x+41)^2) - (x+41))*exp(x^2)/(x+41)
+ok       M      REJECT     0.290s  (sqrt(x^2) - x)*log(x+2)*exp(x^2)
+ok       E      E          0.122s  (sqrt((x^2+1)^2/(x^2+2)^2) - (x^2+1)/(x^2+2))*exp(x^2)
+ok       E      E          0.050s  sqrt(x^2)^3*exp(x^2)/x^2
+ok       M      REJECT     0.089s  (sqrt(x^2)/x - 1)*exp(x^2)
 ok       E      E          0.049s  (sqrt(4*x^2) - 2*x)*exp(x^2)
-ok       M      REJECT     0.099s  (sqrt(x^2+2*x+1) - x - 1)*exp(x^2)
-ok       E      E          0.058s  (root(x^4,4) - x)*exp(x^2)
-ok       E      E          0.048s  (root(x^6,6) + x)*exp(x^2)
+ok       M      REJECT     0.088s  (sqrt(x^2+2*x+1) - x - 1)*exp(x^2)
+ok       E      E          0.049s  (root(x^4,4) - x)*exp(x^2)
+ok       E      E          0.045s  (root(x^6,6) + x)*exp(x^2)
 ok       M      REJECT     0.101s  (sqrt(x^6) - x^3)*exp(x^2)/x
-ok       M      REJECT     0.385s  (sqrt(1/x^2) - 1/x)*exp(x^2)
+ok       M      REJECT     0.364s  (sqrt(1/x^2) - 1/x)*exp(x^2)
 ok       N      N          0.050s  sqrt(x^2)*exp(x^2)/x^2
-ok       M      REJECT     0.141s  exp(x^2)*(sqrt(x^2*(x+1)) + x*sqrt(x+1))/(x*sqrt(x+1))
-ok       M      REJECT     0.128s  exp(x^2)*(sqrt(x^2*(x+1)) - x*sqrt(x+1))/(x*sqrt(x+1))
-ok       M      REJECT     0.352s  (sqrt((x-3)^2*(x^2+1)) + (x-3)*sqrt(x^2+1))*exp(x)
-ok       M      REJECT     0.336s  (sqrt((x-3)^2*(x^2+1)) - (x-3)*sqrt(x^2+1))*exp(x)
-ok       M      REJECT     0.149s  exp(x)/(y+x+1) where y^2 = x^2
-ok       M      REJECT     0.094s  exp(x)/(y + sqrt(x) + 1) where y^2 = x
-ok       M      REJECT     0.058s  (sqrt(x) - y)*exp(x^2) where y^2 = x
-ok       M      REJECT     0.482s  exp(x)/(y^2+x+1) where y^4 = x^2
-ok       M      REJECT     0.369s  exp(x)/(y^2+x*y+x^2+1) where y^3 = x^3
-ok       M      REJECT     0.056s  1/(y+exp(x)+x) where y^2 = exp(2*x)
+ok       M      REJECT     0.129s  exp(x^2)*(sqrt(x^2*(x+1)) + x*sqrt(x+1))/(x*sqrt(x+1))
+ok       M      REJECT     0.132s  exp(x^2)*(sqrt(x^2*(x+1)) - x*sqrt(x+1))/(x*sqrt(x+1))
+ok       M      REJECT     0.342s  (sqrt((x-3)^2*(x^2+1)) + (x-3)*sqrt(x^2+1))*exp(x)
+ok       M      REJECT     0.343s  (sqrt((x-3)^2*(x^2+1)) - (x-3)*sqrt(x^2+1))*exp(x)
+ok       M      REJECT     0.133s  exp(x)/(y+x+1) where y^2 = x^2
+ok       M      REJECT     0.080s  exp(x)/(y + sqrt(x) + 1) where y^2 = x
+ok       M      REJECT     0.053s  (sqrt(x) - y)*exp(x^2) where y^2 = x
+ok       M      REJECT     0.414s  exp(x)/(y^2+x+1) where y^4 = x^2
+ok       M      REJECT     0.345s  exp(x)/(y^2+x*y+x^2+1) where y^3 = x^3
+ok       M      REJECT     0.057s  1/(y+exp(x)+x) where y^2 = exp(2*x)
 ok       M      OUTSIDE    0.150s  log(x)/(y+x+1) where y^2+2*y = x^2+2*x
-ok       M      REJECT     0.113s  exp(x^2)*(y-1) where x*y^2 = x
-ok       E      E          0.044s  exp(x^2)*(y - x) where y^2 = x^2
+ok       M      REJECT     0.103s  exp(x^2)*(y-1) where x*y^2 = x
+ok       E      E          0.048s  exp(x^2)*(y - x) where y^2 = x^2
 ok       M      REJECT     0.061s  exp(x^2)*(y - exp(x)) where y^2 = exp(2*x)
-ok       M      REJECT     0.033s  exp(x^2)*(y - log(x)) where y^2 = log(x)^2
-ok       M      REJECT     0.128s  (y - sqrt(log(x)))/log(x) where y^2 = log(x)
+ok       M      REJECT     0.035s  exp(x^2)*(y - log(x)) where y^2 = log(x)^2
+ok       M      REJECT     0.122s  (y - sqrt(log(x)))/log(x) where y^2 = log(x)
 ok       E      E          0.046s  exp(x^2)*(y + x) where y^2 = x^2
-ok       E      E          0.046s  exp(x^2)*(y - x - 1) where y^2 - 2*y = x^2 - 1
-ok       M      REJECT     0.149s  exp(x^2)*(y - 1) where y^3 = 1 + 0*exp(x)
-ok       M      REJECT     0.145s  exp(x^2)*(y - exp(x)) where y^3 = exp(3*x)
-ok       M      REJECT     0.142s  exp(x^2)*(y - exp(x) - 1) where y^3 = exp(3*x) + 3*exp(2*x) + 3*exp(x) + 1
-ok       M      REJECT     0.148s  exp(x^2)*(y^2 - exp(x)) where y^4 = exp(2*x)
-ok       M      REJECT     0.178s  exp(x^2)*(y^2 - 2*x*y + 2*x^2) where y^4 = -4*x^4
+ok       E      E          0.048s  exp(x^2)*(y - x - 1) where y^2 - 2*y = x^2 - 1
+ok       M      REJECT     0.148s  exp(x^2)*(y - 1) where y^3 = 1 + 0*exp(x)
+ok       M      REJECT     0.147s  exp(x^2)*(y - exp(x)) where y^3 = exp(3*x)
+ok       M      REJECT     0.148s  exp(x^2)*(y - exp(x) - 1) where y^3 = exp(3*x) + 3*exp(2*x) + 3*exp(x) + 1
+ok       M      REJECT     0.146s  exp(x^2)*(y^2 - exp(x)) where y^4 = exp(2*x)
+ok       M      REJECT     0.166s  exp(x^2)*(y^2 - 2*x*y + 2*x^2) where y^4 = -4*x^4
 ok       M      REJECT     0.146s  exp(x^2)*(y - root(x, 3)) where y^3 = x
-ok       M      REJECT     0.144s  exp(x^2)*(y^2 - sqrt(x)) where y^4 = x
-ok       M      REJECT     0.340s  exp(x^2)*(y - log(x)) where y^3 = log(x)^3
-ok       M      REJECT     0.143s  exp(x^2)*(y - x*exp(x)) where y^3 = x^3*exp(3*x)
-ok       M      REJECT     0.076s  exp(x^2)*(x*y - 1) where x*y^2 = 1/x
-ok       M      REJECT     0.116s  exp(x^2)*(y - x) where (y - x)*(y + x + 2) = 0*exp(x)
-ok       E      E          0.108s  exp(x)*(y-x)/(y-x) where y^2 = x
-ok       E      E          0.062s  exp(x)*y/y where y^2 = x
-ok       N      N          0.040s  exp(x^2) where y^2 = x
+ok       M      REJECT     0.148s  exp(x^2)*(y^2 - sqrt(x)) where y^4 = x
+ok       M      REJECT     0.332s  exp(x^2)*(y - log(x)) where y^3 = log(x)^3
+ok       M      REJECT     0.147s  exp(x^2)*(y - x*exp(x)) where y^3 = x^3*exp(3*x)
+ok       M      REJECT     0.080s  exp(x^2)*(x*y - 1) where x*y^2 = 1/x
+ok       M      REJECT     0.115s  exp(x^2)*(y - x) where (y - x)*(y + x + 2) = 0*exp(x)
+ok       E      E          0.092s  exp(x)*(y-x)/(y-x) where y^2 = x
+ok       E      E          0.061s  exp(x)*y/y where y^2 = x
+ok       N      N          0.041s  exp(x^2) where y^2 = x
 ok       N      N          0.041s  exp(x^2) where y^3 = x
 ok       E      E          0.047s  y*exp(x) where y^2 = x^2
 ok       E      E          0.047s  y*exp(x^2) where y^2 = x^2
-ok       E      E          0.039s  y where y^2 = exp(2*x)
-ok       N      N          0.063s  y/x where y^2 = exp(2*x)
-ok       E      E          0.153s  y*log(x) where y^3 = x^4 + x^3
-ok       M      REJECT     0.382s  (y^2 - x^3 - 1)/y where y^4 = (x^3+1)^2
-ok       M      REJECT     0.143s  exp(x^2)*(y^2 + 1 - sqrt(x)) where y^4 + 2*y^2 + 1 = x
-ok       M      REJECT     0.147s  (y^2 + 1 - sqrt(exp(x)))/x where y^4 + 2*y^2 + 1 = exp(x)
-ok       M      REJECT     0.149s  exp(x^2)*(y - root(exp(x), 3)) where y^3 = exp(x)
-ok       M      REJECT     0.652s  exp(x)/(y^2 + 1 + sqrt(x) + 1) where y^4 + 2*y^2 + 1 = x
-ok       M      REJECT     0.151s  exp(x^2)*(y - exp(x/3)) where y^3 = exp(x)
+ok       E      E          0.040s  y where y^2 = exp(2*x)
+ok       N      N          0.048s  y/x where y^2 = exp(2*x)
+ok       E      E          0.102s  y*log(x) where y^3 = x^4 + x^3
+ok       M      REJECT     0.363s  (y^2 - x^3 - 1)/y where y^4 = (x^3+1)^2
+ok       M      REJECT     0.147s  exp(x^2)*(y^2 + 1 - sqrt(x)) where y^4 + 2*y^2 + 1 = x
+ok       M      REJECT     0.149s  (y^2 + 1 - sqrt(exp(x)))/x where y^4 + 2*y^2 + 1 = exp(x)
+ok       M      REJECT     0.148s  exp(x^2)*(y - root(exp(x), 3)) where y^3 = exp(x)
+ok       M      REJECT     0.604s  exp(x)/(y^2 + 1 + sqrt(x) + 1) where y^4 + 2*y^2 + 1 = x
+ok       M      REJECT     0.150s  exp(x^2)*(y - exp(x/3)) where y^3 = exp(x)
 ok       M      REJECT     0.148s  exp(x^2)*(y^2 + 1 - exp(x/2)) where y^4 + 2*y^2 + 1 = exp(x)
-ok       M      REJECT     0.290s  exp(x^2)*(y - exp(log(x)/3)) where y^3 = x
-ok       M      REJECT     0.142s  exp(x^2)*(y - exp(x^2) - 1) where y^3 = exp(3*x^2) + 3*exp(2*x^2) + 3*exp(x^2) + 1
+ok       M      REJECT     0.270s  exp(x^2)*(y - exp(log(x)/3)) where y^3 = x
+ok       M      REJECT     0.148s  exp(x^2)*(y - exp(x^2) - 1) where y^3 = exp(3*x^2) + 3*exp(2*x^2) + 3*exp(x^2) + 1
 ok       M      REJECT     0.081s  (y - x)/(x^3+1)^(1/2) where y^2 = x^2
-ok       M      REJECT     0.069s  (y-x)*sqrt(x^3+1) where y^2 = x^2
-ok       M      REJECT     0.049s  (y - sqrt(x^3+1))/sqrt(x^3+1)*sqrt(x^3+2) where y^2 = x^3 + 1
-ok       M      REJECT     0.369s  (y^2 + x^3 + 1 + x^2)/y where y^4 = (x^3+1)^2
-ok       E      E          0.049s  exp(x)*(y + x)/(y + x + exp(x)*(y - x)) where y^2 = x^2
-ok       M      REJECT     0.238s  (x*y - 1)/log(x) where x^2*y^2 = 1
-ok       E      E          0.202s  1/(y*log(x)) where y^2 = x^2
-ok       E      REJECT     0.034s  (y + 1)/x where y^2 = log(x)^2
+ok       M      REJECT     0.070s  (y-x)*sqrt(x^3+1) where y^2 = x^2
+ok       M      REJECT     0.044s  (y - sqrt(x^3+1))/sqrt(x^3+1)*sqrt(x^3+2) where y^2 = x^3 + 1
+ok       M      REJECT     0.355s  (y^2 + x^3 + 1 + x^2)/y where y^4 = (x^3+1)^2
+ok       E      E          0.051s  exp(x)*(y + x)/(y + x + exp(x)*(y - x)) where y^2 = x^2
+ok       M      REJECT     0.237s  (x*y - 1)/log(x) where x^2*y^2 = 1
+ok       E      E          0.198s  1/(y*log(x)) where y^2 = x^2
+ok       E      REJECT     0.035s  (y + 1)/x where y^2 = log(x)^2
 ok       N      N          0.053s  exp(x^2)*y where y^2 = exp(2*x)
-ok       E      E          0.115s  (2*x*y + 1)^2*exp(x) where x*y^2 + y = x
+ok       E      E          0.103s  (2*x*y + 1)^2*exp(x) where x*y^2 + y = x
 ok       N      N          0.067s  exp((log(2) + (log(2)-1)*(log(2)-2)/1000000000)*x)*exp(-log(2)*x)/x
-ok       N      OUTSIDE    0.145s  exp(x*(log(-2)^2+2))*exp(-3*x*log(-2))/x
-ok       N      N          0.075s  exp((log(3) + (log(3)-1)*(log(3)-2)/1000000000)*x)*3^(-x)/x
-ok       N      N          0.058s  exp((log(2)+(log(2)-1)*(log(2)-2)/1000000000)*x^2)*2^(-x^2)
-ok       N      OUTSIDE    0.148s  exp((log(2)+log(3)+log(2)*log(3)*(log(2)-log(3))/1000000000)*x)*2^(-x)*3^(-x)/x
-ok       N      N          0.297s  1/(2^x + exp((log(2) + (log(2)-1)*(log(2)-2)/1000000000)*x))
+ok       N      OUTSIDE    0.144s  exp(x*(log(-2)^2+2))*exp(-3*x*log(-2))/x
+ok       N      N          0.069s  exp((log(3) + (log(3)-1)*(log(3)-2)/1000000000)*x)*3^(-x)/x
+ok       N      N          0.051s  exp((log(2)+(log(2)-1)*(log(2)-2)/1000000000)*x^2)*2^(-x^2)
+ok       N      OUTSIDE    0.147s  exp((log(2)+log(3)+log(2)*log(3)*(log(2)-log(3))/1000000000)*x)*2^(-x)*3^(-x)/x
+ok       N      N          0.294s  1/(2^x + exp((log(2) + (log(2)-1)*(log(2)-2)/1000000000)*x))
 ok       N      N          0.102s  exp((log(2)+(log(2)-1)*(log(2)-2)/1000000000)*x)*2^(-x)/(x+1)
-ok       N      OUTSIDE    0.146s  exp((log(-3)^2+2)*x)*exp(-3*x*log(-3))/(x^2+1)
-ok       E      E          0.036s  x*exp((log(2)+(log(2)-1)*(log(2)-2)/1000000000)*x)*2^(-x)
+ok       N      OUTSIDE    0.148s  exp((log(-3)^2+2)*x)*exp(-3*x*log(-3))/(x^2+1)
+ok       E      E          0.037s  x*exp((log(2)+(log(2)-1)*(log(2)-2)/1000000000)*x)*2^(-x)
 ok       E      E          0.040s  exp((log(2)^2+2)/3*x)
-ok       E      E          0.039s  x*exp((log(2)^2+2)/3*x)
-ok       N      N          0.058s  1/(x*sqrt(x^3+1)) + sin(x)/(1000000000*x) - sqrt(x^3+1)/(1000000000*x)
+ok       E      E          0.040s  x*exp((log(2)^2+2)/3*x)
+ok       N      N          0.060s  1/(x*sqrt(x^3+1)) + sin(x)/(1000000000*x) - sqrt(x^3+1)/(1000000000*x)
 ok       N      N          0.060s  1/(x*sqrt(x^3+1)) + cos(x)/(1000000000*x) - sqrt(x^3+1)/(1000000000*x)
 ok       N      N          0.052s  1/(x*sqrt(x^3+1)) + atan(x)/(1000000000*x) - sqrt(x^3+1)/(1000000000*x)
-ok       N      OUTSIDE    0.145s  1/(x*sqrt(x^3+1))*(1+(sin(x)-sqrt(x^3+1))/1000000000)
-ok       N      OUTSIDE    0.147s  1/(x*sqrt(x^3+1))*(1+(cos(x)-sqrt(x^3+1))/1000000000)
-ok       N      N          0.198s  1/(x*sqrt(x^3+1))*(1+(atan(x)-sqrt(x^3+1))/1000000000)
-ok       N      OUTSIDE    1.510s  sin(exp(x+1))*(cos(1)-(exp(1)+exp(-1))/2)
-ok       N      OUTSIDE    1.463s  sin(exp(x+1))*(cos(2)-(exp(1)+exp(-1))/2)
-ok       N      OUTSIDE    1.557s  sin(exp(x+2))*(cos(1)-(exp(2)+exp(-2))/2)
-ok       N      OUTSIDE    0.145s  cos(exp(1)*exp(x))*(cos(1)-(exp(1)+exp(-1))/2)
-ok       N      N          0.366s  sin(exp(x+1))*cos(1)
-ok       N      N          0.917s  exp(sin(x+sqrt(2)))*sin(x+sqrt(2))*(cos(1)-cos(x+sqrt(2))*cos(x)-sin(x+sqrt(2))*sin(x))
-ok       N      N          1.073s  cos(sin(x+sqrt(3)))*sin(x+sqrt(3))*(cos(1)-cos(x+sqrt(3))*cos(x)-sin(x+sqrt(3))*sin(x))
+ok       N      OUTSIDE    0.149s  1/(x*sqrt(x^3+1))*(1+(sin(x)-sqrt(x^3+1))/1000000000)
+ok       N      OUTSIDE    0.148s  1/(x*sqrt(x^3+1))*(1+(cos(x)-sqrt(x^3+1))/1000000000)
+ok       N      N          0.195s  1/(x*sqrt(x^3+1))*(1+(atan(x)-sqrt(x^3+1))/1000000000)
+ok       N      OUTSIDE    1.411s  sin(exp(x+1))*(cos(1)-(exp(1)+exp(-1))/2)
+ok       N      OUTSIDE    1.394s  sin(exp(x+1))*(cos(2)-(exp(1)+exp(-1))/2)
+ok       N      OUTSIDE    1.362s  sin(exp(x+2))*(cos(1)-(exp(2)+exp(-2))/2)
+ok       N      OUTSIDE    0.148s  cos(exp(1)*exp(x))*(cos(1)-(exp(1)+exp(-1))/2)
+ok       N      N          0.346s  sin(exp(x+1))*cos(1)
+ok       N      N          0.904s  exp(sin(x+sqrt(2)))*sin(x+sqrt(2))*(cos(1)-cos(x+sqrt(2))*cos(x)-sin(x+sqrt(2))*sin(x))
+ok       N      N          1.020s  cos(sin(x+sqrt(3)))*sin(x+sqrt(3))*(cos(1)-cos(x+sqrt(3))*cos(x)-sin(x+sqrt(3))*sin(x))
 ok       N      OUTSIDE    0.321s  sin(exp(x+1))*(cos(exp(0))-(exp(1)+exp(-1))/2)
-ok       E      OUTSIDE    0.413s  (log(6)-log(2)-log(3))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       E      OUTSIDE    1.242s  (root(4,4)-sqrt(2))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       E      OUTSIDE    0.418s  (log(6)-log(2)-log(3))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       E      OUTSIDE    1.179s  (root(4,4)-sqrt(2))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
 ok       E      E          0.036s  log(1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       E      OUTSIDE    0.147s  atan(0)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       E      OUTSIDE    2.337s  (log(6)-log(2)-log(3))*asinh(x)/(x*sqrt(4*x^2+4))
-ok       E      OUTSIDE    1.128s  (log(6)-log(2)-log(3))/(x^3*(12*x^2+3)^(5/2)*atan(2*x)^(5/2))
-ok       E      OUTSIDE    2.262s  x + x^2 + x^3 + x^4 + x^5 + (log(6)-log(2)-log(3))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       E      E          0.037s  (1-1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       E      E          0.081s  (exp(log(2))-2)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       E      E          1.374s  (sqrt(8)-2*sqrt(2))/(x^3*(12*x^2+3)^(5/2)*atan(2*x)^(5/2))
-ok       N      N          0.386s  log(2)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       N      N          0.438s  exp(1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       N      N          0.370s  (1/2+1/3)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       N      N          0.443s  exp(log(2)-1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       N      OUTSIDE    0.179s  sqrt(atan(2*x))*(12*x^2+3)^(5/2)/log(1/2)
-ok       N      N          0.507s  sqrt(3)/log(5)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       N      OUTSIDE    0.147s  atan(1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       N      OUTSIDE    0.184s  (log(3)-log(2))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
-ok       E      E          1.105s  exp(asinh(2*x))*asinh(2*x)*sin(asinh(2*x))
-ok       E      E          0.842s  exp(asinh(x))*asinh(x)*sin(asinh(x))
-ok       E      E          1.786s  exp(asinh(x+1))*asinh(x+1)*cos(2*asinh(x+1))
-ok       N      TIMEOUT   70.019s  log(x)*sin(x)/(x+cos(x))
-ok       N      TIMEOUT   70.018s  log(x)*cos(x)/(x+sin(x))
-ok       N      TIMEOUT   70.007s  log(x)/(x+sin(x))
-ok       E      OUTSIDE    0.167s  (sqrt(x^2) + x)*exp(x^2)*sqrt(-x-9)
+ok       E      OUTSIDE    0.149s  atan(0)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       E      OUTSIDE    2.162s  (log(6)-log(2)-log(3))*asinh(x)/(x*sqrt(4*x^2+4))
+ok       E      OUTSIDE    1.075s  (log(6)-log(2)-log(3))/(x^3*(12*x^2+3)^(5/2)*atan(2*x)^(5/2))
+ok       E      OUTSIDE    2.141s  x + x^2 + x^3 + x^4 + x^5 + (log(6)-log(2)-log(3))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       E      E          0.038s  (1-1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       E      E          0.078s  (exp(log(2))-2)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       E      E          1.281s  (sqrt(8)-2*sqrt(2))/(x^3*(12*x^2+3)^(5/2)*atan(2*x)^(5/2))
+ok       N      N          0.371s  log(2)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       N      N          0.397s  exp(1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       N      N          0.347s  (1/2+1/3)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       N      N          0.419s  exp(log(2)-1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       N      OUTSIDE    0.175s  sqrt(atan(2*x))*(12*x^2+3)^(5/2)/log(1/2)
+ok       N      N          0.482s  sqrt(3)/log(5)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       N      OUTSIDE    0.148s  atan(1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       N      OUTSIDE    0.166s  (log(3)-log(2))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+ok       E      E          1.042s  exp(asinh(2*x))*asinh(2*x)*sin(asinh(2*x))
+ok       E      E          0.760s  exp(asinh(x))*asinh(x)*sin(asinh(x))
+ok       E      E          1.653s  exp(asinh(x+1))*asinh(x+1)*cos(2*asinh(x+1))
+ok       N      TIMEOUT   70.021s  log(x)*sin(x)/(x+cos(x))
+ok       N      TIMEOUT   70.019s  log(x)*cos(x)/(x+sin(x))
+ok       N      TIMEOUT   70.008s  log(x)/(x+sin(x))
+ok       E      OUTSIDE    0.165s  (sqrt(x^2) + x)*exp(x^2)*sqrt(-x-9)
 ok       N      OUTSIDE    0.166s  (sqrt(x^2) - x)*exp(x^2)*sqrt(-x-9)
-ok       E      OUTSIDE    0.322s  (sqrt(x^2) + x)*exp(x^2)*log(-x-9)
-ok       E      OUTSIDE    0.191s  (sqrt(x^2) + x)/log(-x-4)
-ok       E      E          0.103s  (sqrt(x^2*(-x-10)) + x*sqrt(-x-10))*exp(x^2)
+ok       E      OUTSIDE    0.321s  (sqrt(x^2) + x)*exp(x^2)*log(-x-9)
+ok       E      OUTSIDE    0.192s  (sqrt(x^2) + x)/log(-x-4)
+ok       E      E          0.116s  (sqrt(x^2*(-x-10)) + x*sqrt(-x-10))*exp(x^2)
 ok       N      N          0.053s  (sqrt(x^2*(-x-10)) - x*sqrt(-x-10))*exp(x^2)
-ok       E      OUTSIDE    0.167s  ((x^6)^(1/2) + x^3)*exp(x^2)*sqrt(-x-9)
-ok       N      OUTSIDE    0.184s  ((x^6)^(1/2) - x^3)*exp(x^2)*sqrt(-x-9)
+ok       E      OUTSIDE    0.166s  ((x^6)^(1/2) + x^3)*exp(x^2)*sqrt(-x-9)
+ok       N      OUTSIDE    0.167s  ((x^6)^(1/2) - x^3)*exp(x^2)*sqrt(-x-9)
 ok       E      OUTSIDE    0.149s  ((x^4)^(1/4) + x)*exp(x^2)*sqrt(-x-9)
-ok       E      OUTSIDE    0.204s  ((x^4)^(1/4) + x)*exp(x^2)*log(-x-5)
+ok       E      OUTSIDE    0.205s  ((x^4)^(1/4) + x)*exp(x^2)*log(-x-5)
 ok       E      OUTSIDE    0.423s  (sqrt(x^2) + x)*exp(x^2)*sqrt(-x-9)*sqrt(-x-10)
-ok       E      OUTSIDE    0.773s  (sqrt((x-20)^2) + x - 20)*exp(x^2)*sqrt(x-8)*sqrt(19-x)
-ok       E      OUTSIDE    0.227s  (sqrt(x^2) + x)*exp(x)/x*sqrt(-x-9)
-ok       E      OUTSIDE    0.347s  (sqrt(x^2) + x)*exp(x)/x*log(-x-9)
-ok       E      OUTSIDE    0.273s  sqrt(x^2)*exp(x^2)/x*sqrt(-x-9) + exp(x^2)*sqrt(-x-9)
-ok       E      E          0.976s  (sqrt(x^2+10*x) - sqrt(-x)*sqrt(-x-10))*exp(x^2)
-ok       N      N          1.002s  (sqrt(x^2+10*x) + sqrt(-x)*sqrt(-x-10))*exp(x^2)
-ok       E      OUTSIDE    1.223s  (log(x^2-x) - log(x) - log(x-1))*exp(x^2)*sqrt(x-9)
+ok       E      OUTSIDE    0.748s  (sqrt((x-20)^2) + x - 20)*exp(x^2)*sqrt(x-8)*sqrt(19-x)
+ok       E      OUTSIDE    0.205s  (sqrt(x^2) + x)*exp(x)/x*sqrt(-x-9)
+ok       E      OUTSIDE    0.372s  (sqrt(x^2) + x)*exp(x)/x*log(-x-9)
+ok       E      OUTSIDE    0.272s  sqrt(x^2)*exp(x^2)/x*sqrt(-x-9) + exp(x^2)*sqrt(-x-9)
+ok       E      E          0.951s  (sqrt(x^2+10*x) - sqrt(-x)*sqrt(-x-10))*exp(x^2)
+ok       N      N          0.952s  (sqrt(x^2+10*x) + sqrt(-x)*sqrt(-x-10))*exp(x^2)
+ok       E      OUTSIDE    1.198s  (log(x^2-x) - log(x) - log(x-1))*exp(x^2)*sqrt(x-9)
 ok       E      OUTSIDE    0.410s  (log(x^2+10*x) - log(-x) - log(-x-10))*exp(x^2)
 ok       N      N          0.052s  x*exp(x^2)*sqrt(-x-9)
 ok       N      N          0.128s  1/cosh(x)^(2/3)
 ok       M      REJECT     0.089s  (sqrt(x^2) + x)*exp(x^2)/x
-ok       M      REJECT     0.224s  (sqrt(x^2) + x)/log(x^2)
-ok       M      REJECT     0.167s  (sqrt(x^2*(1-x)) + x*sqrt(1-x))*exp(x)/x
+ok       M      REJECT     0.220s  (sqrt(x^2) + x)/log(x^2)
+ok       M      REJECT     0.165s  (sqrt(x^2*(1-x)) + x*sqrt(1-x))*exp(x)/x
 ok       M      REJECT     0.397s  (sqrt(x^4)/x^2 - 1)*exp(x^2) + (sqrt(x^2)+x)*exp(x^2)/x
-ok       M      REJECT     0.115s  (((x^2)^(1/4))^2 + x)*exp(x^2)/x
+ok       M      REJECT     0.114s  (((x^2)^(1/4))^2 + x)*exp(x^2)/x
 ok       M      REJECT     0.115s  (((x^2)^(1/4))^2 - x)*exp(x^2)/x
-ok       M      REJECT     0.267s  (cbrt(x^2)*root(x^2,6) + x)*exp(x^2)/x
+ok       M      REJECT     0.270s  (cbrt(x^2)*root(x^2,6) + x)*exp(x^2)/x
 ok       N      N          0.078s  log(sqrt(x^2))*exp(x)
 ok       REJECT REJECT     0.032s  0^x
-ok       REJECT REJECT     0.032s  log(0)*exp(x^2)
+ok       REJECT REJECT     0.031s  log(0)*exp(x^2)
 ok       REJECT REJECT     0.032s  log(x-x)
 ok       REJECT REJECT     0.032s  exp(x*log(0))
 ok       REJECT REJECT     0.032s  log(0)
 ok       REJECT REJECT     0.032s  x*log(0)
-ok       REJECT REJECT     0.032s  0^(x^2)/x
+ok       REJECT REJECT     0.031s  0^(x^2)/x
 ok       REJECT REJECT     0.032s  log((x+1)^2 - x^2 - 2*x - 1)
-ok       REJECT REJECT     0.032s  exp(x^2)*log(exp(x) - exp(x))
+ok       REJECT REJECT     0.031s  exp(x^2)*log(exp(x) - exp(x))
 ok       REJECT REJECT     0.032s  sin(x)*log(cos(x) - cos(x))
-ok       REJECT REJECT     0.032s  log(x*sqrt(x) - sqrt(x)*x)
-ok       REJECT REJECT     0.032s  1/(x-x)
+ok       REJECT REJECT     0.031s  log(x*sqrt(x) - sqrt(x)*x)
+ok       REJECT REJECT     0.031s  1/(x-x)
 ok       REJECT REJECT     0.032s  exp(x)/(x-x)
-ok       REJECT REJECT     0.032s  exp(x^2)/(x-x)
-ok       REJECT REJECT     0.032s  1/0
-ok       REJECT REJECT     0.032s  x/0
-ok       REJECT REJECT     0.032s  0^(-1)
-ok       REJECT REJECT     0.032s  log(x)^0/(x-x)
-ok       REJECT REJECT     0.032s  tan(x)/(cos(x)-cos(x))
-ok       REJECT REJECT     0.032s  exp(x^2)/((x+1)*(x-1) - x^2 + 1)
-ok       REJECT REJECT     0.032s  y where y^2 = x/(x-x)
-ok       REJECT REJECT     0.046s  log(sin(x)^2+cos(x)^2-1)
+ok       REJECT REJECT     0.031s  exp(x^2)/(x-x)
+ok       REJECT REJECT     0.031s  1/0
+ok       REJECT REJECT     0.031s  x/0
+ok       REJECT REJECT     0.031s  0^(-1)
+ok       REJECT REJECT     0.031s  log(x)^0/(x-x)
+ok       REJECT REJECT     0.031s  tan(x)/(cos(x)-cos(x))
+ok       REJECT REJECT     0.031s  exp(x^2)/((x+1)*(x-1) - x^2 + 1)
+ok       REJECT REJECT     0.031s  y where y^2 = x/(x-x)
+ok       REJECT REJECT     0.045s  log(sin(x)^2+cos(x)^2-1)
 ok       REJECT REJECT     0.038s  log(exp(x)*exp(-x)-1)
-ok       REJECT REJECT     0.045s  1/(sin(x)^2+cos(x)^2-1)
-ok       REJECT REJECT     0.032s  exp(x^2)/(sqrt(x)^2-x)
+ok       REJECT REJECT     0.047s  1/(sin(x)^2+cos(x)^2-1)
+ok       REJECT REJECT     0.031s  exp(x^2)/(sqrt(x)^2-x)
 ok       REJECT REJECT     0.032s  log(sqrt(x)^2-x)
 ok       REJECT REJECT     0.032s  log(I^2+1)
-ok       REJECT REJECT     0.032s  1/(I^2+1)
-ok       REJECT REJECT     0.032s  exp(x^2)/(I^2+1)
-ok       REJECT REJECT     0.034s  1/log(1)
+ok       REJECT REJECT     0.031s  1/(I^2+1)
+ok       REJECT REJECT     0.031s  exp(x^2)/(I^2+1)
+ok       REJECT REJECT     0.033s  1/log(1)
 ok       REJECT REJECT     0.033s  exp(x^2)/log(1)
 ok       REJECT REJECT     0.033s  log(log(1))
 ok       REJECT REJECT     0.032s  exp(x^2)/(sqrt(2)^2-2)
@@ -242,80 +242,80 @@ ok       E      E          0.036s  exp(x^2)*0^2
 ok       N      N          0.051s  sqrt(-1)*exp(x^2)
 ok       E      E          0.036s  sqrt(-4)*x
 ok       N      OUTSIDE    0.147s  (-2)^x/x
-ok       E      OUTSIDE    0.148s  (-2)^x
+ok       E      OUTSIDE    0.150s  (-2)^x
 ok       N      N          0.045s  (2*x^2+log(2))*exp(x^2)
-ok       N      N          0.795s  2^x*sin(x)/x
+ok       N      N          0.745s  2^x*sin(x)/x
 ok       E      E          0.037s  1/(x*10^(-20))
-ok       N      N          0.040s  exp(x^2)/(x - x/3)
-ok       E      E          0.040s  log(x - x/2)
+ok       N      N          0.039s  exp(x^2)/(x - x/3)
+ok       E      E          0.045s  log(x - x/2)
 ok       E      E          0.059s  1/(sin(x)^2+cos(x)^2+1)
-ok       E      E          0.041s  log(sqrt(x)^2+x)
+ok       E      E          0.040s  log(sqrt(x)^2+x)
 ok       E      E          0.036s  1/(I^2+2)
-ok       E      E          0.065s  1/log(2)
+ok       E      E          0.063s  1/log(2)
 ok       E      E          0.036s  atan(x)/(1+x^2)
 ok       E      E          0.045s  log(x^2+1)
 ok       N      N          0.040s  exp(x)/x
 ok       E      E          0.036s  1/(x^2-1)
-ok       N      N          0.057s  log(x)*exp(x)/(x+1) - log(x)*exp(x)/(x+1) + exp(x^2)
-ok       E      E          0.038s  x where y^2 = x
-ok       REJECT REJECT     0.033s  sqrt(x)*log(sqrt(-3*x - 2))
-ok       REJECT REJECT     0.158s  (exp(log(x)/2)^2/x - 1)/(exp(log(x)/2)^2 - x)^2
+ok       N      N          0.056s  log(x)*exp(x)/(x+1) - log(x)*exp(x)/(x+1) + exp(x^2)
+ok       E      E          0.037s  x where y^2 = x
+ok       REJECT REJECT     0.032s  sqrt(x)*log(sqrt(-3*x - 2))
+ok       REJECT REJECT     0.154s  (exp(log(x)/2)^2/x - 1)/(exp(log(x)/2)^2 - x)^2
 ok       REJECT REJECT     0.046s  1/(exp(5000*x)^3 - exp(15000*x))
-ok       REJECT REJECT     0.043s  exp(x^2)/(exp(3000*x)*exp(4000*x) - exp(7000*x))
-ok       REJECT REJECT     0.057s  1/(cosh(x)^2 - sinh(x)^2 - 1)
-ok       REJECT REJECT     0.040s  1/(exp(x)*exp(-x) - 1)
-ok       REJECT REJECT     0.042s  1/(sin(2*x) - 2*sin(x)*cos(x))
+ok       REJECT REJECT     0.042s  exp(x^2)/(exp(3000*x)*exp(4000*x) - exp(7000*x))
+ok       REJECT REJECT     0.058s  1/(cosh(x)^2 - sinh(x)^2 - 1)
+ok       REJECT REJECT     0.038s  1/(exp(x)*exp(-x) - 1)
+ok       REJECT REJECT     0.041s  1/(sin(2*x) - 2*sin(x)*cos(x))
 ok       REJECT REJECT     0.048s  x/(cos(2*x) - cos(x)^2 + sin(x)^2)
-ok       REJECT REJECT     0.046s  log(sin(x)^2 + cos(x)^2 - 1)
+ok       REJECT REJECT     0.044s  log(sin(x)^2 + cos(x)^2 - 1)
 ok       REJECT REJECT     0.054s  exp(x)/(sin(x)^2*exp(300*x) + cos(x)^2*exp(300*x) - exp(300*x))
-ok       REJECT REJECT     0.032s  1/(sqrt(3)^2 - 3)
+ok       REJECT REJECT     0.031s  1/(sqrt(3)^2 - 3)
 ok       REJECT REJECT     0.032s  x/(cbrt(2)^3 - 2)
-ok       REJECT REJECT     0.032s  exp(x)/(root(5,4)^4 - 5)
+ok       REJECT REJECT     0.031s  exp(x)/(root(5,4)^4 - 5)
 ok       REJECT REJECT     0.032s  1/(I^4 - 1)
 ok       REJECT REJECT     0.032s  1/(I^3 + I)
 ok       REJECT REJECT     0.032s  1/(sqrt(2)*sqrt(3) - sqrt(6))
 ok       REJECT REJECT     0.032s  x/(sqrt(8) - 2*sqrt(2))
-ok       REJECT REJECT     0.072s  1/(log(4) - 2*log(2))
-ok       REJECT REJECT     0.108s  exp(x^2)/(log(6) - log(2) - log(3))
-ok       REJECT REJECT     0.052s  1/(atan(1) - pi/4)
+ok       REJECT REJECT     0.073s  1/(log(4) - 2*log(2))
+ok       REJECT REJECT     0.109s  exp(x^2)/(log(6) - log(2) - log(3))
+ok       REJECT REJECT     0.051s  1/(atan(1) - pi/4)
 ok       REJECT REJECT     0.061s  1/(4*atan(1/5) - atan(1/239) - pi/4)
-ok       REJECT REJECT     0.061s  1/(atan(1/2) + atan(1/3) - pi/4)
+ok       REJECT REJECT     0.062s  1/(atan(1/2) + atan(1/3) - pi/4)
 ok       REJECT REJECT     0.055s  x/(exp(log(2)) - 2)
 ok       REJECT REJECT     0.045s  1/(exp(I*pi) + 1)
-ok       REJECT REJECT     0.046s  sec(pi/2)
+ok       REJECT REJECT     0.045s  sec(pi/2)
 ok       REJECT REJECT     0.045s  csc(pi)*exp(x)
-ok       REJECT REJECT     0.045s  1/(1 + cos(pi))
+ok       REJECT REJECT     0.046s  1/(1 + cos(pi))
 ok       REJECT REJECT     0.045s  log(1 + cos(pi))*x
-ok       REJECT REJECT     0.046s  1/(sin(pi/6) - 1/2)
+ok       REJECT REJECT     0.045s  1/(sin(pi/6) - 1/2)
 ok       REJECT REJECT     0.045s  x^2/(cos(pi/3) - 1/2)
-ok       REJECT REJECT     0.080s  1/(tan(pi/4) - 1)
-ok       REJECT REJECT     0.081s  1/(sinh(log(2)) - 3/4)
-ok       REJECT REJECT     0.097s  exp(x)/(cosh(log(3)) - 5/3)
+ok       REJECT REJECT     0.081s  1/(tan(pi/4) - 1)
+ok       REJECT REJECT     0.078s  1/(sinh(log(2)) - 3/4)
+ok       REJECT REJECT     0.096s  exp(x)/(cosh(log(3)) - 5/3)
 ok       REJECT REJECT     0.052s  1/log(exp(x)*exp(-x))
-ok       REJECT REJECT     0.063s  1/log(sin(x)^2 + cos(x)^2)
-ok       REJECT REJECT     0.036s  1/sin(log(1))
-ok       REJECT REJECT     0.071s  1/sqrt(log(4) - 2*log(2))
+ok       REJECT REJECT     0.062s  1/log(sin(x)^2 + cos(x)^2)
+ok       REJECT REJECT     0.035s  1/sin(log(1))
+ok       REJECT REJECT     0.073s  1/sqrt(log(4) - 2*log(2))
 ok       REJECT REJECT     0.042s  1/atan(sqrt(2)^2 - 2)
 ok       REJECT REJECT     0.036s  1/(1^x - 1)
 ok       REJECT REJECT     0.032s  atan(I)
-ok       REJECT REJECT     0.032s  atan(-I)*x
-ok       REJECT REJECT     0.033s  exp(x)*atan(sqrt(2)*I/sqrt(2))
+ok       REJECT REJECT     0.031s  atan(-I)*x
+ok       REJECT REJECT     0.032s  exp(x)*atan(sqrt(2)*I/sqrt(2))
 ok       REJECT REJECT     0.032s  1/(sqrt(x)^2 - x)
-ok       REJECT REJECT     0.032s  log(sqrt(x)^2 - x)
+ok       REJECT REJECT     0.031s  log(sqrt(x)^2 - x)
 ok       REJECT REJECT     0.032s  1/(cbrt(x)^3 - x)
 ok       REJECT REJECT     0.032s  exp(x)/(sqrt(x^2+1)^2 - x^2 - 1)
-ok       REJECT REJECT     0.043s  1/(exp(x)^2 - exp(2*x))
-ok       REJECT REJECT     0.044s  1/(exp(2*x)/exp(x) - exp(x))
+ok       REJECT REJECT     0.041s  1/(exp(x)^2 - exp(2*x))
+ok       REJECT REJECT     0.043s  1/(exp(2*x)/exp(x) - exp(x))
 ok       REJECT REJECT     0.041s  exp(x)/(exp(x+1) - exp(1)*exp(x))
-ok       REJECT REJECT     0.118s  1/(2^x*3^x - 6^x)
-ok       REJECT REJECT     0.078s  1/(4^x - 2^(2*x))
-ok       REJECT REJECT     0.047s  1/(log(exp(x)) - x)
+ok       REJECT REJECT     0.119s  1/(2^x*3^x - 6^x)
+ok       REJECT REJECT     0.079s  1/(4^x - 2^(2*x))
+ok       REJECT REJECT     0.046s  1/(log(exp(x)) - x)
 ok       REJECT REJECT     0.082s  1/(asinh(sinh(x)) - x)
 ok       REJECT REJECT     0.045s  1/(sinh(x) - (exp(x) - exp(-x))/2)
 ok       REJECT REJECT     0.032s  1/(tan(x) - sin(x)/cos(x))
 ok       REJECT REJECT     0.089s  1/(log(x^2) - 2*log(x))
-ok       REJECT REJECT     0.112s  exp(x)/(log(2*x) - log(2) - log(x))
-ok       REJECT REJECT     0.099s  1/(log(x/(x+1)) - log(x) + log(x+1))
+ok       REJECT REJECT     0.107s  exp(x)/(log(2*x) - log(2) - log(x))
+ok       REJECT REJECT     0.098s  1/(log(x/(x+1)) - log(x) + log(x+1))
 ok       REJECT REJECT     0.071s  1/(atan(x) + atan(1/x) - pi/2)
 ok       M      REJECT     0.058s  1/(atan(tan(x)) - x)
 ok       E      REJECT     0.032s  1/(sqrt(x^2) + x)
@@ -323,16 +323,16 @@ ok       E      REJECT     0.032s  log(sqrt(x^2) + x)
 ok       N      REJECT     0.032s  exp(x^2)/(sqrt((x+7)^2) - x - 7)
 ok       N      REJECT     0.032s  exp(x^2)/(sqrt((x-100)^2) - x + 100)
 ok       E      REJECT     0.032s  1/(sqrt((x-100)^2) + x - 100)
-ok       REJECT REJECT     0.032s  exp(x^2)/(sqrt(x^4) - x^2)
+ok       REJECT REJECT     0.031s  exp(x^2)/(sqrt(x^4) - x^2)
 ok       REJECT REJECT     0.032s  1/(root(x^4,4) - sqrt(x^2))
-ok       REJECT REJECT     0.032s  1/(sqrt(x^2)*sqrt(x^2) - x^2)
-ok       REJECT REJECT     0.032s  exp(x)/(sqrt(x*(x+1)) - sqrt(x)*sqrt(x+1))
+ok       REJECT REJECT     0.031s  1/(sqrt(x^2)*sqrt(x^2) - x^2)
+ok       REJECT REJECT     0.031s  exp(x)/(sqrt(x*(x+1)) - sqrt(x)*sqrt(x+1))
 ok       REJECT REJECT     0.032s  exp(x^2)/(sqrt(4*x) - 2*sqrt(x))
 ok       REJECT REJECT     0.032s  exp(x^2)/(root(x^3,6) - sqrt(x))
 ok       REJECT REJECT     0.032s  exp(x^2)/(sqrt(x)*sqrt(1/x) - 1)
-ok       REJECT REJECT     0.039s  exp(x^2)/(sqrt(exp(2*x)) - exp(x))
-ok       REJECT REJECT     0.032s  exp(x^2)/(sqrt(exp(x))^2 - exp(x))
-ok       REJECT REJECT     0.042s  exp(x^2)/(sqrt(sin(x)^2) - sin(x))
+ok       REJECT REJECT     0.038s  exp(x^2)/(sqrt(exp(2*x)) - exp(x))
+ok       REJECT REJECT     0.031s  exp(x^2)/(sqrt(exp(x))^2 - exp(x))
+ok       REJECT REJECT     0.041s  exp(x^2)/(sqrt(sin(x)^2) - sin(x))
 ok       REJECT REJECT     0.032s  1/(sqrt(1-x^2)*sqrt(1-x^2) - 1 + x^2)
 ok       N      N          0.050s  exp(x^2)/(sqrt(x^2) + 3*x)
 ok       E      E          0.040s  1/(sqrt(x^2+1) + x)
@@ -340,88 +340,88 @@ ok       E      E          0.037s  1/(sqrt(x+1) - sqrt(x))
 ok       E      E          0.036s  1/(1 + sqrt(x))
 ok       E      E          0.043s  1/(exp(10000*x) + 1)
 ok       E      E          0.040s  exp(-10000*x)
-ok       E      E          0.042s  1/(1 + exp(20000*x))
+ok       E      E          0.043s  1/(1 + exp(20000*x))
 ok       E      E          0.038s  1/(x + 10^30 - 10^30)
 ok       E      E          0.037s  1/(x^2 + 10^25 - 10^25 + 1)
 ok       N      N          0.040s  exp(x^2)/(x + 10^15 - 10^15)
 ok       E      E          0.053s  1/(1 - cos(x/10^9))
-ok       E      E          0.050s  1/(exp(60)*x + 1 - exp(60)*x)
+ok       E      E          0.051s  1/(exp(60)*x + 1 - exp(60)*x)
 ok       E      E          0.036s  x/(sqrt(2)^2 - 1)
 ok       N      N          0.051s  exp(x^2)/(I^2 + 3)
-ok       E      OUTSIDE    0.227s  1/log(sqrt(3)^2)
-ok       E      OUTSIDE    0.170s  x/sin(pi/2)
-ok       E      E          0.069s  1/(1 + x^2 + sin(pi))
+ok       E      OUTSIDE    0.236s  1/log(sqrt(3)^2)
+ok       E      OUTSIDE    0.168s  x/sin(pi/2)
+ok       E      E          0.070s  1/(1 + x^2 + sin(pi))
 ok       E      E          0.036s  atan(2*I)
-ok       REJECT REJECT     0.140s  exp(x)/(y^3 - x) where y^3 = x
+ok       REJECT REJECT     0.128s  exp(x)/(y^3 - x) where y^3 = x
 ok       REJECT REJECT     0.032s  1/(y^2 + y - x) where y^2 + y = x
-ok       REJECT REJECT     0.032s  log(y - x) where y = x
+ok       REJECT REJECT     0.031s  log(y - x) where y = x
 ok       REJECT REJECT     0.032s  1/(y - sqrt(x)) where y^2 = x
 ok       REJECT REJECT     0.032s  1/(y + sqrt(x)) where y^2 = x
 ok       REJECT REJECT     0.032s  1/(y^4 - 1) where y^2 = 1
-ok       REJECT REJECT     0.125s  x/(y - 2) where y^3 = 8
+ok       REJECT REJECT     0.126s  x/(y - 2) where y^3 = 8
 ok       REJECT REJECT     0.138s  1/(y^3 - 3*y - x) where y^3 - 3*y = x
 ok       REJECT REJECT     0.032s  1/y where y^2 = x^2 - x^2
-ok       REJECT REJECT     0.039s  1/(y*exp(x) - 1) where y = exp(-x)
+ok       REJECT REJECT     0.038s  1/(y*exp(x) - 1) where y = exp(-x)
 ok       REJECT REJECT     0.032s  exp(x)/(y^2 - x^2 - 1) where y^2 = x^2 + 1
-ok       REJECT REJECT     0.032s  exp(x^2)/(y - x - 1) where y^2 = x^2 + 2*x + 1
+ok       REJECT REJECT     0.031s  exp(x^2)/(y - x - 1) where y^2 = x^2 + 2*x + 1
 ok       REJECT REJECT     0.032s  1/(x*y - 1) where x*y = 1
 ok       REJECT REJECT     0.032s  log(y^2 - 2) where y^2 = 2
-ok       REJECT REJECT     0.351s  1/(y^5 - y - x) where y^5 - y = x
-ok       REJECT REJECT     0.043s  1/(y^2 - exp(x)) where y^2 = exp(x)
-ok       REJECT REJECT     0.090s  1/(y - log(x)) where y = log(x)
+ok       REJECT REJECT     0.343s  1/(y^5 - y - x) where y^5 - y = x
+ok       REJECT REJECT     0.042s  1/(y^2 - exp(x)) where y^2 = exp(x)
+ok       REJECT REJECT     0.089s  1/(y - log(x)) where y = log(x)
 ok       E      E          0.038s  1/y where y^2 = x
-ok       E      E          0.038s  1/(y + 1) where y^2 = x
-ok       E      E          0.038s  x/y where y^2 = x^2 + 1
-ok       E      E          0.042s  1/(y - x) where y^2 = x^2 + 1
-ok       E      E          0.154s  1/y where y^3 - x*y = 1
-ok       N      N          0.041s  1/y where y^2 = x^3 + 1
-ok       E      E          0.038s  x^2/y where y^2 = x^3 + 1
-ok       E      OUTSIDE    0.148s  cos(x^2+pi)+cos(x^2)
-ok       E      OUTSIDE    0.148s  sin(x^2+2*pi)-sin(x^2)
-ok       E      OUTSIDE    0.148s  cos(x^2+pi/2)+sin(x^2)
+ok       E      E          0.037s  1/(y + 1) where y^2 = x
+ok       E      E          0.037s  x/y where y^2 = x^2 + 1
+ok       E      E          0.041s  1/(y - x) where y^2 = x^2 + 1
+ok       E      E          0.153s  1/y where y^3 - x*y = 1
+ok       N      N          0.042s  1/y where y^2 = x^3 + 1
+ok       E      E          0.037s  x^2/y where y^2 = x^3 + 1
+ok       E      OUTSIDE    0.147s  cos(x^2+pi)+cos(x^2)
+ok       E      OUTSIDE    0.147s  sin(x^2+2*pi)-sin(x^2)
+ok       E      OUTSIDE    0.147s  cos(x^2+pi/2)+sin(x^2)
 ok       E      E          0.051s  exp(x^2+log(2))-2*exp(x^2)
-ok       E      E          0.052s  exp(x^2+log(3))-3*exp(x^2)
-ok       E      E          0.052s  exp(x^2+2*log(2))-4*exp(x^2)
-ok       E      OUTSIDE    0.148s  sin(x^3+pi)+sin(x^3)
+ok       E      E          0.051s  exp(x^2+log(3))-3*exp(x^2)
+ok       E      E          0.051s  exp(x^2+2*log(2))-4*exp(x^2)
+ok       E      OUTSIDE    0.147s  sin(x^3+pi)+sin(x^3)
 ok       E      OUTSIDE    0.165s  sin(x^2+pi)*x^2+sin(x^2)*x^2
 ok       E      OUTSIDE    0.248s  cos(exp(x)+pi)+cos(exp(x))
-ok       E      OUTSIDE    0.148s  sin(x^2+3*pi)+sin(x^2)
-ok       E      OUTSIDE    0.148s  sin(x^2-pi)+sin(x^2)
+ok       E      OUTSIDE    0.147s  sin(x^2+3*pi)+sin(x^2)
+ok       E      OUTSIDE    0.145s  sin(x^2-pi)+sin(x^2)
 ok       E      OUTSIDE    0.165s  cos(x^2+pi)+cos(x^2)+1/x
 ok       E      E          0.045s  exp(x^2+1)-exp(1)*exp(x^2)
 ok       E      OUTSIDE    0.571s  sin(x^2+pi/3)-sin(x^2)/2-sqrt(3)/2*cos(x^2)
 ok       E      E          0.052s  exp(x^2+log(2))/x-2*exp(x^2)/x
 ok       E      OUTSIDE    0.165s  sin(x^2+pi)/x^2+sin(x^2)/x^2
-ok       N      N          0.052s  exp(x^2+log(2))-exp(x^2)
-ok       N      N          0.102s  sin(x^2+1)+sin(x^2)
+ok       N      N          0.051s  exp(x^2+log(2))-exp(x^2)
+ok       N      N          0.116s  sin(x^2+1)+sin(x^2)
 ok       N      N          0.102s  cos(x^2+1)-cos(x^2)
 ok       N      N          0.068s  exp(x^2+1)+exp(x^2)
 ok       N      OUTSIDE    0.147s  sin(x^2+pi/6)+sin(x^2)
-ok       N      OUTSIDE    0.145s  sin(x^2+pi)-sin(x^2)
+ok       N      OUTSIDE    0.147s  sin(x^2+pi)-sin(x^2)
 ok       E      E          0.069s  1/(x*root(x^5-1,5))
 ok       E      E          0.070s  1/(x*root(x^5+32,5))
-ok       E      E          0.070s  1/(x*root(2*x^5+1,5))
+ok       E      E          0.071s  1/(x*root(2*x^5+1,5))
 ok       E      E          0.054s  1/(x*root(x^3+1,3))
 ok       E      E          0.046s  1/(x*sqrt(x^4+1))
-ok       M      REJECT     0.164s  (y^2 - x)*exp(x^2)/x where y^4 = x^2
-ok       M      REJECT     0.186s  (y^3 - x)*exp(x^2)/x where y^6 = x^2
-ok       M      REJECT     0.148s  (y - x)*exp(x^2)/x where y^3 = x^3
-ok       M      REJECT     0.185s  (y^2 - x^2 - 2*x - 1)*exp(x^2) where y^4 = (x+1)^4
-ok       M      REJECT     0.079s  (y - 1)*exp(x^2) where y^2 = 1
-ok       M      REJECT     0.149s  (y - 2)*exp(x^2) where y^3 = 8
-ok       M      REJECT     0.148s  (y^2 - x^2 - 1)*exp(x^2) where y^4 = x^4 + 2*x^2 + 1
-ok       M      REJECT     0.248s  (y^3 - x^2 - 1)*exp(x^2) where y^9 = (x^2+1)^3
-ok       N      OUTSIDE    0.149s  (y^2 - x)*exp(x^2) where y^3 = x^2
+ok       M      REJECT     0.147s  (y^2 - x)*exp(x^2)/x where y^4 = x^2
+ok       M      REJECT     0.185s  (y^3 - x)*exp(x^2)/x where y^6 = x^2
+ok       M      REJECT     0.149s  (y - x)*exp(x^2)/x where y^3 = x^3
+ok       M      REJECT     0.166s  (y^2 - x^2 - 2*x - 1)*exp(x^2) where y^4 = (x+1)^4
+ok       M      REJECT     0.068s  (y - 1)*exp(x^2) where y^2 = 1
+ok       M      REJECT     0.147s  (y - 2)*exp(x^2) where y^3 = 8
+ok       M      REJECT     0.163s  (y^2 - x^2 - 1)*exp(x^2) where y^4 = x^4 + 2*x^2 + 1
+ok       M      REJECT     0.245s  (y^3 - x^2 - 1)*exp(x^2) where y^9 = (x^2+1)^3
+ok       N      OUTSIDE    0.148s  (y^2 - x)*exp(x^2) where y^3 = x^2
 ok       N      N          0.053s  y*exp(x^2) where y^2 = x^2 + 1
-ok       REJECT OUTSIDE    2.913s  asinh(sinh(I*x))*exp(x^2)
+ok       REJECT OUTSIDE    2.801s  asinh(sinh(I*x))*exp(x^2)
 ok       REJECT OUTSIDE    1.257s  atanh(tanh(sqrt(-2)*x))*exp(x^2)
-ok       REJECT OUTSIDE    2.526s  acoth(coth(I*x))*exp(x^2)
-ok       REJECT OUTSIDE    8.355s  atanh(tanh(I*x))*exp(x^2)/x - I*exp(x^2)
-ok       E      E          0.079s  atanh(tanh(x^2))*exp(x)
-ok       E      E          0.083s  asinh(sinh(sqrt(2)*x))/x
-ok       E      E          0.553s  atanh(tanh(log(2)*x))*exp(x^2)
-ok       E      E          0.318s  asinh(sinh(cbrt(x)))
-ok       N      OUTSIDE    2.820s  atanh(tanh(sqrt(x)))*exp(x)
+ok       REJECT OUTSIDE    2.482s  acoth(coth(I*x))*exp(x^2)
+ok       REJECT OUTSIDE    8.155s  atanh(tanh(I*x))*exp(x^2)/x - I*exp(x^2)
+ok       E      E          0.078s  atanh(tanh(x^2))*exp(x)
+ok       E      E          0.081s  asinh(sinh(sqrt(2)*x))/x
+ok       E      E          0.561s  atanh(tanh(log(2)*x))*exp(x^2)
+ok       E      E          0.317s  asinh(sinh(cbrt(x)))
+ok       N      OUTSIDE    2.793s  atanh(tanh(sqrt(x)))*exp(x)
 ok       E      E          0.070s  atanh(tanh(x))*exp(x^2)
 ok       N      N          0.070s  atanh(tanh(x))*exp(x^2)/x^2
 ok       E      E          0.040s  log(1)*exp(x^2) + exp(x)
@@ -430,35 +430,35 @@ ok       N      N          0.040s  exp(x^2 + log(1)*x)
 ok       E      E          0.040s  (log(1) + 2*x)*exp(x^2)
 ok       E      E          0.036s  log(1)/x + exp(x^2)*log(1)
 ok       N      N          0.046s  exp(x)/(x + log(1))
-ok       E      E          0.045s  x^(1+log(1))*exp(x^2)
-ok       N      N          0.040s  exp(x^2)*cos(log(1))
-ok       E      E          0.036s  exp(x^2)*sin(log(1))
+ok       E      E          0.046s  x^(1+log(1))*exp(x^2)
+ok       N      N          0.039s  exp(x^2)*cos(log(1))
+ok       E      E          0.037s  exp(x^2)*sin(log(1))
 ok       E      E          0.040s  log(1)^2*exp(x^2) + 2*x*exp(x^2)
 ok       REJECT REJECT     0.033s  1/(x*log(1))
 ok       REJECT REJECT     0.033s  exp(1/log(1))
-ok       E      E          0.036s  log(3/3)*exp(x^2)
+ok       E      E          0.035s  log(3/3)*exp(x^2)
 ok       E      E          0.036s  log(2-1)*exp(x^2) + x
 ok       N      N          0.040s  2^(x*log(1))*exp(x^2)
 ok       N      N          0.051s  exp(x^2)*log(1) + exp(x^2)*log(2)
 ok       E      REJECT     0.032s  y*log(1) where y^2 = x
-ok       N      N          0.040s  log(1)*x + exp(x^2)/x
+ok       N      N          0.039s  log(1)*x + exp(x^2)/x
 ok       E      E          0.083s  (log(x^2) - 2*log(-x))*exp(x^2)
 ok       E      E          0.083s  (log(x^2) - 2*log(-x))*exp(x^2)/x
 ok       E      E          0.083s  (log(x^4) - 4*log(-x))*exp(x^2)
-ok       E      E          0.073s  (log(-x^3) - 3*log(-x))*exp(x^2)
+ok       E      E          0.065s  (log(-x^3) - 3*log(-x))*exp(x^2)
 ok       E      E          0.326s  (log(x^2) - 2*log(-x))*exp(x^2)*sqrt(-x)
 ok       E      E          0.083s  (log(x^2) - 2*log(x))*exp(x^2)
 ok       N      N          0.083s  (log(x^2) + 2*log(-x))*exp(x^2)
-ok       E      E          0.051s  (log((x-9)^2) - 2*log(x-9))*exp(x)
-ok       E      E          0.051s  (log((x+9)^2) - 2*log(-x-9))*exp(x)
-ok       M      REJECT     0.062s  sqrt(exp(x)^2*x^2)*exp(x^2)/(x*exp(x)) - exp(x^2)
+ok       E      E          0.050s  (log((x-9)^2) - 2*log(x-9))*exp(x)
+ok       E      E          0.050s  (log((x+9)^2) - 2*log(-x-9))*exp(x)
+ok       M      REJECT     0.061s  sqrt(exp(x)^2*x^2)*exp(x^2)/(x*exp(x)) - exp(x^2)
 ok       M      REJECT     0.061s  sqrt(exp(x)^2*x^2)*exp(x^2)/(x*exp(x)) + exp(x^2)
 ok       M      REJECT     0.300s  sqrt(sinh(x)^2)*exp(x^2)/sinh(x) - exp(x^2)
-ok       M      REJECT     0.063s  sqrt((exp(x)-4)^2)*exp(x^2)/(exp(x)-4) + exp(x^2)
-ok       M      REJECT     0.396s  (sqrt((x-8)^2) + x - 8)*exp(x^2)*log(x-7)
-ok       M      REJECT     1.895s  (sqrt((x-1)/(x-2))*(x-2) - sqrt((x-1)*(x-2)))*exp(x)/x
-ok       M      REJECT     1.953s  (sqrt((x-1)/(x-2))*(x-2) + sqrt((x-1)*(x-2)))*exp(x)/x
-ok       M      REJECT     0.218s  (sqrt(sin(x)^2*cos(x)) - sin(x)*sqrt(cos(x)))*cos(x)^(1/3)/sin(x)
-ok       M      REJECT     0.217s  (sqrt(sin(x)^2*cos(x)) + sin(x)*sqrt(cos(x)))*cos(x)^(1/3)/sin(x)
-ok       M      REJECT     0.183s  (sqrt((x-8)^2) + x - 8)*exp(x^2)*sqrt(x-7)
-vectors 463, wrong 0, as labelled or refused where no verdict exists 396, correct verdicts refused 67
+ok       M      REJECT     0.062s  sqrt((exp(x)-4)^2)*exp(x^2)/(exp(x)-4) + exp(x^2)
+ok       M      REJECT     0.390s  (sqrt((x-8)^2) + x - 8)*exp(x^2)*log(x-7)
+ok       M      REJECT     1.891s  (sqrt((x-1)/(x-2))*(x-2) - sqrt((x-1)*(x-2)))*exp(x)/x
+ok       M      REJECT     1.879s  (sqrt((x-1)/(x-2))*(x-2) + sqrt((x-1)*(x-2)))*exp(x)/x
+ok       M      REJECT     0.215s  (sqrt(sin(x)^2*cos(x)) - sin(x)*sqrt(cos(x)))*cos(x)^(1/3)/sin(x)
+ok       M      REJECT     0.197s  (sqrt(sin(x)^2*cos(x)) + sin(x)*sqrt(cos(x)))*cos(x)^(1/3)/sin(x)
+ok       M      REJECT     0.165s  (sqrt((x-8)^2) + x - 8)*exp(x^2)*sqrt(x-7)
+vectors 463, wrong 0, as labelled or refused where no verdict exists 396, correct verdicts refused 67, crashes 0

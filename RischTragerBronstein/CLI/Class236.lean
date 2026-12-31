@@ -150,9 +150,13 @@ def a236Verdict (lines : List String) : Bool :=
 
 /-- The line of the total class. -/
 def a236Msg : String :=
+  -- (a273, c01 M8) the line says what was tested: membership in the class. `ProblemX.run` is
+  -- not evaluated, so the line does not say that the verdict above is its answer
   "[total class: the input as parsed is in Uni.ProblemX.cls (a236Find_cls; " ++
-    "ProblemX.run_total: the total decision answers on it without certificate search, " ++
-    "ProblemX.decideClass_spec: its answer is the decision)]"
+    "ProblemX.run_total: the total decision ProblemX.run answers on it without certificate " ++
+    "search, ProblemX.decideClass_spec: the answer of ProblemX.run is the decision; " ++
+    "ProblemX.run was not evaluated here, the verdict above is that of the route named in " ++
+    "its own tag)]"
 
 /-- **The test started beside the answer**, in its own thread; nothing outside the gate on the
 formula. -/

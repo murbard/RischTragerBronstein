@@ -355,7 +355,7 @@ def a239Own (lines : List String) : Bool :=
   a239WantsDisp lines || lines.any fun (l : String) ↦
     a221Has l "the value of Uni.NZ222.epDecideG" ||
     a221Has l "the value of uDecideKA on the parsed expression" ||
-    a221Has l "the value of uDecideHL / uDecideNeg"
+    a221Has l "the value of uDecideHLF / uDecideNegF"
 
 /-- (a239) The gate of `a239Anti` (text only). -/
 def a239Gate (lines : List String) : Bool :=

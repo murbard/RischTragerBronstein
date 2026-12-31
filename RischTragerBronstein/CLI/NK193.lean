@@ -79,7 +79,7 @@ def a193NKText (s : String) : Option (List String) :=
               some [head, "not elementary",
                 "[certified decision: the value of the verified function " ++
                 "Curves.MT.Front.frontNKLogP on the coefficients of the curve and of the " ++
-                "integrand as typed (frontNKLineP_sound: for every root y of the curve in " ++
+                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNKLineP_sound: for every root y of the curve in " ++
                 "every differential field generated over its constants by x, the logarithms " ++
                 "and y; a single place at infinity over the top logarithm, nkShape; either " ++
                 "the integrand minus the logarithmic and polar parts proposed by unverified " ++
@@ -93,7 +93,7 @@ def a193NKText (s : String) : Option (List String) :=
                 (rest.map fun (l : String) ↦ "  " ++ l.replace "theta" "y") ++
                 ["[certified: decision and antiderivative, the verified function " ++
                 "Curves.MT.Front.frontNKLogP on the coefficients of the curve and of the " ++
-                "integrand as typed (frontNKLineP_sound: for every root y of the curve in " ++
+                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNKLineP_sound: for every root y of the curve in " ++
                 "every differential field generated over its constants by x, the logarithms " ++
                 "and y; frontNKLineP_valid: the integrand is tau + (sum Y_k y^k)' + " ++
                 "sum c U'/U + sum (Wn/Wd)', tau the trace part with the antiderivative " ++
@@ -108,7 +108,7 @@ def a193NKText (s : String) : Option (List String) :=
                 some [head, "not elementary",
                   "[certified decision: the value true of the verified function " ++
                   "Curves.MT.Front.frontNKLogF on the coefficients of the curve and of the " ++
-                  "integrand as typed (frontNKLineF_sound: for every root y of the curve in " ++
+                  "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNKLineF_sound: for every root y of the curve in " ++
                   "every differential field generated over its constants by x, the logarithms " ++
                   "and y; a single place at infinity over the top logarithm, nkShape; the " ++
                   "integrand reduced modulo the curve by unverified code, checked exactly, " ++

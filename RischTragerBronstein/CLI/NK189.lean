@@ -98,7 +98,7 @@ def a189NKText (s : String) : Option (List String) :=
               some [head, "not elementary",
                 "[certified decision: the value of the verified function " ++
                 "Curves.MT.Front.frontNKLogR on the coefficients of the curve and of the " ++
-                "integrand as typed (frontNKLineR_sound: for every root y of the curve in " ++
+                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNKLineR_sound: for every root y of the curve in " ++
                 "every differential field generated over its constants by x, the logarithms " ++
                 "and y; a single place at infinity over the top logarithm, nkShape; the " ++
                 "integrand reduced modulo the curve by unverified code, the reduction and the " ++
@@ -110,7 +110,7 @@ def a189NKText (s : String) : Option (List String) :=
                 (rest.map fun (l : String) ↦ "  " ++ l.replace "theta" "y") ++
                 ["[certified: decision and antiderivative, the verified function " ++
                 "Curves.MT.Front.frontNKLogR on the coefficients of the curve and of the " ++
-                "integrand as typed (frontNKLineR_sound: for every root y of the curve in " ++
+                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNKLineR_sound: for every root y of the curve in " ++
                 "every differential field generated over its constants by x, the logarithms " ++
                 "and y; frontNKLineR_valid: the integrand is tau + (sum Y_k y^k)', tau the " ++
                 "trace part with the antiderivative above, Y the exact part; the reduction " ++

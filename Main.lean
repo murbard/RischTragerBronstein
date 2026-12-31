@@ -37,6 +37,7 @@ import RischTragerBronstein.CLI.Anti270
 import RischTragerBronstein.CLI.Dep274
 import RischTragerBronstein.CLI.Rad253
 import RischTragerBronstein.CLI.EC253
+import RischTragerBronstein.CLI.Grade273
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -66,6 +67,9 @@ open RTB.CLI
 /-- (a223) The input as typed, before any reading (set by `answer`; read by the route
 `a223KumText` in `answerCore0`). -/
 initialize a223Typed : IO.Ref String ← IO.mkRef ""
+
+/-- (a273) Set when an answer printed is a parse error: the exit status of `rtb` is then `2`. -/
+initialize a273ParseErr : IO.Ref Bool ← IO.mkRef false
 
 /-- Evaluate `f ()` in a dedicated thread for at most `ms` milliseconds: `none` if it has not
 finished (the thread is not interrupted; `rtb` exits after printing). -/
@@ -1532,6 +1536,14 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
   let (lines, late) ← answerLines 0 s total anti limit quickOnly reference nocert
+  -- (a273) last: the hidden marker lines of the routes as their final lines
+  -- (`[unverified reading <name>: …]`, `[reading proved: …]`), and, when the answer has a
+  -- verdict line, one last top-level line `[grade: A]`, `[grade: B]`, `[grade: C <names>]` or
+  -- `[grade: D <reasons>]` (`a273Close`, `a273Close_spec`; after the gate of a259 this is
+  -- `a273Final`, `a273Final_spec`). No verdict changes: the grade reads the lines
+  let lines := a273Close lines
+  -- (a273) a parse error: the exit status of the process is 2
+  if lines.any fun (l : String) ↦ l.startsWith "parse error" then a273ParseErr.set true
   for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
@@ -1570,7 +1582,9 @@ def main (args : List String) : IO UInt32 := do
     for a in args do
       if ← answer timing a total anti limit quickOnly reference nocert then late := true
     -- abandoned computations still run in their threads: leave without waiting for them
+    -- (a273) status 2 when an input did not parse
     if late then
       (← IO.getStdout).flush
-      IO.Process.exit 0
-  return 0
+      IO.Process.exit (if ← a273ParseErr.get then 2 else 0)
+  -- (a273) status 2 when an input did not parse (also at the end of the read–eval loop)
+  return (if ← a273ParseErr.get then 2 else 0)

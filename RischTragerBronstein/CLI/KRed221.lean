@@ -202,8 +202,12 @@ def a221Body (ue : Uni.UE) (cert : Bool) : Option (List String) :=
         "(Uni.KR212.kredRead: v = y^d/rho(x), v^(n/d) = G1(x), G = rho^(n/d) G1 checked); "
       | none => ""
     some [s!"integrand = {(ueToPE ue).str}", if b then "elementary" else "not elementary",
-      "[certified decision: the value of Uni.KR221.uDecideKRN on the parsed expression " ++
-      "(Uni.KR221.uDecideKRN_ok): " ++ rd ++ "the sum of terms R(x) y^j, y^n = G(x), is read " ++
+      -- (a273, c01 D3) the function evaluated is named (`uDecideKMix` with `krInner2`); the
+      -- name `Uni.KR221.uDecideKRN_ok` stays in the line (`a221Wants` looks for it)
+      "[certified decision: the value of Uni.KR212.uDecideKMix (Uni.KR221.krInner2) 6 on the parsed expression " ++
+      "(Uni.KR212.uDecideKMix_ok with Uni.KR221.krInner2_ok; the first step of " ++
+      "Uni.KR221.uDecideKRN, whose theorem Uni.KR221.uDecideKRN_ok is not the one used, no " ++
+      "equality of the two values being proved): " ++ rd ++ "the sum of terms R(x) y^j, y^n = G(x), is read " ++
       "on the radical v = y^d/rho of lower order (d the gcd of n and of the exponents of a " ++
       "class), a rational radicand normalized first (radPolyNorm_ok), and decided there by " ++
       "a189/a193's eigen deciders, by the one-radical deciders over Q (uDecideORX_ok), by the " ++
@@ -217,8 +221,10 @@ def a221Body (ue : Uni.UE) (cert : Bool) : Option (List String) :=
     match Uni.KR221.projTrace D 1 ue with
     | some (d, e') =>
       some [s!"integrand = {(ueToPE ue).str}", "not elementary",
-        "[certified decision: the value of Uni.KR221.uDecideKRN on the parsed expression " ++
-        "(Uni.KR221.uDecideKRN_ok): a sum of terms R_j(x) y^j on y^n = G(x) with several " ++
+        "[certified decision: found by Uni.KR221.projTrace on the parsed expression " ++
+        "(the search of Uni.KR221.uDecideKRN for a part that uDecideKN decides not " ++
+        "elementary; Uni.KR221.uDecideKRN_ok is the theorem of uDecideKRN, and the equality " ++
+        "of this value with its value is not proved): a sum of terms R_j(x) y^j on y^n = G(x) with several " ++
         "classes of exponents, none decided elementary; the part of the sum over the " ++
         s!"exponents j divisible by d = {d}, {(ueToPE (ueTidy e')).str}, is decided not " ++
         "elementary (by a212's splitting Uni.KR212.uDecideKMix on its radical of lower order, " ++

@@ -1,28 +1,29 @@
-ok       E     A           0.062s  exp(2*x)*atan(exp(x))
-ok       E     A           0.135s  (x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(exp(2*x) + 1)
-ok       E     A           0.136s  2*exp(x)*atan(exp(x))/(exp(2*x) + 1)
-ok       E     A           0.152s  (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
-ok       E     A           0.152s  2*exp(2*x)/((x + 1)*(exp(4*x) + 1)) - atan(exp(2*x))/(x + 1)**2
-ok       E     A           0.136s  ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
-ok       E     A           0.183s  exp(x)/((exp(2*x) + 1)*(atan(exp(x)) + 2))
-ok       E     A           0.137s  -exp(-x)*atan(exp(x)) + 1/(exp(2*x) + 1)
-ok       E     A           0.152s  exp(x)*atan(exp(x))/(1 + exp(2*x))
-ok       E     A           0.226s  acos(x)*asin(x)
-ok       E     B           0.379s  (2*(3*x*(-4*x**2 + 3*x - 4) - 10*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))*(-3*x**3 + 3*x**2 - 2*x + 2) + 5*(-2*x + (-x**4 + x**3 - 2*x**2 + 1)**(3/5) - 1)*(9*x**2 - 6*x + 2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))/(10*(-3*x**3 + 3*x**2 - 2*x + 2)**(3/2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))
-ok       E     A           1.111s  (3*x**2 - 2*x + 3*(x**3 + 2)**(2/3))/((x**2 + 3)**(3/2)*(x**3 + 2)**(2/3))
-ok       E     A           1.395s  exp(x)/(sqrt(exp(x) + log(x)) + 1) - (exp(x)/2 + 1/(2*x))*exp(x)/((sqrt(exp(x) + log(x)) + 1)**2*sqrt(exp(x) + log(x)))
-ok       E     A           1.643s  exp(x)/(x + sqrt(exp(x) + log(x))) + (-(exp(x)/2 + 1/(2*x))/sqrt(exp(x) + log(x)) - 1)*exp(x)/(x + sqrt(exp(x) + log(x)))**2
-ok       E     A[abandoned]    4.055s  (exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)*sqrt(exp(x) + log(x))) - (exp(x)/2 + 1/(2*x))/(sqrt(exp(x) + log(x)) + 1)**2
-ok       E     A           2.880s  exp(x)/((exp(x) + log(x))**(1/3) + 1) - (exp(x)/3 + 1/(3*x))*(exp(x) + 1)/(((exp(x) + log(x))**(1/3) + 1)**2*(exp(x) + log(x))**(2/3))
-ok       E     A           1.677s  x*exp(x)/(sqrt(exp(x) + log(x)) + 1) - x*(exp(x)/2 + 1/(2*x))*exp(x)/((sqrt(exp(x) + log(x)) + 1)**2*sqrt(exp(x) + log(x))) + exp(x)/(sqrt(exp(x) + log(x)) + 1) + 1/x
-ok       E     B[reading]    0.222s  root(1+sqrt(x^3+1),3)
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.063s  exp(2*x)*atan(exp(x))
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.136s  (x*exp(x) + (exp(2*x) + 1)*atan(exp(x)))/(exp(2*x) + 1)
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.136s  2*exp(x)*atan(exp(x))/(exp(2*x) + 1)
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.152s  (x*exp(x)*log(x) + (exp(2*x) + 1)*atan(exp(x)))/(x*(exp(2*x) + 1))
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.152s  2*exp(2*x)/((x + 1)*(exp(4*x) + 1)) - atan(exp(2*x))/(x + 1)**2
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.136s  ((exp(2*x) + 1)*atan(exp(x)) + exp(x))*exp(x)/(exp(2*x) + 1)
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.183s  exp(x)/((exp(2*x) + 1)*(atan(exp(x)) + 2))
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.121s  -exp(-x)*atan(exp(x)) + 1/(exp(2*x) + 1)
+ok       E     D[object:gCheck_spec_hom,object:gCheck_elementary_hom]    0.136s  exp(x)*atan(exp(x))/(1 + exp(2*x))
+ok       E     D[object:Lev.spec,object:Lev.elementary]    0.205s  acos(x)*asin(x)
+ok       E     B           0.372s  (2*(3*x*(-4*x**2 + 3*x - 4) - 10*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))*(-3*x**3 + 3*x**2 - 2*x + 2) + 5*(-2*x + (-x**4 + x**3 - 2*x**2 + 1)**(3/5) - 1)*(9*x**2 - 6*x + 2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))/(10*(-3*x**3 + 3*x**2 - 2*x + 2)**(3/2)*(-x**4 + x**3 - 2*x**2 + 1)**(2/5))
+ok       E     D[object:Lev.spec,object:Lev.elementary]    1.109s  (3*x**2 - 2*x + 3*(x**3 + 2)**(2/3))/((x**2 + 3)**(3/2)*(x**3 + 2)**(2/3))
+ok       E     D[object:Lev.spec,object:Lev.elementary]    1.388s  exp(x)/(sqrt(exp(x) + log(x)) + 1) - (exp(x)/2 + 1/(2*x))*exp(x)/((sqrt(exp(x) + log(x)) + 1)**2*sqrt(exp(x) + log(x)))
+ok       E     D[object:Lev.spec,object:Lev.elementary]    1.632s  exp(x)/(x + sqrt(exp(x) + log(x))) + (-(exp(x)/2 + 1/(2*x))/sqrt(exp(x) + log(x)) - 1)*exp(x)/(x + sqrt(exp(x) + log(x)))**2
+ok       E     A           4.036s  (exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)*sqrt(exp(x) + log(x))) - (exp(x)/2 + 1/(2*x))/(sqrt(exp(x) + log(x)) + 1)**2
+ok       E     D[object:Lev.spec,object:Lev.elementary]    2.783s  exp(x)/((exp(x) + log(x))**(1/3) + 1) - (exp(x)/3 + 1/(3*x))*(exp(x) + 1)/(((exp(x) + log(x))**(1/3) + 1)**2*(exp(x) + log(x))**(2/3))
+ok       E     D[object:Lev.spec,object:Lev.elementary]    1.649s  x*exp(x)/(sqrt(exp(x) + log(x)) + 1) - x*(exp(x)/2 + 1/(2*x))*exp(x)/((sqrt(exp(x) + log(x)) + 1)**2*sqrt(exp(x) + log(x))) + exp(x)/(sqrt(exp(x) + log(x)) + 1) + 1/x
+ok       E     D[tag:decider-assumed-correct,reading:a229,reading:swapCurveParts,noanti]    0.220s  root(1+sqrt(x^3+1),3)
 classification changed against the harness before a203 (any line with the words): 0; of them counted correct before and not now: 0, now and not before: 0
 verdicts without a theorem tag or a stated reading: 0 (must be 0); verdicts under a stated unverified reading alone: 0
 vectors 18 (E 18, N 0); mode default; limit 20s; executable .lake/build/bin/rtb
 status: ok 18, wrong 0, timeout 0, no answer 0, unsupported 0, parse error 0, no verdict line 0, outside the class 0, crash 0 (return code not 0: 0; text on stderr with return code 0: 0); not ok 0
-grades of the ok answers, E: A 16, B 2, C 0, D 0, U 0
+grades of the ok answers, E: A 1, B 1, C 0, D 16, U 0
 grades of the ok answers, N: A 0, B 0, C 0, D 0, U 0 (N has no grade B)
-reasons among the ok answers (an answer can have several): abandoned 1, reading 1
+reasons among the ok answers (an answer can have several): noanti 1, object 30, reading 2, tag 1
+grades read from the grade line of the tool: 18; from the prose rules of this script (no grade line): 0
 ok 18, wrong 0, timeout(20s) 0, no answer/rejected 0
 complete certified answers: 16; elementary certified without its antiderivative: 2; certified after a change of variable made by the tool: 0
-total time of the correct answers 14.8s, slowest 4.06s ((exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)*sqrt(exp(x) + log(x))) - (exp(x)/2 + 1/(2*x))/(sqrt(exp(x) + log(x)) + 1)**2)
+total time of the correct answers 14.6s, slowest 4.04s ((exp(x)/2 + 1/(2*x))/((sqrt(exp(x) + log(x)) + 1)*sqrt(exp(x) + log(x))) - (exp(x)/2 + 1/(2*x))/(sqrt(exp(x) + log(x)) + 1)**2)

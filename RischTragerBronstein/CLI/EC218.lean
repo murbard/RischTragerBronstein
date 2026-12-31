@@ -57,7 +57,7 @@ def a218DrvText (s : String) : Option (List String) := do
   let cert :=
     if nz then
       "[certified decision: the value of the verified function Curves.MT.Front.frontDrvB " ++
-        "on the coefficients of the curve and of the integrand as typed " ++
+        "on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
         "(frontDrvBLine_sound, drv_elemU: R proposed by drvFind and checked by drvChk, " ++
         "Nu s(y) = r(y) y' De modulo the curve with y' = dTheta(y), s != 0; the curve " ++
         "with its coefficients differentiated has no root in common with the curve, " ++
@@ -68,7 +68,7 @@ def a218DrvText (s : String) : Option (List String) := do
         "exponentials and logarithms of the input and y)]"
     else
       "[certified decision: the value of the verified function Curves.MT.Front.frontDrvB " ++
-        "on the coefficients of the curve and of the integrand as typed " ++
+        "on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
         "(frontDrvBLine_cond, drv_elem: R proposed by drvFind and checked by drvChk, " ++
         "Nu s(y) = r(y) y' De modulo the curve with y' = dTheta(y), s != 0; then " ++
         "R(y) y' has an elementary integral, by the change of derivation (1/y') d/dx and " ++
@@ -118,7 +118,7 @@ def a218NKExpText (s : String) : Option (List String) := do
           "the exact test, exactTLEVSW_valid, and the witness of elMWFR, elMWFR_validE)]"]
   some ([head, if b then "elementary" else "not elementary"] ++ anti ++
     ["[certified decision: the value of the verified function Curves.MT.Front.frontNKExp " ++
-    "on the coefficients of the curve and of the integrand as typed " ++
+    "on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
     "(frontNKExpLine_sound: for every root y of the curve in every differential field " ++
     "generated over its constants by x, the exponentials and y; a single place above " ++
     "t = infinity and above t = 0, t the top exponential, nkShape, nkShape0; the power " ++
