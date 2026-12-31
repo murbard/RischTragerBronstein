@@ -68,6 +68,10 @@ open RTB.CLI
 `a223KumText` in `answerCore0`). -/
 initialize a223Typed : IO.Ref String ← IO.mkRef ""
 
+/-- (a282) Set while the sign branches of an input are answered (`answerLines`, the case `split`
+of the gate `a278Gate`): read by `answerCore`. -/
+initialize a282Branch : IO.Ref Bool ← IO.mkRef false
+
 /-- (a273) Set when an answer printed is a parse error: the exit status of `rtb` is then `2`. -/
 initialize a273ParseErr : IO.Ref Bool ← IO.mkRef false
 
@@ -1216,7 +1220,8 @@ is still running `ms` milliseconds after the start, the answer of `A` is given (
 refusal was the answer before, on an input that the deciders do not end on as typed:
 `sqrt(x + 1)*(x - 1)^(1/3)/(x^2 + 1)` with `--ref`). `true` if a computation is left running. -/
 def raceRead (ms : Nat) (limit : Bool) (A B : IO (List String × Bool)) (ms0 : Nat := 0)
-    (aEnds : Bool := false) : IO (List String × Bool) := do
+    (aEnds : Bool := false) (aNow : List String → Bool := fun _ ↦ false) :
+    IO (List String × Bool) := do
   if !limit then
     let a ← A
     if !undecided a.1 then return a
@@ -1245,7 +1250,9 @@ def raceRead (ms : Nat) (limit : Bool) (A B : IO (List String × Bool)) (ms0 : N
         if el > ms then return (b.1, true)
       else if dA then
         let a := val tA
-        if !undecided a.1 && el ≥ ms0 then return (a.1, true)
+        -- (a282) `aNow`: a decision of `A` that nothing is awaited for (`answerCore`: it has
+        -- its certified antiderivative) is taken before `ms0`
+        if !undecided a.1 && (el ≥ ms0 || aNow a.1) then return (a.1, true)
         if aEnds && undecided a.1 && el > ms then return (a.1, true)
       IO.sleep step
       if step < 20 then step := step + 1
@@ -1285,6 +1292,7 @@ def answerCore (s : String) (pre : List String) (sU : String) (preU : List Strin
     let msX := ((← IO.getEnv "RTB_MSX").bind String.toNat?).getD 5000
     let msE := ((← IO.getEnv "RTB_MSE").bind String.toNat?).getD 4000
     let srch := !nocert && (!reference || (← IO.getEnv "RTB_NOSEARCH").isNone)
+    let now282 := (← a282Branch.get) && (← IO.getEnv "RTB_NOW282") != some "0"
     raceRead msX limit
       (do
         IO.sleep 100
@@ -1301,7 +1309,15 @@ def answerCore (s : String) (pre : List String) (sU : String) (preU : List Strin
           | some none => pure (pre ++ ls, false)
           | none => pure (pre ++ ls, true)
         | none => pure (["no answer"], false))
-      core (if reference || nocert then 1000 else max msE 1)
+      core (if reference || nocert then 1000 else max msE 1) false
+      -- (a282) the wait until `msE` is for an antiderivative from the other routes: on a sign
+      -- branch of the input (`a282Branch`), when the answer of this route already has its
+      -- certified antiderivative (`a239Anti`, `Uni.NZ222.epCert_anti`), it is taken at once
+      -- (`-acsch(log(x))/x^2 - …`, answered on two sign branches since a278, waited 4 s on
+      -- each: 10.9 s; `RTB_NOW282=0` restores the wait). Not for an input as typed: there
+      -- the other routes may answer with a theorem on the parsed input, which is preferred
+      (fun (ls : List String) ↦ now282 &&
+        ls.any fun (l : String) ↦ l.startsWith "[certified antiderivative")
 
 /-- (a217) The answer lines after the readings of `a217Read1`: the readings of `a217Read2`, then
 the reading of a216 beside the input before it. -/
@@ -1363,6 +1379,13 @@ partial def answerLines (depth : Nat) (s : String) (total anti limit quickOnly r
   -- separated from zero at the sample points, for every determination of its radicals, at
   -- every root of the curve of a `where` input)
   if let some ls := a272DegText s then
+    -- (a282) refused by the interval gate for one determination of a radical: when the input
+    -- has a value on one sign branch of its one radical only (the other branch is refused by
+    -- the proved zero test), the input is that branch (`a282DeadBranch`)
+    if depth < 3 then
+      if let some (s', note) := a282DeadBranch s then
+        let (ls', late) ← answerLines (depth + 1) s' total anti limit quickOnly reference nocert
+        return (note :: ls', late)
     return (ls, false)
   -- (a272) `log(1)` evaluated to `0` before deciding (`a272Log1`): the nodes `log(1)` are free
   -- constants for the theorems (`Uni.Realizes` asks nothing of them); a `where` input with
@@ -1384,6 +1407,13 @@ partial def answerLines (depth : Nat) (s : String) (total anti limit quickOnly r
   -- (`RTB_FORMAL278` set: an input without a real interval is answered as a formal expression
   -- when its square roots are independent, `a278FormalOK`; the default is the refusal)
   let formal278 := (← IO.getEnv "RTB_FORMAL278").isSome
+  -- (a282) `sqrt(1 - cos(v)^2)`, `sqrt(1 - sin(v)^2)` (also from `asin`, `acos` of a sine or
+  -- cosine): the radicand written as the square `sin(v)^2`, `cos(v)^2` (`a282TrigSqPre`); the
+  -- gate below then answers the read input on the two sign branches (it refused the input)
+  if depth < 3 then
+    if let some (s', note) := a282TrigSqPre s then
+      let (ls, late) ← answerLines depth s' total anti limit quickOnly reference nocert
+      return (note :: ls, late)
   match (if depth < 3 then a278Gate s formal278 else G278.pass) with
   | .refuse ls => return (ls, false)
   | .rewrite s' note =>
@@ -1394,10 +1424,13 @@ partial def answerLines (depth : Nat) (s : String) (total anti limit quickOnly r
   | .split note brs =>
     let mut late := false
     let mut out : List (String × List String) := []
+    let was282 ← a282Branch.get
+    a282Branch.set true
     for (c, sb) in brs do
       let (ls, l) ← answerLines (depth + 1) sb total anti limit quickOnly reference nocert
       out := out ++ [(c, ls)]
       late := late || l
+    a282Branch.set was282
     return (a278Combine note out, late)
   | .pass =>
   -- (a236) the test of the total class, started beside the answer (`a236Start`)

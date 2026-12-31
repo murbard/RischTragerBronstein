@@ -524,3 +524,71 @@ M | (sqrt((x-1)/(x-2))*(x-2) + sqrt((x-1)*(x-2)))*exp(x)/x
 M | (sqrt(sin(x)^2*cos(x)) - sin(x)*sqrt(cos(x)))*cos(x)^(1/3)/sin(x)
 M | (sqrt(sin(x)^2*cos(x)) + sin(x)*sqrt(cos(x)))*cos(x)^(1/3)/sin(x)
 M | (sqrt((x-8)^2) + x - 8)*exp(x^2)*sqrt(x-7)
+# a282
+E | sqrt(1 - cos(x)^2)
+N | sqrt(1 - cos(x)^2)*exp(x^2)/sin(x)
+M | (sqrt(1 - cos(x)^2) - sin(x))*exp(x^2)
+M | (sqrt(1 - sin(x)^2) + cos(x))*exp(x^2)/cos(x)
+E | -sin(x + 1)/(1 - cos(x + 1)**2)**(3/2)
+E | -sin(x + 1)*cos(x + 1)**2/(-sqrt(1 - cos(x + 1)**2)*cos(x + 1)**2 + sqrt(1 - cos(x + 1)**2)) - sin(x + 1)/sqrt(1 - cos(x + 1)**2)
+E | 3*x**2*exp(x)/(x**6 - 2*x**4 + 2*x**3 + x**2 - 2*x + 2) + exp(x)*asin(sin(x + 1)) + exp(x)*atan(x**3 - x + 1) - exp(x)/(x**6 - 2*x**4 + 2*x**3 + x**2 - 2*x + 2) + exp(x)*cos(x + 1)/sqrt(1 - sin(x + 1)**2)
+M | exp(x^2)*asin(sin(x))
+E | sqrt(1 - sin(2*x)^2)/cos(2*x)
+N | exp(x^2)*sqrt(1 - sin(x)^2)/cos(x)
+E | acos(cos(x))
+M | exp(x^2)*(acos(cos(x)) - x)
+M | (asin(sin(x)) - x)*exp(x^2)
+M | (asin(sin(x)) - x)/log(x)
+M | exp(x)*asin(sin(x))/x
+M | (asin(sin(x)) - x)*sin(x)/x
+M | (acos(cos(x)) - x)*cos(x)/x
+E | exp(x)*(asin(sin(x)) - x)
+E | asin(sin(x))/x
+N | x**(7/3)/(1 + 3/x)**(1/6)
+N | 1/(x^(1/3)*(1 - 2/x)^(1/4))
+E | (1 + 1/x)^(1/2)/x^2
+M | (sqrt((x-1)/(x-2))*(x-2) - sqrt((x-1)*(x-2)))*exp(x)/x
+E | sqrt((x + 3)/x)*x
+E | (sqrt(x^2/(x+3)^2)*(x+3) - x)*exp(x^2)
+M | (sqrt(x^2/(x+3)^2)*(x+3) - x)*exp(x^2)/x
+M | (sqrt((-x^2)/(-(x+3)^2))*(x+3) - x)*exp(x^2)/x
+E | ((x^3/(x+3)^3)^(1/6) - sqrt(x/(x+3)))*exp(x^2)
+E | ((x/(x+3))^(1/6)*(x/(x+3))^(1/6) - (x/(x+3))^(1/3))*exp(x^2)
+M | (((x/(x+3))^(1/6))^3 - sqrt(x*(x+3))/(x+3))*exp(x^2)
+N | exp(x^2)*x^(1/3)/(1 + 3/x)^(1/6)
+E | 1/(sqrt(x^2)+x)
+N | exp(x^2)/(sqrt(x^2)+x)
+N | exp(x^2)/(sqrt((x-100)^2)-x+100)
+E | 1/(sqrt(x^2)+x) + exp(x^2)*(sqrt(x^2)-x)
+N | exp(x^2)/(sqrt(x^2)-x)
+REJECT | 1/((sqrt(x^2)+x)*(sqrt(x^2)-x))
+N | log(sqrt(x^2)+x)*exp(x^2)
+E | (sqrt(x^2) - x)/(sqrt(x^2) + x)
+N | exp(x^2)*sqrt(x^2)/x + 1/(sqrt(x^2)+x)
+E | 1/(sqrt(x^2)+x+1)
+REJECT | 1/(sqrt(x^4)-x^2)
+N | exp(x^2)/(sqrt(x^2-2*x+1)+x-1)
+N | exp(x^2)/(root(x^2,4)^2-x)
+E | (3*log(5*x^17) + 2)^19*(11*log(13*x^23) + 7)
+E | x^2*(3*log(5*x^17) + 2)^19*(11*log(13*x^23) + 7)
+N | log(5*x^17)/log(13*x^23)
+E | log(4*x^2)/log(2*x)
+E | log(4*x^2)/log(-2*x)
+E | (log(9*x^2) - 2*log(3*x))*exp(x^2)
+E | (log(9*x^2) - 2*log(-3*x))*exp(x^2)
+N | (log(9*x^2) - log(3*x))*exp(x^2)
+N | (3*log(5*x^17) + 2)/(11*log(13*x^23) + 7)
+E | log(5*(x+1)^3)*log(7*(x+1)^2)
+N | log(2*(x+1)^3)/log(3*(x+1)^2)
+E | log(8*x^3)/log(2*x)
+E | log((2*x)^2)/log(2*x)
+N | exp(x^2)*log(4*x^2)/log(2*x)
+N | exp(x^2)*log(5*x^2)/log(25*x^4)
+N | 2^(x+x*log(2)/1000000000000)*2^(-x)/x
+N | exp(log(2)*x+log(2)^2*x/1000000000000)*2^(-x)/x
+E | x^100000000
+E | x^100000000*exp(x)
+E | sin(x)^100000000
+E | x^(-100000000)*log(x)
+E | (x+1)^(1/100000000)
+E | exp(x^2)*x^20001/x^20000

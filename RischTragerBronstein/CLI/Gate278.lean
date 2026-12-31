@@ -1,5 +1,6 @@
 import RischTragerBronstein.CLI.Where256
 import RischTragerBronstein.CLI.RadSign
+import RischTragerBronstein.CLI.Gate272
 import RischTragerBronstein.Algebraic.PowCert278
 
 /-!
@@ -392,7 +393,9 @@ def PE.a278Pure (F : Fr278) (k : ℕ) : PE → Option PE
   | .mul a b => do pure (.mul (← a.a278Pure F k) (← b.a278Pure F k))
   | .neg a => do pure (.neg (← a.a278Pure F k))
   | .inv a => do pure (.inv (← a.a278Pure F k))
-  | .exp u => if k == 0 then (a278Mult F.eb u).map fun (m : ℤ) ↦ PE.x.a278ZPow m else none
+  -- (a282) not a power over 10000 (`PE.powMax282`)
+  | .exp u => if k == 0 then (a278Mult F.eb u).bind fun (m : ℤ) ↦
+      if m.natAbs ≤ 10000 then some (PE.x.a278ZPow m) else none else none
   | .log v => if k == 1 && F.lg == some v then some .x else none
   | .atan v => if k == 2 && F.atn == some v then some .x else none
   | .sin _ | .cos _ | .root _ _ => none
@@ -800,6 +803,113 @@ def a278Gate (s : String) (formal : Bool := false) : G278 :=
           " (the other signs on the other branches)" ++ knTxt ++
           ": the input is answered on each branch, as the input with the radical replaced " ++
           "by its value there") brs
+
+/-- (a282) `1 − cos(v)²` written `sin(v)²` and `1 − sin(v)²` written `cos(v)²`, everywhere in a
+tree (the shapes `1 + −(f·f)` of the parser: `1 - cos(v)^2`, and the radicand of `asin`, `acos`
+of a sine or cosine). -/
+def PE.a282Pyth : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b =>
+    let dflt : PE := .add a.a282Pyth b.a282Pyth
+    match a, b with
+    | .num q, .neg (.mul f g) =>
+      if q = 1 && f == g then
+        match f with
+        | .cos v => .mul (.sin v.a282Pyth) (.sin v.a282Pyth)
+        | .sin v => .mul (.cos v.a282Pyth) (.cos v.a282Pyth)
+        | _ => dflt
+      else dflt
+    | _, _ => dflt
+  | .mul a b => .mul a.a282Pyth b.a282Pyth
+  | .neg a => .neg a.a282Pyth
+  | .inv a => .inv a.a282Pyth
+  | .exp a => .exp a.a282Pyth
+  | .log a => .log a.a282Pyth
+  | .root n a => .root n a.a282Pyth
+  | .sin a => .sin a.a282Pyth
+  | .cos a => .cos a.a282Pyth
+  | .atan a => .atan a.a282Pyth
+
+/-- (a282) `PE.a282Pyth` under the radicals of even index only. -/
+def PE.a282TrigSq : PE → PE
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add a.a282TrigSq b.a282TrigSq
+  | .mul a b => .mul a.a282TrigSq b.a282TrigSq
+  | .neg a => .neg a.a282TrigSq
+  | .inv a => .inv a.a282TrigSq
+  | .exp a => .exp a.a282TrigSq
+  | .log a => .log a.a282TrigSq
+  | .root n a => if n % 2 == 0 then .root n a.a282Pyth else .root n a.a282TrigSq
+  | .sin a => .sin a.a282TrigSq
+  | .cos a => .cos a.a282TrigSq
+  | .atan a => .atan a.a282TrigSq
+
+/-- (a282) **The Pythagorean identity under the radicals of even index**, before the gate:
+`sqrt(1 - cos(v)^2)` is `sqrt(sin(v)^2) = |sin(v)|`, which the gate then reads on the two
+branches `sin(v) > 0`, `sin(v) < 0` as it does for a square typed as such (it refused these
+inputs: "radicals not found independent: the radicand may be a square"; the three vectors
+of `tests/regressed.txt` with `sqrt(1 - cos(x+1)^2)`, `sqrt(1 - sin(x+1)^2)` and
+`asin(sin(x+1))`, whose labels were those of the reading `sqrt(1 - sin^2) = cos`, right on the
+intervals where the cosine is positive only). The identity `sin² + cos² = 1` holds at every
+real (and complex) point (`Real.sin_sq_add_cos_sq`); it is applied to the parsed tree by this
+function, which no theorem covers: the read input is printed and parsed back, and the tree
+read must be the tree computed or have the values of the input at the sample points
+(`peGuard`; the printer and the parser group products differently); `none` otherwise, and for
+an input without such a radicand or with `where`. -/
+def a282TrigSqPre (s : String) : Option (String × String) :=
+  if (s.splitOn " where ").length != 1 then none
+  else
+    match parse s with
+    | .error _ => none
+    | .ok p =>
+      let q := p.a282TrigSq
+      if q == p then none
+      else
+        let s' := q.str
+        match parse s' with
+        | .ok q' =>
+          if q' == q || peGuard p q' then
+            some (s', "read as " ++ s' ++ ": under the radicals of even index 1 - cos(v)^2 " ++
+              "is written sin(v)^2 and 1 - sin(v)^2 is written cos(v)^2 (the identity " ++
+              "sin^2 + cos^2 = 1 of the real functions, Real.sin_sq_add_cos_sq, applied to " ++
+              "the parsed tree by unverified code; the radical of the square is then read as " ++
+              "an absolute value by the gate of a278, on each sign branch; the text printed " ++
+              "here, parsed back, is the tree computed or has the values of the input at " ++
+              "sample points); the answer below is the answer for the read expression")
+          else none
+        | .error _ => none
+
+/-- (a282) **An input that has a value on one sign branch of its radical only** (the
+over-refusals of a272's interval gate: `1/(sqrt(x^2) + x)`, `exp(x^2)/(sqrt(x^2) + x)`,
+`exp(x^2)/(sqrt((x-100)^2) - x + 100)`: the denominator is identically zero for one value of
+the radical, and the interval gate, which tests every determination, refused the input). When
+exactly one radical of the input is read on a branch by certificate (`radSignBoth`: the input
+with the radical replaced by its value where `c > 0`, and where `c < 0`), the typed input is
+not refused by the proved tests (`a260Why`), one of the two inputs is refused by the PROVED
+test (`a260Why`: a division by, or the logarithm of, an expression that is identically zero,
+`Uni.Deg.invZero_spec`, `logZero_no_model`), and the other passes both the proved tests and
+the interval gate (`a272Why`): the real function of the input exists only on the branch of the
+second, where it is that expression. The read input and the note; the verdict of the read
+input is then the verdict of the input (its whole real domain is that branch). -/
+def a282DeadBranch (s : String) : Option (String × String) := do
+  if (s.splitOn " where ").length != 1 then none
+  let p ← (parse s).toOption
+  if (a260Why p).isSome then none
+  let (sP, sN, cp, cn, rd) ← radSignBoth s
+  let pP ← (parse sP).toOption
+  let pN ← (parse sN).toOption
+  let note (sA cA sD cD w : String) : String :=
+    "read as " ++ sA ++ " where " ++ cA ++ " (" ++ rd ++ " where " ++ cp ++ ", the opposite " ++
+    "where " ++ cn ++ ": the sign by the certificate of a255, RealSign.posCert_spec, applied " ++
+    "by unverified code); where " ++ cD ++ " the input is " ++ sD ++ ", which has no value " ++
+    "at any point: " ++ w ++ "; the real function of the input is defined only where " ++ cA ++
+    ", and the answer below, for the read expression, is the answer for the input"
+  match a260Why pP, a260Why pN with
+  | none, some w => if (a272Why sP).isNone then some (sP, note sP cp sN cn w) else none
+  | some w, none => if (a272Why sN).isNone then some (sN, note sN cn sP cp w) else none
+  | _, _ => none
 
 /-- (a278) The gate for an input read from a `where` curve (the integrand with an expression
 of `y`): the read input, with a note, or a refusal. A reading that needs two branches is

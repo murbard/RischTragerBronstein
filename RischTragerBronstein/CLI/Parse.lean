@@ -1,6 +1,8 @@
 import RischTragerBronstein.Computable.RealSign
 import RischTragerBronstein.CLI.Verdict259
 import RischTragerBronstein.CLI.Grade273
+import RischTragerBronstein.CLI.Tower285
+import RischTragerBronstein.CLI.TowerRad285
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedBudget
 import RischTragerBronstein.Mixed.UnifiedConicPt
@@ -315,6 +317,7 @@ import RischTragerBronstein.Mixed.CstFactorRead
 import RischTragerBronstein.Mixed.ConstFactor258
 import RischTragerBronstein.Mixed.FracPowGen
 import RischTragerBronstein.Mixed.GermEq183
+import RischTragerBronstein.Mixed.MonoRead282
 import RischTragerBronstein.Mixed.ExactSplit183
 import RischTragerBronstein.Mixed.WhereCurve183
 import RischTragerBronstein.Mixed.FrontNK183
@@ -499,6 +502,27 @@ def PE.qpow (a : PE) (q : ℚ) : PE :=
   let b : PE := if q.den = 1 then a else .root q.den a
   if 0 ≤ q.num then b.npow q.num.toNat else .inv (b.npow (-q.num).toNat)
 
+/-- (a282) The largest integer exponent written out as a product by `PE.npow` when the exponent
+is a number of the input or the ratio of two exponents of the input. `PE.npow a k` is a chain of
+`k` multiplications, built and then read by structural recursion: with `k` in the hundreds of
+millions the thread overflows its stack (`2^(x+x*log(2)/1000000000000)*2^(-x)/x` aborted in
+`PE.expSubst → PE.qpow → PE.npow`), and from ten thousand on no route answers within the time
+limit. Above the bound the parser refuses the input and the rewritings of exponentials as
+powers of a generator do not apply. -/
+def PE.powMax282 : ℕ := 10000
+
+/-- (a282) The largest index of a radical read by the parser (`a^(p/q)` with `q` over the bound
+is refused: the index is carried to powers and degrees further on). -/
+def PE.rootMax282 : ℕ := 100000
+
+/-- (a282) The refusal of the parser for an exponent over the bounds, `none` when within. -/
+def PE.powBig282 (q : ℚ) : Option String :=
+  if q.num.natAbs > PE.powMax282 then
+    some s!"the exponent {q.num}/{q.den} is too large: an integer power is written out as a product, at most {PE.powMax282} factors"
+  else if q.den > PE.rootMax282 then
+    some s!"the exponent {q.num}/{q.den} is too large: the index of a radical is at most {PE.rootMax282}"
+  else none
+
 /-- The function names. -/
 def fnNames : List String :=
   ["exp", "log", "ln", "sqrt", "cbrt", "root", "sin", "cos", "tan", "cot", "sec", "csc",
@@ -661,7 +685,11 @@ partial def pPower : P PE := do
     -- `e^a` is `exp(a)`
     if a = PE.exp (.num 1) then return .exp e
     match e.const? with
-    | some q => return a.qpow q
+    | some q =>
+      -- (a282) no chain of over `PE.powMax282` multiplications
+      match PE.powBig282 q with
+      | some m => throw m
+      | none => return a.qpow q
     | none => return .exp (.mul e (.log a))
   | _ => return a
 
@@ -711,6 +739,8 @@ partial def pAtom : P PE := do
         | some (.num q) =>
           skip
           let a ← pFnArg
+          -- (a282) no chain of over `PE.powMax282` multiplications
+          if let some m := PE.powBig282 q then throw m
           if neg then
             if q = 1 then
               match invName s with
@@ -1439,7 +1469,8 @@ def PE.expSubst (q0 : ℚ) : PE → Option PE
   | .exp a => do
     let c ← a.linCoeff?
     let k := c / q0
-    if k.den = 1 then pure (PE.qpow .x k) else none
+    -- (a282) not a power over `PE.powMax282`
+    if k.den = 1 ∧ k.num.natAbs ≤ PE.powMax282 then pure (PE.qpow .x k) else none
   | .sin _ | .cos _ | .atan _ => none
 
 /-- Write every `exp(c x)` as a power of the common generator `exp(q₀ x)`. -/
@@ -1467,6 +1498,15 @@ def PE.normExp (p : PE) : PE :=
   match p.expArgs.filterMap PE.linCoeff? with
   | c :: d :: cs => PE.normExpWith ((d :: cs).foldl qgcdRat (if c < 0 then -c else c)) p
   | _ => p
+
+/-- (a282) `PE.normExp` would write an exponential as a power over `PE.powMax282` of the
+generator (the same common measure as `PE.normExp`). -/
+def PE.a282ExpBig (p : PE) : Bool :=
+  match p.expArgs.filterMap PE.linCoeff? with
+  | c :: d :: cs =>
+    let q0 := (d :: cs).foldl qgcdRat (if c < 0 then -c else c)
+    (c :: d :: cs).any fun (e : ℚ) ↦ decide ((e / q0).num.natAbs > PE.powMax282)
+  | _ => false
 
 /-- The substitution `u = exp(q₀ x)`: `q₀` and the integrand in `u` (with `dx = du/(q₀ u)`). -/
 def PE.expSub? (p : PE) : Option (ℚ × PE) := do
@@ -5461,7 +5501,7 @@ def PE.expX : PE → PE
   | .exp a =>
     match a.linCoeff? with
     | some k =>
-      if k.den = 1 ∧ k ≠ 1 then
+      if k.den = 1 ∧ k ≠ 1 ∧ k.num.natAbs ≤ PE.powMax282 then
         (if 0 ≤ k.num then (PE.exp .x).npow k.num.toNat
           else .inv ((PE.exp .x).npow (-k.num).toNat))
       else .exp a
@@ -5709,6 +5749,21 @@ formulas). -/
 def meTrig (u : ME) (k : ℕ) : ME × ME :=
   (meRF u (trigRF k).1, meRF u (trigRF k).2)
 
+/-- (a285) The tree of an input for `GenAnti.T285` (the same constructors). -/
+def PE.toPX : PE → GenAnti.T285.PX
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add (PE.toPX a) (PE.toPX b)
+  | .mul a b => .mul (PE.toPX a) (PE.toPX b)
+  | .neg a => .neg (PE.toPX a)
+  | .inv a => .inv (PE.toPX a)
+  | .exp a => .exp (PE.toPX a)
+  | .log a => .log (PE.toPX a)
+  | .root n a => .root n (PE.toPX a)
+  | .sin a => .sin (PE.toPX a)
+  | .cos a => .cos (PE.toPX a)
+  | .atan a => .atan (PE.toPX a)
+
 open GenAnti in
 /-- `tᵏ` for an integer `k`. -/
 def mePowZ (t : ME) (k : ℤ) : ME :=
@@ -5736,8 +5791,11 @@ def PE.toMEet : PE → Option ME
 open GenAnti in
 /-- **A checked antiderivative of `∑ P(x) exp(a x) cos(b x) + Q(x) exp(a x) sin(b x)`**
 (`P`, `Q` polynomials, `a`, `b` integers): each `C(x) e^{λx}`, `λ = a + b i`, is integrated by
-`e^{λx} ∑ⱼ (−1)ʲ C⁽ʲ⁾/λʲ⁺¹` over `ℚ(i)` and the real form is checked in the tower. -/
-def expTrigAnti (p0 : PE) : Option (List String) := do
+`e^{λx} ∑ⱼ (−1)ʲ C⁽ʲ⁾/λʲ⁺¹` over `ℚ(i)` and the real form is checked in the tower.
+(a285) `direct`: `p0` is the integrand that the caller prints on the line above; then the tags
+are those of a proved reading when the checkers of `GenAnti.T285.cert_real` pass (`a285Cert` on
+the tower `x`, `eˣ`, `tan(x/2)`), run after `gCheck` has accepted the candidate. -/
+def expTrigAntiG (p0 : PE) (direct : Bool) : Option (List String) := do
   if p0.trigArgs.isEmpty then none
   let e ← p0.toMEet
   if !meGuard p0 (fun t ↦ some [CF.ofF t, CF.ofF (Float.exp t), CF.ofF (Float.tan (t / 2))]) e then
@@ -5785,8 +5843,18 @@ def expTrigAnti (p0 : PE) : Option (List String) := do
   let c := cTan 2 (.atom 0) (cExp 1 (.atom 0) cBase)
   if gCheck c.O c.atom ⟨v, [], []⟩ e then
     pure (["elementary; antiderivative:", "  " ++ " + ".intercalate (pieces.map (·.2))] ++
-      a276Tags)
+      (match (if direct then a285Cert [(2, .uT .x [0, 1] (.atom 0)), (1, .eT (.atom 0))]
+          p0.toPX e ⟨v, [], []⟩ else none) with
+        | some t => a273Proved a285Thm :: a285Tags t
+        | none => a276Tags))
   else none
+
+/-- `expTrigAntiG` for an expression that is not the integrand printed by the caller: the tags
+of a276. -/
+def expTrigAnti (p0 : PE) : Option (List String) := expTrigAntiG p0 false
+
+/-- (a285) `expTrigAntiG` for the integrand that the caller prints on the line above. -/
+def expTrigAntiP (p0 : PE) : Option (List String) := expTrigAntiG p0 true
 
 /-! ### A generic candidate search in a tower without radicals
 
@@ -6517,9 +6585,52 @@ def towerPropU (p0 : PE) (nMax : ℕ := 1000) : Option (Uni.UE × List (ℚ × U
   pure (F, Ls)
 
 open GenAnti in
+/-- (a285) **The point at which the reading of `towerAnti` is proved**: the tower `tw` of
+`towerOf` with the subtrees of its generators, handed to the checkers of
+`GenAnti.T285.cert_real` (`a285Cert`, `CLI/Tower285.lean`). Whatever is assembled here, a value
+`some t` is a value of `a285Cert` on the tree of `p0` (`a285Cert_spec`). No radicals. -/
+def a285Point (p0 : PE) (tw : Tw) (A : GAnti) : Option ℚ := do
+  let targs := p0.trigArgs
+  let tbase : PE := if targs.all (fun (a : PE) ↦ (intMult a).isSome) then .x else targs.headD .x
+  if tw.gens.length ≠ tw.tab.length then none
+  let gens ← (tw.gens.zip tw.tab).mapM fun (kgc : (ℕ × TGen) × (PE × ℕ)) ↦
+    if kgc.1.1 ≠ kgc.2.2 then none else
+    match kgc.1.2 with
+    | .prim false g => some (kgc.1.1, kgc.2.1.toPX, TG.log g)
+    | .prim true g => some (kgc.1.1, kgc.2.1.toPX, TG.atan g)
+    | .exp g => some (kgc.1.1, kgc.2.1.toPX, TG.exp g)
+    | .rad _ _ => none
+  let ds ← a285Ents (if tw.hasL then p0.constLogs.head? else none) tw.eArg tw.iU tbase.toPX gens
+  a285Cert ds p0.toPX tw.e A
+
+open GenAnti in
+/-- (a285, second part) `a285Point` for a tower with radicals: the checkers of
+`GenAnti.R285.cert_realR` (`a285CertR`, `CLI/TowerRad285.lean`). A radical generator is handed
+over with its subtree `root n a`; the checkers accept prime degrees and radicands that are
+squarefree polynomials of positive degree in one atom added after the radical before it, at
+a rational point where every radicand is positive. -/
+def a285PointR (p0 : PE) (tw : Tw) (A : GAnti) : Option ℚ := do
+  let targs := p0.trigArgs
+  let tbase : PE := if targs.all (fun (a : PE) ↦ (intMult a).isSome) then .x else targs.headD .x
+  if tw.gens.length ≠ tw.tab.length then none
+  let gens ← (tw.gens.zip tw.tab).mapM fun (kgc : (ℕ × TGen) × (PE × ℕ)) ↦
+    if kgc.1.1 ≠ kgc.2.2 then none else
+    match kgc.1.2 with
+    | .prim false g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.log g))
+    | .prim true g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.atan g))
+    | .exp g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.exp g))
+    | .rad n g => some (kgc.1.1, GenAnti.R285.EntR.rad kgc.2.1.toPX n g)
+  let ds ← a285EntsR (if tw.hasL then p0.constLogs.head? else none) tw.eArg tw.iU tbase.toPX gens
+  a285CertR ds p0.toPX tw.e A
+
+open GenAnti in
 /-- **The search**: `∑ qᵢ mᵢ + ∑ cⱼ log uⱼ` by linear algebra modulo a prime at random points
-(the generators are independent variables there), rational reconstruction, then `gCheck`. -/
-def towerAnti (p0 : PE) : Option (List String) := do
+(the generators are independent variables there), rational reconstruction, then `gCheck`.
+(a285) `direct`: `p0` is the integrand that the caller prints on the line above; then the
+answer of a tower without radicals carries the tags of a proved reading when the checkers of
+`GenAnti.T285.cert_real` pass (`a285Point`); they run after `gCheck` has accepted the candidate
+and only the tags depend on them. -/
+def towerAntiG (p0 : PE) (direct : Bool) : Option (List String) := do
   let tw ← towerOf p0
   let dens := (meDens tw.e).filter fun (d : ME) ↦ (evME [] d).isNone
   let denF : List (ME × String) := [(ME.cst 1, "")] ++ (dens.take 2).zipIdx.flatMap
@@ -6671,9 +6782,23 @@ def towerAnti (p0 : PE) : Option (List String) := do
           else if tw.eArg.isSome then " (T = exp(x))" else "") ++ ":",
       "  " ++ (if strs.isEmpty then "0" else used)] ++
       (if defs.isEmpty then [] else ["  where " ++ ", ".intercalate defs]) ++
-      (if rads.isEmpty then a276Tags
-        else ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]))
+      (if rads.isEmpty then
+          match (if direct then a285Point p0 tw ⟨v, lg, rsG⟩ else none) with
+          | some t => a273Proved a285Thm :: a285Tags t
+          | none => a276Tags
+        else
+          match (if direct then a285PointR p0 tw ⟨v, lg, rsG⟩ else none) with
+          | some t => a273Proved a285ThmR :: a285TagsR t
+          | none =>
+            ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]))
   else none
+
+/-- `towerAntiG` for an expression that is not the integrand printed by the caller (a
+substituted integrand): the tags of a276. -/
+def towerAnti (p0 : PE) : Option (List String) := towerAntiG p0 false
+
+/-- (a285) `towerAntiG` for the integrand that the caller prints on the line above. -/
+def towerAntiP (p0 : PE) : Option (List String) := towerAntiG p0 true
 
 /-- (a155) `Uni.UE` as `PE` (`ueToPE`, for the routes before its definition). -/
 def a155ToPE : Uni.UE → PE
@@ -7559,6 +7684,11 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
       match (if d = 0 then radTAnti p0 else none) with
       | some r => ("integrand = " ++ p0.str) :: r
       | none =>
+      -- (a282) refused when a power of the generator would be over `PE.powMax282`
+      if (PE.mul p (.root n a)).a282ExpBig then
+        ["integrand = " ++ p0.str, "unsupported: two exponentials of the integrand have " ++
+          "exponents in a ratio over 10000; they are not written as powers of one generator"]
+      else
       -- commensurable exponentials become powers of one generator
       let pn := (PE.mul p (.root n a)).normExp
       -- (a259) when the exponentials were rewritten (`normExp`), the theorem is named with
@@ -8331,7 +8461,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) (inp : Bool
   let outside (why : String) : List String :=
     ["outside the class of the total integrators: " ++ why]
   match (if anti then none else ((primRadAnti p0).orElse fun _ ↦
-      if (trigAnti p0).isSome then none else expTrigAnti p0).orElse fun _ ↦ a170ExAnti p0) with
+      if (trigAnti p0).isSome then none else expTrigAntiP p0).orElse fun _ ↦ a170ExAnti p0) with
   | some r => ("integrand = " ++ p0.str) :: r
   | none =>
   -- algebraic constants in a rational function of `x`
@@ -8400,7 +8530,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) (inp : Bool
     match dec with
     | some (ls, false) => ls
     | _ =>
-    match ((trigAnti p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ towerAnti p0 with
+    match ((trigAnti p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ towerAntiP p0 with
     | some r => ("integrand = " ++ p0.str) :: r
     | none =>
       match dec with
@@ -8448,7 +8578,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) (inp : Bool
           match dec with
           | some (ls, false) => ls
           | _ =>
-          match towerAnti p0 with
+          match towerAntiP p0 with
           | some r => ("integrand = " ++ p0.str) :: r
           | none =>
             match dec with
@@ -8968,7 +9098,7 @@ def totalText (s : String) (anti : Bool := false) (quick : Bool := false) : List
     if !anti ∧ (r.any (fun (l : String) ↦ l.startsWith "outside the class") ∨
         (!r.contains "not elementary" ∧ !hasAnti)) then
       match ((torsAnti p0).orElse fun _ ↦ paramAnti p0).orElse fun _ ↦
-          (towerAnti p0).map fun a ↦ ("integrand = " ++ p0.str) :: a with
+          (towerAntiP p0).map fun a ↦ ("integrand = " ++ p0.str) :: a with
       | some a => a
       | none => r
     else r
@@ -9046,13 +9176,13 @@ def integrateCore (p0 : PE) (inp : Bool := false) : List String :=
     -- nodes) it spends the time limit as well
     match (a156BigGate p0).map fun (ls : List String) ↦ ls.getLastD "" with
     | some why =>
-      match (if p0.a156Size ≤ 2500 then towerAnti p0 else none) with
+      match (if p0.a156Size ≤ 2500 then towerAntiP p0 else none) with
       | some a => ("integrand = " ++ p0.str) :: a
       | none => ["integrand = " ++ p0.str, "unsupported: " ++ why]
     | none =>
     -- checked antiderivatives in a tower over a conic or exact quotient over primitives first
     match ((primRadAnti p0).orElse fun _ ↦
-        if (trigAnti p0).isSome then none else expTrigAnti p0).orElse fun _ ↦ a170ExAnti p0 with
+        if (trigAnti p0).isSome then none else expTrigAntiP p0).orElse fun _ ↦ a170ExAnti p0 with
     | some r => ("integrand = " ++ p0.str) :: r
     | none =>
     -- (a171) trigonometric radicals decided directly by sin/cos/tan substitution before half-angle
@@ -9106,7 +9236,7 @@ def integrateCore (p0 : PE) (inp : Bool := false) : List String :=
           | some (_, den) =>
             if n ≥ 3 ∧ CPoly.trim den ≠ [1] ∧ p0.expArgs.isEmpty ∧ p0.logArgs.isEmpty ∧
                 p0.trigArgs.isEmpty ∧ p0.atanArgs.isEmpty then
-              ((towerAnti p0).map fun (a : List String) ↦ ("integrand = " ++ p0.str) :: a).orElse
+              ((towerAntiP p0).map fun (a : List String) ↦ ("integrand = " ++ p0.str) :: a).orElse
                 fun _ ↦ ratSplitDecide p0
             else none
           | none => none
@@ -9179,7 +9309,7 @@ def integrateCore (p0 : PE) (inp : Bool := false) : List String :=
             l.startsWith "[certified antiderivative") then r
       else match (if a164NoAnti p0 r then none else ((torsAnti p0).orElse fun _ ↦
           paramAnti p0).orElse fun _ ↦
-          (towerAnti p0).map fun a ↦ ("integrand = " ++ p0.str) :: a) with
+          (towerAntiP p0).map fun a ↦ ("integrand = " ++ p0.str) :: a) with
         | some a => a
         | none =>
           -- last resort: the slow decision for a denominator mixing sines or cosines with a
@@ -10031,11 +10161,13 @@ def PE.powRw (bases : List (PE × CPoly ℚ)) : PE → PE
     | some (A, B) =>
       let c := A.getD 0 0
       let A1 := nonConstP A
+      -- (a282) not a power over `PE.powMax282`
+      if c.num.natAbs > PE.powMax282 then .exp (PE.powRw bases a) else
       let pw := B.qpow c
       if A1 = [] then pw else
       match (bases.find? fun bb ↦ bb.1 == B).bind fun bb ↦ (polyRatio bb.2 A1).map (bb.2, ·) with
       | some (b0, k) =>
-        if k.den ≠ 1 then .exp (PE.powRw bases a) else
+        if k.den ≠ 1 ∨ k.num.natAbs > PE.powMax282 then .exp (PE.powRw bases a) else
         let E0 : PE := .exp (.mul (PE.ofPoly b0) (.log B))
         let ek : PE := if 0 ≤ k.num then E0.npow k.num.toNat else .inv (E0.npow (-k.num).toNat)
         if c = 0 then ek else .mul ek pw
@@ -14131,7 +14263,8 @@ def PE.a178ExpPow (bs : CPoly ℚ) : PE → PE
   | .exp a =>
     match a.polyArgC?.bind (polyRatio bs) with
     | some k =>
-      if k.den = 1 ∧ 2 ≤ k.num then PE.npow (.exp (PE.ofPoly bs)) k.num.toNat
+      if k.den = 1 ∧ k.num.natAbs > PE.powMax282 then .exp a
+      else if k.den = 1 ∧ 2 ≤ k.num then PE.npow (.exp (PE.ofPoly bs)) k.num.toNat
       else if k.den = 1 ∧ k.num ≤ -1 then .inv (PE.npow (.exp (PE.ofPoly bs)) (-k.num).toNat)
       else .exp a
     | none => .exp (a.a178ExpPow bs)
@@ -18475,6 +18608,16 @@ def a169Lam3Text (p : PE) : Option (List String) := do
       "reading Uni.RM.lam3Read_real (uokl3_real), Lam3Hyp " ++
       schanuelBy "Uni.RM.lam3Hyp_real, Uni.lam3_transc_real" ++ "]" ++ goodLine [] e2]
 
+/-- (a282) **The monomial reading as a theorem about the functions**: a rational point `z₀` at
+which the checker `Uni.MR282.monoChk` passes for the reading `e2` of `ue` over the base `b`,
+when `e2` is the reading `Uni.MR282.monoRead` of the proposal `Uni.MR282.monoFind` (the first
+logarithm whose argument is `c₁ B^k₁` structurally). Then the input and the reading have the
+same function near `z₀` and an elementary integral together (`Uni.MR282.monoRead_hei`). -/
+def a282MonoPt (ue : Uni.UE) (b : ℚ) (e2 : Uni.UE) : Option ℚ := do
+  let (B, a₁, c₁, k₁) ← Uni.MR282.monoFind ue
+  if Uni.MR282.monoRead B a₁ c₁ k₁ b ue != e2 then none
+  a228Find ue fun (t : ℚ) ↦ Uni.MR282.monoChk t B a₁ c₁ k₁ b ue
+
 /-- (a158) **Two constant logarithms** (`Mixed/LamTower2.lean`, `Mixed/ConstReadRw.lean`):
 `log(2x) log(3x)`, `log(2x)/log(3x)`, `(3 log(5x¹⁹) + 2)/(11 log(13x¹⁷) + 7)`, `log(2x) 3ˣ`.
 First the logarithms of powers of one polynomial written over one of them (`a158MonoRead`,
@@ -18489,18 +18632,40 @@ algebraically independent, `lam2Decide_ok`; true of the real logarithms by Schan
 def a158Lam2Text (p : PE) : Option (List String) := do
   if !p.trigArgsAll.isEmpty then none
   let ue ← p.toUE
-  let mono : Option (Uni.UE × Bool) := do
+  let mono : Option (Uni.UE × Bool × Option ℚ) := do
     let e1 ← a158MonoRead ue
     let qs := a154CLogs e1
     if !qs.all (fun (q : ℚ) ↦ decide (0 < q)) then none
     let b ← a154Base qs
     let e2 := Uni.cbRw b e1
     if (a154CLogs e2).length != 1 then none
-    if !ueGuard p e2 then none
+    -- (a282) the reading proved for the functions near a rational point (`a282MonoPt`,
+    -- `Uni.MR282.monoRead_hei`): the sample guard is then not asked (it finds fewer than three
+    -- usable points under its cap for `(3 log(5x¹⁷) + 2)¹⁹ (11 log(13x²³) + 7)`)
+    let pt := a282MonoPt ue b e2
+    if pt.isNone && !ueGuard p e2 then none
     let r ← Uni.lamDecide e2
-    pure (e2, r)
+    pure (e2, r, pt)
   match mono with
-  | some (e2, r) =>
+  | some (e2, r, some t) =>
+    pure ["integrand = " ++ p.str ++ ", read as " ++ (ueToPE e2).str ++ " (log(c B^k) = " ++
+        "(k/k1) log(c1 B^k1) + (1/k1) log(c^k1/c1^k), log(b^k) = k log b: the reading proved, " ++
+        "not only sampled, for the functions near z0 = " ++ qStr t ++ ": the input and the " ++
+        "reading have the same complex function near z0, Uni.MR282.monoRead_fv (the checker " ++
+        "Uni.MR282.monoChk passed: the argument of the first logarithm is c1 B^k1 as a product " ++
+        "of constants, copies of B and inverses, c1 > 0, k1 <> 0, the base b > 0, B has a " ++
+        "positive rational enclosure at z0, Uni.RM.goodChk at z0 on the input and on the " ++
+        "reading), so they have an elementary integral together, each over the differential " ++
+        "field generated by its own node functions: Uni.MR282.monoRead_hei)",
+      if r then "elementary" else "not elementary",
+      "[certified decision: the value of lamDecide on the reading, which is the decision for " ++
+        "the input as a function near z0 = " ++ qStr t ++ " (Uni.MR282.monoRead_hei, then " ++
+        "lamDecide_ok through Uni.RM.uok_real: UOK, in every differential field with x' = 1 " ++
+        "realizing the nodes and generated by them, log c transcendental over Q as Realizes " ++
+        "asks: towers over Q(log c)(x), Tower.decidePrim, Tower.decideHexpNF, Tower.decide3 " ++
+        "over RFC.RatFuncC Q (lamFor_spec)); log c transcendental in the field of the " ++
+        "functions " ++ schanuelBy "Uni.RM.realizes_R" ++ "]" ++ goodLine [] e2]
+  | some (e2, r, none) =>
     pure ["integrand = " ++ p.str ++ ", read as " ++ (ueToPE e2).str ++ " (log(c B^k) = " ++
         "(k/k1) log(c1 B^k1) + (1/k1) log(c^k1/c1^k) for the real logarithm, B <> 0: " ++
         "Uni.RM.logMono_rv; log(b^k) = k log b: cbRw_rv; the reading agrees with the input at " ++
@@ -19618,6 +19783,8 @@ def PE.a162ExpRead (m : ℕ) : PE → Option PE
     if k = 0 then pure (.exp (.num c)) else
     let j := k * m
     if j.den ≠ 1 then none
+    -- (a282) not a power over `PE.powMax282`
+    if j.num.natAbs > PE.powMax282 then none
     let T : PE := if m = 1 then .exp .x else .exp (.mul (.num (1 / (m : ℚ))) .x)
     let Tj : PE := if 0 ≤ j.num then T.npow j.num.toNat else .inv (T.npow (-j.num).toNat)
     pure (if c = 0 then Tj else .mul (.exp (.num c)) Tj)
@@ -19692,7 +19859,7 @@ def towerText (s : String) : Option (List String) :=
     let mb := p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
     ((((trigAnti p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ a170ExAnti p0).orElse
-        fun _ ↦ towerAnti p0).map
+        fun _ ↦ towerAntiP p0).map
       fun (r : List String) ↦
         List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
           afterMerge mr.2 (("integrand = " ++ p0.str) :: r)
@@ -20940,6 +21107,42 @@ def a183GermLine (p q : PE) : String :=
         "expressions, Uni.RM.goodChk_spec)]"
     | none => "; no good point among the rational candidates]")
 
+/-- (a282) The value of a tree at the real point `t` as `PE.evR`, except that a root of even
+index of a negative real number (or of a number that is not real) is the principal complex
+root; the logarithms still ask a positive real argument. -/
+def PE.evP282 (t : Float) : PE → Option CF
+  | .x => some (CF.ofF t)
+  | .num q => some (CF.ofQ q)
+  | .add a b => do pure (CF.add (← a.evP282 t) (← b.evP282 t))
+  | .mul a b => do pure (CF.mul (← a.evP282 t) (← b.evP282 t))
+  | .neg a => do pure (CF.neg (← a.evP282 t))
+  | .inv a => do
+    let v ← a.evP282 t
+    if v.abs < 1e-9 then none else pure (CF.inv v)
+  | .exp a => do
+    let v ← a.evP282 t
+    let r := CF.exp v
+    if r.isFin ∧ r.abs < 1e100 then pure r else none
+  | .log a => do
+    let v ← a.evP282 t
+    if v.isReal ∧ v.re > 1e-12 then pure (CF.log ⟨v.re, 0⟩) else none
+  | .root n a => do
+    let v ← a.evP282 t
+    if n = 0 ∨ v.abs < 1e-12 then none
+    else if v.isReal then pure (CF.root n ⟨v.re, 0⟩)
+    else pure (CF.root n v)
+  | .sin a => do pure (CF.sin (← a.evP282 t))
+  | .cos a => do pure (CF.cos (← a.evP282 t))
+  | .atan a => do pure (CF.atan (← a.evP282 t))
+
+/-- (a282) The guard of the reading `root(a/b, n) = root(a, n)/root(b, n)` (`PE.a179RootDiv`):
+the reading, with the principal complex roots where `a` and `b` are negative, has the values
+of the input at the sample points (`agree`: three points, both signs). Where `a, b < 0` the
+real root of `a/b` is the quotient of the principal roots of `a` and `b` (both have the
+argument `π/n`); `PE.evR` gives the reading no value there, and `peGuard` refused every input
+with such a component (`x^(7/3)/(1 + 3/x)^(1/6)` on `x < -3`). -/
+def a282DivGuard (p q : PE) : Bool := agree (fun t ↦ p.evR t) (fun t ↦ q.evP282 t)
+
 /-- (a179) **Cheap readings, when no decision was reached** (survey174, cause 7;
 `Mixed/CheapRead179.lean`): `log(root(a, n)) = log(a)/n`, the logarithm of a product of the
 arguments of the other logarithms, a radical of a product of the other radicands split (or the
@@ -20950,7 +21153,14 @@ is decided by `dec` (the reference chain with the mode's flags). -/
 def a179ReadText (p : PE) (dec : PE → List String) : Option (List String) := do
   let (q, nms) := p.a179Rd
   if nms.isEmpty || q = p then none
-  if !peGuard p q then none
+  -- (a282) a reading by `root(a/b, n) = root(a, n)/root(b, n)` alone, of the one radical of
+  -- even index of the input: compared with the principal complex roots where `a, b < 0`
+  -- (`a282DivGuard`)
+  let g0 := peGuard p q
+  let gP := !g0 && nms.all (fun (nm : String) ↦ (nm.splitOn "(rootDiv_rv)").length > 1) &&
+    ((p.radicands.filter fun (na : ℕ × PE) ↦ na.1 % 2 == 0).eraseDups.length == 1) &&
+    a282DivGuard p q
+  if !g0 && !gP then none
   let r := dec q
   if !a155Decided r then none
   let why := match a183GermPt p q with
@@ -20971,6 +21181,10 @@ def a179ReadText (p : PE) (dec : PE → List String) : Option (List String) := d
       "Uni.GE.hei_germ_eq, which holds at every point good for both expressions where the " ++
       "arguments named are positive; the read expression agrees with the input at sample " ++
       "points; the decision below is the decision for the read expression)"
+  let why := if gP then why ++ " (a282: at the sample points where a and b are both negative " ++
+      "the reading has no real value; it has the values of the input there with the " ++
+      "principal complex roots of a and b, whose quotient is real: compared at sample " ++
+      "points, not proved; the theorem named speaks of the functions near z0 only)" else why
   pure (("read as " ++ q.str ++ " with " ++ ", ".intercalate nms.eraseDups ++ why) :: r)
 
 /-- (a179) **A sum with a part whose nodes are among those of the rest** (survey174 n232:

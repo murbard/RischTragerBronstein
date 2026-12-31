@@ -102,7 +102,7 @@ interval are refused* (a278: `sqrt(x-2)*sqrt(1-x)`, `sqrt(-exp(x))`, `x/sqrt(-3x
 `tests/formal-domain.txt`. They are answered only with the environment variable `RTB_FORMAL278=1`, as formal
 expressions with independent square roots, under a condition the tool tests (`a278FormalOK`); on a278's build
 98 of them were answered that way, all with the label of the file. (2) *Six vectors answered correctly at
-f51a522 are refused or unanswered* and were moved to `tests/regressed.txt` (reasons in its header): three with
+f51a522 are refused or unanswered* and were moved to `tests/regressed.txt` (recovered in round 15 by a282, see "Merged in round 15"; the file is gone): three with
 `sqrt(1 - cos(x+1)^2)` or `sqrt(1 - sin(x+1)^2)` — the radicand is the square of a function that changes sign,
 the labels assumed `sqrt(1 - sin^2) = cos`, and the gate of a278 has no rule for it; two,
 `(3*log(5*x^17) + 2)^19*(11*log(13*x^23) + 7)` and `x^2` times it, and `x**(7/3)/(1 + 3/x)**(1/6)` — the sample
@@ -429,7 +429,7 @@ the small primes, which are now tried one at a time and only while a degree rema
 take milliseconds to seconds; the route itself remains slow when the branch points generate a
 field of degree 12 or more (47 s for `∫ x dx` on `y³ + x y + 1 = 0`).
 
-`tests/integrals.txt` lists integrals with the expected verdict (`E` or `N`; 6525 vectors);
+`tests/integrals.txt` lists integrals with the expected verdict (`E` or `N`; 6531 vectors);
 `scripts/bench.sh [limit]` runs them (one process each) and reports, for each, the status, the expected
 verdict, the grade of the answer (below) and the time. `tests/baseline.txt`, `baseline-total.txt`,
 `baseline-ref.txt` and `baseline-nocert.txt` are recorded runs of the four modes;
@@ -438,8 +438,8 @@ recorded run and fails on a regression (a run recorded before a266 has no grade 
 statuses are compared, and the script says so). Beside the main file: `tests/slow.txt` (one vector that needs
 more than the limit); `tests/formal-domain.txt` (135 inputs without a real value on any interval, refused by
 default since a278; `RTB_FORMAL278=1 python3 scripts/bench.py 20 tests/formal-domain.txt` runs them as formal
-expressions); `tests/regressed.txt` (6 inputs answered correctly at f51a522 and refused or unanswered since
-round 14, to be recovered; the reasons are in its header); `tests/proposal-only.txt`.
+expressions); `tests/proposal-only.txt` (the six inputs that round 14 moved to `tests/regressed.txt` answer again since a282
+and are back in `tests/integrals.txt`).
 `tests/baseline-ws*.txt` are runs of an early state of the suite, kept for the record; nothing compares with
 them. (At 198 vectors the suite was answered in about 2 s a vector at most; before the routes of this section:
 76 of 80, with four timeouts at 30 s and two answers after 10 s and 13 s.)
@@ -7040,6 +7040,135 @@ has an elementary integral, and then it has one over every elementary extension.
 not a curve; the certificate asks that no exponent be a combination *with coefficients in `Rk`* of the lower
 ones, which rejects some towers that are transcendental (for instance `exp(x)`, `exp(ix)` over `ℚ(i)`) — the
 certificate with rational relations (`certQ`) is not proved; the command-line tool does not use this theorem yet.
+
+**Merged in round 15 (a282, a285; 2026-12-31).** The two deliveries below are in the tree. Merged run
+(Mac mini, 6531 vectors — the six of `tests/regressed.txt` are back in `tests/integrals.txt` and that file is
+removed): wrong 0, timeout 0, no answer 0 in the four modes; default 2350 s, `--total` 2512 s, `--ref` 1496 s,
+`--nocert` 1453 s; slowest vector 6.1 s (was 10.8 s). Grades printed by the tool, default mode, E: A 826, B 289,
+C 145, D 1891 (before: A 430, B 289, C 140, D 2287); N: A 2143, C 196, D 1041; `--total`, E: A 805, B 326, C 147,
+D 1873; `--ref` and `--nocert` do not use the new tower readings (E: A 187 in both). No vector changed status or
+verdict against the previous baselines. About 30 vectors change grade letter from run to run with an unchanged
+binary (two routes race; `a285/results/nondeterministic.txt` in the agents' scratch lists them): every grade that
+is lower than in the previous baseline in this run (0, 3, 5, 2 in the four modes) is on that list.
+`tests/soundness.txt`, now 530 inputs (67 new from a282): wrong 0, crashes 0 in the four modes (correct verdicts
+refused: 60 default, 71 in the others). `tests/proposal-only.txt` 18 of 18. **Known open defect:** the tool still
+aborts with a stack overflow (return code 134, no verdict printed) on inputs with a very large ratio of
+exponents, e.g. `exp(x)*exp(x/100000000)/x` and `exp(100000000*x)/(exp(x)+1)` (8 of 27 probed inputs; in
+`Uni.depPowU`, reached from the class test); between ratios of 10^4 and 10^7 some inputs print nothing within
+30 s although the limit is 16 s. These inputs are not in the test files. The two diffs were tested separately
+by their agents and together only by the run above.
+
+### Answers recovered after the soundness fixes of round 14 (a282)
+
+Round 14 traded six benchmark answers and some speed for soundness. Five ways of answering were
+added or repaired; each says in its own line what is proved and what is only read. One crash
+became a refusal.
+
+* **Logarithms of monomials, by a theorem.** In `(3*log(5*x^17) + 2)^19*(11*log(13*x^23) + 7)`
+  the two logarithms are dependent: `log(c·B^k) = log c + k·log B` for `B > 0`. The tool reads
+  every `log(c·B^k)` in terms of the first one, and the reading is now proved
+  (`Uni.MR282.monoRead_fv`: the input and the reading are the same function near a real point
+  `z0` with `B(z0) > 0`, the logarithms of the constants being the positive reals they denote;
+  `Uni.MR282.monoRead_hei`: one has an elementary antiderivative if and only if the other has).
+  The point `z0` is found and checked by proved tests (`rposChk`, `goodChk`). The sampled guard
+  `ueGuard` is no longer consulted when the proof applies; when no good point is found the old
+  sampled route remains and says so. The verdict still rests on Schanuel's conjecture for the
+  transcendence of `log c` (grade C, as before round 14); no antiderivative is printed.
+* **`sqrt(1 - cos(v)^2)` and `sqrt(1 - sin(v)^2)`.** Under a radical of even index the tool
+  writes `1 - cos(v)^2` as `sin(v)^2` (and `1 - sin(v)^2` as `cos(v)^2`), which is an identity of
+  the real functions, and then answers `sqrt(sin(v)^2) = |sin(v)|` on each sign branch, as for
+  any `sqrt(f^2)`: one verdict when the branches agree, `unsupported as one question` with
+  every branch answered when they differ (`(sqrt(1 - cos(x)^2) - sin(x))*exp(x^2)` is `0` where
+  `sin x > 0` and not elementary where `sin x < 0`). `asin(sin(v))` is covered through the same
+  radical. The rewriting is done by unverified code on the parsed tree and the line `read as …`
+  says so (grade D). A caveat for `asin(sin(v))` and `acos(cos(v))`: a branch such as `cos x > 0`
+  is infinitely many intervals, and `asin(sin x)` is `x − 2kπ` with a different `k` on each, so
+  an input can be elementary on one interval of a branch and not on the next
+  (`exp(x)*asin(sin(x))/x`). A branch verdict is printed only by routes that give an
+  antiderivative checked as an identity of expressions, which holds on every interval; every
+  interval-dependent input tried is answered `unsupported as one question`. That the routes
+  never print a bare verdict on such a branch is tested (11 inputs), not proved.
+* **An input that has a value on one sign branch only.** `1/(sqrt(x^2) + x)` has no value for
+  `x < 0` (the denominator is identically zero there) and is `1/(2x)` for `x > 0`. When exactly
+  one radical is read on a branch by certificate, one of the two branch expressions is refused
+  by the *proved* zero test (`Uni.Deg.invZero_spec`, `logZero_no_model`, `invZeroR_spec`) and the
+  other passes every gate, the input is answered as that other expression, and the line
+  `read as … where x > 0 …; where x < 0 the input is …, which has no value at any point`
+  states both facts. Round 14 refused these inputs.
+* **`root(a/b, n)` with `a, b < 0`.** `x^(7/3)/(1 + 3/x)^(1/6)` is real for `x > 0` and for
+  `x < −3`. The reading `root(a/b, n) = root(a, n)/root(b, n)` is proved near a point where
+  `a, b > 0` (`rootDiv_rv`). Where `a, b < 0` the tool now compares the input with the reading
+  taken with principal complex roots, at sample points; this is said in the line (`compared at
+  sample points, not proved`), is used only when the input has a single radical of even index
+  and the reading uses this identity alone, and the grade is D.
+* **Speed.** On a sign branch a certified antiderivative is taken as soon as it is found (the
+  wait for a better certificate, 4 s per branch, is skipped there), and the interval gate for
+  inputs without a value evaluates each repeated subterm once per point. The vector that was
+  the slowest of the benchmark went from 10.9 s to 1.6 s; the slowest is now 6.2 s, and 17
+  vectors take over 5 s in default mode where 24 did.
+* **Exponents too large to write out.** The tool writes an integer power `a^k` as a product of
+  `k` factors. `2^(x+x*log(2)/1000000000000)*2^(-x)/x` asked for `k = 10^12` (the ratio of its
+  two exponents once `log 2` is set to 1, a test one route makes) and the tool aborted with a
+  stack overflow. The parser now refuses an integer
+  exponent over 10000 and a radical index over 100000 (`parse error: the exponent … is too
+  large`), and the rewritings of exponentials as powers of one generator do not apply over
+  10000 (`PE.powMax282`); that input is answered `not elementary` in 0.1 s. Up to 10000 nothing
+  changes. Not complete: two exponentials whose exponents are in a ratio of the order of
+  `10^8` (`exp(x)*exp(x/100000000)/x`) still abort, in the class test that runs beside the
+  answer (`Uni.depPowU`); a guard for it is written and compiles but is not in the tested
+  binary.
+
+Not done: the sixteen-second run of the general-curve decider on inputs the quick routes leave
+open is still bounded only by the global limit; the interval gate still costs 1 s to 4 s on a
+few inputs with many nested radicals of high powers; the inputs of `tests/formal-domain.txt`
+that remain refused with `RTB_FORMAL278=1` have no real value on any interval, so no
+independence test would answer them — they need an answer in a complex model, which the
+command-line layer does not offer.
+
+**The tower as a proved reading of the typed expression** (a285; `Mixed/TowerRead285.lean`,
+   `Mixed/TowerReal285.lean`, `CLI/Tower285.lean`). a276's theorems speak of the tower element; that the
+   tower element is the function typed was the tool's reading, compared at sample points (grade D).
+   `GenAnti.T285.cert_real`: for a tree `p` of the parser (`PX`, with `PX.fn p : ℂ → ℂ` its function,
+   principal branches), a table `ds` of generators each tied to a subtree of `p`, an integrand `e` of the
+   tower and a candidate `A` — if the Boolean `certPre ds p e A` returns a rational point `t` (structural
+   translation check `rd`, proved by `rd_spec`; at `t`, by rational intervals rounded outwards: the
+   generators are analytic, the arguments of the logarithms positive, no denominator zero) and `gCheck`
+   accepts `A`, then (1) `PX.fn p` equals the function of the tower element on a neighbourhood of `t`,
+   (2) on a punctured neighbourhood of `t` it is the derivative of the printed antiderivative,
+   (3) its germ at `t` has an elementary integral. No sample point, no transcendence or independence
+   hypothesis, the three standard axioms. The statement is local: near the rational point `z0` that the
+   tag prints, complex functions, principal branches. The tool runs the check after its own `gCheck` has
+   accepted, in `towerAnti` and `expTrigAnti` when the integrand printed is the expression typed; only
+   the tags depend on it (`[reading proved: GenAnti.T285.cert_real …]`, `[certified antiderivative:
+   GenAnti.T285.cert_real (RTB.CLI.a285Cert_spec), for the functions near z0 = …]`). On
+   `tests/integrals.txt` (6525 vectors) no verdict changes in the four modes; 222 answers of the default
+   mode and 225 with `--total` move from grade D to grade A (E: A 430 → 652 and 460 → 684); `--ref` and
+   `--nocert` do not call these routes. **Not covered by this part:** towers with a radical, `trigAnti`
+   (52 answers), four `sin`/`cos` of a non-polynomial argument, two answers with the base `3/2`
+   (not diagnosed), and every answer whose printed integrand comes from an unproved rewriting
+   (`mergeBases`, `simpRad`, `read as`): those keep the grade of the rewriting.
+   **Radical towers, one class** (a285, second delivery; `Mixed/RadHom285.lean`, `Mixed/RadReal285.lean`,
+   `CLI/TowerRad285.lean`). a276 excluded `cRad` for two reasons: no specialization through an algebraic
+   step, and the formal tower needs `Yᵖ − E` irreducible (the hypothesis `hmin` of `Lev.rad`; false when
+   the radicand is a perfect power of the formal field, and then `Lev.spec` says nothing). `rad_step`
+   extends a specialization `K ⇝ L` to `K[Y]/(Yᵖ − E) ⇝ L`, `Y ↦ y`, for **any** `y` with `yᵖ = e ≠ 0`,
+   given the irreducibility of the formal polynomial; `noRoot_of_squarefree` and Mathlib's
+   `X_pow_sub_C_irreducible_of_prime` give that irreducibility when `p` is prime and the radicand is a
+   squarefree polynomial of positive degree over ℚ in one generator that is *fresh* (`x` or a
+   transcendental generator, no radical adjoined since). `GenAnti.R285.cert_realR` is `cert_real` for
+   such towers. **The branch:** a radical is `Complex.cpow`, the principal root, and the point check
+   accepts `t` only if a rational interval of the radicand at `t` has a positive lower end: near `t` on
+   the real axis the radical is the positive real root; nothing is claimed where a radicand is ≤ 0.
+   On `tests/integrals.txt` no verdict changes in the four modes; 173 more answers of the default mode
+   and 123 with `--total` move from D to A (E: A 652 → 826 and 684 → 809), 2 from D to C (a line on
+   the constants `log 2` with Schanuel's theorem is still printed for them, though the theorem cited does
+   not use it); cost
+   14 ms per lifted answer (31 ms for the towers without radicals).
+   **Not covered:** of the 332 radical tower answers that stay D: a radicand that is not a polynomial over ℚ in one
+   generator (`sqrt(x + exp(x))`, `sqrt(x + sqrt(x^2+1))`, a quotient: 180), a second radical over the
+   same atoms (`sqrt(x) + sqrt(x+1)`: 83), a radicand that is not squarefree (21), a degree that is not
+   prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
+   with `hmin` undischarged, grade D.
 
 **Round 14: delivered, not merged (a250, a246; a273 is merged, see above).** *a250* — the total decision extended to fourteen more
 routes (`ProblemZ`), see after the paragraph on `ProblemV`; held back by a clash of module names. *a246* — a

@@ -576,6 +576,82 @@ def ev (p : ℕ) (x y : C) (br : IE → ℤ) : IE → Except Err C
   | .cos a => do pure (← C.sinCos p (← a.ev p x y br)).2
   | .atan a => do C.atan p (← a.ev p x y br) (br (.atan a))
 
+/-- (a282) A value of the table `tbl` for the subterm `k`. -/
+def look (tbl : List (IE × C)) (k : IE) : Option C :=
+  (tbl.find? fun t ↦ t.1 == k).map (·.2)
+
+/-- (a282) **`ev` with the transcendental subterms computed once**: the values of the subterms
+`exp`, `log`, `root`, `sin`, `cos`, `atan` already computed in this evaluation are kept in a
+table (by subterm) and reused. A power `root(a, 3)^7` is typed as seven copies of the root, and
+`ev` computed the logarithm and the exponential of each copy again (`x^(2/3)*(3 +
+x^(5/4))^(-7/3)`: 42 roots for one value, 3.4 s for the gate). The determinations `br` are a
+function of the subterm, so equal subterms have equal values: the value returned is the value
+of `ev` (not proved: this file is untrusted code that can only refuse). -/
+def evM (p : ℕ) (x y : C) (br : IE → ℤ) : IE → List (IE × C) → Except Err (C × List (IE × C))
+  | .x, tbl => pure (x, tbl)
+  | .y, tbl => pure (y, tbl)
+  | .num q, tbl => pure (C.ofRat p q, tbl)
+  | .add a b, tbl => do
+    let (va, tbl) ← evM p x y br a tbl
+    let (vb, tbl) ← evM p x y br b tbl
+    pure (C.add p va vb, tbl)
+  | .mul a b, tbl => do
+    let (va, tbl) ← evM p x y br a tbl
+    let (vb, tbl) ← evM p x y br b tbl
+    pure (C.mul p va vb, tbl)
+  | .neg a, tbl => do
+    let (va, tbl) ← evM p x y br a tbl
+    pure (C.neg va, tbl)
+  | .inv a, tbl => do
+    let (va, tbl) ← evM p x y br a tbl
+    pure (← C.inv p va, tbl)
+  | .exp a, tbl =>
+    match look tbl (.exp a) with
+    | some v => pure (v, tbl)
+    | none => do
+      let (va, tbl) ← evM p x y br a tbl
+      let v ← C.exp p va
+      pure (v, (IE.exp a, v) :: tbl)
+  | .log a, tbl =>
+    match look tbl (.log a) with
+    | some v => pure (v, tbl)
+    | none => do
+      let (va, tbl) ← evM p x y br a tbl
+      let v ← C.log p va (br (.log a))
+      pure (v, (IE.log a, v) :: tbl)
+  | .root n a, tbl =>
+    match look tbl (.root n a) with
+    | some v => pure (v, tbl)
+    | none => do
+      let (va, tbl) ← evM p x y br a tbl
+      let v ← C.root p n va (br (.root n a)).toNat
+      pure (v, (IE.root n a, v) :: tbl)
+  | .sin a, tbl =>
+    match look tbl (.sin a) with
+    | some v => pure (v, tbl)
+    | none => do
+      let (va, tbl) ← evM p x y br a tbl
+      let sc ← C.sinCos p va
+      pure (sc.1, (IE.sin a, sc.1) :: (IE.cos a, sc.2) :: tbl)
+  | .cos a, tbl =>
+    match look tbl (.cos a) with
+    | some v => pure (v, tbl)
+    | none => do
+      let (va, tbl) ← evM p x y br a tbl
+      let sc ← C.sinCos p va
+      pure (sc.2, (IE.sin a, sc.1) :: (IE.cos a, sc.2) :: tbl)
+  | .atan a, tbl =>
+    match look tbl (.atan a) with
+    | some v => pure (v, tbl)
+    | none => do
+      let (va, tbl) ← evM p x y br a tbl
+      let v ← C.atan p va (br (.atan a))
+      pure (v, (IE.atan a, v) :: tbl)
+
+/-- (a282) The value of `ev`, by `evM` with an empty table. -/
+def evS (p : ℕ) (x y : C) (br : IE → ℤ) (e : IE) : Except Err C :=
+  (evM p x y br e []).map (·.1)
+
 end IE
 
 /-! ### The roots of the curve at a point -/
@@ -714,7 +790,8 @@ def test1 (t : ℚ) (curve : Option (List IE)) (tbl : List (IE × ℤ)) (a : IE)
     match ys with
     | .error _ => last := .bad
     | .ok ys =>
-      let rs := ys.map fun y ↦ a.ev p x y br
+      -- (a282) `evS`: the value of `ev`, the repeated subterms computed once
+      let rs := ys.map fun y ↦ a.evS p x y br
       if rs.all (fun r ↦ match r with | .ok v => !v.has0 | .error _ => false) then return .nz
       else if rs.any (fun r ↦ match r with | .error _ => true | .ok _ => false) then last := .bad
       else last := .zero

@@ -46,7 +46,9 @@ def PE.a211ExpPow (bs : List PE) : PE → PE
   | .exp a =>
     match a211Mult bs a with
     | some (b, k) =>
-      if 2 ≤ k then PE.npow (.exp b) k.toNat
+      -- (a282) not a power over 10000 (`PE.powMax282`)
+      if k.natAbs > 10000 then .exp (a.a211ExpPow bs)
+      else if 2 ≤ k then PE.npow (.exp b) k.toNat
       else if k ≤ -1 then .inv (PE.npow (.exp b) (-k).toNat)
       else .exp (a.a211ExpPow bs)
     | none => .exp (a.a211ExpPow bs)
