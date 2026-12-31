@@ -41,7 +41,8 @@ def a221UE (s : String) : Option Uni.UE :=
 def a221IsAntiTag (l : String) : Bool :=
   l.startsWith "[certified antiderivative" ||
     l.startsWith "[certified: decision and antiderivative" ||
-    l.startsWith "[the antiderivative: the rational part"
+    l.startsWith "[the antiderivative: the rational part" ||
+    l.startsWith "[antiderivative assembled by unverified code"
 
 /-- (a221) **A radicand `c qᵏ`, `gcd(k, n) = 1`** (`∛(x²)`): the reduction to the squarefree
 radicand of `integrateCore` (`powRadDecide`, decided on the input tree), with the checked
@@ -170,13 +171,17 @@ def a221Anti (s : String) (cert : Bool) (lines : List String) : Option (List Str
       "radical of lower order:"
     else "elementary; antiderivative, on the radical of lower order:"
   let tag : String :=
-    "[certified antiderivative: of the readings that the decision uses " ++
-    "(Uni.KR221.kmixLeaves), each by the certificate printed with it; a reading is realized " ++
+    "[antiderivative assembled by unverified code (a221Anti), not covered by a theorem: the " ++
+    "sum of the antiderivatives of the readings that the decision uses " ++
+    "(Uni.KR221.kmixLeaves, recomputed for the text, not trusted), each with the certificate " ++
+    "printed with it; a reading is realized " ++
     "in every model of the input with the value of its part of the integrand, its radical " ++
     "being the function of the radical of the input stated with it (Uni.KR221.kredRead_real; " ++
     "Uni.rnSig_val for a rational radicand normalized first; ES.splitM_val for the parts of a " ++
-    "sum over several classes), so the derivative of the sum of these antiderivatives is the " ++
-    "integrand (a221Anti)]"
+    "sum over several classes); no theorem covers the list of readings, the regrouping of " ++
+    "their rational summands (a221RatSplit) or the printing and parsing again of a reading " ++
+    "before it is integrated (a221LeafAnti); the certified decision is the line " ++
+    "Uni.KR221.uDecideKRN_ok]"
   pure (lines.flatMap fun (l : String) ↦ if l == "elementary" then head :: block ++ [tag] else [l])
 
 /-! ### The route: `Uni.KR221.uDecideKRN` -/

@@ -51,14 +51,18 @@ def a193EigRedOne (ue : Uni.UE) : Option (List String) := do
       if b then
         if ratZero then
           [s!"antiderivative = {anti}",
-           "[certified: decision and antiderivative, the eigenfunction decision on the " ++
-             "radical of lower order: " ++ why ++ "; the antiderivative: " ++
-             "(S_j v^j/P^(k_j - 1))' = B_j v^j/P^(k_j) (EigCurve.eig_term_anti; the " ++
-             "reductions without remainder checked, EigU.decOK)]"]
+           "[certified decision: the eigenfunction decision on the " ++
+             "radical of lower order: " ++ why ++ "; the antiderivative line is not " ++
+             "covered by a theorem: it is printed by unverified code from the data of the " ++
+             "decision recomputed for the text (Uni.eigRedInfo, not trusted); for the S_j, " ++
+             "k_j that the decision checks, (S_j v^j/P^(k_j - 1))' = B_j v^j/P^(k_j) is " ++
+             "EigCurve.eig_term_anti, the reductions without remainder checked by " ++
+             "EigU.decOK]"]
         else
           [s!"[certified decision: {why}]",
            s!"[the integral is the integral of the rational function {rat} plus {anti} " ++
-             "(EigCurve.eig_term_anti; the reductions without remainder checked, EigU.decOK)]"]
+             "(EigCurve.eig_term_anti; the reductions without remainder checked, EigU.decOK; " ++
+             "the eigen-terms are printed from Uni.eigRedInfo, not trusted, by unverified code)]"]
       else
         [s!"[certified decision: {why}]"] ++
         (tds.filter fun (jt : ℕ × EigU.TD) ↦ !CPoly.isZero jt.2.Rem).map

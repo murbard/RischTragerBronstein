@@ -146,7 +146,9 @@ def candPts : List Float :=
 
 /-- The check: at the first `need` candidate points where `lhs` has a value (the callers
 return `none` at points with a branch issue or a non-finite value), `rhs` must have a value
-near it. `true` (no objection) when there is no such point. -/
+near it. (a259) `false` when there is no such point at all: a guard that cannot evaluate does
+not pass (it returned `true`, "no objection", so a reading whose input has no value at any of
+the 24 candidate points was accepted unchecked). -/
 def agree (lhs rhs : Float → Option CF) (need : ℕ := 3) (tol : Float := 1e-6) : Bool := Id.run do
   let mut n := 0
   for t in candPts do
@@ -160,6 +162,6 @@ def agree (lhs rhs : Float → Option CF) (need : ℕ := 3) (tol : Float := 1e-6
         match rhs t with
         | some b => if !near tol a b then return false
         | none => return false
-  return true
+  return decide (n ≥ 1)
 
 end RTB.NumEval

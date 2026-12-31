@@ -14,8 +14,8 @@ import RischTragerBronstein.Mixed.ExpCurve215
   rational in `x`, `eˣ`, `y`: `Uni.EC215.ecrSpec`) or `Uni.EC215.ecrOKN` (further nodes:
   `Uni.EC215.ecrSpecN`), with a Bézout certificate for `N`, `M`. Tried after a197's
   `a197ExpCurvePre` (`B` a constant and no further node).
-* `a215SqPre`: a quadratic curve whose leading coefficient is `q xʲ` read as a square root
-  (`Uni.EC215.whereSqNM_spec`).
+* (`a215SqPre`, a quadratic curve whose leading coefficient is `q xʲ` read as a square root:
+  replaced by `a256SqPre`, `CLI/Where256.lean`, which decides both roots.)
 * `a215XCurvePre`: a curve `A(y) + x B(y) = 0` with an integrand that has logarithms,
   exponentials or arctangents, read in `u = y` (`x = N(u)/M(u)`, `Uni.EC215.xrSpecN`).
 -/
@@ -156,53 +156,10 @@ def a215ExpCurvePre (s : String) : Option (String × String) :=
     | _ => none
   | _ => none
 
-/-- (a215) **A quadratic `where` curve whose leading coefficient is `q xʲ` (`j ≥ 1`), before every
-mode** (survey208 cause 1: `… where x y² + y = eˣ`; a179's `a179WherePre` asks for a rational
-leading coefficient): `c y² + c₁ y + c₀ = 0` read as `y = (root(c₁²/4 − c c₀, 2) − c₁/2)/c`
-(`Uni.EC215.sqNM_root`: `c y + c₁/2` is a root of the radical's equation; `c = q xʲ ≠ 0`,
-`Uni.EC215.monoX_val_ne_zero`). The integrand with this `y` is printed, parsed back (a sanity
-guard at sample points) and handed to the mode as an ordinary input; `Uni.EC215.whereSqNM_spec`:
-its decision holds for every root `y` of the curve. `none` unless the input is of this form. -/
-def a215SqPre (s : String) : Option (String × String) :=
-  if (whereParts s).isSome then none
-  else
-  match s.splitOn " where " with
-  | [es, cs] =>
-    match cs.splitOn "=" with
-    | [ls, rs] =>
-      match parseXY es, parseXY ls, parseXY rs with
-      | .ok pe, .ok pl, .ok pr => do
-        let cs0 ← (PE.add pl (.neg pr)).a179YC
-        let cs1 := cs0.map PE.a179Simp
-        let cs := (cs1.reverse.dropWhile PE.isZeroS).reverse
-        if cs.length != 3 then none
-        let c := cs.getD 2 (.num 0)
-        let c₁ := cs.getD 1 (.num 0)
-        let c₀ := cs.getD 0 (.num 0)
-        -- the leading coefficient `q xʲ`, `j ≥ 1`, `q ≠ 0`
-        let cU ← c.toUE
-        let pc ← Uni.UE.polyOf cU
-        let pc := CPoly.trim pc
-        if pc.length < 2 then none
-        if (pc.dropLast).any (· ≠ 0) then none
-        let R := PE.a179Simp (.add (.mul (.num (1 / 4)) (.mul c₁ c₁)) (.neg (.mul c c₀)))
-        let σ : PE := .mul (PE.a179Simp (.add (.root 2 R) (.neg (.mul (.num (1 / 2)) c₁))))
-          (.inv c)
-        let pe' := PE.a179SubY σ pe
-        if pe'.hasY then none
-        let s' := pe'.str
-        let q ← (parse s').toOption
-        if !peGuard pe' q then none
-        some (s', s!"read as {s'}, with y = {σ.str}: the curve is ({c.str})*y^2 + " ++
-          s!"({c₁.str})*y + ({c₀.str}) = 0, so that (({c.str})*y + ({c₁.str})/2)^2 = {R.str} " ++
-          "(Uni.EC215.sqNM_root; the leading coefficient is nonzero, x being nonzero: " ++
-          "Uni.EC215.monoX_val_ne_zero, Mixed/ExpCurve215.lean); the decision below, for the " ++
-          "integrand with this y, is the decision for every root y of the curve in every " ++
-          "differential field generated over its constants by x, the logarithms and " ++
-          "exponentials of the input and y: Uni.EC215.whereSqNM_spec, for a decider proved UOK)")
-      | _, _, _ => none
-    | _ => none
-  | _ => none
+/-! (a256) a215's reading `a215SqPre` of a quadratic `where` curve whose leading coefficient is
+`q xʲ` stood here (one root, `y = (root(c₁²/4 − c c₀, 2) − c₁/2)/c`, with the claim for every
+root); it is replaced by `a256SqPre` (`CLI/Where256.lean`: both roots decided,
+`Uni.WR256.sqNM_two`). -/
 
 /-- (a215) **A `where` curve `A(y) + x B(y) = 0` over `ℚ` (`x` a rational function of `y`) with
 an integrand that has logarithms, exponentials or arctangents, read in the variable `u = y`,

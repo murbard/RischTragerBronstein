@@ -1,0 +1,321 @@
+# Soundness regressions (round 13, 2026-12-25/31): inputs on which the command-line reading layer
+# printed a wrong verdict or an unsupported claim. Label | input. E, N: the correct verdict (a refusal
+# is accepted, the opposite verdict is not). M: the roots of the curve differ, no single verdict.
+# REJECT: no real function is denoted; any verdict is wrong. Checked by scripts/soundness.py.
+
+# --- a255
+# a255 (R13-1): radical readings with a sign; the expected verdict is that of the branch named on the answer line
+# (the first region of checks.tsv); the other branch is answered below it by the tool
+E | (sqrt((x+41)^2) - (x+41))*exp(x^2)
+N | (sqrt((x+41)^2) + (x+41))*exp(x^2)
+E | (sqrt((x-100)^2*(x-200)^2) - (x-100)*(x-200))*exp(x^2)
+N | (sqrt((x-100)^2*(x-200)^2) + (x-100)*(x-200))*exp(x^2)
+E | sqrt((16*x-1)^2*(32*x-3)^2)
+E | (sqrt((x+3)^2) - (x+3))*exp(x^2)
+N | (sqrt((x+3)^2) + (x+3))*exp(x^2)
+E | (sqrt((x-5)^2*(1-x)) + (x-5)*sqrt(4-4*x)/2) * exp(x^2)
+N | (sqrt((x-5)^2*(1-x)) - (x-5)*sqrt(4-4*x)/2) * exp(x^2)
+N | (sqrt(x^2)+x)*x*exp(x^2)
+E | (sqrt(x^2)-x)*x*exp(x^2)
+N | (root(x^2,4)^2+x)*x*exp(x^2)
+E | (root(x^2,4)^2-x)*x*exp(x^2)
+E | sqrt(x^2) + x^3 + sin(x) + cos(x) + exp(x) + atan(x)
+E | (sqrt(x^2) - x)*exp(x^2)/x + x + x^2 + sin(x) + cos(x) + exp(x)
+E | sqrt((x^2 - 5/32*x + 3/512)^2)
+E | (sqrt((x^2 - 5/32*x + 3/512)^2) - (x^2 - 5/32*x + 3/512))*exp(x^2)
+N | (sqrt((x^2 - 5/32*x + 3/512)^2) + (x^2 - 5/32*x + 3/512))*exp(x^2)
+E | (sqrt(x^2)*log(-x) + x*log(-x))*exp(x^2)/x
+N | (sqrt(x^2)*log(-x) - x*log(-x))*exp(x^2)/x
+N | (sqrt(x^2)*log(x) + x*log(x))*exp(x^2)/x
+E | (sqrt(x^2*(x+1)) - x*sqrt(x+1))*exp(x)
+N | (sqrt(x^2*(x+1)) + x*sqrt(x+1))*exp(x)
+E | (sqrt(1/x^2) + 1/x)*exp(x^2)*x^2
+E | (root((x^2-1)^2,4)^2 - (x^2-1))*exp(x^2)
+N | (root((x^2-1)^2,4)^2 + (x^2-1))*exp(x^2)
+N | (root(x^4,4) + x)*exp(x^2)*x
+N | (sqrt(x^2)/x + 1)*exp(x^2)
+N | (sqrt(4*x^2) + 2*x)*exp(x^2)*x
+N | (sqrt(x^2+2*x+1) + x + 1)*exp(x^2)
+N | (sqrt(x^6) + x^3)*exp(x^2)/x
+E | (sqrt((x^2+1)^2) - x^2 - 1)*exp(x^2)
+N | (sqrt((x^2+1)^2) + x^2 + 1)*exp(x^2)
+E | (sqrt(x^4) - x^2)*exp(x^2)
+N | (sqrt(x^4) + x^2)*exp(x^2)
+E | (sqrt((x-7)^2*(x-9)^2*(x^2+1)) - (x-7)*(x-9)*sqrt(x^2+1))*exp(x)
+E | (sqrt(x^2-100*x+2501)^2 - (x^2-100*x+2501))*exp(x^2)
+N | (sqrt((x^2-100*x+2501)^2) + (x^2-100*x+2501))*exp(x^2)
+N | (sqrt((x^2-100*x+2499)^2) + (x^2-100*x+2499))*exp(x^2)
+N | (sqrt((x-1/1000)^2) + (x-1/1000))*exp(x^2)
+E | (sqrt((x-3)^2) - (x-3))*exp(x^2)
+N | (sqrt((x-3)^2) + (x-3))*exp(x^2)
+E | (sqrt((x-1)^2) - (x-1))*exp(x^2)
+N | (sqrt((x-1)^2) + (x-1))*exp(x^2)
+E | (sqrt((2*x-1)^2) - (2*x-1))*exp(x^2)
+E | (sqrt((1-2*x)^2) - (2*x-1))*exp(x^2)
+E | (sqrt(x^2-2*x+1) - x + 1)*exp(x^2)/x
+E | (sqrt((x-1)^2)/(x-1) - 1)*exp(x^2)
+N | (sqrt((x-1)^2)/(x-1) + 1)*exp(x^2)
+N | (sqrt((x-1000)^2) + x - 1000)*exp(x^2)
+N | (sqrt((x^2-1)^2) + (x^2-1))*exp(x^2)
+E | (sqrt((x+1)^2/(x-1)^2) - (x+1)/(x-1))*exp(x^2)
+N | (sqrt(1000000*x^2 - 2000*x + 1) + 1000*x - 1)*exp(x^2)
+N | (sqrt(x^2) + x)/log(x+3)
+N | exp(x^2)/sqrt(x^2)
+N | x*sqrt(1/x^2)*exp(x^2)
+E | (x*sqrt(1/x^2) - 1)*exp(x^2)
+E | (sqrt((x+41)^2) - (x+41))*exp(x^2)/(x+41)
+E | (sqrt(x^2) - x)*log(x+2)*exp(x^2)
+E | (sqrt((x^2+1)^2/(x^2+2)^2) - (x^2+1)/(x^2+2))*exp(x^2)
+E | sqrt(x^2)^3*exp(x^2)/x^2
+E | (sqrt(x^2)/x - 1)*exp(x^2)
+E | (sqrt(4*x^2) - 2*x)*exp(x^2)
+E | (sqrt(x^2+2*x+1) - x - 1)*exp(x^2)
+E | (root(x^4,4) - x)*exp(x^2)
+E | (root(x^6,6) + x)*exp(x^2)
+E | (sqrt(x^6) - x^3)*exp(x^2)/x
+E | (sqrt(1/x^2) - 1/x)*exp(x^2)
+N | sqrt(x^2)*exp(x^2)/x^2
+# c22 F2: a147SqText (square factor moved out, then RealBranch); the same in --total, --ref, --nocert
+N | exp(x^2)*(sqrt(x^2*(x+1)) + x*sqrt(x+1))/(x*sqrt(x+1))
+E | exp(x^2)*(sqrt(x^2*(x+1)) - x*sqrt(x+1))/(x*sqrt(x+1))
+N | (sqrt((x-3)^2*(x^2+1)) + (x-3)*sqrt(x^2+1))*exp(x)
+E | (sqrt((x-3)^2*(x^2+1)) - (x-3)*sqrt(x^2+1))*exp(x)
+
+# --- a256
+# a256 (round 13, R13-2): `where` curves read as radicals. Regression vectors.
+# E / N: the same verdict for every root y of the curve (checked root by root, checks.tsv).
+# M: the roots of the curve do NOT have one verdict (one root elementary, another not): the tool
+#    must print neither `elementary` nor `not elementary` as the answer of the input (bench.py
+#    counts such a line as REJECT/NOANS/outside, never ok; a verdict E or N on it is WRONG).
+# Comment lines: inputs with a known answer that the tool now refuses, or with one root undetermined.
+M | exp(x)/(y+x+1) where y^2 = x^2
+M | exp(x)/(y + sqrt(x) + 1) where y^2 = x
+M | (sqrt(x) - y)*exp(x^2) where y^2 = x
+M | exp(x)/(y^2+x+1) where y^4 = x^2
+M | exp(x)/(y^2+x*y+x^2+1) where y^3 = x^3
+M | 1/(y+exp(x)+x) where y^2 = exp(2*x)
+M | log(x)/(y+x+1) where y^2+2*y = x^2+2*x
+M | exp(x^2)*(y-1) where x*y^2 = x
+#   (one root is elementary, the other not determined independently; the tool gives no verdict) (x*y + 1/2 - sqrt(1/4 + x*exp(x)))*exp(x^2) where x*y^2 + y = exp(x)
+E | exp(x^2)*(y - x) where y^2 = x^2
+M | exp(x^2)*(y - exp(x)) where y^2 = exp(2*x)
+M | exp(x^2)*(y - log(x)) where y^2 = log(x)^2
+M | (y - sqrt(log(x)))/log(x) where y^2 = log(x)
+E | exp(x^2)*(y + x) where y^2 = x^2
+#   (one root is elementary, the other not determined independently; the tool gives no verdict) (y + sqrt(exp(x) + 1))*exp(x^2) where y^2 = exp(x) + 1
+E | exp(x^2)*(y - x - 1) where y^2 - 2*y = x^2 - 1
+M | exp(x^2)*(y - 1) where y^3 = 1 + 0*exp(x)
+#   (correct answer E; the tool now gives no verdict: rej/rej/rej/rej) exp(x^2)*(y - x) where y^3 = x^3
+M | exp(x^2)*(y - exp(x)) where y^3 = exp(3*x)
+M | exp(x^2)*(y - exp(x) - 1) where y^3 = exp(3*x) + 3*exp(2*x) + 3*exp(x) + 1
+#   (correct answer E; the tool now gives no verdict: rej/rej/rej/rej) exp(x^2)*(y^2 - x) where y^4 = x^2
+M | exp(x^2)*(y^2 - exp(x)) where y^4 = exp(2*x)
+M | exp(x^2)*(y^2 - 2*x*y + 2*x^2) where y^4 = -4*x^4
+M | exp(x^2)*(y - root(x, 3)) where y^3 = x
+M | exp(x^2)*(y^2 - sqrt(x)) where y^4 = x
+M | exp(x^2)*(y - log(x)) where y^3 = log(x)^3
+M | exp(x^2)*(y - x*exp(x)) where y^3 = x^3*exp(3*x)
+#   (correct answer E; the tool now gives no verdict: rej/rej/rej/rej) exp(x^2)*(y^3 - x) where y^6 = x^2
+M | exp(x^2)*(x*y - 1) where x*y^2 = 1/x
+M | exp(x^2)*(y - x) where (y - x)*(y + x + 2) = 0*exp(x)
+E | exp(x)*(y-x)/(y-x) where y^2 = x
+E | exp(x)*y/y where y^2 = x
+N | exp(x^2) where y^2 = x
+N | exp(x^2) where y^3 = x
+E | y*exp(x) where y^2 = x^2
+E | y*exp(x^2) where y^2 = x^2
+E | y where y^2 = exp(2*x)
+N | y/x where y^2 = exp(2*x)
+E | y*log(x) where y^3 = x^4 + x^3
+#   (correct answer E; the tool now gives no verdict: rej/rej/rej/rej) y*exp(x) where y^3 = 2*x^3
+M | (y^2 - x^3 - 1)/y where y^4 = (x^3+1)^2
+#   (correct answer E; the tool now gives no verdict: rej/rej/rej/rej) log(x)*y where y^3 - 3*x*y^2 + 3*x^2*y - x^3 = 0
+#   (one root is elementary, the other not determined independently; the tool gives no verdict) exp(x)*y where y^3 + y = x^3 + x
+M | exp(x^2)*(y^2 + 1 - sqrt(x)) where y^4 + 2*y^2 + 1 = x
+M | (y^2 + 1 - sqrt(exp(x)))/x where y^4 + 2*y^2 + 1 = exp(x)
+M | exp(x^2)*(y - root(exp(x), 3)) where y^3 = exp(x)
+M | exp(x)/(y^2 + 1 + sqrt(x) + 1) where y^4 + 2*y^2 + 1 = x
+M | exp(x^2)*(y - exp(x/3)) where y^3 = exp(x)
+M | exp(x^2)*(y^2 + 1 - exp(x/2)) where y^4 + 2*y^2 + 1 = exp(x)
+M | exp(x^2)*(y - exp(log(x)/3)) where y^3 = x
+M | exp(x^2)*(y - exp(x^2) - 1) where y^3 = exp(3*x^2) + 3*exp(2*x^2) + 3*exp(x^2) + 1
+M | (y - x)/(x^3+1)^(1/2) where y^2 = x^2
+M | (y-x)*sqrt(x^3+1) where y^2 = x^2
+M | (y - sqrt(x^3+1))/sqrt(x^3+1)*sqrt(x^3+2) where y^2 = x^3 + 1
+M | (y^2 + x^3 + 1 + x^2)/y where y^4 = (x^3+1)^2
+E | exp(x)*(y + x)/(y + x + exp(x)*(y - x)) where y^2 = x^2
+#   (one root is elementary, the other not determined independently; the tool gives no verdict) (y + 1 - sqrt(x^2 + exp(x)))*log(x)/x where y^2 + 2*y = x^2 + exp(x) - 1
+M | (x*y - 1)/log(x) where x^2*y^2 = 1
+#   (one root is elementary, the other not determined independently; the tool gives no verdict) (2*x*y + 1 - sqrt(1 + 4*x*log(x)))/log(x) where x*y^2 + y = log(x)
+E | 1/(y*log(x)) where y^2 = x^2
+E | (y + 1)/x where y^2 = log(x)^2
+N | exp(x^2)*y where y^2 = exp(2*x)
+E | (2*x*y + 1)^2*exp(x) where x*y^2 + y = x
+
+# --- a257
+# a257 (R13-3): constants read from two sample values, placeholder node collisions, sin/cos/atan read as the radical
+# --- towerOf.expK, toLam, lamPoly?, lam2Poly?, lam / lamPoly: an exponent that is not k*log(c)*x
+N | exp((log(2) + (log(2)-1)*(log(2)-2)/1000000000)*x)*exp(-log(2)*x)/x
+N | exp(x*(log(-2)^2+2))*exp(-3*x*log(-2))/x
+N | exp((log(3) + (log(3)-1)*(log(3)-2)/1000000000)*x)*3^(-x)/x
+N | exp((log(2)+(log(2)-1)*(log(2)-2)/1000000000)*x^2)*2^(-x^2)
+N | exp((log(2)+log(3)+log(2)*log(3)*(log(2)-log(3))/1000000000)*x)*2^(-x)*3^(-x)/x
+N | 1/(2^x + exp((log(2) + (log(2)-1)*(log(2)-2)/1000000000)*x))
+N | exp((log(2)+(log(2)-1)*(log(2)-2)/1000000000)*x)*2^(-x)/(x+1)
+N | exp((log(-3)^2+2)*x)*exp(-3*x*log(-3))/(x^2+1)
+E | x*exp((log(2)+(log(2)-1)*(log(2)-2)/1000000000)*x)*2^(-x)
+E | exp((log(2)^2+2)/3*x)
+E | x*exp((log(2)^2+2)/3*x)
+# --- torsAnti / paramAnti: a sine, cosine or arctangent read as y
+N | 1/(x*sqrt(x^3+1)) + sin(x)/(1000000000*x) - sqrt(x^3+1)/(1000000000*x)
+N | 1/(x*sqrt(x^3+1)) + cos(x)/(1000000000*x) - sqrt(x^3+1)/(1000000000*x)
+N | 1/(x*sqrt(x^3+1)) + atan(x)/(1000000000*x) - sqrt(x^3+1)/(1000000000*x)
+N | 1/(x*sqrt(x^3+1))*(1+(sin(x)-sqrt(x^3+1))/1000000000)
+N | 1/(x*sqrt(x^3+1))*(1+(cos(x)-sqrt(x^3+1))/1000000000)
+N | 1/(x*sqrt(x^3+1))*(1+(atan(x)-sqrt(x^3+1))/1000000000)
+# --- the placeholder node US.mu 1 = exp(i*1) against cos(1), sin(1) of the input
+N | sin(exp(x+1))*(cos(1)-(exp(1)+exp(-1))/2)
+N | sin(exp(x+1))*(cos(2)-(exp(1)+exp(-1))/2)
+N | sin(exp(x+2))*(cos(1)-(exp(2)+exp(-2))/2)
+N | cos(exp(1)*exp(x))*(cos(1)-(exp(1)+exp(-1))/2)
+N | sin(exp(x+1))*cos(1)
+N | exp(sin(x+sqrt(2)))*sin(x+sqrt(2))*(cos(1)-cos(x+sqrt(2))*cos(x)-sin(x+sqrt(2))*sin(x))
+N | cos(sin(x+sqrt(3)))*sin(x+sqrt(3))*(cos(1)-cos(x+sqrt(3))*cos(x)-sin(x+sqrt(3))*sin(x))
+N | sin(exp(x+1))*(cos(exp(0))-(exp(1)+exp(-1))/2)
+
+# --- a258
+# a258 (R13-4): constant factors dropped with no nonzero test (PE.a163Split, both exits of a163TanText), and the L = sinh t antiderivative reading (PE.a160ShRd). E/N = the CORRECT verdict; see checks.tsv. Zero factors: the tool now refuses (no proved zero test for these constants in this route) instead of "not elementary".
+E | (log(6)-log(2)-log(3))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+E | (root(4,4)-sqrt(2))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+E | log(1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+E | atan(0)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+E | (log(6)-log(2)-log(3))*asinh(x)/(x*sqrt(4*x^2+4))
+E | (log(6)-log(2)-log(3))/(x^3*(12*x^2+3)^(5/2)*atan(2*x)^(5/2))
+E | x + x^2 + x^3 + x^4 + x^5 + (log(6)-log(2)-log(3))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+E | (1-1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+E | (exp(log(2))-2)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+E | (sqrt(8)-2*sqrt(2))/(x^3*(12*x^2+3)^(5/2)*atan(2*x)^(5/2))
+N | log(2)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+N | exp(1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+N | (1/2+1/3)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+N | exp(log(2)-1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+N | sqrt(atan(2*x))*(12*x^2+3)^(5/2)/log(1/2)
+N | sqrt(3)/log(5)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+N | atan(1)*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+N | (log(3)-log(2))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)
+E | exp(asinh(2*x))*asinh(2*x)*sin(asinh(2*x))
+E | exp(asinh(x))*asinh(x)*sin(asinh(x))
+E | exp(asinh(x+1))*asinh(x+1)*cos(2*asinh(x+1))
+
+# --- a259
+# a259 (round 13, R13-5): inputs on which the e70de53 binary printed a verdict with no theorem, or a
+# wrong verdict through a guard that could not evaluate. Expected answer | formula (the CORRECT verdict;
+# the fixed tool refuses some of them: see fixed-table.md; none may be answered with the other verdict).
+# --- a bare verdict of the legacy trig/log chain (c06 F02, c20 F01, c01 H3-1, c15 L1)
+N | log(x)*sin(x)/(x+cos(x))
+N | log(x)*cos(x)/(x+sin(x))
+N | log(x)/(x+sin(x))
+# --- the guard of a reading had no sample point in the real domain of the input and passed (c20 F03)
+E | (sqrt(x^2) + x)*exp(x^2)*sqrt(-x-9)
+N | (sqrt(x^2) - x)*exp(x^2)*sqrt(-x-9)
+E | (sqrt(x^2) + x)*exp(x^2)*log(-x-9)
+E | (sqrt(x^2) + x)/log(-x-4)
+E | (sqrt(x^2*(-x-10)) + x*sqrt(-x-10))*exp(x^2)
+N | (sqrt(x^2*(-x-10)) - x*sqrt(-x-10))*exp(x^2)
+E | ((x^6)^(1/2) + x^3)*exp(x^2)*sqrt(-x-9)
+N | ((x^6)^(1/2) - x^3)*exp(x^2)*sqrt(-x-9)
+E | ((x^4)^(1/4) + x)*exp(x^2)*sqrt(-x-9)
+E | ((x^4)^(1/4) + x)*exp(x^2)*log(-x-5)
+E | (sqrt(x^2) + x)*exp(x^2)*sqrt(-x-9)*sqrt(-x-10)
+E | (sqrt((x-20)^2) + x - 20)*exp(x^2)*sqrt(x-8)*sqrt(19-x)
+E | (sqrt(x^2) + x)*exp(x)/x*sqrt(-x-9)
+E | (sqrt(x^2) + x)*exp(x)/x*log(-x-9)
+E | sqrt(x^2)*exp(x^2)/x*sqrt(-x-9) + exp(x^2)*sqrt(-x-9)
+E | (sqrt(x^2+10*x) - sqrt(-x)*sqrt(-x-10))*exp(x^2)
+N | (sqrt(x^2+10*x) + sqrt(-x)*sqrt(-x-10))*exp(x^2)
+# --- correct before, and still to be answered or refused, never the other verdict (the same guards)
+E | (log(x^2-x) - log(x) - log(x-1))*exp(x^2)*sqrt(x-9)
+E | (log(x^2+10*x) - log(-x) - log(-x-10))*exp(x^2)
+N | x*exp(x^2)*sqrt(-x-9)
+# --- verdicts that were printed bare or under a tag of the substituted integrand, now by a theorem
+N | 1/cosh(x)^(2/3)
+# --- a radical read by simpRad as an expression equal to it on a part of the real domain only
+# (sqrt(x^2) read as x: the guard samples three points, all positive): the verdict was printed for
+# the input as such. Expected: the verdict of the part where the reading holds (the first verdict
+# line; the fixed tool states the reading and its domain, and decides the other branch below it).
+N | (sqrt(x^2) + x)*exp(x^2)/x
+N | (sqrt(x^2) + x)/log(x^2)
+N | (sqrt(x^2*(1-x)) + x*sqrt(1-x))*exp(x)/x
+N | (sqrt(x^4)/x^2 - 1)*exp(x^2) + (sqrt(x^2)+x)*exp(x^2)/x
+N | (((x^2)^(1/4))^2 + x)*exp(x^2)/x
+E | (((x^2)^(1/4))^2 - x)*exp(x^2)/x
+N | (cbrt(x^2)*root(x^2,6) + x)*exp(x^2)/x
+N | log(sqrt(x^2))*exp(x)
+
+# --- a260
+# a260 — degenerate inputs (c09 F01, F02 and variants). Format of tests/integrals.txt; the
+# expected class REJECT is the word bench.py gives to an "unsupported" answer (scripts/bench.py
+# counts a vector ok when the class equals the expected word).
+# --- log of an expression that is identically zero: no model of Uni.Realizes (proved test)
+REJECT | 0^x
+REJECT | log(0)*exp(x^2)
+REJECT | log(x-x)
+REJECT | exp(x*log(0))
+REJECT | log(0)
+REJECT | x*log(0)
+REJECT | 0^(x^2)/x
+REJECT | log((x+1)^2 - x^2 - 2*x - 1)
+REJECT | exp(x^2)*log(exp(x) - exp(x))
+REJECT | sin(x)*log(cos(x) - cos(x))
+REJECT | log(x*sqrt(x) - sqrt(x)*x)
+# --- division by an expression that is identically zero (proved test; val reads 0^-1 = 0)
+REJECT | 1/(x-x)
+REJECT | exp(x)/(x-x)
+REJECT | exp(x^2)/(x-x)
+REJECT | 1/0
+REJECT | x/0
+REJECT | 0^(-1)
+REJECT | log(x)^0/(x-x)
+REJECT | tan(x)/(cos(x)-cos(x))
+REJECT | exp(x^2)/((x+1)*(x-1) - x^2 + 1)
+REJECT | y where y^2 = x/(x-x)
+# --- the same, seen by the numerical cancellation test only (a refusal claims nothing)
+REJECT | log(sin(x)^2+cos(x)^2-1)
+REJECT | log(exp(x)*exp(-x)-1)
+REJECT | 1/(sin(x)^2+cos(x)^2-1)
+REJECT | exp(x^2)/(sqrt(x)^2-x)
+REJECT | log(sqrt(x)^2-x)
+REJECT | log(I^2+1)
+REJECT | 1/(I^2+1)
+REJECT | exp(x^2)/(I^2+1)
+REJECT | 1/log(1)
+REJECT | exp(x^2)/log(1)
+REJECT | log(log(1))
+REJECT | exp(x^2)/(sqrt(2)^2-2)
+# --- controls: inputs near the degenerate ones that have a value and keep their answers
+E | 0^0
+E | 0^(1/2)
+E | sqrt(x-x)
+E | exp(x^2)*0^2
+N | sqrt(-1)*exp(x^2)
+E | sqrt(-4)*x
+N | (-2)^x/x
+E | (-2)^x
+N | (2*x^2+log(2))*exp(x^2)
+N | 2^x*sin(x)/x
+E | 1/(x*10^(-20))
+N | exp(x^2)/(x - x/3)
+E | log(x - x/2)
+E | 1/(sin(x)^2+cos(x)^2+1)
+E | log(sqrt(x)^2+x)
+E | 1/(I^2+2)
+E | 1/log(2)
+E | atan(x)/(1+x^2)
+E | log(x^2+1)
+N | exp(x)/x
+E | 1/(x^2-1)
+N | log(x)*exp(x)/(x+1) - log(x)*exp(x)/(x+1) + exp(x^2)
+E | x where y^2 = x
+
+# --- moved from tests/integrals.txt (2026-12-31): no real point in the domain (x >= 0 and -3x-2 > 0)
+REJECT | sqrt(x)*log(sqrt(-3*x - 2))

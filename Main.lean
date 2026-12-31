@@ -12,6 +12,7 @@ import RischTragerBronstein.CLI.KRed221
 import RischTragerBronstein.CLI.Anti239
 import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.CLI.EC215
+import RischTragerBronstein.CLI.Where256
 import RischTragerBronstein.CLI.EC223
 import RischTragerBronstein.CLI.Trig198
 import RischTragerBronstein.CLI.Mono216
@@ -28,6 +29,8 @@ import RischTragerBronstein.CLI.EC218
 import RischTragerBronstein.CLI.EC230
 import RischTragerBronstein.CLI.Gate238
 import RischTragerBronstein.CLI.Class236
+import RischTragerBronstein.CLI.Deg260
+import RischTragerBronstein.CLI.Verdict259
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -213,9 +216,37 @@ def a202Bud (s : String) (ms : Nat) (lim : Bool) (f : Unit → List String) :
     pure (r, false)
 
 /-- Is the answer "not elementary"? Such an answer of the decision routes is final: the full
-computation has no antiderivative to add to it. -/
+computation has no antiderivative to add to it.
+(a259) Only with a tag line (`a259HasTag`: the theorem behind the verdict, or the reading it is
+applied after, stated): a bare "not elementary" of the unverified chain is not taken. -/
 def isNotElem (ls : List String) : Bool :=
-  ls.any fun (l : String) ↦ l.trimLeft.startsWith "not elementary"
+  (ls.any fun (l : String) ↦ l.trimLeft.startsWith "not elementary") && a259HasTag ls
+
+/-- (a259) A tag line of a verdict that holds for a stated reading of the radicals of the input (on a
+part of its domain): the line no longer says that the theorem is applied to the input
+expression itself. Other lines are unchanged. -/
+def a259ReadTag (l : String) : String :=
+  if l.startsWith "[" then
+    ((l.replace "on the input expression" "on the input expression read as stated below").replace
+      "on the parsed expression" "on the parsed expression read as stated below").replace
+      "on the input tree" "on the input tree read as stated below"
+  else l
+
+/-- (a259) The budgets of `a259Hold` (milliseconds): `RTB_MS259` (3000; 0 switches the wait
+off) for a full answer whose tag lines only state a change of variable or an unverified reading
+of the tool, `RTB_MS259U` (5000) for a full answer whose verdict has no tag line at all. -/
+def a259Budgets : IO (Nat × Nat) := do
+  let ms259 := ((← IO.getEnv "RTB_MS259").bind String.toNat?).getD 3000
+  let ms259U := ((← IO.getEnv "RTB_MS259U").bind String.toNat?).getD 5000
+  return (ms259, ms259U)
+
+/-- (a259) Must the full answer `fr`, ready `since` milliseconds ago, still wait for the decision
+routes (the reference decision first: a theorem about the input as parsed)? Yes while its
+verdict has no `[certified …]` line and the budget of `a259Budgets` is not spent (and the time
+limit `ms2` of the caller not reached at `dt`). -/
+def a259Hold (bud : Nat × Nat) (fr : List String) (since dt ms2 : Nat) : Bool :=
+  bud.1 != 0 && dt + 100 < ms2 &&
+    ((a259Untagged fr && since ≤ bud.2) || (a259Weak fr && since ≤ bud.1))
 
 /-- Is the answer a certified "elementary" (a decision with its theorem, without an
 antiderivative perhaps)? Such an answer of the decision routes is taken from `msE` on: after
@@ -229,7 +260,9 @@ antiderivative (`a181EigText`, `a189EigSumText`)? Such an answer of the decision
 complete: it is taken at once, as "not elementary" is. -/
 def isEigAnti (ls : List String) : Bool :=
   ls.any fun (l : String) ↦
-    l.trimLeft.startsWith "[certified: decision and antiderivative, the eigenfunction decision"
+    l.trimLeft.startsWith "[certified: decision and antiderivative, the eigenfunction decision" ||
+    l.trimLeft.startsWith
+      "[certified decision: the eigenfunction decision on the radical of lower order"
 
 /-- The full answer `f` if it is ready within `ms1` milliseconds; otherwise the quick answer `g`
 (started at the same time, in its own thread) if it is ready within `ms2` milliseconds of the
@@ -243,12 +276,26 @@ def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String)
   let t0 ← IO.monoMsNow
   let mut step : UInt32 := 1
   let mut tg : Option (Task (List String)) := none
+  -- (a259) the time at which the full answer was first seen ready, and the budgets
+  let mut tfDone : Option Nat := none
+  let bud259 ← a259Budgets
   repeat
     if ← IO.hasFinished tf then
-      let left ← match tg with
-        | some t => do pure !(← IO.hasFinished t)
-        | none => pure false
-      return (some (tf.get, false), left)
+      -- (a259) a full answer whose verdict has no `[certified …]` line (a bare verdict, or one
+      -- under a change of variable or a reading of the tool alone) is not taken at once: the
+      -- answer of the decision routes `g` (the reference decision first) is awaited for the
+      -- budget of `a259Budgets` and preferred when it is certified (`a259Prefer`)
+      let dtF := (← IO.monoMsNow) - t0
+      if tfDone.isNone then tfDone := some dtF
+      if a259Hold bud259 tf.get (dtF - tfDone.getD dtF) dtF ms2 then
+        if tg.isNone then tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
+        if let some t := tg then
+          if ← IO.hasFinished t then return (some (a259Prefer tf.get t.get, false), false)
+      else
+        let left ← match tg with
+          | some t => do pure !(← IO.hasFinished t)
+          | none => pure false
+        return (some (tf.get, false), left)
     let dt := (← IO.monoMsNow) - t0
     -- the quick computation starts only when the full one is not immediate (`msG`)
     if tg.isNone && dt > msG then tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
@@ -288,15 +335,29 @@ def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
   let mut step : UInt32 := 1
   let mut tg : Option (Task (List String)) := none
   let mut th : Option (Task (Option (List String))) := none
+  -- (a259) the time at which the full answer was first seen ready, and the budgets
+  let mut tfDone : Option Nat := none
+  let bud259 ← a259Budgets
   repeat
     if ← IO.hasFinished tf then
-      let lg ← match tg with
-        | some t => do pure !(← IO.hasFinished t)
-        | none => pure false
-      let lh ← match th with
-        | some t => do pure !(← IO.hasFinished t)
-        | none => pure false
-      return (some (tf.get, false), lg || lh)
+      -- (a259) as in `withTwo`: a full answer without a `[certified …]` line waits for the
+      -- answer of the decision routes `g` (budget of `a259Budgets`), preferred when certified
+      let dtF := (← IO.monoMsNow) - t0
+      if tfDone.isNone then tfDone := some dtF
+      if a259Hold bud259 tf.get (dtF - tfDone.getD dtF) dtF ms2 then
+        if tg.isNone then
+          tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
+          th := some (Task.spawn (prio := .dedicated) fun _ ↦ h ())
+        if let some t := tg then
+          if ← IO.hasFinished t then return (some (a259Prefer tf.get t.get, false), true)
+      else
+        let lg ← match tg with
+          | some t => do pure !(← IO.hasFinished t)
+          | none => pure false
+        let lh ← match th with
+          | some t => do pure !(← IO.hasFinished t)
+          | none => pure false
+        return (some (tf.get, false), lg || lh)
     let dt := (← IO.monoMsNow) - t0
     -- the other computations start only when the full one is not immediate (`msG`)
     if tg.isNone && dt > msG then
@@ -370,10 +431,12 @@ the read input a budget beside the input as typed, `raceRead`). -/
 def a217Read1 (s : String) : String × List String × Bool :=
   -- (a163) compositions with inverse functions read first (`a163Pre`: `atanh(tanh u) = u`,
   -- `cos(k atan L) = C_k(L)/√(1 + L²)ᵏ`, … identities of the real functions), in every mode
-  -- (a179) a `where` curve with exponentials or logarithms read as a radical (`a179WherePre`),
+  -- (a179) a `where` curve with exponentials or logarithms read as a radical (`a256WherePre`),
   -- in every mode
-  match a179WherePre s with
-    | some r => (r.1, [r.2], false)
+  -- (a256) the reading `a256WherePre`: both roots of a quadratic are answered (`answer`,
+  -- `a256Other`), `yⁿ = a`, `n > 2`, is read under the test `a256RadOK`
+  match a256WherePre s with
+    | some r => (r.pos, [r.note], false)
     | none =>
       -- (a197) a curve `P(y) = c eˣ` over `ℚ` read in the variable `u = y` (`a197ExpCurvePre`,
       -- `Uni.EC197.ecSpec`), in every mode
@@ -382,17 +445,19 @@ def a217Read1 (s : String) : String × List String × Bool :=
       | none =>
         -- (a215) a curve `A(y) + eˣ B(y) = 0` read in `u = y`, the integrand with further
         -- nodes too (`a215ExpCurvePre`, `Uni.EC215.ecrSpec`, `ecrSpecN`); a quadratic curve
-        -- with leading coefficient `q xʲ` read as a square root (`a215SqPre`,
+        -- with leading coefficient `q xʲ` read as a square root (`a256SqPre`,
         -- `Uni.EC215.whereSqNM_spec`); a curve `A(y) + x B(y) = 0` with an integrand that has
         -- logarithms or exponentials read in `u = y` (`a215XCurvePre`, `Uni.EC215.xrSpecN`),
         -- in every mode
-        match a215ExpCurvePre s with
+        -- (a256) the two readings in `u = y` only on a simple integrand (`a256UGuard`: no radical
+        -- of `x`, no `e^(x/m)` beside the curve)
+        match (if a256UGuard s then a215ExpCurvePre s else none) with
         | some r => (r.1, [r.2], false)
         | none =>
-          match a215SqPre s with
-          | some r => (r.1, [r.2], true)
+          match a256SqPre s with
+          | some r => (r.pos, [r.note], true)
           | none =>
-            match a215XCurvePre s with
+            match (if a256UGuard s then a215XCurvePre s else none) with
             | some r => (r.1, [r.2], true)
             | none => (s, [], false)
 
@@ -818,6 +883,19 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   -- where the reference decision ran beside the answer or after it (`refOr`, `orRefLate`) and
   -- did not answer within the limit: running it here again, without a limit, made
   -- `rtb --total` exceed its 16 s on inputs outside the class of the total integrators
+  -- (a259) a verdict that no theorem covers (`a259Untagged`: no tag line) is no decision:
+  -- on the paths where the reference decision has not been consulted, it is, in its own
+  -- thread for at most `RTB_MS259U` milliseconds under the time limit
+  let lines ←
+    if !reference && !nocert && !refTried && a259Untagged lines then
+      let f : Unit → List String := fun _ ↦ a259Prefer lines (refText s)
+      if !limit then pure (f ())
+      else match ← withLimitA (← a259Budgets).2 f with
+        | some r => pure r
+        | none =>
+          late := true
+          pure lines
+    else pure lines
   let failed : Bool := lines.any fun (l : String) ↦
     l.startsWith "unsupported" || l.startsWith "outside the class"
   let lines :=
@@ -968,36 +1046,59 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   -- defined from the radical of the input; a radical read up to a sign that disappears or is
   -- shared: the answer for the other sign too, each with its domain
   let lines := radSignLines s lines
-  let br := if hasAntiLines lines then radSignBranch s lines else none
+  -- (a255) for every decision, positive or negative (a negative answer of the reading
+  -- `√(a²) = a` says nothing of the branch `a < 0`); the signs by certificate, not by samples
+  -- (a259: the gate of the final answers on the answer of the branch as well)
+  let runM (t : String) : List String := radSignLines t <| a259Gate <|
+    if nocert then refText t false false else if reference then refText t
+    else if total then
+      -- (as the `--total` mode itself: the reference decision when `totalText` has none)
+      (let r := totalText t
+       if undecided r then refOr t (fun _ ↦ r) else r)
+    else integrateText t
   let mut lines := lines
+  let mut br := if hasVerdictLines lines then radSignBranch s lines else none
+  -- (a255) no decision (a reading refused by the sampled guard `signGuard`, or by the exact
+  -- gate of `a147SqText`, …) with one radical read on a branch only: the two branches are
+  -- answered as inputs without that radical (`radSignBoth`)
+  if !hasVerdictLines lines then
+    if let some (sP, sN, cp, cn, rd) := radSignBoth s then
+      let pos ← withLimit 8000 fun _ ↦ runM sP
+      match pos with
+      | some ls =>
+        if hasVerdictLines ls then
+          lines := s!"read as {sP} where {cp} ({rd} there; the other branch below)" :: ls
+          br := some (sN, cp, cn, rd)
+      | none => late := true
   if let some (s', cp, cn, rd) := br then
-    let alt ← withLimit 8000 fun _ ↦ radSignLines s' <|
-      if nocert then refText s' false false else if reference then refText s'
-      else if total then totalText s' else integrateText s'
+    let alt ← withLimit 8000 fun _ ↦ runM s'
     lines := lines ++ [s!"(display: {rd} where {cp}: the answer above holds there)"]
     match alt with
     | some ls =>
       -- (the words of the branch's decision are not repeated: the answer lines are read by
       -- the benchmark scripts, which look for them)
       let lsB := (ls.filter fun (l : String) ↦ !l.startsWith "integrand" &&
-          !l.startsWith "not elementary").map fun (l : String) ↦
+          !l.startsWith "not elementary" &&
+          !l.startsWith "(reading of the radicals").map fun (l : String) ↦
         "  " ++ (l.replace "not elementary" "without elementary antiderivative").replace
           "outside the class" "beyond the class"
       if ls.any (fun (l : String) ↦ l.startsWith "not elementary") then
         lines := lines ++ (s!"branch where {cn}: there the integrand has no elementary " ++
-          s!"antiderivative (the input with the opposite sign of the radical, {s'}):") :: lsB
-      else if hasAntiLines ls then
-        lines := lines ++ (s!"branch where {cn}, the input with the opposite sign of the " ++
+          s!"antiderivative (the input with the other value of the radical, {s'}):") :: lsB
+      else if hasVerdictLines ls then
+        lines := lines ++ (s!"branch where {cn}, the input with the other value of the " ++
           s!"radical, {s'}:") :: lsB
       else
-        lines := lines ++ [s!"branch where {cn}: no antiderivative for the input with the " ++
-          s!"opposite sign of the radical, {s'}"]
+        lines := lines ++ [s!"branch where {cn}: no decision for the input with the " ++
+          s!"other value of the radical, {s'}"]
     | none =>
       late := true
       lines := lines ++ [s!"branch where {cn}: no answer within the time limit for the " ++
-        s!"input with the opposite sign of the radical, {s'}"]
-  else if hasAntiLines lines then
+        s!"input with the other value of the radical, {s'}"]
+  else if hasVerdictLines lines then
     if let some n := radSignNote s lines then lines := lines ++ [n]
+  -- (a259's own display of the sign readings is replaced by a255's block above, which
+  -- classifies every even radical of the reading by certificate and answers both branches)
   -- (a221) an elementary answer of a212's route `Uni.KR212.uDecideKRT` printed without its
   -- antiderivative: the antiderivatives of the readings on the radicals of lower order
   -- (`a221Anti`, `Uni.KR221.kredRead_real`), in its own thread for at most `RTB_MS221`
@@ -1177,6 +1278,15 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     (nocert : Bool := false) : IO Bool := do
   IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
+  -- (a260) an input without a value (the logarithm of, or a division by, an expression that is
+  -- identically zero; `0^x`): refused before every route, in every mode (`a260DegText`; the
+  -- proved test `Uni.Deg.logZero_no_model` / `invZero_spec`, then a numerical one)
+  if let some ls := a260DegText s then
+    for l in ls do
+      IO.println ("  " ++ l)
+    if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
+    (← IO.getStdout).flush
+    return false
   -- (a236) the test of the total class, started beside the answer (`a236Start`)
   let cls236 ← a236Start s
   -- (a223) a `where` curve of degree at most one in its one exponential or logarithm: an
@@ -1191,7 +1301,8 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else if limit then withLimitA ms223 (fun _ ↦ a223ExactText s)
     else pure (some (a223ExactText s))
   if let some (some ls) := a223R then
-    for l in ls do
+    -- (a259) the gate below
+    for l in a259Gate ls do
       IO.println ("  " ++ l)
     if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
     (← IO.getStdout).flush
@@ -1204,17 +1315,50 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- do not end in 16 s, 30–60 s with `--ref`; the input was refused at once before the reading);
   -- the other readings alone
   let (s1, pre0, budgeted) := a217Read1 s
+  let ms215 := ((← IO.getEnv "RTB_MS215").bind String.toNat?).getD
+    (if reference || nocert then 5000 else 8000)
+  -- (a256) a quadratic `where` curve read as a square root (`a256WherePre`, `a256SqPre`): the
+  -- integrand with the other root of the curve, `y = −root(…) − b/2`, is answered too, in its
+  -- own thread beside the first (`Uni.WR256.rad2_two`, `sq_two`, `sqNM_two`: every root of the
+  -- curve is the value of one of the two expressions of `y`); a reading of `a256SqPre` for at
+  -- most `RTB_MS215` milliseconds, as the first
+  let other := a256Other s
+  let t2 ← match other.bind (·.neg) with
+    | some o => do
+      let act : IO (List String × Bool) :=
+        if budgeted then
+          raceRead ms215 limit (answerRest o.1 [] total anti limit quickOnly reference nocert)
+            (pure (["unsupported"], false)) 0 true
+        else answerRest o.1 [] total anti limit quickOnly reference nocert
+      pure (some (o.2, ← IO.asTask (prio := .dedicated) act))
+    | none => pure none
   let (lines, late) ←
     if budgeted then
-      let ms215 := ((← IO.getEnv "RTB_MS215").bind String.toNat?).getD
-        (if reference || nocert then 5000 else 8000)
       raceRead ms215 limit (answerRest s1 pre0 total anti limit quickOnly reference nocert)
         (answerRest s [] total anti limit quickOnly reference nocert) 0 true
     else answerRest s1 pre0 total anti limit quickOnly reference nocert
+  -- (a256) the two answers combined (`a256Combine`): the common verdict, or "unsupported as one
+  -- question" with the answer for each root; when the answer above is not that of the reading
+  -- (the input as typed decided by another route, `raceRead`), it stands alone
+  let (lines, late) ← match other, t2 with
+    | some r, some (σm, t) => do
+      if lines.head? != some r.note then pure (lines, true)
+      else
+        match ← IO.wait t with
+        | .ok (l2, late2) => pure (a256Combine r.note lines σm l2, late || late2)
+        | .error e => pure (a256Combine r.note lines σm [s!"no answer: {e}"], late)
+    | _, _ => pure (lines, late)
   -- (a236) the line of the total class: appended to an answer with a verdict when the input as
   -- parsed is in `Uni.ProblemX.cls` (`a236Find_cls`); the test ran beside the answer and is
   -- given at most 5 ms more (`a236Finish`); it reads the input alone: no verdict changes
+  -- (a259) no verdict without a theorem: an answer with a verdict line and no tag line
+  -- (`[certified …]`, `[after the change of variable …]`, `[unverified reading: …]`) is printed
+  -- as a refusal (`a259Gate`, `a259Gate_spec`), whatever route produced it, in every mode
+  let lines := a259Gate lines
   let (lines, late236) ← a236Finish cls236 lines
+  -- (a260) the hypothesis on the logarithms of constants of a certified answer, when no line
+  -- names it (`a260LogNote`)
+  let lines := a260LogNote s lines
   for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"

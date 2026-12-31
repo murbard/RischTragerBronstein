@@ -170,8 +170,12 @@ def a212RatAnti (r : List String) : List String :=
                 let note := "[the antiderivative: the rational part " ++ rs ++ " integrated by " ++
                   "the library's rational integrator (CPoly.integrateRational: Hermite's " ++
                   "reduction, the logarithmic part as the sum over the roots of its squarefree " ++
-                  "denominator; integrateRational_correct), the eigen-terms by " ++
-                  "EigCurve.eig_term_anti (a212RatAnti)]"
+                  "denominator; integrateRational_correct), printed in lowest terms, plus the " ++
+                  "eigen-terms of the line above (EigCurve.eig_term_anti is the identity for " ++
+                  "the S_j, k_j that the decision checks); the line is assembled by unverified " ++
+                  "code (a212RatAnti: the rational part and the eigen-terms are read back " ++
+                  "from the printed answer, the eigen-terms printed from data that is not " ++
+                  "trusted) and is not covered by a theorem]"
                 (r.foldr (fun (m : String) (acc : List String) ↦
                   if m == "elementary" then m :: ln :: acc else m :: acc) []) ++ [note]
               | none => r

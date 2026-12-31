@@ -92,7 +92,21 @@ def has_anti(out):
     return top or (bool(parts) and all(p[0] for p in parts))
 
 
+# (a259) the lines that carry the theorem behind a verdict, or state the change of variable or
+# the unverified reading it is applied after (`a259TagPrefixes`, CLI/Verdict259.lean); a verdict
+# without any of them at the top level of the answer is counted (`untagged`; must be 0: the tool
+# refuses such an answer, `a259Gate`)
+TAGS = ("[certified", "[after the change of variable", "[unverified reading")
+
+
+def has_tag(out):
+    return any(l.startswith("  ") and not l.startswith("   ") and l[2:].startswith(TAGS)
+               for l in out.splitlines())
+
+
 ok = bad = slow = unk = full = eonly = chg = outside = 0
+untagged = []
+unvread = 0
 tsum = 0.0
 worst = (0.0, "")
 changed = []
@@ -122,6 +136,11 @@ for line in open(path, encoding="utf-8"):
             eonly += 1
     elif "[after the change of variable" in out:
         chg += 1
+    if got in ("E", "N"):
+        if not has_tag(out):
+            untagged.append((want, got, f))
+        elif "[certified" not in out and "[after the change of variable" not in out:
+            unvread += 1
     if got == want:
         st = "ok"; ok += 1; tsum += dt
         if dt > worst[0]: worst = (dt, f)
@@ -138,9 +157,14 @@ print(f"classification changed against the harness before a203 (any line with th
       f"{len(changed)}; of them counted correct before and not now: "
       f"{sum(1 for c in changed if c[1] == c[0])}, now and not before: "
       f"{sum(1 for c in changed if c[2] == c[0])}")
+# (a259) verdicts with no tag line, listed before the summary (whose three lines stay the last)
+for want, got, f in untagged:
+    print(f"untagged {want:5} {got:5} {f}")
+print(f"verdicts without a theorem tag or a stated reading: {len(untagged)} (must be 0); "
+      f"verdicts under a stated unverified reading alone: {unvread}")
 print(f"ok {ok}, wrong {bad}, timeout({lim:g}s) {slow}, no answer/rejected {unk}"
       + (f", outside the class {outside}" if total or outside else ""))
 print(f"complete certified answers: {full}; elementary certified without its antiderivative: "
       f"{eonly}; certified after a change of variable made by the tool: {chg}")
 print(f"total time of the correct answers {tsum:.1f}s, slowest {worst[0]:.2f}s ({worst[1]})")
-sys.exit(1 if bad else 0)
+sys.exit(1 if bad or untagged else 0)

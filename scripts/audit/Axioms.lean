@@ -61,6 +61,9 @@ def schanuelModules : List Name :=
     `RischTragerBronstein.Mixed.LamTowerN,
     -- (a172) tDecideSN_real / tDecideSA_real (cos h transcendental via mu_transc_of_algebraic)
     `RischTragerBronstein.Mixed.TrigShiftReal,
+    -- (a257) uoks_expRat_input / uoks_sqrt_input / uoks2_sqrt_input through
+    -- uoks_real_expRat / uoks_real_sqrt / uoks2_real_sqrt
+    `RischTragerBronstein.Mixed.MuFreshReal257,
     -- (a228) the hypotheses RealBranch / ProdBranch / ExpInv / ExpHom / LogQ / LogLin proved in
     -- the field of the functions, and the deciders under them (through realizes_R, logQ_real)
     `RischTragerBronstein.Mixed.HypRealModel228]

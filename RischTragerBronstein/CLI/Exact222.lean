@@ -62,7 +62,8 @@ def a222ExactText (p : PE) : Option (List String) := do
       "integrand, its nodes and the sums that are factors of its terms, whose derivative is " ++
       "proportional to a part of the integrand at three points modulo a prime; the " ++
       "logarithms of Y + c G for a square root Y among the nodes and of (1 + G)/(1 - G), G " ++
-      "such a product, found the same way) checked: e - L - R = F' in normal forms " ++
+      "such a product, found the same way) checked: e - L - R = q F' for a rational q, " ++
+      "in normal forms " ++
       "reduced by the relations of the radicals, L the logarithmic terms, R terms of " ++
       "ldDecide; a polynomial inverted is known nonzero as a monomial in atoms known " ++
       "nonzero, as the numerator of a polynomial with rational coefficients in an expression " ++

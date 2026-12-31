@@ -43,7 +43,7 @@ def a233ThetaText (s : String) : Option (List String) := do
     let note := if pieces.any (fun (p : String) ↦ (p.splitOn "t0").length > 1) then
       [s!"  (t0 := {(EE.exp a).toStr})"] else []
     some ([r.head, "elementary", s!"  antiderivative = {joinSum all}"] ++ note ++
-      ["[certified: decision and antiderivative, the value true of the verified function " ++
+      ["[certified decision: the value true of the verified function " ++
       "Curves.MT.Front.frontThG on the coefficients of the curve and of the integrand as " ++
       "typed (frontThGLine_sound: for every root y of the curve in every differential field " ++
       "generated over its constants by x, the exponential t0 of the input and y, the " ++
@@ -53,7 +53,8 @@ def a233ThetaText (s : String) : Option (List String) := do
       "identity of polynomials in y checked exactly, T233.thFin; the integral of r in the " ++
       "tower by elMWFR, its witness printed after W(y); the coefficients of W found by " ++
       "Risch equations over Q(x), not trusted; the printing of W and of the witness is not " ++
-      "verified)]"])
+      "verified, and the antiderivative line above, assembled from that printing by " ++
+      "unverified code, is not covered by a theorem)]"])
   else
     some [r.head, "not elementary",
       "[certified decision: the value false of the verified function " ++

@@ -49,8 +49,10 @@ def a218DrvText (s : String) : Option (List String) := do
   let (r, sd, nz) ← Curves.MT.Front.frontDrvB Curves.MT.Front.nkLine psE nuE deE
   let rstr := s!"{a210QPoly r}/{a210QPoly sd}"
   let anti := match a218RatAnti rstr with
-    | some a => [s!"  antiderivative = {a}  (the integral of R(u) du by the total " ++
-        "integrator of rational functions integrateTF, read at u = y)"]
+    | some a => [s!"  antiderivative = {a}  (the integral of R(u) du as printed by the " ++
+        "total integrator of rational functions integrateTF, x written u, to be read at " ++
+        "u = y; a display by unverified code, not covered by a theorem: the certificate " ++
+        "below is the decision alone)"]
     | none => []
   let cert :=
     if nz then

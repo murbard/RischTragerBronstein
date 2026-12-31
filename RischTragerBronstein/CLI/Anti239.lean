@@ -172,7 +172,7 @@ radicand merged), with its one radical `yⁿ = sp` when **the input itself** is 
 `x` and this one radical of the polynomial `sp` (the condition `treeOK` of `integratePE`: then
 the certificates speak of the input tree `p0.toEEy`). -/
 def a239Tree (p0 : PE) : Option (PE × ℕ × CPoly ℚ) :=
-  let p1 := p0.simpRad
+  let p1 := (radFlip255 p0).1.simpRad
   let p := match p1.radicands with
     | (n, a) :: rest =>
       if !rest.isEmpty && rest.all (fun (mb : ℕ × PE) ↦ mb.2 = a) then
