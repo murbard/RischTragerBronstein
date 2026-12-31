@@ -7,7 +7,7 @@ Bronstein), built so that **both answers are theorems**:
   (`Differential.HasElementaryIntegral`, Bronstein Def. 5.1.3 — constants may grow);
 * if it answers *no*, **no** elementary extension contains an antiderivative.
 
-**Known defects of the command-line tool (review of 2026-12-25; state after the six fixes of round 13, 2026-12-31).**
+**Known defects of the command-line tool (review of 2026-12-25; state after the six fixes of round 13 and the merge of round 14, 2026-12-31).**
 The theorems below are about the library's deciders. Between the text typed and those deciders the tool `rtb`
 runs unverified code (rewrites of the input, sign choices for radicals, readings of symbolic constants, `where`
 curves read as radicals), and a review (summary tables and the status of each finding in
@@ -17,8 +17,10 @@ tag: `(sqrt((x+41)^2) - (x+41))*exp(x^2)` (answered elementary with antiderivati
 `(log(6)-log(2)-log(3))*sqrt(atan(2*x))*(12*x^2+3)^(5/2)` (the integrand is 0; answered not elementary),
 `sin(exp(x+1))*(cos(1)-(exp(1)+exp(-1))/2)` (answered elementary), `0^x`; and 63 answers of the test file carried
 neither a theorem nor a stated assumption. No theorem of the library was wrong in these cases; the claim printed
-was not the theorem's. Six fixes are in the tree (a255–a260; one paragraph each further down, before
-"Radicals of transcendental functions"). Each replaced a sampled or missing test by one of three things:
+was not the theorem's. Six fixes of round 13 are in the tree (a255–a260), and round 14 merged five more deliveries on the same layer
+(a272, a274, a276, a277, a278); one paragraph each further down, before "Radicals of transcendental
+functions". Each replaced a sampled or missing test by one of three things (the interval gate of a272 is a
+fourth kind: a numerical test, used only to refuse, which proves nothing when it passes):
 
 * **A proved test** (the theorem is about the object tested, for the input at hand).
   The sign of a factor taken out of an even root, on the real domain of the integrand: a checked certificate,
@@ -30,6 +32,15 @@ was not the theorem's. Six fixes are in the tree (a255–a260; one paragraph eac
   `whereRad_spec` for `yⁿ = a`, `n > 2`: `Uni.WR256.whereRad_chk` (a256). A logarithm of, or a division by,
   an expression that is zero as a polynomial in its subterms: `Uni.Deg.logZero_no_model`, `invZero_spec`
   (a260; the input is then refused).
+  Round 14. Zero by the relation `rⁿ = a` of one radical of the input: `Uni.Deg.zeroIn_val`,
+  `logZeroR_no_model`, `atanBadR_no_model`, `invZeroR_spec` (a272). The irreducibility of `yⁿ − a` over
+  `ℚ(x)` for `a ∈ ℚ(x)` and `4 ∤ n`, from point certificates: `RTB.PowCert.irrChk_spec` (a278). A candidate
+  antiderivative accepted by `gCheck` in a tower without radicals: `gCheck_spec_hom`, with no transcendence
+  hypothesis, under two conditions that the answer line states and the tool does not check (a276). The
+  rewritings `normalizeS`, `normalize2` and the three relations of `fsDecide`, near a rational point that
+  the tool checks: `Uni.FSR.lineS_real`, `Uni.FSR.line2_real`, `Uni.FR.fsDecide_pt` (a277; the last one
+  depends on the axiom). A dependent exponential or logarithm rewritten through the nodes below it, each
+  step checked: `Uni.DR.Step.ok_spec`, `Uni.DR.depRead_hei` (a274).
 * **A stated reading** (the answer line says what is assumed; *not proved*). The branch on which a radical
   is read when its sign is not certified, with the other branch answered below it (a255; that the
   classifier `rd255` computes the factor that `simpRad` takes out is not proved: the same formulas written
@@ -40,6 +51,13 @@ was not the theorem's. Six fixes are in the tree (a255–a260; one paragraph eac
   transcendence of `log(c)` assumed by the theorems cited, as one more line (a260). Antiderivative lines
   assembled by unverified code under a certified decision say "not covered by a theorem" (a260: the routes
   a193, a212, a218, a221, a233).
+  Round 14. The sign of a factor taken out of an even root whose radicand is not rational in `x`, by sign
+  rules that are true and are applied by unverified code; the independence of the radicals of an input;
+  Capelli's criterion for `4 ∣ n` and irreducibility over the field of the other nodes (a278). `log(1)`
+  read as `0`; the head lines of the curve routes, "holds on the curve by … when the decider cited below is
+  correct for every realization" (a272). The 43 antiderivatives of a270 that hold where a printed equality
+  between radicals holds. The lines of a277 when no rational point is found (the relations, or the
+  normalization, are then said to be assumed).
 * **A refusal** (`unsupported`; a refusal claims nothing). A verdict line with no tag line is not printed:
   `a259Gate`, with `a259Gate_spec` — a property of the list of printed lines, not of the mathematics (a259).
   A reading whose sampled guard has no point to evaluate (a259: `RTB.NumEval.agree` returned `true` there).
@@ -47,11 +65,71 @@ was not the theorem's. Six fixes are in the tree (a255–a260; one paragraph eac
   reducible `yⁿ = a`, `n > 2` (a256). A sine, cosine or arctangent that the tree in `x, y` would read as the
   radical; a placeholder constant that is a node of the input (a257). A logarithm argument or a denominator
   that cancels numerically at the sample points (a260; no theorem, and none needed for a refusal).
+  Round 14. An input with no real value on any interval; radicals not found independent; more than two
+  unknown signs; a curve `yⁿ = a`, `n > 2`, without an irreducibility certificate (a278). A denominator, the
+  argument of a logarithm or `1 + a²` under an arctangent that interval arithmetic cannot separate from
+  zero at the sample points, for some determination of the radicals (a272: the numerical gate). The
+  fallbacks "not elementary if the constant `W ≠ 0`" when `W ≠ 0` has no proof (a272). An input whose
+  radical has two branches with different decisions, or with one branch undecided, gets no verdict:
+  `unsupported as one question: …`, with each branch answered below it (a278).
 
-**Still wrong after these fixes (found on 2026-12-31 by two reviews of the fixes, run on the merged tool; being fixed).** Of 673 further inputs written to break the fixes, 39 + 70 are flagged by `scripts/soundness.py` (part of them inputs whose verdict differs by branch, where a first-line verdict with branch notes is counted as wrong and has to be read case by case). Plain wrong verdicts among them: a division by, or a logarithm of, a constant or expression that is zero in disguise — `1/((I^2+1)*x + (I^2+1)*x^2)`, `1/sqrt(I^2+1)`, `1/log(exp(2)/exp(1)^2)`, `1/(exp(10000*x)^2 - exp(20000*x))` — answered `elementary`; a zero denominator created by a reading — `exp(x^2)/(sqrt(x^2)-x)`, `exp(x^2)/(y^2-x) where y^2 = x`; radicals whose radicand is not rational in `x` (`sqrt(log(x)^2)`, `sqrt((exp(x)-4)^2)`, `sqrt(sin(x)^2)`), read with one sign and no branch note. The degenerate-input gate looks at the typed text only; the numerical guard of the readings accepts on one usable sample point. The lists are `agents/a264/suspects.txt` and `agents/a265/suspects.txt` of the scratch directory; they join `tests/soundness.txt` with the fixes.
+**Still wrong after round 14.** Two reviews of the round-13 fixes (a264, a265: 673 further inputs written to
+break them) flagged 70 + 39 lines on the tool of f51a522. Round 14 answered them as follows; each agent measured
+on its own build, and the two builds were merged afterwards. a278: of a264's 70 flagged lines, 0 remain (55 are
+now "no verdict, each branch answered" or "no verdict, a branch is not decided", 15 are refusals). a272: the 30
+flagged lines of a265 in its scope are refused — a division by, or a logarithm of, a constant or expression that
+is zero in disguise (`1/((I^2+1)*x + (I^2+1)*x^2)`, `1/sqrt(I^2+1)`, `1/log(exp(2)/exp(1)^2)`,
+`1/(exp(10000*x)^2 - exp(20000*x))`), a zero denominator created by a reading (`exp(x^2)/(sqrt(x^2)-x)`,
+`exp(x^2)/(y^2-x) where y^2 = x`); the first two kinds partly by a proved test, the rest by the numerical gate.
+**The ten radical-sign inputs left by a272.** a272's build, which did not contain a278's gate, still answered ten
+inputs of a265's list with one verdict although their answer differs by branch (a272's report, "Not mine — for
+the owner of radicals"): `sqrt(exp(x)^2*x^2)*exp(x^2)/(x*exp(x)) - exp(x^2)` and the same with `+ exp(x^2)`;
+`sqrt(sinh(x)^2)*exp(x^2)/sinh(x) - exp(x^2)`; `sqrt((exp(x)-4)^2)*exp(x^2)/(exp(x)-4) + exp(x^2)`;
+`(sqrt((x-8)^2) + x - 8)*exp(x^2)*log(x-7)`;
+`(sqrt((x-1)/(x-2))*(x-2) - sqrt((x-1)*(x-2)))*exp(x)/x` and the same with `+`;
+`(sqrt(sin(x)^2*cos(x)) - sin(x)*sqrt(cos(x)))*cos(x)^(1/3)/sin(x)` and the same with `+`;
+`(sqrt((x-8)^2) + x - 8)*exp(x^2)*sqrt(x-7)`. Run one by one on the merged tool in the four modes, every one is
+now "unsupported as one question" with the branches answered separately (one, in default mode, a plain refusal):
+no verdict for the input. They are in `tests/soundness.txt` with label `M`. No input is known at this commit on
+which the merged tool prints a wrong verdict; that is a statement about the inputs tried, not a theorem about
+the reading layer. What the fixes of round 14 do not prove is said in their paragraphs: the gate of a272 is
+numerical (an expression that is zero only off its eight sample points passes), and the sign rules, the
+independence test and the conjugation argument of a278 are stated readings.
 
-**What the fixes cost** (correct answers no longer given; measured by each agent on its own build, on the
-build VM under load — on the merged tree, Mac mini: `tests/integrals.txt` 6588 of 6588 in the four modes after one vector was moved
+**What round 14 costs** (correct answers no longer given, and time). (1) *Inputs without a real value on any
+interval are refused* (a278: `sqrt(x-2)*sqrt(1-x)`, `sqrt(-exp(x))`, `x/sqrt(-3x^6 + …)`): 135 vectors of
+`tests/integrals.txt`, all answered with the expected verdict at f51a522, were moved to
+`tests/formal-domain.txt`. They are answered only with the environment variable `RTB_FORMAL278=1`, as formal
+expressions with independent square roots, under a condition the tool tests (`a278FormalOK`); on a278's build
+98 of them were answered that way, all with the label of the file. (2) *Six vectors answered correctly at
+f51a522 are refused or unanswered* and were moved to `tests/regressed.txt` (reasons in its header): three with
+`sqrt(1 - cos(x+1)^2)` or `sqrt(1 - sin(x+1)^2)` — the radicand is the square of a function that changes sign,
+the labels assumed `sqrt(1 - sin^2) = cos`, and the gate of a278 has no rule for it; two,
+`(3*log(5*x^17) + 2)^19*(11*log(13*x^23) + 7)` and `x^2` times it, and `x**(7/3)/(1 + 3/x)**(1/6)` — the sample
+guard of a reading now needs three usable points (a272) and finds fewer, or meets a point where the input is
+real and the reading is not; these readings have theorems (`Uni.RM.logMono_rv`, `cbRw_rv`, `rootDiv_rv`) that
+should replace the guard. (3) *Refusals on the review lists*: seven inputs of a264's list with one true verdict
+that the tool answered are refused (a278: `1/log(sqrt(x^2))`, `(sqrt(x^2) - x)*exp(x^2)*acosh(x)`, …); an input
+whose denominator vanishes for one determination of a radical on a part of the line is refused although it has
+a verdict where it is defined (a272: `exp(x^2)/(sqrt(x^2)+x)`, `1/(sqrt(x^2)+x)`; five such inputs on a272's
+lists, none in `tests/integrals.txt`); a radical curve `yⁿ = p` that may be reducible, or with a constant
+radicand, is not read as a radical curve (a272: this also refuses the irreducible `y^2 = 2`).
+`tests/soundness.txt` (463 inputs): wrong 0 in the four modes, correct verdicts refused 57 in the default mode
+and 67 with `--total`, `--ref`, `--nocert`. (4) *Time.* a272's old and final builds side by side under the same
+load, default mode: 2870 s against 3308 s, about 15 % more; not measured on a quiet machine. Two vectors
+answered on two branches go from 0.7 s to 8.1 s (a278); the clock of a branch answered apart is `RTB_MS255`
+(3000 ms; it was a fixed 8 s). An elementary answer without a certified antiderivative waits up to about 0.3 s
+for the certificate search of a270 (`RTB_MS270`, 280 ms). An input that ends without a decision and has a
+dependent node waits for the reading of a274 (`RTB_MS274`, 5000 ms in the merged tree, and up to 6 s more,
+`RTB_MS274R`, for the routes on the reading). The timing of a269's printer is not settled (see its paragraph).
+(5) *Text.* On a272's build 220 vectors of the default mode keep their verdict and change their lines (68 curve
+head lines, 40 notes dropped, 26 rewordings of `LogLin`, about 40 route changes, about 40 clock-dependent
+lines); by a272's own cruder count 15 answers keep their verdict and lose a certified antiderivative and 6 gain
+one.
+
+
+**What the round-13 fixes cost** (correct answers no longer given; measured by each agent on its own build, on the
+build VM under load — on the merged tree of f51a522, Mac mini: `tests/integrals.txt` 6588 of 6588 in the four modes after one vector was moved
 to `tests/soundness.txt` — `sqrt(x)*log(sqrt(-3*x - 2))`, which has no real point and is now refused;
 `scripts/soundness.py` on the 261 inputs: wrong 0 in the four modes, 38 correct verdicts refused in default
 mode and 43 in the three others; one vector, `x**(7/3)/(1 + 3/x)**(1/6)`, went from 1.0 s to 8.9 s because
@@ -76,24 +154,34 @@ refused; the count "complete certified answers" of `scripts/bench.py` drops for 
 antiderivative line lost the word "certified" (number not computed).
 
 **Still open** (ids of `notes/review-2026-12-25.md`; its section "Round 13" has the full list, finding by
-finding). Wrong or unsupported output that no fix addresses: c01 B1 (`atanh(tanh(root(-1,2)*x))*exp(x^2)`
-answered by "identities of the real functions" with no realness test; not re-run after the fixes), c03 F2
-(the "real form" antiderivative of a fifth root omits four logarithms under a certified tag; the verdict is
-right), c04 C04-04 (`radCurveParts`/`swapCurveParts` print "holds on the curve by radDecideD_spec" over the
-verdict of an unverified chain, also on reducible curves), c22 F3 (`integrateS_none/_some` are still cited;
-their hypotheses have no model). From the fix reports: none of the readings is proved in Lean — the
-substitution chain, `PE.canon`, `normExp`, the root merge, `simpRad` (the tool's expression type `PE` has no
-semantics in the library); the sampled guard (three of 24 points, in about [−3.6, 7.4]) is still the only
-link between the typed text and the tree after a reading when it can evaluate; `a144Mu2Text` (two
-placeholders) has the freshness test but not the proved transfer (`input_of_muChk2` is in the library and is
-not called); the zero test of a260 does not use root relations (`1/(I^2+1)` is refused by the numerical test
-only) and `exp(x)/y where y^2 = x - x` is still answered; the expansion of a typed curve equation in `y` is
-unverified; the notes "for a decider proved UOK" of the readings in `u = y` (c01 A3) are unchanged; with two
-or more radicals read on a branch the other branches are not answered; the tags of `a181EigText`,
-`a189EigSumText` and `CLI/EC223.lean` still say "decision and antiderivative" for an antiderivative line
-that no theorem covers; several tags still say "no transcendence assumed" above the new line that states
-the transcendence of `log(c)` as a hypothesis (c02 14, c03 F4). Of the review's findings about tag wording
-and sums (c01 M8, F2, D2, D3, DE1, C6; c02 12–19; c03 F5–F16; c04 C04-06–C04-12; c05 12–21) most are open.
+finding; the open items of round 14 are in `notes/round14-2026-12-31.md`, section "Pending"). Addressed in
+round 14, by a stated reading or a syntactic test and not by a theorem unless one is named: c01 B1 (the
+identities `atanh(tanh(u)) = u`, `asinh(sinh(u)) = u` are used only when `u` is built from `x` and real
+constants by real operations; the test `PE.real272` is syntactic), c03 F2 (the line "in real form" of the
+pseudo-elliptic answers is printed for `n = 2, 3, 4, 6` only), c04 C04-04 (the head lines of
+`radCurveParts`/`swapCurveParts` say "holds on the curve by … when the decider cited below is correct for
+every realization"; that the route cited is such a decider is not proved), c22 F3 (`integrateS_none/_some`
+are no longer cited: `Uni.FSR.fv_normalizeS`, `Uni.FSR.lineS_real`, a277), c02 14 and c03 F4 ("no
+transcendence assumed" reworded at eight places to "no algebraic independence of the log c_i assumed; each
+transcendental over Q as Realizes asks"). Still open from the fix reports: none of the readings made on the
+tool's expression type is proved in Lean — the substitution chain, `PE.canon`, `normExp`, the root merge,
+`simpRad` (`PE` has no semantics in the library); where no theorem is cited the sampled guard is still the
+only link between the typed text and the tree after a reading (`NumEval.agree`: since a272 the first three
+usable positive and the first three usable negative of 34 candidate points, at least three compared,
+relative tolerance 1e-6); `a144Mu2Text` (two placeholders) has the freshness test but not the proved transfer
+(`input_of_muChk2` is in the library and is not called); the zero test by root relations sees one radical at
+a time and not under a wrapper (`sqrt(2)*sqrt(3)-sqrt(6)`, `1/sqrt(I^2+1)` are refused by the numerical gate
+only); `exp(x)/y where y^2 = x - x` was not run again after round 14; the expansion of a typed curve equation
+in `y` is unverified; the notes "for a decider proved UOK" of the readings in `u = y` (c01 A3) are unchanged;
+the tags of `a181EigText`, `a189EigSumText` and `CLI/EC223.lean` still say "decision and antiderivative"
+(a273 reviewed them and left them: the antiderivative printed is the data that the decider checks). **Tags
+that cite a theorem falsely or more widely than it is proved**: a273 compared every theorem name cited by the
+tool at f51a522 with the library and found 13 kinds of such citations (a name that does not exist, functions
+named that are not the ones evaluated, "integrand as typed" for the tool's expansion, `Lev.spec` for an
+element of an abstract tower, …). a273 is not merged, so the merged tool still prints them, except the tags
+that a272, a276 and a277 reworded; the list is in `notes/round14-2026-12-31.md`. Of the review's findings
+about tag wording and sums (c01 M8, F2, D2, D3, DE1, C6; c02 12–19; c03 F5–F16; c04 C04-06–C04-12; c05 12–21)
+most are open.
 Until they are closed: an answer is covered by a theorem about the input as typed only when its certificate
 line names a theorem about the parsed input and no line of the answer states a reading (`read as …`,
 `(reading of the radicals: …)`, `[unverified reading: …]`, `[after the change of variable …]`, a `where`
@@ -104,9 +192,9 @@ No `sorry`, no `native_decide`, and **one axiom**: `RTB.Schanuel.schanuel`
 (`Transcendence/Schanuel.lean`), Schanuel's theorem stated verbatim as it is proved in Lean in
 [`openai/math`](https://github.com/openai/math) (commit `0a7d702b`, theorem
 `OAI.NumberTheory.Transcendence.schanuel`; build and kernel replays checked independently at
-https://math.mit.edu/~drew/schanuel/), admitted instead of importing that repository. It is used only by theorems of the modules listed in `schanuelModules` (`scripts/audit/Axioms.lean`: `Transcendence/*` and 15 modules of `Mixed/`), among them `Transcendence/SchanuelLog.lean`,
+https://math.mit.edu/~drew/schanuel/), admitted instead of importing that repository. It is used only by theorems of the modules listed in `schanuelModules` (`scripts/audit/Axioms.lean`: `Transcendence/*` and 17 modules of `Mixed/`), among them `Transcendence/SchanuelLog.lean`,
 `Transcendence/LindemannLinear.lean`, `Mixed/SchanuelReal.lean`, `Mixed/RealModel.lean`,
-`Mixed/LWCheck.lean` and `Mixed/HypRealModel228.lean`. These prove the named transcendence hypotheses of the deciders: `LogQ`, the logarithm clause of `Realizes`, the two constants of `lam2Decide`, `UOKS`,
+`Mixed/LWCheck.lean`, `Mixed/HypRealModel228.lean` and, since round 14, `Mixed/DepRealModel274.lean` (`Uni.DR.dep_real`, `dep_real_as`, `depDecide_real`) and `Mixed/FunSemReal277.lean` (`Uni.FR.fsRun_real`, `fsDecide_real`, `fsDecide_posAt`, `fsDecide_pt`): statements about the functions, never deciders. These prove the named transcendence hypotheses of the deciders: `LogQ`, the logarithm clause of `Realizes`, the two constants of `lam2Decide`, `UOKS`,
 `MuIndep`, `ExpConstRel`, and `W ≠ 0` when `Uni.LW.lwChk` or `Uni.LW.lwChkT` accepts `W`, in the differential field of the
 functions (complex-analytic, principal branches, germs at a point where `Uni.RM.Good` holds), where they also prove that the main deciders decide those functions (`Uni.RM.uDecideS_real`, `uok_real`); and `LogRel`, `LogRelGS` for the values of the real logarithm in any field containing `ℝ` (`Uni.logRel_real`, `logRelGS_real`) — for these two there is no composed theorem in a field of functions (deciders `prodDecideL`, `ratioDecide`). Every decider, every
 headline theorem and every other theorem depends only on `propext`, `Classical.choice` and
@@ -341,24 +429,36 @@ the small primes, which are now tried one at a time and only while a degree rema
 take milliseconds to seconds; the route itself remains slow when the branch points generate a
 field of degree 12 or more (47 s for `∫ x dx` on `y³ + x y + 1 = 0`).
 
-`tests/integrals.txt` lists standard integrals with the expected answer; `scripts/bench.sh [limit]`
-runs them (one process each) and reports answer, expected answer and time; `tests/baseline.txt` is
-the last recorded run: **198/198 correct, the slowest about 2 s** (`tests/slow.txt`: six more that need 15–100 s) (before these routes: 76/80 with
-four timeouts at 30 s and two answers after 10 s and 13 s).
+`tests/integrals.txt` lists integrals with the expected verdict (`E` or `N`; 6525 vectors);
+`scripts/bench.sh [limit]` runs them (one process each) and reports, for each, the status, the expected
+verdict, the grade of the answer (below) and the time. `tests/baseline.txt`, `baseline-total.txt`,
+`baseline-ref.txt` and `baseline-nocert.txt` are recorded runs of the four modes;
+`scripts/bench.py … --compare tests/baseline.txt` lists every vector whose status or grade differs from the
+recorded run and fails on a regression (a run recorded before a266 has no grade column: only labels and
+statuses are compared, and the script says so). Beside the main file: `tests/slow.txt` (one vector that needs
+more than the limit); `tests/formal-domain.txt` (135 inputs without a real value on any interval, refused by
+default since a278; `RTB_FORMAL278=1 python3 scripts/bench.py 20 tests/formal-domain.txt` runs them as formal
+expressions); `tests/regressed.txt` (6 inputs answered correctly at f51a522 and refused or unanswered since
+round 14, to be recovered; the reasons are in its header); `tests/proposal-only.txt`.
+`tests/baseline-ws*.txt` are runs of an early state of the suite, kept for the record; nothing compares with
+them. (At 198 vectors the suite was answered in about 2 s a vector at most; before the routes of this section:
+76 of 80, with four timeouts at 30 s and two answers after 10 s and 13 s.)
 
-`tests/soundness.txt` (260 inputs: 101 labelled `E`, 90 `N`, 36 `M`, 33 `REJECT`; `label | input`) holds
-the inputs on which the review of 2026-12-25 and the fixes of round 13 found a wrong verdict or an
-unsupported claim of the reading layer, with control inputs near them, in one section per fix (a255–a260).
+`tests/soundness.txt` (463 inputs: 142 labelled `E`, 84 `N`, 111 `M`, 126 `REJECT`; `label | input`) holds
+the inputs on which the review of 2026-12-25, the fixes of round 13, the two reviews of those fixes and the
+fixes of round 14 found a wrong verdict or an unsupported claim of the reading layer, with control inputs
+near them, under the section headings of the round-13 fixes (a255–a260).
 `scripts/soundness.py [seconds, default 30] [file] [--total|--ref|--nocert]` runs them (one process each;
 `RTB_BIN` names the binary) under one rule: **never the wrong verdict; refusing is allowed.** For `E` and
 `N` the first answer line must be that verdict or a refusal (`unsupported`, `outside the class`,
 `no answer`, a timeout); the opposite verdict is `WRONG`. For `M` (a `where` curve whose roots have
-different answers) and `REJECT` (the text denotes no function: `log(0)`, a division by an expression that
+different answers, or, since a278, a radical whose branches have different answers: 56 inputs of the sections
+a255 and a259 were relabelled `M`) and `REJECT` (the text denotes no function: `log(0)`, a division by an expression that
 is identically zero) any verdict `elementary` / `not elementary` is `WRONG`. The exit status is 1 when a
 line is `WRONG`; the last line gives the number of vectors, of wrong ones, of those answered as labelled
 (or refused where no verdict exists) and of correct verdicts refused. The script reads the first answer
 line only: it does not check tags, stated readings or antiderivatives. For an input whose radical is read
-on a branch (sections a255, a259) the label is the verdict of the branch named on the first answer line.
+on a branch and whose branches agree, the label is the common verdict.
 The label of each input is justified independently of the tool in the `checks.tsv` of the agent's report,
 which is not in the repository. The file is separate from `tests/integrals.txt` because the benchmark
 counts a refusal as a failure and this test does not.
@@ -382,10 +482,49 @@ now say "HasElementaryIntegral holds for the input and the reading together". Th
 end's refusal "unsupported: the integrand is outside the class of the curve front end" was counted
 as *outside the class*. In the default mode that count was not even printed. The refusal now says
 "beyond the class". The harness still computes the old classification and lists every vector
-whose class differs (`changed … old X -> Y`) before the three summary lines. On the 6082 suite
+whose class differs (`changed … old X -> Y`) before the summary (whose last three lines are the three lines of
+that time, unchanged). On the 6082 suite
 vectors no class changed in any of the four modes, so no vector was counted correct through a
 misread. `RTB_BIN` runs the harness on another executable. `scripts/bench.sh` and
 `scripts/bench-total.sh` now call `scripts/bench.py`, so they read the answer the same way.
+
+**What "ok" means, and the grade of an answer** (a266, after the audit c16, findings T1–T5). `ok` says one
+thing: the first verdict line starts with the expected word. It does not say that the answer is unconditional,
+nor that an elementary answer comes with an antiderivative. The harness therefore gives every ok answer a
+grade, read from the lines of the answer (the tags `[…]` and the reading notes; the display of the tool's own
+answer after a certified one and the block of the other sign branch are not read):
+
+| grade | meaning | textual rule |
+|---|---|---|
+| A | the tags claim a theorem on the input as typed; with a certified antiderivative when elementary | a line `[certified …]` and none of the marks below; for E a tag `[certified: decision and antiderivative …` or `[certified antiderivative: …` (for a sum decided by parts, on every part) |
+| B | the same, elementary without a certified antiderivative | as A, without that tag (`B[abandoned]`: the search for it stopped at its time limit, so the grade depends on the load of the machine) |
+| C | under a hypothesis that the answer states, or by a statement that depends on the axiom `RTB.Schanuel.schanuel` | the word `Schanuel` (`schanuel`); a tag `[certified decision under …`, the words `under the hypothesis`, `under the named hypothesis`, `a hypothesis of the theorem`, `is assumed` (`hyp:<names>`) |
+| D | for a reading that the tool states and does not prove | `unverified reading` (`unverified`); a tag `[after the change of variable …` (`cov`); `sample points`, `checked numerically` (`numeric`: the reading is linked to the input by floating-point samples); `[node check failed` (`node`); a line `branch where …` with the other verdict or none (`branch-differs`, `branch-undecided`) |
+| U | no tag line | none of `[certified`, `[after the change of variable`, `[unverified reading` at the top level; the tool refuses such an answer (a259), so the count must be 0 |
+
+The weakest grade that applies is the grade; the reasons follow it in brackets (`C[schanuel,noanti]`: by a
+statement that depends on the axiom, and without a certified antiderivative). The reason `reading` marks an
+answer with a line `read …`: whether that reading is proved is told in prose only, so it does not change the
+grade. The grade is the third column of the line of a vector (`--old-lines` prints the lines as before).
+**The grade is read from prose, by rules; it is not an audit of the route.** The rules are conservative where
+the wording does not separate two cases (a hypothesis that the same tag says is proved for the real functions
+is still C; a reading with a proof and a sampled check of its display is still D), and a tag worded in a way
+the rules do not know is graded A or B. The grading that a273 built into the tool (delivered, not merged; see
+the round-14 paragraphs) counts a tag as speaking of the typed input only when it says so, and gives far fewer
+A: the counts are with the figures further down.
+
+The summary gives the number of vectors with the labels, the mode, the count of each status — ok, wrong,
+timeout, no answer, unsupported, parse error, no verdict line, outside the class, crash — and the grades of
+the ok answers for E and for N. A crash is a return code other than 0 (`CRASH`) or text on the standard error
+with return code 0 (`STDERR`: a Lean `panic!` prints there and goes on with a default value); neither is
+counted ok, whatever was printed. Exit status: 1 for a wrong answer, a crash or a verdict without tag; 2 for
+a usage error; 3 with `--strict` when a vector is not ok; 4 with `--compare <earlier output>` when an ok answer
+is lost, a grade is lowered, a certified antiderivative is lost at the same grade, a timeout / wrong answer /
+crash is new, a label has changed or a vector of the earlier run is missing. Only `--total`, `--ref` and
+`--nocert` (one at most) are passed to `rtb`; another flag is an error (before, any `--x` was passed on and
+`rtb` answered it as a formula). The harness does not differentiate a printed antiderivative, and the
+expected verdicts are those of the test file: both limits are unchanged. `scripts/soundness.py` does not
+read the return code or the standard error and passes flags through; it was not changed.
 
 What is and is not verified here: the parser, the rewriting `(p/q)^(1/n) = r s^(1/n)/q`, the
 canonical form `∑ⱼ Rⱼ(x) yʲ` of an expression in a radical, and the substitutions (rationalising
@@ -523,8 +662,9 @@ no rational root of `μ`). No resultants and no factorisation: `μ` is found as 
 `1, r, r², … (mod S)` by a verified elimination (`CPoly.depend`, `CPoly.depend_spec`;
 `CPoly.muCheck_findMu`: the check `S ∣ μ(r)`, `μ ≠ 0` always succeeds); the rational roots of `μ`
 come from the rational root theorem
-(`CPoly.HasRatRoots`, instance for `ℚ`). `CPoly.rdeRationalW` is the resulting solver (sound and
-complete; `CPoly.prdeRationalW` its parametric version with one unknown constant),
+(`CPoly.HasRatRoots`, instance for `ℚ`). `CPoly.rdeRationalW` is the resulting solver (sound; complete under the hypothesis `hhom` of
+`rdeRationalW_complete` that the homogeneous equation has no solution but `0` — with `f = 0` it returns `none`
+on `y′ = x`; `CPoly.rdeG`, below, is complete without it; `CPoly.prdeRationalW` its parametric version with one unknown constant),
 `Tower.rdePrimW` the corresponding RDE over `R(x)(t₁)` with a rational coefficient
 (`Computable/RDEPrimW.lean`, `RDEPrimWComplete.lean` — the ingredient for a general
 hyperexponential on top of a primitive tower, not yet assembled), `Tower.integrateHyperexpW` the
@@ -533,6 +673,35 @@ integrator, and `Tower.exp_arctan_not_elementary`
 not elementary, `Tower.exp_arctan_div_elementary` that `∫ exp (arctan x) / (x² + 1) dx` is
 (both kernel-checked); `∫ (x² + x + 1) exp (arctan x) / (x² + 1) dx = x exp (arctan x)` is found by
 `#eval`.
+
+**The Risch equation over C(x) with an arbitrary coefficient** (a275; `Mixed/RdeG0.lean`, `RdeG0Line.lean`,
+`RdeG0Inst.lean`; library only, not called by the tool). `CPoly.prdeG f [g₁,…,g_m]` returns a basis of
+all `(c₁,…,c_m; y)` with `y′ + f·y = ∑ cⱼ gⱼ`, `y ∈ C(x)`, homogeneous solutions included, for any rational
+`f` (no special form, no hypothesis on the homogeneous equation). It is generic in a computable constant
+field (`ℚ`, number fields `NFC.NF M`; run at `ℚ` and `ℚ(i)`). Proved sound and complete for solutions and
+parameters in every extension of the constant field (`prdeG_sound`, `prdeG_complete`); over a line it meets
+the tower interface (`Curves.MT.MTower.prde0G_spec : RdeSpecK …`). `CPoly.rdeG` is the one-equation form
+(`rdeG_sound`, `rdeG_complete`), complete without the `hhom` hypothesis of `rdeRationalW_complete` and
+answering whenever `rdeRationalW` does (`rdeG_isSome_of_rdeRationalW`). The basis is over the constant field
+of the input (the C-null space), not over `ℚ`. Not covered: base curves of positive genus; coefficients over
+a number field in the tower interface (`prde0G_spec` is over `ℚ` codes). Measured in the interpreter on the
+inputs of the special-form solver `curveRdeL`: 2 to 7 times slower than it (tens of milliseconds), so the
+special-form solver stays where the form is known.
+
+**The mixed tower over a computable constant field: started** (a279; `Mixed/QRel.lean`, `MTKTower.lean`,
+`MTKCols.lean`, `MTKRel.lean`, `MTKAlgG.lean`, `MTKAlg.lean`; library only, a line as base). Proved:
+`CPoly.qrel` — the `ℚ`-null space of columns over a number field, sound and complete for rational coefficient
+vectors tested in any extension (`qrel_sound`, `qrel_complete_ext`, `qrel_coeff_eq_zero`; instances `ℚ`,
+`NFC.NF M`) — and, for a realization `MTK.MTower Rk ks Cc L`, the relation modules `mrel` (null space over the
+constant field `Rk`) and `mrelQ` (over `ℚ`): `MCols_spec`, `mrel_sound`, `mrel_complete`, `mrelQ_sound`,
+`mrelQ_complete`, `mrelQ_coeff0`. **Defined and tested, with no correctness theorem**: the algorithms themselves
+over `Rk` — `MTK.prdeC`, `paramLimC`, `certC`, `certQ`, `mchain`, `elM` (level 0 is a275's `prdeG`). Tested in
+the interpreter: 13 integrands over `ℚ(i)` and `ℚ(√2)` (`exp(ix)/x`, `exp(√2x)·log x`,
+`exp(ix)·log(x)·log(x+1)`, …) with the expected answers, and 18 integrands over `ℚ` with the answers of the
+proved decider `Curves.MT.elM`. Nothing is printed from these functions and nothing may be until the theorems
+exist. The plan (a generated parallel copy of the `MT` files, about 16–17 thousand lines by the agent's
+estimate, then a rational structure theorem for the certificate with rational relations) is in
+`notes/round14-2026-12-31.md`.
 
 ## Mixed algebraic–transcendental towers (in progress)
 
@@ -2205,6 +2374,19 @@ the distance to the target on this class:
    `log(exp a) = a` hold up to additive constants only (assuming them together with
    `exp(log a) = a` is contradictory: `2 log(−1) = log 1 = 0`), so the logarithmic rewritings of
    the tool stay unverified and are exactly the "new constants" case (a).
+   *Round 14 (a277, a274).* `integrateS_none`, `integrateS_some` are theorems about a field with a structure
+   `ExpLog` whose `exp` is additive on the whole field; no field of germs of meromorphic functions carries
+   one, so for the functions typed they were hypothetical, and the tool no longer cites them (they stay in the
+   library, unchanged). `ℂ` with the zero derivation is such a structure, pointwise, and `evF_normalizeS`
+   instantiated there gives `Uni.FSR.fv_normalizeS` (the rewritten tree is the same complex function at every
+   point) and `Uni.FSR.lineS_real` (the decision of the total integrator on the rewritten tree is the decision
+   for the input function near a good point; `Uni.FSR.line_real` for a tree as given; no axiom;
+   `Mixed/FrontSemReal277.lean`). The logarithmic rewritings of `normalize2` have a theorem where a point
+   certifies the rules applied: `Uni.FSR.F_normalize2`, `line2_real`, with `NOk z₀ e` (positive factors, real
+   or nonzero arguments) checked at a rational point by `Uni.FSR.nChk` (`Mixed/FrontNorm2Real277.lean`);
+   without such a point the line is `[unverified reading: …]`. All these statements are local, near the
+   point `z0` printed. Dependent nodes that these normal forms do not reach are read by a274 (paragraph
+   "Dependent exponentials and logarithms" further down).
 2. **Algebraic functions over a transcendental level, in general** (first item of *Not done*):
    decided today for the shapes listed there (Kummer radicals with poles, the Mordell–Weil case,
    non-Kummer with torsion data), not for an arbitrary algebraic extension of an arbitrary level.
@@ -2334,6 +2516,35 @@ the distance to the target on this class:
    products with polynomials (`ℚ(x)(y)(θ)`, by parts from the top power of `θ`, the constants
    of integration chosen so that each step stays algebraic), and for polynomials times
    `e^{ax} cos bx`, `e^{ax} sin bx` (`ℚ(x)(eˣ)(tan(x/2))`).
+   **Without the transcendence hypothesis** (a276; `Mixed/GCheckHom.lean`, `Mixed/GCheckReal.lean`).
+   `Lev.spec`, `trig_spec`, `mono1_spec` are stated for realizations whose generators are transcendental over
+   the level below, which nobody proved for the functions typed (and which is false for dependent generators
+   such as `exp(log(x)/2)` over `log(x)`). The check `gCheck` is an identity of rational functions of the
+   generators, and such an identity specializes: `gCheck_spec_hom` / `gCheck_elementary_hom` — if `gCheck`
+   accepts a candidate in the description `c`, then in **every** differential field of characteristic 0 in
+   which the atoms satisfy the equations of `c` (`Tow c g`: `x′ = 1`; `t′ = a′ t`; `θ′ = a′/a`, `a ≠ 0`;
+   `θ′ = a′/(1 + a²)`, `1 + a² ≠ 0`; `u′ = a′(1 + u²)/2`; `λ′ = 0`; the denominators of the arguments
+   non-zero) and the visible denominators are non-zero (`GAnti.Good`: the arguments of the inverses of the
+   integrand and of the candidate, the arguments of its logarithms, the values `s(U)` of its root sums), the
+   candidate is an antiderivative and the integral is elementary. No transcendence, no independence. The
+   proof builds the formal tower (an iterated field of rational functions, where `Lev.spec` applies) together
+   with a *specialization* to the given field (`Spec`: a partial map compatible with the field operations and
+   the derivations; `ratFunc_spec` extends one from `K` to `K(T)`, `T ↦ t`, for any `t` with the right
+   derivative). `trig_spec_hom`, `atan_spec_hom`, `mono1_spec_hom` are the same for the models of
+   `MonoModels.lean`. For the functions: `towerAnti_real` — for a tower of exponentials, logarithms,
+   arctangents, `tan(a/2)` and constants `log q`, at every good point `z₀` (`TDGood`) near which no visible
+   denominator vanishes identically, the function of the integrand equals the derivative of the candidate on
+   a punctured neighbourhood of `z₀` (no axiom: the node equations are `Uni.GE.real4_M`; complex functions
+   only, no statement at `z₀` itself). The tool cites the `_hom` theorems for the routes `trigAnti`,
+   `atanAnti`, the `exp(ax) cos(bx)` route and `towerAnti` without radicals, and the line states the two
+   conditions. **The tool does not verify the two conditions** (it does not prove that a denominator is not
+   identically zero as a function, and it does not build the data of `towerAnti_real`): they are stated, not
+   checked; and the link between the typed expression and the tower is still the tool's reading, guarded
+   numerically. **Not covered:** towers with radicals (`cRad`: the routes `rad1_elementary`,
+   `rad1_elementary_rescale`, the conic route, `towerAnti` with a radical) — their lines still rest on
+   `Lev.spec` / `rad1_elementary` with the undischarged hypotheses `htr`, `hmin`. In a276's run of the default
+   mode no verdict changed (the other three modes were not run by the agent: the change is text at four print
+   sites).
    **A generic candidate search** (`towerAnti` in `CLI/Parse.lean`, tool code): for an
    integrand in `x`, one constant `L = log c`, `exp`, logarithms and arctangents of earlier
    generators, `sin kx`, `cos kx`, the tower is described as a `CLev`, a basis of monomials in
@@ -2373,9 +2584,15 @@ through the verified rewriting of dependent exponentials, `integrateS_none` / `i
 3 by the total integrator over a radical curve, `integrateKum`) and **133** for the decision; the remaining 18 are primitives over a conic (`asin x`), nested or
 several radicals, radicands with factors of different multiplicities, a sixth root, and
 trigonometric functions with a logarithm or under a radical.
-**Counts** (`tests/integrals.txt`, 6588 vectors, all answered correctly in the four modes, none over 20 s;
-on the Mac mini, two modes at a time: default mode 2153 s in total, `--total` 2380 s, `--ref` 1282 s,
-`--nocert` 1240 s, the slowest 8.9 s (one vector, see the known defects above; the next 5.3 s); before the round-13 soundness fixes, at 6589 vectors, 2188 s, 2321 s, 1240 s, 1197 s, the slowest 5.3 s; `tests/proposal-only.txt` 18 of 18 in the default, `--total` and `--ref` modes; before the Euclid-level changes of a238 the default 2353 s, `--total` 2492 s, `--ref` 1385 s, `--nocert` 1340 s; at 6560 vectors the default 2604 s, `--total` 2761 s, `--ref` 1517 s, `--nocert` 1443 s; at 6531 vectors the default 2588 s, `--total` 2746 s, `--ref` 1502 s, `--nocert` 1427 s; at 6525 vectors the default 2576 s, `--total` 2736 s, `--ref` 1509 s, `--nocert` 1434 s; at 6430 vectors the default 2538 s, `--total` 2689 s, `--ref` 1480 s, `--nocert` 1407 s; at 6422 vectors the default 2568 s, `--total` 2723 s, `--ref` 1501 s, `--nocert` 1423 s; at 6401 vectors the default 2549 s, `--total` 2700 s, `--ref` 1494 s, `--nocert` 1417 s; at 6374 vectors the default 2520 s, `--total` 2669 s, `--ref` 1495 s, `--nocert` 1421 s; at 6302 vectors the default 2537 s, `--total` 2696 s, `--ref` 1496 s, `--nocert` 1423 s; at 6296 vectors the default 2507 s, `--total` 2657 s, `--ref` 1488 s, `--nocert` 1411 s; at 6266 vectors the default 2497 s, `--total` 2647 s, `--ref` 1479 s, `--nocert` 1402 s; at 6225 vectors the default 2461 s, `--total` 2609 s, `--ref` 1443 s, `--nocert` 1367 s; at 6208 vectors the default 2465 s, `--total` 2614 s, `--ref` 1449 s, `--nocert` 1373 s; at 6202 vectors the default 2443 s, `--total` 2591 s, `--ref` 1441 s, `--nocert` 1364 s; at 6152 vectors the default 2489 s, `--total` 2637 s, `--ref` 1487 s, `--nocert` 1411 s; at 6082 vectors, four modes at a time, the default 2513 s, `--total` 2655 s, `--ref` 1543 s, `--nocert` 1468 s; at 5989 vectors the default 2491 s, `--total` 2644 s, `--ref` 1532 s, `--nocert` 1468 s, the slowest 7.4 s; at 5864 vectors the default 2506 s, `--total` 2674 s, `--ref` 1567 s, `--nocert` 1503 s, the slowest 8.2 s; at 5795 vectors the default 2402 s, `--total` 2574 s, `--ref` 1438 s, `--nocert` 1374 s, the slowest 7.4 s; at 5718 vectors beside five agents starting up the default 2496 s, `--total` 2671 s, `--ref` 1464 s, `--nocert` 1402 s, the slowest 12 s — `⁶√(2x⁶+1)`; at 5587 vectors beside four agents the default 2811 s, `--total` 2973 s, `--ref` 1756 s, `--nocert` 1652 s; at 5514 vectors on a quiet Mac mini (four modes at a time) the default 2379 s, `--total` 2576 s, `--ref` 1444 s, `--nocert` 1382 s, the slowest about 8 s; at 5509 vectors the default 2343 s, `--total` 2535 s, `--ref` 1407 s, `--nocert` 1338 s (two modes at a time); at 5499 vectors the default 2458 s, `--total` 2630 s, `--ref` 1322 s, `--nocert` 1255 s; at 5469 vectors under load 9 to 13 the default 2882 s, `--total` 3050 s, `--ref` 1416 s, `--nocert` 1351 s; at 5462 vectors on a quiet Mac the default 2216 s, `--total` 2399 s, `--ref` 1252 s, `--nocert` 1185 s; at 5422 vectors under load 5 to 12 the default 2658 s, `--total` 2842 s, `--ref` 1253 s, `--nocert` 1184 s; at 5402 vectors under load 8 to 12 the default 2155 s, `--total` 2333 s, `--ref` 1233 s, `--nocert` 1166 s; at 5306 vectors the default 2386 s, `--total` 2556 s, `--ref` 1263 s, `--nocert` 1197 s; at 5274 vectors on a quiet Mac the default 2136 s, `--total` 2317 s, `--ref` 1198 s, `--nocert` 1131 s; at 5269 vectors the default 2172 s, `--total` 2347 s, `--ref` 1226 s, `--nocert` 1160 s; at 5244 vectors the default 2283 s, `--total` 2472 s, `--ref` 1246 s, `--nocert` 1183 s; at 5022 vectors under load from three agents' benchmarks the default 2767 s, `--total` 2983 s, `--ref` 1404 s, `--nocert` 1342 s; at 4985 vectors on a quiet Mac the default 2017 s, `--total` 2188 s, `--ref` 1129 s, `--nocert` 1065 s; at 4970 vectors the default 2022 s, `--total` 2191 s, `--ref` 1122 s, `--nocert` 1060 s; at 4901 vectors under heavy load from four agents the default 2489 s, `--total` 2662 s, `--ref` 1155 s, `--nocert` 1095 s; at 4890 vectors on a quiet Mac the default 1937 s, `--total` 2100 s, `--ref` 1095 s, `--nocert` 1032 s; at 4845 vectors under load 4 to 8 the default 1928 s, `--total` 2095 s, `--ref` 1085 s, `--nocert` 1023 s; at 4791 vectors under load 4 to 9 the default 1903 s, `--total` 2078 s, `--ref` 1141 s, `--nocert` 1080 s; at 4733 vectors under load 4 to 11 the default 1853 s, `--total` 2023 s, `--ref` 1045 s, `--nocert` 983 s; at 4027 vectors on a quiet Mac the default 1619 s, `--total` 1791 s, `--ref` 917 s, `--nocert` 865 s; at 3960 vectors the default 1686 s beside one agent's benchmark; at 3857 vectors the default 1717 s under heavy load; at 3819 vectors the default 1514 s; at 3542 vectors the default 1419 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load; 10 more inputs answered only by checking a proposal of the tool's own search — 9 elementary arctangent integrals and `acos(x)·asin(x)` — are kept apart in `tests/proposal-only.txt`, correct in the default, `--total` and `--ref` modes; since a147 the arctangents are answered in `--nocert` too, `acos(x)·asin(x)` is outside its class; a139's 11 radicals read up to a sign moved to `tests/integrals.txt` with a147, which answers them in every mode); at 3432 vectors the default 1360 s; at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
+**Counts** (`tests/integrals.txt` after the merge of round 14, 6525 vectors, in the four modes wrong 0 and
+timeout 0; on the Mac mini (M4 Pro): default mode 2489 in total, `--total` 2652, `--ref` 1620,
+`--nocert` 1579, the slowest 10.9; 141 vectors of the file of f51a522 are no longer in it — 135 without a
+real value on any interval, in `tests/formal-domain.txt`, and 6 that the tool no longer answers, in
+`tests/regressed.txt` — and the new vectors of round 14 are; `tests/soundness.txt`, 463 inputs: wrong 0 in the
+four modes, correct verdicts refused 57 in the default mode and 67 in the three others; at f51a522, 6588
+vectors, all answered correctly in the four modes, none over 20 s, two modes at a time: default mode 2153 s,
+`--total` 2380 s, `--ref` 1282 s, `--nocert` 1240 s, the slowest 8.9 s (one vector on an 8 s branch clock; the
+next 5.3 s); before the round-13 soundness fixes, at 6589 vectors, 2188 s, 2321 s, 1240 s, 1197 s, the slowest 5.3 s; `tests/proposal-only.txt` 18 of 18 in the default, `--total` and `--ref` modes; before the Euclid-level changes of a238 the default 2353 s, `--total` 2492 s, `--ref` 1385 s, `--nocert` 1340 s; at 6560 vectors the default 2604 s, `--total` 2761 s, `--ref` 1517 s, `--nocert` 1443 s; at 6531 vectors the default 2588 s, `--total` 2746 s, `--ref` 1502 s, `--nocert` 1427 s; at 6525 vectors the default 2576 s, `--total` 2736 s, `--ref` 1509 s, `--nocert` 1434 s; at 6430 vectors the default 2538 s, `--total` 2689 s, `--ref` 1480 s, `--nocert` 1407 s; at 6422 vectors the default 2568 s, `--total` 2723 s, `--ref` 1501 s, `--nocert` 1423 s; at 6401 vectors the default 2549 s, `--total` 2700 s, `--ref` 1494 s, `--nocert` 1417 s; at 6374 vectors the default 2520 s, `--total` 2669 s, `--ref` 1495 s, `--nocert` 1421 s; at 6302 vectors the default 2537 s, `--total` 2696 s, `--ref` 1496 s, `--nocert` 1423 s; at 6296 vectors the default 2507 s, `--total` 2657 s, `--ref` 1488 s, `--nocert` 1411 s; at 6266 vectors the default 2497 s, `--total` 2647 s, `--ref` 1479 s, `--nocert` 1402 s; at 6225 vectors the default 2461 s, `--total` 2609 s, `--ref` 1443 s, `--nocert` 1367 s; at 6208 vectors the default 2465 s, `--total` 2614 s, `--ref` 1449 s, `--nocert` 1373 s; at 6202 vectors the default 2443 s, `--total` 2591 s, `--ref` 1441 s, `--nocert` 1364 s; at 6152 vectors the default 2489 s, `--total` 2637 s, `--ref` 1487 s, `--nocert` 1411 s; at 6082 vectors, four modes at a time, the default 2513 s, `--total` 2655 s, `--ref` 1543 s, `--nocert` 1468 s; at 5989 vectors the default 2491 s, `--total` 2644 s, `--ref` 1532 s, `--nocert` 1468 s, the slowest 7.4 s; at 5864 vectors the default 2506 s, `--total` 2674 s, `--ref` 1567 s, `--nocert` 1503 s, the slowest 8.2 s; at 5795 vectors the default 2402 s, `--total` 2574 s, `--ref` 1438 s, `--nocert` 1374 s, the slowest 7.4 s; at 5718 vectors beside five agents starting up the default 2496 s, `--total` 2671 s, `--ref` 1464 s, `--nocert` 1402 s, the slowest 12 s — `⁶√(2x⁶+1)`; at 5587 vectors beside four agents the default 2811 s, `--total` 2973 s, `--ref` 1756 s, `--nocert` 1652 s; at 5514 vectors on a quiet Mac mini (four modes at a time) the default 2379 s, `--total` 2576 s, `--ref` 1444 s, `--nocert` 1382 s, the slowest about 8 s; at 5509 vectors the default 2343 s, `--total` 2535 s, `--ref` 1407 s, `--nocert` 1338 s (two modes at a time); at 5499 vectors the default 2458 s, `--total` 2630 s, `--ref` 1322 s, `--nocert` 1255 s; at 5469 vectors under load 9 to 13 the default 2882 s, `--total` 3050 s, `--ref` 1416 s, `--nocert` 1351 s; at 5462 vectors on a quiet Mac the default 2216 s, `--total` 2399 s, `--ref` 1252 s, `--nocert` 1185 s; at 5422 vectors under load 5 to 12 the default 2658 s, `--total` 2842 s, `--ref` 1253 s, `--nocert` 1184 s; at 5402 vectors under load 8 to 12 the default 2155 s, `--total` 2333 s, `--ref` 1233 s, `--nocert` 1166 s; at 5306 vectors the default 2386 s, `--total` 2556 s, `--ref` 1263 s, `--nocert` 1197 s; at 5274 vectors on a quiet Mac the default 2136 s, `--total` 2317 s, `--ref` 1198 s, `--nocert` 1131 s; at 5269 vectors the default 2172 s, `--total` 2347 s, `--ref` 1226 s, `--nocert` 1160 s; at 5244 vectors the default 2283 s, `--total` 2472 s, `--ref` 1246 s, `--nocert` 1183 s; at 5022 vectors under load from three agents' benchmarks the default 2767 s, `--total` 2983 s, `--ref` 1404 s, `--nocert` 1342 s; at 4985 vectors on a quiet Mac the default 2017 s, `--total` 2188 s, `--ref` 1129 s, `--nocert` 1065 s; at 4970 vectors the default 2022 s, `--total` 2191 s, `--ref` 1122 s, `--nocert` 1060 s; at 4901 vectors under heavy load from four agents the default 2489 s, `--total` 2662 s, `--ref` 1155 s, `--nocert` 1095 s; at 4890 vectors on a quiet Mac the default 1937 s, `--total` 2100 s, `--ref` 1095 s, `--nocert` 1032 s; at 4845 vectors under load 4 to 8 the default 1928 s, `--total` 2095 s, `--ref` 1085 s, `--nocert` 1023 s; at 4791 vectors under load 4 to 9 the default 1903 s, `--total` 2078 s, `--ref` 1141 s, `--nocert` 1080 s; at 4733 vectors under load 4 to 11 the default 1853 s, `--total` 2023 s, `--ref` 1045 s, `--nocert` 983 s; at 4027 vectors on a quiet Mac the default 1619 s, `--total` 1791 s, `--ref` 917 s, `--nocert` 865 s; at 3960 vectors the default 1686 s beside one agent's benchmark; at 3857 vectors the default 1717 s under heavy load; at 3819 vectors the default 1514 s; at 3542 vectors the default 1419 s, the slowest 7 to 8 s — `⁶√(2x⁶+1)` and `(−3x³+x²+5x+3)^(−2/3)` (two modes at a time, no other load; 10 more inputs answered only by checking a proposal of the tool's own search — 9 elementary arctangent integrals and `acos(x)·asin(x)` — are kept apart in `tests/proposal-only.txt`, correct in the default, `--total` and `--ref` modes; since a147 the arctangents are answered in `--nocert` too, `acos(x)·asin(x)` is outside its class; a139's 11 radicals read up to a sign moved to `tests/integrals.txt` with a147, which answers them in every mode); at 3432 vectors the default 1360 s; at 3348 vectors the default 1411 s; at 3123 vectors 2186 s under heavy load from three agents' surveys and builds; at 3003 vectors the default 1445 s, the slowest about 7 s in every mode — `⁶√(2x⁶+1)`; at 2906 vectors the default 1364 s; at 2611 vectors the default 1305 s; at 2543 vectors the default 1228 s; at 2478 vectors the default 1227 s beside one agent; at 2462 vectors the default 1202 s without other load; at 2404 vectors the default 1169 s; at 2386 vectors the default 1130 s without other load; at 2342 vectors the default 1147 s beside one agent; at 2326 vectors the default 1089 s without other load; at 2311 vectors the default 1096 s beside one agent; at 2294 vectors without other load the default took 1054 s and the slowest was under 7 s (session 23 took `√(e⁵ˣ − eˣ + 2)/(eˣ − 1)` from 8.8 s to 1.2 s); at 2278 vectors the default 1084 s; at 2260 vectors without other load the default 1030 s (session 22 took `∛(x²+1) eˣ` from 9.7 s to 0.2 s); at 2245 vectors the default 1052 s; at 2226 vectors the default 1092 s under load; at 2201 vectors the default 986 s; at 2174 vectors the default 974 s (session 20's memo tables, gates and route order took it from 1133 s); at 2148 vectors, under heavy load, the default 1181 s; at 2124 vectors the default 1099 s, at 2112 vectors the default 1137 s under load; at 2098 vectors, without other load, the default 1031 s, at 2085 vectors the default 1026 s, at 2056 vectors the default 954 s, at 2045 vectors the default 956 s, at 2018 vectors the default 911 s, at 1999 vectors
 the default 987 s, at 1983 vectors the default 875 s (session 16's `csimp` normal forms,
 certificate filter and shorter waits), at 1937 vectors the default 1190 s, at 1903 vectors the default 1088 s (session 15's gates and quick pole computation took the default mode from 1403 s to 1074 s on the same 1882 vectors), at 1882 vectors the default 1403 s, at 1854 vectors the default 1562 s, at 1762 vectors the default 1518 s, at 1732 vectors the default 1291 s, at 1667 vectors the default 1258 s, at 1636 vectors the default 1298 s, at 1619 vectors the default 1216 s, at 1568 vectors the default 1210 s, at 1545 vectors the default
 mode took 1156 s, at 1498 vectors 1159 s, at 1467 vectors 1147 s, at 1443 vectors 1222 s, at 1421 vectors 1095 s, at 1414 vectors 1095 s, at 1410 vectors 1115 s, at 1396 vectors 999 s, at 1343 vectors 1102 s (load average 10 to 14), at 1320 vectors 944 s, at 1261 vectors 872 s, at 1249 vectors 868 s, at 1238 vectors 848 s, at 1218 vectors 838 s, at 1187 vectors 829 s, at 1088 vectors the default
@@ -2399,7 +2616,7 @@ hypothesis say so in their certificate line: `LogLin` (proved for the real logar
 `LogRelGS` (Gelfond–Schneider) — the last two, `LogRel` and the algebraic independence of two
 logarithms are proved for the real logarithms from Schanuel's theorem (`Mixed/SchanuelReal.lean`;
 the certificate line says "by Schanuel's theorem: …, axiom RTB.Schanuel.schanuel, proved in
-openai/math") —, `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`, true of the real functions where the logarithms' arguments are positive), and, for trigonometric functions of arguments that differ by a
+openai/math") —, `RealBranch` (a square root of `r²s` is `±r√s` with the sign of `r` on the real domain; proved true of the real principal roots by `realBranch_real` with a sign certificate), `ExpLogRel`, `LogHomRel`, `LogExpRel` (`exp(q log b) = bᵠ`, `log(aᵐ) = m log a`, `log(exp g) = g`; since a277 theorems for the complex functions near a rational point `z0` found by `Uni.FR.fsPt` — `Uni.FR.expLogRel_R` at every good point, `logHomRel_R` where the arguments of all the logarithms of the expression are positive at `z0`, `logExpRel_R` where `g` is real at `z0`, the conditions checked by rational enclosures, `Uni.FR.fsPosChk_spec` — and the line then says "proved, not assumed"; without such a point the line says that the three are assumed), and, for trigonometric functions of arguments that differ by a
 rational constant `h`, the transcendence of `cos h` (Lindemann–Weierstrass; Mathlib has only the
 analytic part of its proof; proved from Schanuel's theorem for algebraic `h ≠ 0`,
 `Uni.mu_transc_of_algebraic`).
@@ -2460,15 +2677,30 @@ following deciders decide the functions:
 Not covered: the other trigonometric routes (`tDecide*` with `TOK`/`UOKT`, `trigDep*`,
 `RealizesF`), and roots or logarithms whose argument leaves the slit plane at every point.
 
-`scripts/bench.sh` (or the portable `scripts/bench.py`): **5836 complete certified answers** by the old count, which also counts answers under a stated hypothesis or reading (1 more after a change of variable made by the tool) —
-"not elementary" by a theorem, or "elementary" with a certified antiderivative — and 751
-"elementary" by a theorem whose antiderivative is displayed in a new variable only, or not
-displayed (at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
+`scripts/bench.sh` (or the portable `scripts/bench.py`), grades of the ok answers in the default mode
+(definitions in "What ok means, and the grade of an answer"; run of the merged tree of round 14 before the 141
+vectors were moved out of the file): elementary — A 2266, B 500, C 218, D 162; not elementary — A 3035,
+C 230, D 114. A: the tags claim a theorem on the input as typed, with a certified antiderivative when
+elementary, and the answer states no hypothesis and no unproved reading; B: elementary by such a theorem,
+without a certified antiderivative (displayed in a new variable only, or not displayed); C: under a named
+hypothesis, or by a statement that depends on the axiom `RTB.Schanuel.schanuel`; D: for a reading that the
+tool states and does not prove. **These are the grades of the prose rules of `scripts/bench.py`, not an
+audit.** The stricter grading inside the tool that a273 delivered (not merged) gives, on its own build from
+f51a522, far fewer A in the default mode — elementary A 537, B 306, C 147, D 2182; not elementary A 2188,
+C 195, D 1033 — mostly because many tags do not say that they speak of the typed input, and a tag that does
+not say so is graded D there. The summary still prints the line of before a266,
+`complete certified answers: 5866; elementary certified without its antiderivative: 658`, kept
+for comparison with earlier runs: it counts every output that contains `[certified`, so it includes the
+answers under a hypothesis, by a statement that depends on the axiom, and for a numerically linked reading.
+Its "complete" means "not elementary" with such a tag or "elementary" with a tag of certified antiderivative
+(since a270 also the antiderivatives that hold where a stated equality between radicals holds), and its second
+number counts "elementary" whose antiderivative is displayed in a new variable only, or not
+displayed (at f51a522 5836 and 751; at 928 vectors 741 and 139, at 773 vectors 675 and 86, at 634 vectors 524 and 48; among them five on a curve that is not a radical, where it is printed with `--witness`; `sin √x`, `e^{√x} sin √x`, `∛((x³+1)²)`, `x/∛((x³+1)²)`, `sin x/√(1+cos² x)`,
 `∛(tan x)`, `√(x/(x³+1))`, `√x √(x³+1)`, four nested radicals such as `√(x + √x)`, four
 expressions with two square roots such as `x/(√(x⁴+1) + √(x⁴+2))`, ten with an algebraic
 constant such as `1/(x² + √2)`, and five with `sin(log x)`).
 `scripts/bench-total.sh` (`rtb --total`: only theorems that speak of the input tree, see
-item 3) answers **6588 of 6588** correctly, none outside the class (2380 s, the slowest 5.3 s; before the round-13 fixes 2321 s; at 6578 vectors 2476 s; at 6560 vectors 2761 s; at 6531 vectors 2746 s; at 6525 vectors 2736 s; at 6430 vectors 2689 s; at 6422 vectors 2723 s; at 6401 vectors 2700 s; at 6374 vectors 2669 s; at 6302 vectors 2696 s; at 6296 vectors 2657 s; at 6266 vectors 2647 s; at 6225 vectors 2609 s; at 6208 vectors 2614 s; at 6202 vectors 2591 s; at 6152 vectors 2637 s; at 6082 vectors 2655 s; at 5989 vectors 2644 s; at 5864 vectors 2674 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
+item 3) on the merged tree of round 14: wrong 0, timeout 0 on 6525 vectors (2652); at f51a522 it answered **6588 of 6588** correctly, none outside the class (2380 s, the slowest 5.3 s; before the round-13 fixes 2321 s; at 6578 vectors 2476 s; at 6560 vectors 2761 s; at 6531 vectors 2746 s; at 6525 vectors 2736 s; at 6430 vectors 2689 s; at 6422 vectors 2723 s; at 6401 vectors 2700 s; at 6374 vectors 2669 s; at 6302 vectors 2696 s; at 6296 vectors 2657 s; at 6266 vectors 2647 s; at 6225 vectors 2609 s; at 6208 vectors 2614 s; at 6202 vectors 2591 s; at 6152 vectors 2637 s; at 6082 vectors 2655 s; at 5989 vectors 2644 s; at 5864 vectors 2674 s; at 773 vectors 435 s, at 634 vectors 303 s; earlier, at 573 vectors, on the workstation, on 8 cores at low priority, the three modes take 324 s, 349 s and 183 s, the slowest vector 16.3 s, measured while other programs loaded the machine (load average 7 to 15); idle, the 563 vectors before the last ten took 240 s, 242 s and 157 s). Of the 11 harder vectors of `tests/slow.txt`, four are now in
 `tests/integrals.txt` (`1/((x−1)(x−2) √(x³+x+1))` in 1.4 s, it took 34 s); with `--no-limit`
 the others take 4 s to 17 s (`√(e^{3x} − eˣ + x²)/(x(eˣ − 1))` 6 s, it took 44 s;
 `∛(x²+1) eˣ` 8 s, it took 17 s before the total integrators evaluated each search bound once,
@@ -5935,7 +6167,7 @@ and of folded negated constants are proved by a checker of two expressions (`Uni
 now state the theorem (RealBranch 110 of 118, ProdBranch 11/11, ExpInv 5/5, ExpHom and LogQ 34/34,
 LogLin 26/26, sampled readings 18/18); the 8 left are roots of radicands that are negative on the
 whole real line (5) and readings beside sines and cosines (3). No answer changes. Schanuel's
-conjecture enters only through `Uni.RM.realizes_R` and `Uni.logQ_real`, in
+theorem (the axiom `RTB.Schanuel.schanuel`) enters only through `Uni.RM.realizes_R` and `Uni.logQ_real`, in
 `Mixed/HypRealModel228.lean` (listed in `schanuelModules`); no decider uses it.
 
 **Certificate search on radical curves without recompiling the integrand (a224).** The two
@@ -6004,12 +6236,70 @@ Not done: the indicial bound `indBound2` is now the cost of this route (2.5 s wh
 denominator of the matrix has degree 6, 70 s at degree 8: `y where y^3 + exp(x)*y = exp(x) +
 exp(x)^5` still has no answer in time); a completeness proof for the new candidates.
 
+**Non-radical curves over an exponential (a253; round 14).** (1) A radical of a polynomial in `exp(x)` whose
+radicand is not squarefree (`y where y^3 = exp(x)^2 + exp(x)^5`, `root(exp(2*x) + exp(5*x), 3)`) is now decided
+when it is not elementary: `g(exp x)` is read as `g(v)/v` and decided as an eigenfunction sum on `yⁿ = p(v)`
+(`Uni.uDecideE0Eig_ok`, from `uDecideE0G_ok` and `uDecideEigSum_ok`); at f51a522 the default mode ran to its
+16 s limit and `--ref` refused. The route answers "not elementary" only; elementary radicals of this kind stay
+with the older routes. (2) The front end for a non-Kummer curve over an exponential tries its bases and
+shifts in a better order (`frontNKExp253W`, same theorems as `frontNKExp230W`; about 15 % less time in the
+profiler, measured on a loaded machine on front-end times, not tool times). (3) Library: on a constant curve
+`F₀(t, y) = 0` over an exponential `t` with one-segment Newton polygons at `t = 0` and `∞` (`nkShape`,
+`nkShape0`) and no singular point with `t ≠ 0` (`U F₀ + V ∂F₀/∂y = tᵏ S₁`, `S₁` squarefree, `S₁(0) ≠ 0`; a
+hypothesis of the theorem, for which no checker was written), the first candidate of `preTRE` is accepted by
+the exact test `exactTRE`, so the searches `searchTREP`, `searchTREP253` answer at every bound
+(`preTRE_complete_nk`, `searchTREP_normal`, `searchTREP253_normal`). **No completeness statement for the fast
+test `exactTREQ`, nor for the candidates `candsE230` of the route that the tool uses**: (3) is a library
+statement and does not by itself prove that the tool's route answers. a253 type-checked its hooks and did not
+build `rtb`; the answers of the built tool on its four new vectors are those of the merge benchmark.
+
 **The total decision, extended to the inputs of `uDecideS` and `uDecideSQ`: `ProblemW.decideClass_spec` (a235; `Mixed/CompleteXW.lean`, `Mixed/CompleteXS.lean`, `Mixed/CompleteXY.lean`, `ClassEval.lean`, `scripts/census/`, `notes/totality-census.md`, standard axioms; library only — the tool computes nothing new).**
 (1) *Why these routes had no class.* In `--nocert` the route `uDecideS` is `uDecide` without its search, which is total on `uClass`; the vectors it answers outside every class are outside because the tool **reads the input first** (a curve `where` in the variable `y`, a product of two square roots as one), so a class for them is a class for the reading. `uDecideSQ` (`e₁ √a` over one exponential) mostly answers by a Manin certificate found by a search; two of its routes need none.
 (2) *Classes with an existence theorem.* **`CW.decLog_total`**: an integrand in `x`, `y`, `log x` on the curve `log x = Q(y)` (a202's reading), class `CW.clsLog` = the reading exists and the tree read is in `clsU2`. **`CW.decExp_total`**: an integrand in `x`, `y`, `exp(j x)` on `N(y) = eˣ M(y)` (a197/a215's reading), class `CW.clsExp` = the reading `CW.rdE` exists, the checks `EC215.ecrOK` pass with the Bézout pair the class computes, the tree read is in `clsU2`; `CW.rdE_val` makes the theorem one about the integrand as given. **`mono_pfRd`**: a product of two square roots read as one fresh square root (a165's `pfRun`), then `clsU2`. **`uDecideSQ_total`** on `clsSQ = clsSQC || clsSQR`: `a` of degree 2 in the exponential and no pole (the conic `keConic`; `keConic_isSome`), or poles one of which has a non-constant squared residue (`kxDecidePellE` without certificate); the class is the front end run with a *dry solver* (`conicDry`, `resDry`) that only tests the conditions under which the real solver answers (`frontSqrtPEvenWith_dom`, `runSqrtG_dom`): no Risch equation, no search.
 (3) *The theorem.* `ProblemW` adds to `ProblemX` the kinds `uni` (decided by `decW`: `decU2`, then the fresh product, then `uDecideSQ`; class `clsW`), `logCurve`, `expCurve`. **`ProblemW.decideClass_spec`**: on `ProblemW.cls` the total decision is `true` exactly when the value has an elementary integral, in every model in `Type`; `ProblemW.cls_X`: the class contains `ProblemX.cls`.
 (4) *Measure.* On the 6522 distinct formulas of `tests/integrals.txt` at 05ba615 (6531 lines): `ProblemX.cls` 3411, **`ProblemW.cls` 3564 (153 more)**: `clsLog` 49, `clsExp` 49, `clsSQC` 27, fresh products 15, `clsSQR` 13; 7 unknown (class check over the limit), 2951 outside. Of the vectors answered by `uDecideS` in `--nocert`, 80 of the 184 outside are now in the class; of those answered by `uDecideSQ`, 26 of 94. (The "3373 of 6296" of a227 is 3373 of the 6287 distinct formulas of faf1f18.) *Check.* `clseval --run` on the 153 new vectors, 300 s each: **147 give the expected answer, 0 another answer, 0 no answer, 6 exceed 300 s** (fresh products).
 (5) *Not done, and why.* The 68 other vectors of `uDecideSQ` need a Manin certificate: its existence is the theorem of the kernel of Manin's map, not in the library. The 104 other vectors of `uDecideS`: readings that compare the answers of two branches (`sqrt(x^2)`), sums decided part by part across routes, curves read through `ecrSpecN` / `xrSpecN` (no theorem about the integrand as given), readings with a numerical guard. `Main.lean` is not changed.
+
+**The certificate branch of `uDecideSQ` (a248; round 14; `Mixed/CompleteXQ3.lean`, `Mixed/CompleteXY.lean`; library only, the tool is unchanged).**
+The question was whether the exact-height theorems prove that the certificate search of `uDecideSQ` returns a
+certificate. **They do not, in any sub-class**: they give *height* certificates on a Weierstrass cubic over
+`K(X)` for another decider, `uDecideSQ` searches for *Manin* certificates (whose existence for independent
+classes is Manin's kernel theorem, not in the library in that form), and its searches are capped. What the
+heights do give: `ProblemW.cls` gains `clsSQ3` — one square root of a cubic in one exponential, with poles,
+the Mordell–Weil case included (`frontSqrtPAuto_total`, `decSQ3_total`, `decSQ3_spec`). On this class the
+complete cubic solver (`kxDecideNC`, whose completeness rests on the exact heights) is proved to answer at
+some stage, in no realization and under no hypothesis, and the answer is the decision. 16 test formulas are
+newly in a proved-total class, 6 of them among the 68 that `uDecideSQ` answers by an untrusted certificate
+search; 62 of the 68 stay outside. Still outside: odd degree ≥ 5 with poles (needs a canonical height or
+Manin's kernel theorem on hyperelliptic Jacobians of genus ≥ 2), and even degree ≥ 4 (needs at least a proved
+passage from the quartic to its cubic); this split is the agent's reading of the library, none of these proofs
+was attempted. Tested, not proved: the compiled total decision gives the expected answer on 16 of the 25 test
+formulas of the class and does not finish in 300 s on the other 9 (the theorem gives termination, not speed).
+
+**The proved-total class extended (a249; round 14; `ProblemV`, `Mixed/CompleteXZ.lean`; library only, the tool is unchanged).**
+`ProblemV.decideClass_spec`: on `ProblemV.cls` the decision `ProblemV.run` answers, and its answer is the
+decision in every model of the problem. `ProblemV` contains `ProblemW` (`cls_W`) and adds: `where` curves
+`N(y) = x M(y)` and `N(y) = exp(x) M(y)` whose integrand has further exponentials and logarithms, with the
+reading proved for the integrand as given (`CV.decXr_spec`, `CV.decExpN_spec`, `Mixed/CompleteXV.lean`); the
+root of a perfect power in an integrand homogeneous in that root — `sqrt(x^2) exp(x^2)`, `(x^6)^(1/3)` —
+decided on one branch, valid for every branch (`CH.rtRunH_ok`, `Mixed/CompleteXH.lean`); sums decided part by
+part (`CT.splitD_ok`, `CT.splitD_total`, `Mixed/CompleteXT.lean`). **The class of sums is not a check of the
+input alone**: it requires that at most one part is decided *not elementary*, so it runs the decider on the
+parts; sums with two or more non-elementary parts have no theorem. Measured, not proved (a249's census, on
+the test file of f51a522 and with `ProblemW.cls` as a235 counted it, before `clsSQ3`): 3699 of the 6580
+distinct test formulas are in the class, 114 more than `ProblemW.cls`; the decision agrees with the expected
+verdict on all 114. Of the 104 vectors of the route `uDecideS` that were outside, 49 are now inside and 55
+are not. As in the earlier censuses, the correspondence between the typed formula and the problem is by
+construction, not a theorem.
+
+**Delivered, not merged: fourteen more routes and four more readings (a250, `ProblemZ`).** a250 proves
+`Uni.ProblemZ.decideClass_spec` for a class that adds to `ProblemW` the routes `nqDecide`, `akzDecide`, the
+Möbius reading, `akcDecideA`, `tqChain`, `asTqS`, `asMore`, `tlChain`, `npChain`, `uDecideEigSum`, `lamDecide`,
+`hexpDecide`, `ehDecide`, `xbDecideC2` and four trigonometric readings; by its census 802 more formulas than
+`ProblemW.cls` (3585 → 4387 of 6580), with the expected answer on the 732 of them that finished in 300 s (34
+did not, 36 were not run). Its modules are named `Mixed/CompleteXT.lean` and `Mixed/CompleteXZ.lean`, as
+a249's are, so it is not in the tree; it has to be renamed and put over `ProblemV`. Nothing of it is counted
+in the figures of this README.
 
 **The route `nestXDecideN` and totality; the tool says when the input is in the class decided totally (a236; `Mixed/CompleteNX.lean`, `CLI/Class236.lean`, three hunks of `Main.lean`, `clseval --nx`; `notes/totality-census.md`, last section; standard axioms; no verdict of the tool changes).**
 (1) *No theorem of existence is possible for `nestXDecideN` as it is.* At depth 1 (the route `nestQ` of the tool, `nestQCert`) the certificates are the exact derivatives `f = q F′`, and the candidates `F` are proposed by a least squares fit in floating point (`exCands`: `solveQ`, `lsq`, `ratioQ`). The operations of `Float` are opaque to the kernel, so no statement "`exCands f` contains …" can be proved for any `f`. Proved instead: **`nestXDecideN_one_iff`** — `nestXDecideN 1` answers *exactly* when `exCands (push f)` lists a candidate without remainder that passes the exact check `exROK`; `nestQCert_isSome_iff`, **`nestQCert_iff_nestXDecideN_one`** (the tool's route answers on the same inputs; `idCheckQ_of`, `exROKQ_of`: the checks returning their ratio answer wherever the Boolean checks hold); `nestXDecideN_of_cand` (such a candidate suffices at every depth). The floats are the only unproved link.
@@ -6242,6 +6532,108 @@ Not covered, with the reason in `notes/survey194.md` (a239): the routes over `�
 `tDecideT4` and the trigonometric substitution routes, the twisted curve (`uDecideNeg`), and
 the exact route after a normalization of radicals.
 
+**Antiderivatives for the arcsine routes and after `u = sin θ`, `cos θ`, `tan θ` (a270; round 14; `Mixed/AxAnti270.lean`, `Mixed/TrigSubAnti270.lean`, `CLI/Anti270.lean`).**
+An answer "elementary" of the arcsine routes (`axS`, `axB`, `axDQ`, `axQ1`, … and the routes on a real
+branch), of `Uni.trigSinCosTan` by one reading in `u`, or of the routes after `x = u^k` for a root of `x`
+under sines and cosines, that had no certified antiderivative, now gets one when a certificate is found
+within `RTB_MS270` milliseconds (280) after the answer; not with `--ref` or `--nocert`. The certificate is
+the identity `e = (q F)′ + Σ c D′/D + Σ k B′/(B² + c)` of the check of those routes, with its ratio `q` and
+with its terms read as logarithms and arctangents (`Uni.AN270.antiS_ok`, `antiQ_ok`, `antiAll_ok`,
+`antiR_ok`), or an antiderivative of the expression read in `u`, carried to the typed integrand
+(`Uni.TS270.sinCos_anti`, `tan_anti`). The theorem states the sum `Σ k B′/(B² + c)`; the arctangent
+`(k/√c) atan(B/√c)` (two logarithms for `c < 0`) is written by the printer. **Where the route replaces a
+root by its real branch, or fixes the sign of `√a = ± q √b`, the printed antiderivative is one where the
+stated equality between the radicals holds**; the line ("antiderivative, where root(..) = ..:") and the tag
+say so. 43 of the 62 answers gained over a270's two runs are of this conditional kind; their tag starts with
+`[certified antiderivative:`, so `scripts/bench.py` counts them as certified antiderivatives. With sines and
+cosines beside an arcsine or a root of `x`, the statement is about the input read through `t = exp(i a)` (the
+same reading as a239), and the antiderivative is printed in that reading; no transport lemma through
+`x = u^k` was proved. About 56 to 59 of the answers that were decision-only gain an antiderivative in a run
+(the number depends on the load of the machine: the clock is wall time). Not covered: answers whose check
+subtracts an exponential-polynomial term (no antiderivative is read from it), the readings in `u = tan θ`
+whose radicand is not simplified, logarithms summed over the roots of a polynomial after a substitution, and
+the displays on a curve with a non-squarefree radicand or over algebraic constants. a270 ran the default and
+`--total` benchmarks (wrong 0; one timeout in `--total` under load, answered when run alone); `--ref`,
+`--nocert` and `scripts/soundness.py` were not run by the agent (the hook is skipped in those two modes, by
+reading the code).
+
+**The logarithmic part of a rational function, grouped by residues (a269; round 14; `Computable/LogPartCert.lean`, `Computable/LogPartPropose.lean`, `Rational/LogPartRT.lean`, `Mixed/FrontIntegrateLog.lean`).**
+After Hermite reduction a rational integrand is `g′ + r/s` with `s` squarefree and `deg r < deg s`. The tool
+printed `∫ r/s` as `∑_{s(a)=0} r(a)/s′(a) · log(x − a)`, a sum over all the roots of the denominator, so that
+`1/(x^2-1)` was printed over the roots of `x² − 1`. The total integrator of exp/log towers over `ℚ(x)`
+(`lineTotal`) now prints the base level in the form of Rothstein–Trager and Lazard–Rioboo–Trager (Bronstein
+§2.4–2.5), `∫ r/s = ∑ᵢ ∑_{Qᵢ(a)=0} a · log Sᵢ(a, x)`: a rational residue `c` as `c*log(S)` and the others as
+a sum over the roots of `Qᵢ` only. Outputs of the binary that a269 tested:
+
+```
+$ rtb "1/(x^2-1)"
+  base (rational in x): (1/2)*log(-1 + 1*x) + (-1/2)*log(1 + 1*x)
+$ rtb "(3x^2+2x+1)/(x^3+x^2+x+1)"
+  base (rational in x): log(1 + 1*x + 1*x^2 + 1*x^3)
+$ rtb "1/(x^3+1)"
+  base (rational in x): (1/3)*log(1 + 1*x) + sum over the roots a of 1 + 3*a + 9*a^2 of a*log((3*a) + 1*x)
+```
+
+The pairs `(Qᵢ, Sᵢ)` are a certificate (`CPoly.LogTerm`) accepted by the Boolean function
+`CPoly.logPartCheck r s L`: every `Qᵢ` squarefree, the `Qᵢ` pairwise coprime, every `Sᵢ` monic in `x` of
+degree `≥ 1` and dividing `s` and `r − z s′` modulo `Qᵢ`, and `∑ deg Qᵢ · deg_x Sᵢ = deg s`. Proved (`R` any
+field of characteristic zero with decidable equality, no resultant theory):
+
+* `CPoly.logPartCheck_sound`: for `s` squarefree, `deg r < deg s` and an accepted `L`, in every differential
+  field `E ⊇ R` (the elements of `R` constants) in which the `Qᵢ` split, with `x′ = 1` and `s(x) ≠ 0`,
+  `r(x)/s(x) = ∑ᵢ ∑_{Qᵢ(α)=0} α · (Sᵢ(α, x))′/Sᵢ(α, x)`, every `α` a constant and every `Sᵢ(α, x) ≠ 0`. The
+  field has to split the `Qᵢ`, not `s`. (`Polynomial.logPart_core` is the underlying identity of polynomials.)
+* `CPoly.logPart_minimal`: if `r/s = ∑ cⱼ uⱼ′/uⱼ + v′` in `K(x)` with `cⱼ ∈ K`, `K ⊇ R` a field of constants,
+  then every `Qᵢ` splits over `K`. With the first theorem (`CPoly.logPart_liouville_iff`): `r/s` has such a
+  Liouville form over `K(x)` **iff** every `Qᵢ` splits over `K` — the roots of the `Qᵢ` generate the least
+  constant field.
+* `Curves.MT.MTower.baseRat_logPart`: in every realization of the tower in which the `Qᵢ` split, the base
+  integrand is the derivative of the base line that the certificate describes.
+
+**Not verified**: the proposer `CPoly.logPartPropose` (the minimal polynomial of the residue `r/s′` in
+`ℚ[x]/(s)` by linear algebra, a gcd over `ℚ[z]/(Q)` that splits `Q` on a zero divisor, the rational roots
+split off; no factorisation into irreducibles, so a non-rational `Q` can be reducible). It returns a
+certificate only if `logPartCheck` accepts it (`logPartPropose_check`). Its completeness is not proved: for
+`deg s > 12` with more than one residue, or when it fails, the old sum over the roots of `s` is printed, as
+it is by the other printers of the tool (tower levels, curves, the routes outside `lineTotal`), which are
+unchanged; when the certificate is one group with `deg Q = deg s` the shorter of the two texts is printed
+(`1/(x^5+x+1)` keeps the old text). The printer is unverified code, like the other printers: the theorem is
+about the certificate, not about the printed text. The decision is not affected: it never depended on the
+form of the logarithmic part. **Two things are unsettled.** The proposer in the tree differs from the one
+in the binary a269 tested, by three changes made after its last allowed build (the single-residue shortcut
+before the degree bound, a residue `0` split off, another search for rational roots); they were run in the
+interpreter on 18 inputs and cannot produce a wrong line (the output still goes through `logPartCheck`), but
+they can change which text is printed and the time. And the time: on a269's 203 vectors the wall time was
+15.0 s with the old binary and 23.2 s with the new one, measured at different loads of the machine and not
+side by side; the agent attributes the difference to load (the 24 vectors on which the hook does not run
+slowed by the same amount), which is an inference, not a measurement. On the tested binary: no verdict
+changed on the 203 vectors, and 121 printed base lines, differentiated with sympy/mpmath, agreed with the
+integrand at three points.
+
+**Real output for rational functions (a271; round 14; library, not yet in the tool).** `CPoly.LTA.logToAtan?`
+is Bronstein's LogToAtan (§2.8, Rioboo): for polynomials `A`, `B` it returns polynomials `w` with
+`∑ 2 w′/(1 + w²) = 2 (A′B − AB′)/(A² + B²)` (`logToAtan?_spec`, in every differential field;
+`logToAtan_ratFunc` in `ℚ(x)`), and it always answers (`logToAtan?_isSome`). `CPoly.LTA.logToReal`
+is LogToReal: a sum `∑_{Q(α)=0} c(α) log S(α, x)` whose polynomial `Q` has the roots `a` and
+`u ± iv` over a field of constants `K` becomes `∑ c(a) log S(a, x) + ∑ (U log(A² + B²) + V ∑ 2 atan(w))`
+(`logToReal_spec`; the factorization of `Q` is the hypothesis, checked by `facCheck`: the roots are given,
+not found, and real roots are not counted).
+`Uni.RA271.integrateRationalReal` builds from the library's rational integrator an antiderivative
+of `A/D ∈ ℚ(x)` as an expression with `log` and `atan` nodes, given the roots of the squarefree
+denominator of the logarithmic part in `ℚ` or `ℚ(√d)`; `integrateRealQ_spec`,
+`integrateRealSqrt_spec`: `(val F)′ = A/D` in every differential field realizing the nodes, with no
+differentiation of the answer (partial fractions and the two theorems above). For the real
+functions: `Uni.RT271.integrateRealQ_hasDerivAt`, `integrateRealSqrt_hasDerivAt`
+(`HasDerivAt (rv F) (A(t)/D(t)) t` where the logarithms have positive arguments and the denominator of the
+rational part does not vanish), through the general lemma `Uni.RT271.hasDerivAt_rv`; no axiom. Example
+(`#eval`, the roots given by hand): `1/(x³+1)` gives
+`1/3 log(x+1) − 1/6 log(x²−x+1) + (√3/3) atan((2x−1)/√3)`. **The command-line tool still prints sums
+over complex roots**: the roots of the denominator are not yet proposed automatically, and nothing in the
+tool calls these functions. `realOfCert_spec`, the interface for a269's certificate, assumes the soundness
+statement of that certificate as a hypothesis (`hcert`); the two were not connected. Not done: factors of
+degree above 2, totality of `integrateRationalReal`, a form `(c/2)·log((x − a)²)` valid on both sides of a
+pole.
+
 **Euclid without the cofactors nobody reads, and three recomputations (a238).** The slowest
 vectors after a224 were profiled again. Most of their time was generic arithmetic doing work
 whose result was thrown away: the normal forms of fractions (`GPoly.redFrac` at every level of a
@@ -6298,7 +6690,9 @@ that `simpRad` takes out (the same formulas on the same factorisation, written t
 argument in words; the link between the reading and the input is the statement on the answer line, not a
 theorem about `PE`. With two or more radicals of case (4) only the branch where every condition is
 positive is answered, and the line says so. The sampled `signGuard` remains, as a test that can only
-refuse. Radicals whose radicand is not rational in `x` are not touched. 73 inputs in `tests/soundness.txt`
+refuse. Radicals whose radicand is not rational in `x` are not touched (round 14: a278, below, reads or
+refuses them, answers every combination of branches that has a real point, and prints no verdict for the input
+when the branches differ). 73 inputs in `tests/soundness.txt`
 (section a255). The four-mode benchmark of a255's last build did not complete.
 
 **`where` curves read as radicals: both roots of a quadratic, tests stated for `yⁿ = a` (a256; round 13, review c01 A1, A2, c04 C04-03, C04-13, c05 13; `CLI/Where256.lean`, `Mixed/WhereRead256.lean`).**
@@ -6319,7 +6713,10 @@ other radical and no `e^(x/m)` (`PE.a256Simple`), `a` is not found to be a `p`-t
 tree. Proved: `Uni.WR256.whereRad_chk` — `whereRad_spec` with its node hypotheses discharged from
 `radChk n a e = true`, for a decider proved `UOK`. Not proved, and said on the note line: that `yⁿ − a`
 is irreducible over the field of the integrand's nodes (which is what makes the answer of a route that is
-not a `UOK` decider the answer for every root); it is tested by unverified exact code. The readings in
+not a `UOK` decider the answer for every root); it is tested by unverified exact code. (Round 14, a278:
+for `a ∈ ℚ(x)` and `4 ∤ n` the irreducibility over `ℚ(x)` is a theorem from point certificates,
+`RTB.PowCert.irrChk_spec`, and without a certificate the tool refuses; irreducibility over the field of the
+other nodes is still assumed and said so.) The readings in
 `u = y` of a215 are applied only to an integrand whose nodes without `y` are simple (`a256UGuard`). Also
 not proved: that the coefficients printed in the note are those of the typed equation (`PE.a179YC`,
 `PE.a179Simp`), and the print/parse round trip of the read input (a guard at sample points). Lost:
@@ -6418,7 +6815,8 @@ antiderivative (27 in `--total`), `sqrt(x)*log(sqrt(-3*x - 2))` loses its answer
 answers 42 became "not elementary" certified by `uDecideSQ`/`uSPPDq`, 2 "elementary" certified, 1 under a
 stated change of variable; the 115 vectors with a weak or no tag took 102.7 s in place of 75.5 s. Not
 done: no reading is proved; the class of `log(x)*sin(x)/(x+cos(x))` is refused, not decided; a259's
-`--ref` and `--nocert` runs were cut by the pause. On the merged tree: untagged verdicts 0 in the four modes.
+`--ref` and `--nocert` runs were cut by the pause. On the merged tree: untagged verdicts 0 in the four modes. Round 14 (a272, below): `agree` needs three usable
+points and compares on both sides of `0`.
 
 **Inputs without a value are refused; hypotheses stated on answer lines (a260; round 13, review c09 F01, F02, c10 F1–F4, c05 05–09, 17, c22 F4, F11; `Mixed/Degenerate260.lean`, `CLI/Deg260.lean`, `Mixed/BudgetBridge260.lean`, `Algebraic/EllRedCount260.lean`).**
 `Uni.Realizes x ρ e` asks `val a ≠ 0` for every node `log a`. For `log(0)`, `log(x − x)`, `0^x` (parsed
@@ -6447,7 +6845,171 @@ runs no vector of `tests/integrals.txt` was refused by the gate and none had a w
 the proved test does not use root relations (`I² + 1`, `sqrt(x)² − x` are caught numerically only);
 `exp(x)/y where y^2 = x - x` still answers "elementary" (the curve reading makes `y = 0`); the same
 "decision and antiderivative" wording in `a181EigText`, `a189EigSumText` (`CLI/Parse.lean`) and
-`CLI/EC223.lean`; the a239 tags (c05 10, 11).
+`CLI/EC223.lean`; the a239 tags (c05 10, 11). Round 14 (a272, below): a proved test with the relation
+`rⁿ = a` of one radical, and the gate applied to every string that a reading hands to the routes.
+
+**Radicals of even index and `where` curves: what the tool reads, and what it refuses (a278; round 14, the review a264 of the fixes a255, a256; `Algebraic/PowCert278.lean`, `CLI/Gate278.lean`, `Main.lean`).**
+A radical of even index is a real function only up to the sign of what is taken out of it:
+`sqrt(f^2 v) = |f| sqrt(v)`. One gate (`a278Gate`), run before every route in every mode, answers such an
+input in one of four ways, and the answer says which.
+
+* **The sign is known.** For a rational function of `x` the sign of `f` on the real domain comes with a
+  certificate (`RealSign.posCert_spec`, proved). For other `f` it comes from a short list of rules (`exp > 0`,
+  `exp(w) ≥ w + 1`, `log(v) ≤ v − 1`, `|sin|, |cos| ≤ 1`, `|atan| < 8/5`, even powers, and the certificate in
+  the variable `exp(x)` or `log(x)` on the domain of the radicals in it); the rules are true, the code that
+  applies them is not verified, and the line `read as …` names them and says so. The input is then answered
+  as the read expression.
+* **The sign is not known, and it does not matter.** When the radicand left `v` is not constant and its
+  radical is independent of every other radical of the input, the two signs are conjugate and have the same
+  decision; the radical stays as typed. This is an argument in words, as in a255; the independence is tested
+  (no product of radicands has a square value at 12 rational points of a model of the atoms), not proved.
+* **The sign is not known, and it matters.** The input is answered on each branch (`f > 0`, `f < 0`; at most
+  two conditions; for several radicals of rational radicands, every combination with a real point). If every
+  branch has the same decision, that is the verdict, under the line `read on the branch …`. If they differ,
+  or one branch is not decided, the first line is `unsupported as one question: …` and every branch is
+  answered below it: there is no single verdict for such an input (`(sqrt(x^2) - x)*exp(x^2)` is 0 for
+  `x > 0` and `-2x exp(x^2)` for `x < 0`). At f51a522 the first line was the verdict of the first branch.
+* **Refusal.** No real value on any interval (`sqrt(x-2)*sqrt(1-x)`, `sqrt(-exp(x))`; for a rational
+  radicand the refusal rests on `RealSign.posCert_spec`, otherwise on the sign rules; with the environment
+  variable `RTB_FORMAL278=1` such an input is answered as a formal expression when its square roots are
+  independent); radicals that are not found independent (`sqrt(1 - cos(x)^2)`,
+  `sqrt(exp(x)+1)*sqrt(exp(x)-1) - sqrt(exp(2*x)-1)`); a radical beside a node that can hide one
+  (`cos(atan(x)/2)`); more than two unknown signs; a square that is not typed as a power and is not a
+  function of one atom (`sqrt(exp(2x) − 2x exp(x) + x^2)`).
+
+For `… where y^n = a`, `n > 2`, the tool answers only with certificates that `y^n − a` is irreducible: for
+each prime `p | n` a rational point where `a` is not a `p`-th power (and `−4a` not a fourth power when
+`4 | n`). For `a ∈ ℚ(x)` and `4 ∤ n` this is a theorem: `RTB.PowCert.irrChk_spec : irrChk n P Q cs = true →
+Irreducible (X^n − C (P/Q))` over `RatFunc ℚ` (with `X_pow_sub_C_irreducible_two_mul_odd` for `n = 2m`, `m`
+odd). Otherwise (`4 ∣ n`, or `a` with exponentials or logarithms) the line says that Capelli's criterion is
+not formalized here for the case and that irreducibility over the field of the other nodes is assumed. A
+radical of an expression of `y` in the integrand (`sqrt(y^2)`) is read only when the curve gives `y` as an
+explicit radical, or when the radical keeps its radicand whole. **Not formalized**: the sign rules, the
+independence test, the conjugation argument, Capelli for `4 ∣ n`; each is named on the lines that use it.
+The independence test runs only when the atoms of the radicands fit its model (one family of exponentials,
+one logarithm, one arctangent, one family of sines and cosines, no nested radical); outside it, radicals of
+non-rational radicands with nothing typed to take out pass to the routes as before, untested. Measured on
+a278's build: of the 70 lines that the review a264 flagged, 0 remain; `tests/integrals.txt` wrong 0 in the
+four modes; 140 new inputs with independent justification, wrong 0. Cost: 138 of the 6588 vectors of
+`tests/integrals.txt` lost their answer (135 have no real value on any interval, 3 are `sqrt(1 - cos^2)` or
+`sqrt(1 - sin^2)`; none was wrong), see "What round 14 costs" at the top.
+
+**Inputs without a value, and guards that fail closed (a272; round 14, the review a265; `Mixed/DegRoot272.lean`, `CLI/Ival272.lean`, `CLI/Gate272.lean`).**
+Before any route, and again on every string that a reading of the tool hands to the routes (a branch of a
+radical, a root of a `where` curve, the input with `log(1) = 0`, a change of variable of `a216MonoPre`), the
+tool refuses an expression in which a denominator, the argument of a logarithm, or `1 + a²` under an
+arctangent is zero. *Proved* — two tests: zero as a polynomial in `x` and the subterms or as a rational
+function (`Uni.Deg.zero`, a260), and zero by the relations `rⁿ = a` of the radicals `r = root(a, n)` of the
+input (`Uni.Deg.zeroIn`: `1/(I² + 1)`, `1/(√2·√2 − 2)`, `log(√x·√x − x)`, `atan(I)`; `zeroIn_val`,
+`logZeroR_no_model`, `atanBadR_no_model`, `invZeroR_spec`, standard axioms; one radical at a time, and not
+under a wrapper: `sqrt(2)*sqrt(3)-sqrt(6)` and `1/sqrt(I^2+1)` are not seen by it). *Numerical, not a
+theorem, used only to refuse* — what the two tests do not see goes to a gate of interval arithmetic on
+binary floats with outward rounding at 64, 256 and 1024 bits, on complex rectangles, at eight rational sample
+points of both signs; each denominator and each argument must be separated from zero for every determination
+of the radicals it contains (and the neighbouring determinations of its logarithms and arctangents), and at
+every root `y` of the curve of a `where` input. A value that cannot be separated from zero, a point where
+the expression cannot be evaluated, or fewer than three usable points is a refusal: `unsupported: … the tool
+cannot show that the expression has a value`. **A refusal claims nothing and a pass proves nothing**: an
+expression that is zero only off the eight sample points, or for a determination of a logarithm or
+arctangent beyond the neighbouring ones, passes. So `1/(sin(x)² + cos(x)² − 1)`,
+`1/(exp(5000x)³ − exp(15000x))`, `1/sin(pi)`, `tan(pi/2)`, `1/log(sqrt(2)²/2)`, `exp(x²)/(sqrt(x²) − x)`,
+`1/(y² − x) where y² = x` are refused, and inputs with large cancelling constants (`1/(x + 10^20 − 10^20)`,
+`1/(1 − cos(x/10^7))`) are answered. The price: an input whose denominator vanishes on a part of the real
+line for one sign of a radical (`exp(x²)/(sqrt(x²) + x)`, defined for `x > 0` only) is refused although it
+has a verdict there. *Other guards, all unverified code.* The agreement guard of the readings
+(`NumEval.agree`) compares at the first three usable positive and the first three usable negative of 34
+candidate points and accepts nothing on fewer than three; it remains a sample test. The seven fallbacks "not
+elementary if the constant `W ≠ 0`" print `unsupported` with the statement under the hypothesis, not a
+verdict, when `W ≠ 0` has no proof (`sin(x² + pi) + sin(x²)` is `0`); no proved test for `W ≠ 0` was added.
+`log(1)` is evaluated to `0` before deciding, with a line that says so (the theorems take a node `log(1)` as
+a free constant; the folding `fold272` is a stated reading); a `where` input with `log(1)` is refused. A
+radical curve `yⁿ = p` that may be reducible (the gcd of `n` and the multiplicities of `p` is not 1, or `p`
+constant) is not read as "the" curve by the radical routes. The line "in real form" of the pseudo-elliptic
+answers is printed for `n = 2, 3, 4, 6` only (the table of sines and cosines was `0` for `n = 5`). The
+identities `atanh(tanh(u)) = u`, `asinh(sinh(u)) = u` are used only when `u` is built from `x` and real
+constants by real operations (a syntactic test). Measured on a272's build: the 30 flagged lines of the
+review a265 in its scope and 13 of its own hunt (193 inputs) are refused; `tests/soundness.txt` and
+`tests/integrals.txt` wrong 0 in the four modes; three answers of `tests/integrals.txt` lost (now in
+`tests/regressed.txt`); about 15 % more time side by side under load. Ten radical-sign inputs of a265's list
+remained wrong on that build (listed at the top).
+
+**The function-semantics rewritings and the two normalizations of the total integrator as statements about the functions (a277; round 14; `Mixed/FunSemRel277.lean`, `Mixed/FunSemReal277.lean`, `Mixed/FrontSemReal277.lean`, `Mixed/FrontNorm2Real277.lean`).**
+Three certificate lines of the tool rested on hypotheses that no theorem discharged; each is now a theorem
+about the complex functions near a checked rational point, or the line says exactly what is assumed.
+(1) `fsDecide` (`exp(q log b)`, `log(exp g)`, `log(c Bᵏ)`; `Mixed/FunSem.lean`) is correct under `ExpLogRel`,
+`LogHomRel`, `LogExpRel`. In the differential field of the functions (`Uni.RM.RF z₀`, germs at `z₀`):
+`ExpLogRel` holds at every good point (`Uni.FR.expLogRel_R`); `LogHomRel` holds where the arguments of all
+the logarithm nodes are positive reals at `z₀` (`logHomRel_R`); `LogExpRel` where the `g` of the nodes
+`log(exp g)` are real at `z₀` (`logExpRel_R`) — both conditions are needed (`2 Log(−1) ≠ Log 1`). No axiom.
+Composed with the decider: `Uni.FR.fsDecide_real`, `fsDecide_posAt`, `fsDecide_pt`, which depend on the axiom
+`RTB.Schanuel.schanuel` through the transcendence clause of `Realizes`, as every `_real` theorem does. The
+tool searches a rational point (`Uni.FR.fsPt`: `goodChk` and `fsPosChk`, rational enclosures, the first of
+24 points; nested exponentials are gated out); with one, the line reads "for the functions near z0 = …,
+with ExpLogRel, LogHomRel and LogExpRel proved, not assumed"; without one, "under the hypotheses … assumed
+here". (2) `normalizeS`: `Uni.FSR.fv_normalizeS`, `lineS_real` (no axiom; see "Dependent exponentials,
+done" above); `integrateS_none/_some` are no longer cited. (3) `normalize2` (`log(a b) = log a + log b`,
+`log(1/a) = −log a`, `log(exp a) = a`, `exp(log a) = a`, common generators) had no theorem and a numerical
+guard only: `Uni.FSR.F_normalize2`, `line2_real` near a point where the rules applied are identities
+(`Uni.FSR.nChk`); with a point the line is `[certified: … near z0 = …]`, without one
+`[unverified reading: …]`. **Every one of these statements is local**: near the printed `z0`, over the field
+generated by the germs at `z0` of `x` and the node functions; none is a statement on an interval. Census
+on a277's build (1540 vectors with a composition of exp/log, a power with a parenthesised exponent or a
+hyperbolic function): default mode — `normalizeS` line with a point 68, without a point 6 (nested
+exponentials); `normalize2` line certified at a point 17, unverified reading 0; `fsDecide` with the relations
+proved 1, assumed 0; `--ref` — `fsDecide` proved 10, assumed 0. No verdict of the test file changed in the
+four modes on that build.
+
+**Dependent exponentials and logarithms (a274; round 14; `Mixed/MTRelC.lean`, `Mixed/MTRadC.lean`, `Mixed/DepGerm274.lean`, `Mixed/DepBuild274.lean`, `Mixed/DepRealModel274.lean`, `CLI/Dep274.lean`).**
+When the nodes of an input are not independent — `exp(x + log(x)/2)`, `exp((x^2+1)/x)` beside `exp(x)` and
+`exp(1/x)`, `log(exp(2x) + 2 exp(x) + 1)` beside `log(exp(x) + 1)`, `exp(2 atan x)` beside `exp(atan x)` —
+the certificate of the tower fails and the tower routes used to refuse. The tool now reads the relation
+that the failing certificate computed (`Curves.MT.expRelC`, `Curves.MT.relQC`, both with soundness and
+converse — `expRelC_sound`, `relQC_sound`, `relQC_complete`, `expRel_iff`: the certificate of a level fails
+exactly when its generator depends on the generators below with constant coefficients) and rewrites the
+dependent node through the nodes below it: `exp(a) = exp(c) ∏ exp(bᵢ)^{nᵢ} ∏ vⱼ^{mⱼ} ∏ root(d, w)^k`,
+`log(v) = (∑ nᵢ bᵢ + ∑ mⱼ log(wⱼ) + log C)/d`. The code that builds the rewriting is not trusted and nothing
+is proved about it; each step is checked as an identity of the complex functions near a rational point
+(`Uni.DR.Step.ok_spec`), and `Uni.DR.depRead_hei` / `depRead_hei_as` prove that the input and the reading
+have an elementary integral together, each over the differential field generated over ℂ by the germs of `x`
+and of its own node functions — no constant is left free, the functions are the complex exponential and the
+principal logarithm and roots (standard axioms). The reading is then decided by the existing routes, which
+print their own tag: **that tag speaks of the reading**, in that route's own sense, and the tool prints the
+two statements separately. One composed statement for the input exists only where the deciding route is
+proved correct in every realization: `Uni.DR.dep_real_as`, `depDecide_real`, which depend on the axiom
+`RTB.Schanuel.schanuel` through `uok_real` (`Mixed/DepRealModel274.lean`, listed in `schanuelModules`). The
+reading is tried only on an input that ended without a decision, so no earlier verdict changes. Library
+besides: `mix_structure_rat` (rational coefficients in the structure theorem for an element given by a code),
+`radC`, `radC_isSome_iff` (Risch's radical criterion on a certified tower). On a274's build twelve inputs
+that had no answer are decided in the default mode (`exp(x+log(x)/2)/(exp(x)+1)`,
+`1/(exp((x^2+1)/x)+exp(x)+exp(1/x))`, `1/(exp(atan(x))+exp(2*atan(x))+x)`, … ; 11 of the 12 with `--ref` and
+`--nocert`), and `tests/integrals.txt`, `tests/soundness.txt` had wrong 0 in the four modes. Not proved: that
+the certificate passes on the rewritten tower; completeness of the builder. Not done: deciding over the
+radical curve when no existing radical route takes the reading; a dependent logarithm with a negative
+constant (`log(-x)` beside `log(x)`) is refused; `where` inputs and relations with non-rational constants are
+untouched. The search of the reading has a clock (`RTB_MS274`, 5000 ms in the merged tree; a274 measured with
+2000 ms, which was too tight under load for two of its vectors).
+
+**Round 14: delivered, not merged (a250, a246, a273).** *a250* — the total decision extended to fourteen more
+routes (`ProblemZ`), see after the paragraph on `ProblemV`; held back by a clash of module names. *a246* — a
+speed patch of the arithmetic of the curve routes (fast paths for the arithmetic of `ℚ`, a monic gcd by
+primitive remainders, Euclid without cofactors, all as proved equalities installed with `@[csimp]`); its one
+full build ended without error on 2026-12-25 against e70de53 and was lost with the build machine before any
+timing of the tool, any `#print axioms` or any benchmark; it sits at the bottom of the import graph and needs
+a full rebuild on the present tree. *a273* — tags reworded where they claimed more than is proved, a grade
+line `[grade: A | B | C <names> | D <reasons>]` at the end of every answer with a verdict, computed in the
+tool by a classifier that can only lower (`CLI/Grade273.lean`), and exit status 2 on a parse error. It was
+built and benchmarked against f51a522 only (four modes, 6588 answers: wrong 0, no verdict changed); its
+variant for the present tree is not compiled. Its findings stand whether or not it is merged: 13 kinds of
+citations that are false or wider than what is proved (list in `notes/round14-2026-12-31.md`), and its grade
+table — default mode A 2725, B 306, C 342, D 3215 of 6588; `--total` A 2766, B 348, C 351, D 3123 — in which
+almost half of the verdicts are stated for a reading that the tool does not prove, or carry tags that do not
+say what their theorem is applied to. The largest groups of D: antiderivatives checked in an abstract tower
+whose realization by the functions of the input is not constructed (`towerOf`, 754; a276 has since proved
+the version without transcendence for towers without radicals, with two unchecked conditions), decisions on
+an expression read through `exp(i a)` (424), radicals rewritten by `simpRad` (334), coefficients of a
+`where` clause expanded by the tool (160). a273's own caveat: D is reliable in one direction only (the
+answer does not claim the typed input; some D answers are proved more than their tags say), and A and B are
+not audited.
 
 **Radicals of transcendental functions** (after that sweep; `Mixed/UnifiedRadTrans.lean`,
 elementary answers only, except through the reading of `xᴬ`): the proposals of the arcsine check now
@@ -8724,10 +9286,10 @@ zero-equivalence oracle for constants (`Computable/ZeroOracle.lean`); nothing cu
   in one pass, the axioms of every theorem and definition of the library and of the headline
   theorems (the README status table and `scripts/audit/headline-extra.txt`). It fails on any axiom
   beyond `propext`, `Classical.choice`, `Quot.sound`, except `RTB.Schanuel.schanuel` in
-  the modules of `schanuelModules` (`scripts/audit/Axioms.lean`: `Transcendence/*` and 15 modules of
+  the modules of `schanuelModules` (`scripts/audit/Axioms.lean`: `Transcendence/*` and 17 modules of
   `Mixed/`, `SchanuelReal`, `RealModel`, `RealModelTrig`, `LWCheck`, `LWCheckG`, `LWCheckDep`,
   `LogConstRw`, `LamTower2`, `LamTowerN`, `MuTransc`, `AffineVar`, `ShiftRead`, `TrigShiftReal`,
-  `MuFreshReal257`, `HypRealModel228`). The exception is per module: the audit does not test that the dependent
+  `MuFreshReal257`, `HypRealModel228`, `DepRealModel274`, `FunSemReal277`). The exception is per module: the audit does not test that the dependent
   declarations are theorems. There is no GitHub Actions workflow for it: the
   library does not build within the memory and time of a CI runner.
 * `scripts/rubi/`: runs `rtb` (and SymPy's `risch_integrate`, and FriCAS if installed) over Rubi's

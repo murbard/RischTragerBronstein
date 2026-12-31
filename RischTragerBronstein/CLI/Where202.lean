@@ -115,8 +115,9 @@ def a202LogSwapText (s : String) (search : Bool := true) (cert : Bool := true)
           "(Uni.LS202.lsDecideD_spec: for the derivation (dx/dy) d/dx, y has derivative 1 " ++
           "and x is the exponential of Q(y); every model of the curve, a differential field " ++
           "generated over its constants by x, log x and y, realizes this expression, and the " ++
-          "decision below, by deciders correct for every realization of the expression " ++
-          "(UCorrect), holds on the curve, hasElementaryIntegral_rescale_iff)") :: r)
+          "decision below is the decision for this expression: " ++
+          a272CurveHolds "Uni.LS202.lsDecideD_spec, hasElementaryIntegral_rescale_iff" ++
+          ")") :: r)
       | _, _, _ => none
     | _ => none
   | _ => none
@@ -142,6 +143,9 @@ where `Uni.uDecideEigSum` gives no answer. `none` otherwise. -/
 def a202RadEigText (s : String) : Option (List String) := do
   let (_, Fq, e) ← whereParts s
   let (n, sh, p) ← Uni.radFind Fq
+  -- (a272) not when `y^n - p` may be reducible (`a272RadRed`): the reading names one
+  -- component of the curve
+  if a272RadRed n p then none
   if !(CPoly.trim sh).isEmpty then none
   let pP := PE.ofPoly p
   let aU ← pP.toUE

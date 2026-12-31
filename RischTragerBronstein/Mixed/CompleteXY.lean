@@ -1,5 +1,6 @@
 import RischTragerBronstein.Mixed.CompleteXW
 import RischTragerBronstein.Mixed.CompleteXS
+import RischTragerBronstein.Mixed.CompleteXQ3
 import RischTragerBronstein.Mixed.ProdFresh
 
 /-!
@@ -16,7 +17,10 @@ that is a check on the input and a theorem that an answer exists on it:
   read as one fresh square root (`pfRd`, the reading `pfRun` of `Mixed/ProdFresh.lean` at the
   first candidate that passes its checks; `mono_pfRd`, `pfRd_ok`) followed by `decU2`; or
   `e₁ √a` over one exponential, with `a` of degree `2` and no pole or with a pole whose squared
-  residue is not a constant, decided by `uDecideSQ` (`clsSQ`, `uDecideSQ_total`). Class `clsW`, `decW_total`, `decW_ok`. The models are those of
+  residue is not a constant, decided by `uDecideSQ` (`clsSQ`, `uDecideSQ_total`); or (a248)
+  `e₁ √a` over one exponential with `a` of degree `3` and poles, decided by `decSQ3`, the first
+  answer of the complete cubic front end `frontSqrtPAuto` (`clsSQ3`, `decSQ3_total`:
+  `Mixed/CompleteXH.lean`). Class `clsW`, `decW_total`, `decW_ok`. The models are those of
   `Problem.Model` (`Realizes`), not the function semantics of `ProblemX.uni`.
 
 **`ProblemW.decideClass_spec`**: on `ProblemW.cls`, the total decision is `true` exactly when
@@ -68,18 +72,21 @@ lemma uDecideSQ_ok : UOK uDecideSQ :=
   fun e ans h _ _ _ _ _ _ _ _ _ _ hC hconst x ρ hx hR hG ↦
     uDecideSQ_spec e ans h hC hconst x ρ hx hR hG
 
-/-- `decU2`, then the fresh product followed by `decU2`, then `uDecideSQ`. -/
-def decW : UE → Option Bool := orC decU2 (orC (pfRd decU2) uDecideSQ)
+/-- `decU2`, then the fresh product followed by `decU2`, then `uDecideSQ`, then (a248) the
+total decision `decSQ3` of a cubic radicand with poles. -/
+def decW : UE → Option Bool := orC decU2 (orC (pfRd decU2) (orC uDecideSQ decSQ3))
 
 /-- **The class of `decW`**: `clsU2`, or the checks of the fresh product with the read
-expression in `clsU2`, or `clsSQ`. -/
-def clsW (e : UE) : Bool := clsU2 e || (clsOf pfRd clsU2 e || clsSQ e)
+expression in `clsU2`, or `clsSQ`, or (a248) `clsSQ3`. -/
+def clsW (e : UE) : Bool := clsU2 e || (clsOf pfRd clsU2 e || (clsSQ e || clsSQ3 e))
 
 theorem decW_total (e : UE) (h : clsW e = true) : (decW e).isSome = true :=
-  orC_total decU2_total (orC_total (clsOf_total mono_pfRd decU2_total) uDecideSQ_total) e h
+  orC_total decU2_total (orC_total (clsOf_total mono_pfRd decU2_total)
+    (orC_total uDecideSQ_total decSQ3_total)) e h
 
 /-- **Every answer of `decW` is the decision.** -/
-theorem decW_ok : UOK decW := orC_ok decU2_ok (orC_ok (pfRd_ok decU2_ok) uDecideSQ_ok)
+theorem decW_ok : UOK decW :=
+  orC_ok decU2_ok (orC_ok (pfRd_ok decU2_ok) (orC_ok uDecideSQ_ok decSQ3_ok))
 
 /-- **An integration problem**: a problem of `ProblemX`; a unified expression decided by `decW`
 (`uni`); an integrand on a curve `log x = Q(y)`; an integrand on a curve

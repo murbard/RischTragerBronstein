@@ -29,6 +29,9 @@ def a221UE (s : String) : Option Uni.UE :=
     if !a202RadWhereGate s then none
     let (_, Fq, e) ← whereParts s
     let (n, sh, p) ← Uni.radFind Fq
+    -- (a272) not when `y^n - p` may be reducible (`a272RadRed`): the reading names one
+    -- component of the curve
+    if a272RadRed n p then none
     if !(CPoly.trim sh).isEmpty then none
     let aU ← (PE.ofPoly p).toUE
     Uni.radRead Fq n aU none e
@@ -243,6 +246,9 @@ def a221WhereText (s : String) (cert : Bool) : Option (List String) := do
   if !a202RadWhereGate s then none
   let (_, Fq, e) ← whereParts s
   let (n, sh, p) ← Uni.radFind Fq
+  -- (a272) not when `y^n - p` may be reducible (`a272RadRed`): the reading names one
+  -- component of the curve
+  if a272RadRed n p then none
   if !(CPoly.trim sh).isEmpty then none
   let pP := PE.ofPoly p
   let aU ← pP.toUE

@@ -4,6 +4,7 @@ import RischTragerBronstein.Mixed.CompleteRootG
 import RischTragerBronstein.Mixed.CompleteX
 import RischTragerBronstein.Mixed.CompleteNX
 import RischTragerBronstein.Mixed.CompleteXY
+import RischTragerBronstein.Mixed.CompleteXZ
 import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.EC215
 
@@ -34,6 +35,9 @@ outside the classes above:
   readings `uniReads`: the unified expression `PE.toUE`, the same with the products of two square
   roots grouped (`PE.a155Assoc`), and the expression with `exp(k b)` read as the `k`-th power of
   `exp(b)` (the reading on which the tool runs `uDecideSQ`: `PE.toUP`, `UP.read`);
+* (a248) `W_sq3`: `clsSQ3` (`Mixed/CompleteXQ3.lean`: `e₁ √a` over one exponential, `a` of degree 3
+  in it, `e₁` with poles; decided by the first answer of the complete cubic front end), on the
+  same readings;
 * `W_log`: `<e> where <F(y)> + c log(x) = …`, the curve `log x = Q(y)` read as the tool does
   (`PE.a202LinLog`, `PE.a202EE`), `CW.clsLog Q e`;
 * `W_exp`: `<e> where <A(y)> + exp(x) <B(y)> = 0`, the coefficients read as the tool does
@@ -251,8 +255,197 @@ def runW (s : String) : IO Unit := do
     else IO.println "cls=0 done=1"
   | none => IO.println "cls=0 done=1"
 
+/-! ### (a249) The classes added by `ProblemV.cls` (`Mixed/CompleteXZ.lean`)
+
+`clseval --v "<formula>"` prints, for an input outside the classes above, the new sub-classes:
+
+* `V_xr`: `<e> where <A(y)> + x <B(y)> = 0`, the integrand with exponentials and logarithms
+  (`peToEEn`), `CV.clsXr N M e`;
+* `V_expN`: `<e> where <A(y)> + exp(x) <B(y)> = 0`, the integrand with further nodes,
+  `CV.clsExpN N M e`;
+* `V_sqh`, `V_rth`: the root of a perfect power in a homogeneous integrand (`clsOf CH.sqRdH
+  clsW`, `clsOf CH.rtRdH clsW`), on one of the readings `uniReads`;
+* `V_scls`, `V_sum`: a sum part by part: the check on the input (`CT.sCls clsH`) and the class
+  `clsS` (at most one part decided not elementary; this runs the decider on the parts);
+* `V_trigB`, `V_trigN`: sines and cosines of one argument, of several arguments, over `clsS`.
+
+`clseval --runv "<formula>"` prints the value of `ProblemV.run` on an input of the class. -/
+
+/-- (a249) An integrand in `x`, `y` with exponentials and logarithms as an expression `EE`. -/
+def peToEEn : PE → Option EE
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← peToEEn a) (← peToEEn b))
+  | .mul a b => do pure (.mul (← peToEEn a) (← peToEEn b))
+  | .neg a => do pure (.neg (← peToEEn a))
+  | .inv a => do pure (.inv (← peToEEn a))
+  | .root 0 .x => some .y
+  | .exp a => do pure (.exp (← peToEEn a))
+  | .log a => do pure (.log (← peToEEn a))
+  | _ => none
+
+/-- (a249) The curve `N(y) = x M(y)` and the integrand: the coefficients read as
+`a215XCurvePre` does (`N = −A`, `M = B` for the equation `A(y) + x B(y) = 0`). -/
+def xCurveOf (pe pl pr : PE) : Option (CPoly ℚ × CPoly ℚ × EE) := do
+  let cs0 ← (PE.add pl (.neg pr)).a179YC
+  let lins0 ← cs0.mapM PE.a215LinX
+  let lins := (lins0.reverse.dropWhile fun (l : ℚ × ℚ) ↦ l.1 = 0 ∧ l.2 = 0).reverse
+  if lins.length < 3 then none
+  let pn : CPoly ℚ := CPoly.trim (lins.map fun (l : ℚ × ℚ) ↦ -l.1)
+  let pm : CPoly ℚ := CPoly.trim (lins.map fun (l : ℚ × ℚ) ↦ l.2)
+  if pm.isEmpty || pn.isEmpty then none
+  let e ← peToEEn pe
+  pure (pn, pm, e)
+
+/-- (a249) The curve `N(y) = exp(x) M(y)` and an integrand with further nodes. -/
+def expCurveNOf (pe pl pr : PE) : Option (CPoly ℚ × CPoly ℚ × EE) := do
+  let cs0 ← (PE.add pl (.neg pr)).a179YC
+  let lins0 ← cs0.mapM PE.a197Lin
+  let lins := (lins0.reverse.dropWhile fun (l : ℚ × ℚ) ↦ l.1 = 0 ∧ l.2 = 0).reverse
+  if lins.length < 3 then none
+  let pn : CPoly ℚ := CPoly.trim (lins.map fun (l : ℚ × ℚ) ↦ -l.1)
+  let pm : CPoly ℚ := CPoly.trim (lins.map fun (l : ℚ × ℚ) ↦ l.2)
+  if pm.isEmpty || pn.isEmpty then none
+  let e ← peToEEn pe
+  pure (pn, pm, e)
+
+/-- (a249) The trigonometric readings of a formula as problems of `ProblemV`. -/
+def trigProblemsV (p : PE) : List ProblemV :=
+  let c2 : Option ProblemV := (trigBase p).bind fun bk ↦
+    match bk.1.toUE, PE.toUTrig bk.2 p with
+    | some bU, some ut => some (.trigB bU ut)
+    | _, _ => none
+  let bkN := trigBasesOf p.trigArgs
+  let c3 : Option ProblemV :=
+    match bkN.1.mapM PE.toUE, p.toUTN bkN.2 with
+    | some bs, some e => some (.trigN bs e)
+    | _, _ => none
+  [c2, c3].filterMap id
+
+/-- (a249) The problems of `ProblemV` that are not problems of `ProblemW`, read from the
+input. -/
+def problemsV (s : String) : List ProblemV :=
+  match s.splitOn " where " with
+  | [es, cs] =>
+    match cs.splitOn "=" with
+    | [ls, rs] =>
+      match parseXY es, parseXY ls, parseXY rs with
+      | .ok pe, .ok pl, .ok pr =>
+        ((xCurveOf pe pl pr).map fun (c : CPoly ℚ × CPoly ℚ × EE) ↦
+            ProblemV.xCurve c.1 c.2.1 c.2.2).toList ++
+          ((expCurveNOf pe pl pr).map fun (c : CPoly ℚ × CPoly ℚ × EE) ↦
+            ProblemV.expCurveN c.1 c.2.1 c.2.2).toList
+      | _, _, _ => []
+    | _ => []
+  | _ =>
+    match parse s with
+    | .ok p =>
+      if p.trigArgs.isEmpty then (uniReads p).map ProblemV.uni else trigProblemsV p
+    | .error _ => []
+
+/-- (a249) `--v`: the flags of the new sub-classes. -/
+def flagsV (s : String) : IO Unit := do
+  match s.splitOn " where " with
+  | [es, cs] =>
+    IO.print "kind=where "
+    match cs.splitOn "=" with
+    | [ls, rs] =>
+      match parseXY es, parseXY ls, parseXY rs with
+      | .ok pe, .ok pl, .ok pr =>
+        match xCurveOf pe pl pr with
+        | some (pn, pm, e) =>
+          put "V_xrOK" (CV.okXr pn pm e)
+          put "V_xr" (CV.clsXr pn pm e)
+        | none => put "V_xr" false
+        match expCurveNOf pe pl pr with
+        | some (pn, pm, e) =>
+          put "V_expNOK" (CV.okEN pn pm e)
+          put "V_expN" (CV.clsExpN pn pm e)
+        | none => put "V_expN" false
+      | _, _, _ => put "V_read" false
+    | _ => put "V_read" false
+  | _ =>
+    match parse s with
+    | .ok p =>
+      if p.trigArgs.isEmpty then
+        IO.print "kind=uni "
+        (← IO.getStdout).flush
+        let rs := uniReads p
+        if ← putB "V_sqh" (rs.any fun e ↦ clsOf CH.sqRdH clsW e) then pure ()
+        else if ← putB "V_rth" (rs.any fun e ↦ clsOf CH.rtRdH clsW e) then pure ()
+        else if ← putB "V_scls" (rs.any fun e ↦
+            decide (2 ≤ (CT.terms e).length) && CT.sCls clsH (CT.terms e).length e) then
+          put "V_sum" (rs.any clsS)
+        else pure ()
+      else
+        IO.print "kind=trig "
+        (← IO.getStdout).flush
+        for q in trigProblemsV p do
+          match q with
+          | .trigB b e =>
+            if ← putB "V_trigB0" (runTrigG (ofCls fun u ↦ CT.sCls clsH (CT.terms u).length u) b e).isSome then
+              put "V_trigB" q.cls
+          | .trigN bs e =>
+            if ← putB "V_trigN0" (runTrigN (ofCls fun u ↦ CT.sCls clsH (CT.terms u).length u) bs e).isSome then
+              put "V_trigN" q.cls
+          | _ => pure ()
+    | .error _ => IO.print "kind=parse-error "
+  IO.println "done=1"
+
+/-- (a249) `--runv`: the total decision `ProblemV.run` on the first problem of the class. -/
+def runV (s : String) : IO Unit := do
+  match (problemsV s).find? ProblemV.cls with
+  | some q =>
+    IO.print "cls=1 "
+    (← IO.getStdout).flush
+    match q.run with
+    | some true => IO.println "run=E done=1"
+    | some false => IO.println "run=N done=1"
+    | none => IO.println "run=none done=1"
+  | none => IO.println "cls=0 done=1"
+
+/-- (a248) The degree of the radicand of the one square root of `e` in the one exponential or
+logarithm (a diagnostic of `--sq`; untrusted). -/
+def sqDeg (e : UE) : Option ℕ :=
+  match e.nodes.eraseDups.filter fun (s : Uni.UE) ↦ !s.isExpLog with
+  | [.root 2 aU] =>
+    match aU.toEEt with
+    | some ae =>
+      match ae.nodesOf with
+      | [T] => (Uni.TW.eeToT T ae).map fun (p : Uni.TW.TP × Uni.TW.TP) ↦
+          (Uni.TW.tpTrim p.1).length - 1
+      | _ => none
+    | none => none
+  | _ => none
+
+/-- (a248) `--sq`: on the first reading of `uniReads` with data of `sqrtRedQ`, the degree of the
+radicand, the number of poles, the classes `clsSQC`, `clsSQR`, `clsSQ3`, and the first route of
+`uDecideSQ` that answers (`L`, `D`, `E`: the Manin certificates with poles; `K`: the pole-free
+deciders). -/
+def runSq (s : String) : IO Unit := do
+  match parse s with
+  | .ok p =>
+    match (uniReads p).find? fun (e : UE) ↦ (sqrtRedQ e).isSome with
+    | some e =>
+      let c := sqrtRedQ e
+      IO.print s!"sq_deg={(sqDeg e).getD 0} sq_poles={(c.map fun (d : UE × EE × List EE) ↦ d.2.2.length).getD 0} "
+      put "sq_heavy" (sqrtHeavy e)
+      put "sq_c" (clsSQC e)
+      put "sq_r" (clsSQR e)
+      put "sq_3" (clsSQ3 e)
+      if sqrtHeavy e then IO.println "sq_route=heavy done=1"
+      else
+        let rt := if (uSPPLq c e).isSome then "L" else if (uSPPD1q c e).isSome then "D"
+          else if (uSPPEq c e).isSome then "E" else if (uKq c e).isSome then "K" else "none"
+        IO.println s!"sq_route={rt} done=1"
+    | none => IO.println "sq=none done=1"
+  | .error _ => IO.println "kind=parse-error done=1"
+
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["--sq", s] =>
+    runSq s
+    return 0
   | ["--run", s] =>
     -- the value of the total decision `ProblemX.run` (`ProblemX.decideClass` on the class)
     match problemOf s with
@@ -266,6 +459,14 @@ def main (args : List String) : IO UInt32 := do
         | none => IO.println "run=none done=1"
       else runW s
     | none => runW s
+    return 0
+  | ["--v", s] =>
+    -- (a249) the new sub-classes of `ProblemV.cls`
+    flagsV s
+    return 0
+  | ["--runv", s] =>
+    -- (a249) the value of the total decision `ProblemV.run`
+    runV s
     return 0
   | ["--nx", s] =>
     -- (a236) the class `NE.clsNX` of `Mixed/CompleteNX.lean` (the exact search for an exact
@@ -314,6 +515,8 @@ def main (args : List String) : IO UInt32 := do
           put "W_pf" ((uniReads p).any fun e ↦ clsOf pfRd clsU2 e)
           put "W_sq" ((uniReads p).any clsSQC)
           put "W_sqr" ((uniReads p).any clsSQR)
+          -- (a248) a cubic radicand over one exponential with poles (`Mixed/CompleteXQ3.lean`)
+          put "W_sq3" ((uniReads p).any clsSQ3)
         else
           IO.print "kind=trig "
           (← IO.getStdout).flush

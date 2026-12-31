@@ -137,31 +137,42 @@ def evUE (x : CF) : Uni.UE → CF
 
 /-- The candidate points of the checks (irrational-looking, both signs, away from small
 integers, their halves and the multiples of `π/2`, where `tan(x/2)` and the denominators of
-trigonometric expressions blow up). -/
+trigonometric expressions blow up). (a272) Ten more at the end, larger in absolute value and
+closer to `0` and `1`, for the inputs whose real domain is far from the origin or short
+(`log(x - 7)`, `sqrt(-x - 5)`, `sqrt(x - 0.9)*sqrt(1 - x)`). -/
 def candPts : List Float :=
   [0.6180339887, 1.3247179572, 0.4142135624, 2.2360679775, 1.7320508076, 0.3090169944,
     2.7182818285, 0.8090169944, 3.4641016151, 1.1892071150, -0.5772156649, -1.4142135624,
     -0.7071067812, -2.6457513111, 0.1234567891, 4.3588989435, 0.0577215665, 5.0990195136,
-    -3.6055512755, 1.9318516526, 5.4772255751, -0.2679491924, 0.9238795325, 7.3890560989]
+    -3.6055512755, 1.9318516526, 5.4772255751, -0.2679491924, 0.9238795325, 7.3890560989,
+    8.3166247904, 11.7046999107, 19.8997487421, 47.3286382648, 101.4889156509,
+    -9.3273790531, -20.8806130178, -103.9230484541, 0.0101234567, 0.9530612233]
 
-/-- The check: at the first `need` candidate points where `lhs` has a value (the callers
-return `none` at points with a branch issue or a non-finite value), `rhs` must have a value
-near it. (a259) `false` when there is no such point at all: a guard that cannot evaluate does
-not pass (it returned `true`, "no objection", so a reading whose input has no value at any of
-the 24 candidate points was accepted unchecked). -/
+/-- The check: `rhs` must have a value near that of `lhs` at the first `need` positive candidate
+points where `lhs` has a value, and at the first `need` negative ones (the callers return `none`
+at points with a branch issue or a non-finite value); `false` when fewer than `need` points in
+all were compared.
+
+(a259) A guard that cannot evaluate does not pass. (a272) It needed one point: it now needs
+`need` of them (an input with a value at one candidate point only was accepted on that point),
+and the negative points are compared whenever the input has a value there (the first `need`
+usable points were positive for most inputs: a reading right on `x > 0` only was accepted for
+an input defined on both sides). -/
 def agree (lhs rhs : Float → Option CF) (need : ℕ := 3) (tol : Float := 1e-6) : Bool := Id.run do
-  let mut n := 0
+  let mut nPos := 0
+  let mut nNeg := 0
   for t in candPts do
-    if n ≥ need then break
+    if nPos ≥ need && nNeg ≥ need then break
+    if (if t > 0 then nPos else nNeg) ≥ need then continue
     match lhs t with
     | none => pure ()
     | some a =>
       if !a.isFin || a.abs > 1e12 then pure ()
       else
-        n := n + 1
+        if t > 0 then nPos := nPos + 1 else nNeg := nNeg + 1
         match rhs t with
         | some b => if !near tol a b then return false
         | none => return false
-  return decide (n ≥ 1)
+  return decide (nPos + nNeg ≥ need)
 
 end RTB.NumEval

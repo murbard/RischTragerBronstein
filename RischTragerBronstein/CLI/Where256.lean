@@ -1,6 +1,7 @@
 import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.Read196
 import RischTragerBronstein.Mixed.WhereRead256
+import RischTragerBronstein.Algebraic.PowCert278
 
 /-!
 # (a256) `where` curves read as radicals: both roots of a quadratic, the node test for `yⁿ = a`
@@ -25,11 +26,13 @@ typed in the integrand).
   integrand and the radicand have no other radical and are simple (`PE.a256Simple`: no
   `e^(x/m)`, no nested node), the radicand is not found to be a `p`-th
   power for a prime `p | n` nor `−4 b⁴` for `4 | n` (`a256Reducible`: Capelli's two cases;
-  unverified code, a refusal when it fires), and, when the read tree is an expression of
+  unverified code, a refusal when it fires), (a278) the radicand has certificates of not being
+  such a power (`a278Irr`: a refusal without them; for a radicand rational in `x` and `4 ∤ n`
+  the irreducibility over `ℚ(x)` is then a theorem, `RTB.PowCert.irrChk_spec`), and, when the read tree is an expression of
   `Uni.UE`, the node test
   `Uni.WR256.radChk` passes (`Uni.WR256.whereRad_chk`: then the answer of a decider proved
   `UOK` on the read tree is the decision for every root). The note says exactly this, and what
-  is not checked (the irreducibility of `yⁿ − a` over the field of the tower).
+  is assumed (that `yⁿ − a` stays irreducible over the field of the other nodes).
 
 * **The readings in `u = y`** of a215 (`a215ExpCurvePre`, `a215XCurvePre`) are applied only to
   a simple integrand (`a256UGuard`): `exp(x)/(y^2 + sqrt(x) + 2) where y^4 + 2*y^2 + 1 = x` was
@@ -179,20 +182,73 @@ def a256Reducible (n : ℕ) (a : PE) : Bool :=
         | none => false) ||
     (a196Pre (PE.root pb.1 pb.2).str).isSome
 
+/-- (a278) The certificates of the irreducibility of `yⁿ − a`: `proved`, the radicand is
+rational in `x`, `4 ∤ n`, and `RTB.PowCert.irrChk` accepts the certificates (theorem
+`RTB.PowCert.irrChk_spec`: irreducible over `ℚ(x)`); `desc`, the certificates as a text. -/
+structure Irr278 where
+  proved : Bool
+  desc : String
+
+/-- (a278) **`yⁿ − a` is irreducible: a test that cannot accept wrongly.** For every prime
+`p ∣ n` the radicand `a` (and `−4a` with the exponent 4 when `4 ∣ n`: Capelli's two conditions)
+must have a certificate of not being a `p`-th power: a rational point where its value is a
+rational number that is not a `p`-th power (`RTB.PowCert.rfNotPow`, exact arithmetic with
+integers of any size; `RTB.PowCert.rfNotPow_spec`). For `a` rational in `x` the point is a value
+of `x`; for `a` over one exponential or over `log x` it is a value of `x` and a value of that
+node (`a256Spec`: then `a` is not a `p`-th power in the field of rational functions of two
+variables, `RTB.PowCert.not_pow_of_eval`). `none` when a certificate is missing: the reading is
+refused. (Before: `a256Reducible` looked for a reason of reducibility and accepted when it found
+none; a specialization without a value, a number above `10⁶` or a long polynomial made it find
+none: review a264, A.) -/
+def a278Irr (n : ℕ) (a : PE) : Option Irr278 := do
+  let ps := n.primeFactorsList.eraseDups
+  let tests : List (ℕ × PE) := (ps.map fun (p : ℕ) ↦ (p, a)) ++
+    (if n % 4 == 0 then [(4, PE.mul (.num (-4)) a)] else [])
+  let qs (q : ℚ) : String := if q.den = 1 then toString q.num else s!"{q.num}/{q.den}"
+  if !a.a256HasNode then
+    let (P, Q) ← a.rat?
+    let cs ← tests.mapM fun (kb : ℕ × PE) ↦ do
+      let (P', Q') ← kb.2.rat?
+      let c ← PowCert.findCert kb.1 P' Q'
+      pure (kb.1, c.1, c.2.1, c.2.2, PowCert.evQ P' c.1 / PowCert.evQ Q' c.1)
+    let proved := n % 4 != 0 &&
+      PowCert.irrChk n P Q (cs.map fun c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1))
+    pure ⟨proved, ", ".intercalate (cs.map fun c ↦
+      (if c.1 == 4 then "-4 times it is not a 4th power: "
+       else s!"not a power of exponent {c.1}: ") ++
+      s!"value {qs c.2.2.2.2} at x = {qs c.2.1}")⟩
+  else
+    let cs ← tests.mapM fun (kb : ℕ × PE) ↦
+      [true, false].findSome? fun (ex : Bool) ↦
+        ([2, 3, 5, 7, 3 / 2, -2] : List ℚ).findSome? fun (c : ℚ) ↦ do
+          let b ← kb.2.a256Spec ex c
+          let (P', Q') ← b.rat?
+          let ct ← PowCert.findCert kb.1 P' Q'
+          pure (kb.1, c, ct.1, PowCert.evQ P' ct.1 / PowCert.evQ Q' ct.1, ex)
+    pure ⟨false, ", ".intercalate (cs.map fun c ↦
+      (if c.1 == 4 then "-4 times it is not a 4th power: "
+       else s!"not a power of exponent {c.1}: ") ++
+      s!"value {qs c.2.2.2.1} at x = {qs c.2.1}, " ++
+      (if c.2.2.2.2 then "exp(x)" else "log(x)") ++ s!" = {qs c.2.2.1}")⟩
+
 /-- (a256) May `yⁿ = a`, `2 < n ≤ 12`, be read as the one radical `root(a, n)`? No other radical
 in the integrand or in the radicand, both simple (`PE.a256Simple`), the radicand rational in `x`,
-or in `x` and one exponential `e^(j x)`, or in `x` and `log x`, `a256Reducible` finds nothing,
-and the node test
+or in `x` and one exponential `e^(j x)`, or in `x` and `log x`, `a256Reducible` finds nothing, the certificates of irreducibility `a278Irr`
+are found (a278), and the node test
 `Uni.WR256.radChk` passes on the read tree `q` when it is an expression of `Uni.UE` (`true`;
 `false` when the tree has a sine or a cosine: no test). -/
-def a256RadOK (n : ℕ) (a pe q : PE) : Option Bool :=
+def a256RadOK (n : ℕ) (a pe q : PE) : Option (Bool × Irr278) :=
   if n > 12 || pe.a256HasRoot || a.a256HasRoot || !pe.a256Simple || !a.a256Simple ||
       (a.a256HasNode && (a.a256Spec true 2).isNone && (a.a256Spec false 2).isNone) ||
       a256Reducible n a then none
   else
-    match a.toUE, q.toUE with
-    | some aU, some e => if Uni.WR256.radChk n aU e then some true else none
-    | _, _ => some false
+    -- (a278) the certificates of irreducibility: without them the reading is refused
+    match a278Irr n a with
+    | none => none
+    | some irr =>
+      match a.toUE, q.toUE with
+      | some aU, some e => if Uni.WR256.radChk n aU e then some (true, irr) else none
+      | _, _ => some (false, irr)
 
 /-- (a256) **A `where` curve with exponentials or logarithms in the equation or in the
 integrand, read as a radical before every mode** (a179's `a179WherePre`, with the reading
@@ -254,7 +310,7 @@ def a256WherePre (s : String) : Option WRead256 :=
                     "the printed expression, parsed back: a sanity guard at sample points)" }
           else
             let q ← (parse s').toOption
-            let chk ← a256RadOK n a pe q
+            let (chk, irr) ← a256RadOK n a pe q
             some { pos := s', budgeted := false, neg := none,
                    note := s!"read as {s'}, with y = {σ.str}: the curve is y^{n} = {a.str} " ++
                     "(Uni.CR179.radCurve_root, Mixed/CheapRead179.lean: every root y of the " ++
@@ -273,15 +329,28 @@ def a256WherePre (s : String) : Option WRead256 :=
                     "; a route that reads the radical on one branch says so and answers " ++
                     s!"for that branch, which is the answer for every root when y^{n} - " ++
                     s!"({a.str}) is irreducible over the field of x and of the logarithms " ++
-                    "and exponentials of the input (its roots are then conjugate). That it " ++
-                    "is irreducible is not proved by the tool; it was tested by unverified " ++
-                    "code in exact arithmetic: the integrand and the right-hand side have " ++
-                    "no other radical and no exponential of a fractional multiple " ++
-                    "(a256Simple: no e^(x/m), no exp(log(x)/m) among the nodes), and the " ++
-                    "right-hand side is not a p-th power, p a prime " ++
-                    s!"dividing {n}" ++ (if n % 4 == 0 then ", nor -4 b^4" else "") ++
-                    " (a256Reducible: Capelli's criterion; over an exponential or log(x), " ++
-                    "at three values of x)" }
+                    "and exponentials of the input (its roots are then conjugate). " ++
+                    (if irr.proved then
+                      s!"That y^{n} - ({a.str}) is irreducible over Q(x) is proved: " ++
+                      "RTB.PowCert.irrChk_spec, Algebraic/PowCert278.lean, with the " ++
+                      s!"certificates checked in exact arithmetic ({irr.desc}). "
+                     else
+                      "That it is irreducible is not proved by the tool. Computed in exact " ++
+                      "arithmetic, with checked certificates: the right-hand side is not a " ++
+                      s!"p-th power for the primes p dividing {n}" ++
+                      (if n % 4 == 0 then ", nor -4 b^4," else "") ++
+                      " in the field of the rational functions of x" ++
+                      (if a.a256HasNode then " and of its exponential or logarithm taken " ++
+                        "as a second variable" else "") ++
+                      s!" ({irr.desc}; RTB.PowCert.rfNotPow_spec, not_pow_of_eval: a " ++
+                      "value that is not a power); Capelli's criterion, which is not " ++
+                      "formalized here for this case, then gives the irreducibility over " ++
+                      "that field. ") ++
+                    "That the polynomial stays irreducible over the field generated by the " ++
+                    "other nodes of the integrand is assumed, not proved: the integrand and " ++
+                    "the right-hand side have no other radical and no exponential of a " ++
+                    "fractional multiple (a256Simple: no e^(x/m), no exp(log(x)/m) among " ++
+                    "the nodes)" }
         else if n = 2 then
           let b := nrm (cs.getD 1 (.num 0))
           let a := PE.a179Simp (.add (.mul (.num (1 / 4)) (.mul b b)) (.neg (nrm c₀)))

@@ -347,6 +347,9 @@ import RischTragerBronstein.Mixed.NestAnti221
 import RischTragerBronstein.CLI.Anti10
 import RischTragerBronstein.Mixed.LamLin257
 import RischTragerBronstein.Mixed.MuFresh257
+import RischTragerBronstein.Mixed.FunSemReal277
+import RischTragerBronstein.Mixed.FrontNorm2Real277
+import RischTragerBronstein.Mixed.FrontIntegrateLog
 /-!
 # Text input for the integrator
 
@@ -2096,15 +2099,67 @@ def curveShow (Fc : Sup.BPoly ℚ) (e : EE) (N : ℕ) : List String :=
     else ["no answer at this bound"]
   else integrateShowF Fc e N
 
+/-- (a277) **The rewriting of dependent exponentials, for the functions**: the end of the tag of
+an answer of `integrateTF` on `e.normalizeS`. The rewriting keeps the complex function at every
+point (`Uni.FSR.fv_normalizeS`); with a rational point `z₀` good for the input and for the
+rewritten integrand (`Uni.FSR.lineSPt`) the answer is the decision for the input function near
+`z₀` (`Uni.FSR.lineS_real`, no transcendence axiom). (Before a277 the tag cited
+`integrateS_none/_some`, which assume an abstract additive exponential map `ExpLog L` that no
+field of germs carries.) -/
+def a277NormS (pt : Option ℚ) : String :=
+  " on the rewritten integrand, which is the same complex function as the input at every " ++
+    "point (exp(a + b) = exp(a) exp(b), exp(k a) = exp(a)^k, exp(c u) = exp(u/D)^(c D): " ++
+    "Uni.FSR.fv_normalizeS)" ++
+  (match pt with
+  | some t => "; this is the decision for the input as a function near z0 = " ++ qStr t ++
+      ", over the differential field generated over C by the germs at z0 of x and of the node " ++
+      "functions of the input (Uni.RM.goodChk at z0 passed on the input and on the rewritten " ++
+      "integrand, the node check of the rewritten integrand passed: Uni.FSR.lineS_real, " ++
+      "Uni.FSR.lineSPt_spec; no transcendence axiom); the antiderivative printed is that of " ++
+      "the rewritten integrand]"
+  | none => "; the transfer of the decision to the input function (Uni.FSR.lineS_real) holds " ++
+      "at every point z0 good for the input and for the rewritten integrand when the node " ++
+      "check of the rewritten integrand passes: no such point was checked here]")
+
+/-- (a277) **The normalization `normalize2`, for the functions**: the tag of an answer of
+`integrateTF` on `e.normalize2`. With a rational point `z₀` where the rules applied are
+identities of the complex functions (`Uni.FSR.nChk`: rational enclosures) and both trees are
+good (`Uni.FSR.line2Pt`), the answer is the decision for the input function near `z₀`
+(`Uni.FSR.F_normalize2`, `Uni.FSR.line2_real`); otherwise the normalization is an unverified
+reading (compared numerically only) and the tag says so. -/
+def a277Norm2S (pt : Option ℚ) : String :=
+  match pt with
+  | some t => "[certified: decision and antiderivative, total integrator integrateTF on the " ++
+      "normalized integrand; this is the decision for the input as a function near z0 = " ++
+      qStr t ++ ": the rules applied by the normalization are identities of the complex " ++
+      "functions near z0 (log(a b) = log a + log b and log(1/a) = -log a with a, b positive " ++
+      "at z0, log(exp a) = a with a real at z0, exp(log a) = a with a nonzero at z0, by " ++
+      "outward-rounded rational enclosures: Uni.FSR.nChk, Uni.FSR.nChk_spec; exp(a + b) = " ++
+      "exp(a) exp(b) and the common generators exp(u/D) at every point), so the normalized " ++
+      "integrand is the input function near z0 (Uni.FSR.F_normalize2); Uni.RM.goodChk at z0 " ++
+      "passed on the input and on the normalized integrand, the node check of the normalized " ++
+      "integrand passed: Uni.FSR.line2_real, Uni.FSR.line2Pt_spec (no transcendence axiom); " ++
+      "the antiderivative printed is that of the normalized integrand]"
+  | none => "[unverified reading: the input read as the normalized integrand; the rules " ++
+      "log(a b) = log a + log b, log(1/a) = -log a (true where a, b are positive), log(exp a) " ++
+      "= a (a real), exp(log a) = a (a nonzero) are not identities of the complex functions, " ++
+      "and no rational point was found where the checker Uni.FSR.nChk proves the ones " ++
+      "applied (the two integrands were only compared numerically at sample points); decision " ++
+      "and antiderivative of the normalized integrand by the total integrator integrateTF]"
+
 /-- **The total integrator on the certified class** (`Front.integrateTF`: termination and both
 answers are theorems — `frontF_terminates`, `integrateTF_none`, `integrateTF_some`); `none`
 exactly when the tower of `e` is not certified (`frontOK e = false`). -/
-def lineTotal (e : EE) (top : Bool) (norm : ℕ := 0) : Option (List String) :=
+def lineTotal (e : EE) (top : Bool) (norm : ℕ := 0) (orig : Option EE := none) :
+    Option (List String) :=
   if Uni.EXSN.heavyTowerDen (Uni.UE.ofEE e) then none else
   if h : frontOK [0, -1] e = true then
-    let cert := if top then "[certified: decision and antiderivative, total integrator " ++
-      "integrateTF" ++ (if norm = 2 then ", for the normalized integrand]"
-        else if norm = 1 then ", exp(a + b) = exp(a) exp(b) by integrateS_none/_some]" else "]")
+    let cert := if top then
+        (if norm = 2 then a277Norm2S (orig.bind fun (o : EE) ↦
+            if o.normalize2 = e then Uni.FSR.line2Pt o else none)
+        else "[certified: decision and antiderivative, total integrator integrateTF" ++
+          (if norm = 1 then a277NormS (orig.bind fun (o : EE) ↦
+            if o.normalizeS = e then Uni.FSR.lineSPt o else none) else "]"))
       else "(by the total integrator integrateTF)"
     -- `nodesOK`: the theorems `integrateTF_none_nat` / `integrateTF_some_nat` apply (any field
     -- in which the nodes are exponentials and logarithms of their arguments)
@@ -2122,7 +2177,9 @@ def lineTotal (e : EE) (top : Bool) (norm : ℕ := 0) : Option (List String) :=
     | none => some (["not elementary", cert] ++ nat)
     | some w => some ("elementary; tower:" :: nodesRender e ++
         "antiderivative = sum of the pieces:" ::
-          ADW.render (lineC [0, -1]) (ksOf (lineC [0, -1]) e) (boundTF [0, -1] e h) _ w ++ [cert]
+          -- (a269) the base logarithms grouped by residues (`ADW.renderL`: a checked log-part
+          -- certificate, `baseRat_logPart`); the old text when the proposer finds none
+          ADW.renderL (lineC [0, -1]) (ksOf (lineC [0, -1]) e) (boundTF [0, -1] e h) 12 _ w ++ [cert]
           ++ nat)
   else none
 
@@ -2170,7 +2227,7 @@ def lineShow (e : EE) (top : Bool := false) : List String :=
   | ["no answer at this bound"] =>
     -- the verified rewriting of dependent exponentials first (`evF_normalizeS`)
     let eS := e.normalizeS
-    match (if eS = e then none else lineTotal eS top 1) with
+    match (if eS = e then none else lineTotal eS top 1 (some e)) with
     | some r => ("integrand = " ++ e.toStr) :: ("exponentials rewritten: " ++ eS.toStr) :: r
     | none =>
     let e' := e.normalize2
@@ -2182,7 +2239,8 @@ def lineShow (e : EE) (top : Bool := false) : List String :=
         (fun t ↦ RTB.NumEval.evEER t e') then
       ["integrand = " ++ e.toStr, "no answer at this bound"]
     else ("integrand = " ++ e.toStr) :: ("normalized: " ++ e'.toStr) ::
-      ((lineTotal e' top 2).getD (withBounds (fun N ↦ integrateShowF Fl e' N) [3, 6, 12]))
+      ((lineTotal e' top 2 (some e)).getD
+        (withBounds (fun N ↦ integrateShowF Fl e' N) [3, 6, 12]))
   | r => ("integrand = " ++ e.toStr) :: r
 
 /-! ### Trigonometric functions of one angle: `u = tan(q x / 2)` -/
@@ -2684,11 +2742,15 @@ def polyNonneg255 (gs : List (CPoly ℚ)) (A : CPoly ℚ) : Bool :=
 /-- (a255) The certified sign of a rational function on the domain `gs`: `some true` when
 `0 ≤ a` there, `some false` when `a ≤ 0` there, `none` without a certificate — and `none` when
 both are certified for `a ≠ 0`: then the domain is finite or empty (`sqrt(1-x)*log(x-6)`), a
-statement "wherever the integrand is real" would be vacuous, and no sign is read from it. -/
+statement "wherever the integrand is real" would be vacuous, and no sign is read from it.
+(a278) A constant has its own sign whatever the domain. -/
 def rfSign255 (gs : List (CPoly ℚ)) (a : RF) : Option Bool :=
   let A := trim (CPoly.mul a.num a.den)
   let nA := trim (CPoly.neg A)
-  if polyNonneg255 gs A then
+  -- (a278) a constant has its sign on every domain, also on one that is empty or finite (the
+  -- answer said "holds where -5 + x > 0 and 1 > 0": review a264, edit 2)
+  if A.length ≤ 1 then some (decide (0 ≤ A.headD 0))
+  else if polyNonneg255 gs A then
     (if !gs.isEmpty && !A.isEmpty && polyNonneg255 gs nA then none else some true)
   else if polyNonneg255 gs nA then some false
   else none
@@ -2890,11 +2952,16 @@ def radReadNote255 (p0 : PE) (rs : List Rd255) : List String :=
   let items := (rs.filter fun (r : Rd255) ↦ !r.plainExact).map fun (r : Rd255) ↦
     let R := r.R.str
     if r.amb.isEmpty then
-      R ++ " = " ++ r.readStr ++ " wherever the integrand is real (" ++
+      -- (a278) what the certificate proves is stated (review a264, section 3): the sign at the
+      -- real points where the domain polynomials are positive, not "wherever the integrand
+      -- is real" (the isolated zeros of the radicands are not covered)
+      R ++ " = " ++ r.readStr ++ " on the intervals where the rational radicands of even " ++
+        "index and the rational arguments of the logarithms of the integrand are positive (" ++
         rfStr (rfNorm255 r.co) ++ (if r.sgCo = some false then " <= 0" else " >= 0") ++
         (match r.cond with
          | some g => ", " ++ polyStr g ++ (if r.sgCond = some false then " <= 0" else " >= 0")
-         | none => "") ++ " there: sign certificate RealSign.posCert_spec)"
+         | none => "") ++ " there: sign certificate RealSign.posCert_spec; the reading is " ++
+        "that of rd255, taken to be the one simpRad makes)"
     else if r.faithful p0 gs rs then
       R ++ " = " ++ r.readStr ++ " up to the sign of " ++ rfStr r.co ++
         s!" ({R}/({rfStr r.co}) is one of the roots +-root({polyStr r.es}, {r.m}) on every " ++
@@ -4289,6 +4356,17 @@ certificate lines: `thm` is the theorem of `Mixed/SchanuelReal.lean` or
 def schanuelBy (thm : String) : String :=
   "by Schanuel's theorem: " ++ thm ++ ", axiom RTB.Schanuel.schanuel, proved in openai/math"
 
+/-- (a272) The answer line of the fallbacks "under the hypothesis that the constant W is not
+zero": no verdict (`sin(x^2 + pi) + sin(x^2)` and `exp(x^2 + log(2)) - 2*exp(x^2)` are
+identically zero, with `W = exp(i pi) + 1 = 0`, `W = exp(log 2) - 2 = 0`; the lines printed
+"not elementary"). The statement under the hypothesis follows on the next line. -/
+def a272WUnk (ws : String) : String :=
+  "unsupported: the integrand is not elementary exactly when the constant W = " ++ ws ++
+    " is not zero, and the tool has no proof that it is not (the checkers of the " ++
+    "Lindemann-Weierstrass shape, Uni.LW.lwChk and its variants, were not run or did not " ++
+    "accept this W; if W = 0 the integrand is elementary): no verdict. The statement under " ++
+    "the hypothesis W != 0:"
+
 /-- (a260) The rationale of the fallback lines "under the hypothesis that the constant W is not
 zero": the Lindemann–Weierstrass checkers were not run or did not accept `W`, so the shape of
 `W` they would have established is not asserted. -/
@@ -4628,7 +4706,7 @@ def llDecide (p : PE) : Option (String × Bool × String) :=
             "Uni.HR.logLin_R, Uni.HR.logLinDecide_real" ++
           " (an integer relation " ++
           "sum k_i log c_i = 0 holds only if prod c_i^k_i = 1: true of the real logarithms, " ++
-          "no transcendence assumed): the residue of the simple pole is a monomial in P, " ++
+          "no algebraic independence of the log c_i assumed; each transcendental over Q as Realizes asks): the residue of the simple pole is a monomial in P, " ++
           "non-constant: not elementary (Tower.not_hasElementaryIntegral_linRes), constant: " ++
           "elementary (hasElementaryIntegral_linRes)")
       | none =>
@@ -4638,7 +4716,7 @@ def llDecide (p : PE) : Option (String × Bool × String) :=
           "lpDecide_spec, " ++ a228FunS ue "LogLin only"
             "Uni.HR.logLin_R, Uni.HR.lpDecide_real" ++
           " (an integer relation sum k_i log c_i = 0 holds " ++
-          "only if prod c_i^k_i = 1: true of the real logarithms, no transcendence assumed): " ++
+          "only if prod c_i^k_i = 1: true of the real logarithms, no algebraic independence of the log c_i assumed; each transcendental over Q as Realizes asks): " ++
           "a term with a non-zero exponent vector has a simple pole in x " ++
           "(Differential.not_hasElementaryIntegral_laurent)")
       | none =>
@@ -4649,7 +4727,7 @@ def llDecide (p : PE) : Option (String × Bool × String) :=
           "poleDecide_spec, " ++ a228FunS ue "LogLin only"
             "Uni.HR.logLin_R, Uni.HR.poleDecide_real" ++
           " (an integer relation sum k_i log c_i = 0 holds " ++
-          "only if prod c_i^k_i = 1: true of the real logarithms, no transcendence assumed): " ++
+          "only if prod c_i^k_i = 1: true of the real logarithms, no algebraic independence of the log c_i assumed; each transcendental over Q as Realizes asks): " ++
           "the residue k t^a / (c' - l0 c) is not a constant, some e_i differing from a " ++
           "(Differential.not_hasElementaryIntegral_pole)")
       | none =>
@@ -4658,8 +4736,8 @@ def llDecide (p : PE) : Option (String × Bool × String) :=
           "prodLLDecide_spec, " ++ a228FunS ue "LogLin only"
             "Uni.HR.logLin_R, Uni.HR.prodLLDecide_real" ++
           " (an integer relation sum k_i log c_i = 0 " ++
-          "holds only if prod c_i^k_i = 1: true of the real logarithms, no transcendence " ++
-          "assumed), decided by uDecide0 with the derivation rescaled")
+          "holds only if prod c_i^k_i = 1: true of the real logarithms, no algebraic " ++
+          "independence of the log c_i assumed; each transcendental over Q as Realizes asks), decided by uDecide0 with the derivation rescaled")
       | none => none
 
 /-- `llDecide`, then `lam2Decide` (which takes the logarithms algebraically independent). -/
@@ -5183,7 +5261,10 @@ def trigAnti (p0 : PE) : Option (List String) := do
   let strs ← (ok c2).orElse fun _ ↦ ok c1
   pure ["elementary; antiderivative, with u = tan(x/2):",
     "  " ++ (if strs.isEmpty then "0" else " + ".intercalate strs),
-    "[certified antiderivative: trig_spec]", "[certified decision: trig_elementary]"]
+    "[certified antiderivative: trig_spec_hom: F' = f in every differential field with x' = 1, " ++
+      "u' = (1 + u^2)/2, 1 + u^2 not zero, provided the denominators of f and of F and the " ++
+      "arguments of the logarithms of F are not zero there; u need not be transcendental]",
+    "[certified decision: trig_elementary_hom, under the same conditions]"]
 
 /-! ### `arctan x`: antiderivative candidates checked by `mono1_spec` (`atan_elementary`) -/
 
@@ -5249,7 +5330,10 @@ def atanAnti (p0 : PE) : Option (List String) := do
         (polyStr (CPoly.deriv I2.2.2)).replace "x" "a" ++ ") * log(x - a)"])
   if gCheck (O1.monomial wAtan) atom1 cand e then
     pure ["elementary; antiderivative:", "  " ++ " + ".intercalate strs,
-      "[certified antiderivative: mono1_spec]", "[certified decision: atan_elementary]"]
+      "[certified antiderivative: atan_spec_hom: F' = f in every differential field with " ++
+        "x' = 1, t' = 1/(1 + x^2) for t = atan(x), provided the denominators of f and of F " ++
+        "and the arguments of the logarithms of F are not zero there; t need not be transcendental]",
+      "[certified decision: atan_elementary_hom, under the same conditions]"]
   else none
 
 /-- **An antiderivative candidate for a rational function** `num/den` of `x`: the rational and
@@ -5557,6 +5641,19 @@ def primRadAnti (p0 : PE) : Option (List String) :=
 /-! ### Polynomials times `exp(a x) cos(b x)`, `exp(a x) sin(b x)`: candidates checked in the
 tower `ℚ(x)(eˣ)(tan(x/2))` (`Lev.spec`) -/
 
+/-- (a276) The certificate lines of a candidate checked by `gCheck` in a tower without radicals:
+`GenAnti.gCheck_spec_hom`, `gCheck_elementary_hom` (`Mixed/GCheckHom.lean`) — no transcendence or
+independence of the generators is assumed (`towerAnti_real` in `Mixed/GCheckReal.lean` is the
+statement for the functions). -/
+def a276Tags : List String :=
+  ["[certified antiderivative: gCheck_spec_hom: F' = f in every differential field in which " ++
+      "the generators satisfy their defining equations (t' = a' t for t = exp(a); t' = a'/a, " ++
+      "a not zero, for t = log(a); t' = a'/(1 + a^2), 1 + a^2 not zero, for t = atan(a); " ++
+      "u' = a' (1 + u^2)/2 for u = tan(a/2); c' = 0 for a constant c), provided the " ++
+      "denominators of f, of F and of the arguments of the generators and the arguments of the " ++
+      "logarithms of F are not zero there; the generators need not be independent]",
+    "[certified decision: gCheck_elementary_hom, under the same conditions]"]
+
 open GenAnti in
 /-- `(cos kx, sin kx)` as expressions in the atom `u = tan(x/2)`: the reduced rational functions
 of `u` (`cos x = (1 − u²)/(1 + u²)`, `sin x = 2u/(1 + u²)`, multiples by the addition
@@ -5639,8 +5736,8 @@ def expTrigAnti (p0 : PE) : Option (List String) := do
   let v := pieces.foldl (fun (acc : ME) (ms : ME × String) ↦ ME.add acc ms.1) (.cst 0)
   let c := cTan 2 (.atom 0) (cExp 1 (.atom 0) cBase)
   if gCheck c.O c.atom ⟨v, [], []⟩ e then
-    pure ["elementary; antiderivative:", "  " ++ " + ".intercalate (pieces.map (·.2)),
-      "[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]
+    pure (["elementary; antiderivative:", "  " ++ " + ".intercalate (pieces.map (·.2))] ++
+      a276Tags)
   else none
 
 /-! ### A generic candidate search in a tower without radicals
@@ -6526,7 +6623,8 @@ def towerAnti (p0 : PE) : Option (List String) := do
           else if tw.eArg.isSome then " (T = exp(x))" else "") ++ ":",
       "  " ++ (if strs.isEmpty then "0" else used)] ++
       (if defs.isEmpty then [] else ["  where " ++ ", ".intercalate defs]) ++
-      ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"])
+      (if rads.isEmpty then a276Tags
+        else ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]))
   else none
 
 /-- (a155) `Uni.UE` as `PE` (`ueToPE`, for the routes before its definition). -/
@@ -6909,7 +7007,15 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
   -- the guard of the reading of the radicals (`signGuard`): the routes below decide `p`, also
   -- under certificates that speak of `p` or of its canonical form (wrong answers `N` for
   -- integrands zero on their real domain, such as `√((x−5)²(1−x³)) + (x−5)√(1−x³)`)
-  if p != p0 && !signGuard p0 p then
+  -- (a278) the sampled guard is not asked when every radical of the input has a rational
+  -- radicand and a reading with certified signs (`Rd255.amb` empty for all: the reading is the
+  -- real radical where the domain polynomials are positive) and the input has no value at any
+  -- sample point (its real domain lies outside them: `sqrt((x-100)^2*(x-200))`); the guard
+  -- would fail closed there (review a264, edit 4)
+  let cert278 := (let rs := rdf255.2
+    rs.length == p0.radicands.length && rs.all (fun (r : Rd255) ↦ r.amb.isEmpty) &&
+      !(RTB.NumEval.candPts.any fun (t : Float) ↦ (p0.evR t).isSome))
+  if p != p0 && !cert278 && !signGuard p0 p then
     -- (a155) products of square roots read on their real branch (`a155ProdPE`)
     match a155ProdPE p0 with
     | some (q, ls) => ls ++ integratePE d q skip chain
@@ -8263,7 +8369,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) : List Stri
       | some r => ("integrand = " ++ e.toStr) :: r
       | none =>
         let eS := e.normalizeS
-        match (if eS = e then none else lineTotal eS true 1) with
+        match (if eS = e then none else lineTotal eS true 1 (some e)) with
         | some r =>
           -- the same decision by `Uni.uRun` on the expression with `exp(k b) = exp(b)ᵏ`
           let uniTag : List String :=
@@ -11274,6 +11380,12 @@ logarithmic derivatives has the antiderivative `∑_{aⁿ=1} c(a) log(y/p − a)
 by `gCheck` in `ℚ(x)(T)(y)` (`T = exp(x)`, `rad1_elementary`), or as the certificate `antiR` in
 the reference routes (`uDecidePC_spec`, `uDecidePCE_spec`). -/
 
+/-- (a272) The orders `n` for which `cosQ`, `sinQ` are right (`cos(2π/n)` rational, `sin(2π/n)`
+a rational multiple of `1` or `√3/2`): for the others (`n = 5`: both returned `0`, and the "real
+form" of the antiderivative of a fifth root lost its four complex logarithms) no real form is
+printed (`pseudoRealLine`). -/
+def pseudoRealOK (n : ℕ) : Bool := n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 6
+
 /-- `cos(2π r/n)` for `n = 2, 3, 4, 6`. -/
 def cosQ (n r : ℕ) : ℚ :=
   let r := r % n
@@ -11327,6 +11439,10 @@ def pseudoRealStr (n : ℕ) (p : CPoly ℚ) (ms : List ℚ) (u : String) : Strin
     lg ++ atn
   (" + ".intercalate (reals ++ pairs)).replace "+ -" "- "
 
+/-- (a272) The line "in real form" of `pseudoAnti`, for the orders of `pseudoRealOK` only. -/
+def pseudoRealLine (n : ℕ) (line : String) : List String :=
+  if pseudoRealOK n then [line] else []
+
 open GenAnti in
 /-- (a95) **A checked pseudo-elliptic antiderivative**, for one radical `ⁿ√B` (`n ≤ 6`) over `x`
 (checked by `antiCheckR`, as `paramAnti`) or over `T = exp(x)` (`exp(k x)` read `exp(x)^k`; the
@@ -11353,10 +11469,10 @@ def pseudoAnti (p00 : PE) : Option (List String) := do
       let A ← PS.pseudoCandF n sp e0
       let tags ← checkCand n sp A e0
       pure ([s!"integrand = {e0.toStr}, where y^{n} = {polyStr sp}",
-        "elementary; antiderivative:", "  " ++ antiStr n sp A,
-        "  in real form: " ++ (let r := antiStr n sp ⟨A.v, A.logs, A.rs.dropLast⟩
-          if r = "0" then "" else r ++ " + ") ++ pseudoRealStr n pp ms "x",
-        s!"  (pseudo-elliptic: y - p is a unit, p = {polyStr pp}, y^{n} - p^{n} = " ++
+        "elementary; antiderivative:", "  " ++ antiStr n sp A] ++
+        pseudoRealLine n ("  in real form: " ++ (let r := antiStr n sp ⟨A.v, A.logs, A.rs.dropLast⟩
+          if r = "0" then "" else r ++ " + ") ++ pseudoRealStr n pp ms "x") ++
+        [s!"  (pseudo-elliptic: y - p is a unit, p = {polyStr pp}, y^{n} - p^{n} = " ++
           polyStr (CPoly.trim (CPoly.sub sp (PS.pw pp n))) ++ ")"] ++ tags)
     else
       let T : PE := PE.exp .x
@@ -11384,10 +11500,10 @@ def pseudoAnti (p00 : PE) : Option (List String) := do
         pure (["integrand = " ++ p00.str] ++ note ++
           ["elementary; antiderivative, with u = exp(x), " ++ s!"y^{n} = " ++
             (polyStr sp).replace "x" "u" ++ ":",
-          "  " ++ (antiStr n sp A).replace "x" "u",
-          "  in real form: " ++ ((let r := antiStr n sp ⟨A.v, A.logs, A.rs.dropLast⟩
-            if r = "0" then "" else r ++ " + ").replace "x" "u") ++ pseudoRealStr n pp ms "u",
-          s!"  (pseudo-elliptic: y - p is a unit, p = {(polyStr pp).replace "x" "u"}, " ++
+          "  " ++ (antiStr n sp A).replace "x" "u"] ++
+          pseudoRealLine n ("  in real form: " ++ ((let r := antiStr n sp ⟨A.v, A.logs, A.rs.dropLast⟩
+            if r = "0" then "" else r ++ " + ").replace "x" "u") ++ pseudoRealStr n pp ms "u") ++
+          [s!"  (pseudo-elliptic: y - p is a unit, p = {(polyStr pp).replace "x" "u"}, " ++
             s!"y^{n} - p^{n} = " ++
             (polyStr (CPoly.trim (CPoly.sub sp (PS.pw pp n)))).replace "x" "u" ++
             ", supported on the poles and u = 0)",
@@ -14851,7 +14967,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision under LogLin (an integer relation sum k_i log c_i = 0 " ++
                 "between logarithms of positive rationals holds only if prod c_i^k_i = 1: true " ++
-                "of the real logarithms, no transcendence assumed): the value of logLinDecide " ++
+                "of the real logarithms, no algebraic independence of the log c_i assumed; each transcendental over Q as Realizes asks): the value of logLinDecide " ++
                 "on the parsed expression: the residue of the simple pole of k P^i Q^j / " ++
                 "(k1 Q + k2 P^k) is a monomial in P: non-constant gives answer N " ++
                 "(Tower.not_hasElementaryIntegral_linRes), constant gives answer E " ++
@@ -14865,7 +14981,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision under LogLin (an integer relation sum k_i log c_i = 0 " ++
                 "between logarithms of positive rationals holds only if prod c_i^k_i = 1: true " ++
-                "of the real logarithms, no transcendence assumed): the value of lpDecide on " ++
+                "of the real logarithms, no algebraic independence of the log c_i assumed; each transcendental over Q as Realizes asks): the value of lpDecide on " ++
                 "the parsed expression: a Laurent polynomial sum (P_k/Q_k)(x) t^e_k in the " ++
                 "exponentials t_i = c_i^q_i (multiplicatively independent positive rational " ++
                 "bases, integer slopes) " ++
@@ -14880,7 +14996,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision under LogLin (an integer relation sum k_i log c_i = 0 " ++
                 "between logarithms of positive rationals holds only if prod c_i^k_i = 1: true " ++
-                "of the real logarithms, no transcendence assumed): the value of poleDecide on " ++
+                "of the real logarithms, no algebraic independence of the log c_i assumed; each transcendental over Q as Realizes asks): the value of poleDecide on " ++
                 "the parsed expression: k t^a / (t0 + sum b_i t^e_i) in the exponentials " ++
                 "t_i = c_i^q_i (multiplicatively independent positive rational bases, integer " ++
                 "slopes), the residue " ++
@@ -14896,7 +15012,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             | some b => some ["integrand = " ++ p.str, ans b,
               "[certified decision under LogLin (an integer relation sum k_i log c_i = 0 " ++
                 "between logarithms of positive rationals holds only if prod c_i^k_i = 1: true " ++
-                "of the real logarithms, no transcendence assumed): the value of prodLLDecide " ++
+                "of the real logarithms, no algebraic independence of the log c_i assumed; each transcendental over Q as Realizes asks): the value of prodLLDecide " ++
                 "on the parsed expression: the product c1^q c2^q (q linear) is exp(m y) for " ++
                 "the variable y = (log c1 + log c2) x, the derivation rescaled by " ++
                 "1/(log c1 + log c2), and the expression in exp(m y) is decided by uDecide0 " ++
@@ -16399,8 +16515,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "class is elementary exactly when W = 0 (not_hei_pair_const, pairFind_spec; " ++
               "runTrigNK_spec, TOKN)]" ++ goodTrig p]
         else
-        pure [pairHd, ans false,
-          "[certified decision under the hypothesis that the constant W = " ++ ws ++
+        pure [pairHd, a272WUnk ws,
+          "[no decision; under the hypothesis that the constant W = " ++ ws ++
             " is not zero (W = m_t/m_s + c for two terms, W = 1 + sum c_u m_u/m_s for a " ++
             "class reduced on the pivot s; " ++ a260NoLW ++
             " a hypothesis of the theorem, not an axiom): the " ++
@@ -16483,8 +16599,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "elementary and a_t m_t is not, so the class is elementary exactly when W = 0 " ++
               "(not_hei_pair_const, pairFind_spec; runRealK_spec: runTrigNK on e + 0*cos(0))]" ++ goodLine [] ue]
         else
-        pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
-          "[certified decision under the hypothesis that the constant W = " ++ ws ++
+        pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", a272WUnk ws,
+          "[no decision; under the hypothesis that the constant W = " ++ ws ++
             " is not zero (W = m_t/m_s + c for two terms, W = 1 + sum c_u m_u/m_s for a " ++
             "class reduced on the pivot s, every class-mate u being elementary or " ++
             "(a_u - c_u a_s) m_u being elementary, not_hei_class; " ++ a260NoLW ++
@@ -16598,8 +16714,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "the parsed expression: the plan of normDep, checked by DepPlan.ok, then " ++ nm ++
               " on the normal form: " ++ pairText ++ " (trigDepK_spec)]" ++ goodTrig p]
         else
-        pure [depPairHd, ans false,
-          "[certified decision in the function semantics under the hypothesis that the " ++
+        pure [depPairHd, a272WUnk ws,
+          "[no decision; in the function semantics, under the hypothesis that the " ++
             "constant W = " ++ ws ++ " is not zero (W = m_t/m_s + c for two terms, " ++
             "W = 1 + sum c_u m_u/m_s for a class reduced on the pivot s; " ++ a260NoLW ++
             " a hypothesis of the " ++
@@ -16660,7 +16776,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
     let multiNoHyp : String :=
       "; the relation is c_0 = 0 with c_0 nonzero: no constants make the class elementary"
     let multiHyp (ws : String) : String :=
-      "[certified decision under the hypothesis that the constant W = " ++ ws ++
+      "[no decision; under the hypothesis that the constant W = " ++ ws ++
         " is not zero (W = c_0 + sum c_u m_u/m_s for the relation c_0 + sum c_u K_u = 0 that " ++
         "the constants making the class elementary satisfy; " ++ a260NoLW ++
         " a hypothesis of the theorem, not an axiom): "
@@ -16692,7 +16808,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
               " (runTrigNK_spec, TOKN)]" ++ goodTrig p]
         else
-        pure [pairHd, ans false,
+        pure [pairHd, a272WUnk ws,
           multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
             " (the hypothesis is asked for the realization of the reading built in the " ++
             "theorem, i a square root of -1 in an extension, exp(i b_j) = C_j + i S_j; " ++
@@ -16717,7 +16833,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       | none => none
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
-        pure [depPairHd, ans false,
+        pure [depPairHd, a272WUnk ws,
           multiHyp ws ++ "in the function semantics: the value of trigDepK on the parsed " ++
             "expression: the plan of normDep, checked by DepPlan.ok, then " ++ nm ++
             " on the normal form: " ++ multiKText ++ " (trigDepK_spec: the hypothesis is " ++
@@ -16758,7 +16874,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               " on the parsed expression: " ++ multiKText ++
               " (runRealK_spec: runTrigNK on e + 0*cos(0))]" ++ goodLine [] ue]
         else
-        pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", ans false,
+        pure [s!"integrand = {p.str}, a sum of exponentials of polynomials", a272WUnk ws,
           multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
             " (runRealK_spec: runTrigNK on e + 0*cos(0); the hypothesis is asked for the " ++
             "realizations of the reading, i^2 = -1, exp(i*0) = 1)]"]
@@ -17013,9 +17129,25 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       let b ← Uni.fsDecide (uSearchU search) radC ue
       pure ["integrand = " ++ p.str ++ ", read in the function semantics as " ++
           (ueToPE (Uni.fsNorm ue)).str, ans b,
-        "[certified decision under ExpLogRel, LogHomRel and LogExpRel (d a = n log b gives " ++
-          "exp(a)^d = b^n; a^m = b^n gives m log a = n log b; log(exp g) = g: true of the real " ++
-          "exp and log on an interval where the arguments of the logarithms are positive): the " ++
+        (match Uni.FR.fsPt ue with
+          | some t => "[certified decision for the functions near z0 = " ++ qStr t ++
+            ", with ExpLogRel, LogHomRel and LogExpRel proved, not assumed, in the " ++
+            "differential field generated over C by the germs at z0 of x and of the node " ++
+            "functions (d a = n log b gives exp(a)^d = b^n: at every good point, " ++
+            "Uni.FR.expLogRel_R; a^m = b^n gives m log a = n log b: the arguments of all the " ++
+            "logarithms of the expression are positive at z0, Uni.FR.logHomRel_R; log(exp g) " ++
+            "= g: g is real at z0, Uni.FR.logExpRel_R; positivity and reality by " ++
+            "outward-rounded rational enclosures, Uni.FR.fsPosChk, and Uni.RM.goodChk at z0 " ++
+            "passed: Uni.FR.fsPt_spec; the decision is that of the integrand as a function " ++
+            "near z0: Uni.FR.fsDecide_pt, the transcendence clause of Realizes in that field " ++
+            schanuelBy "Uni.RM.realizes_R" ++ "): the "
+          | none => "[certified decision under the hypotheses ExpLogRel, LogHomRel and " ++
+            "LogExpRel (d a = n log b gives exp(a)^d = b^n; a^m = b^n gives m log a = n log " ++
+            "b; log(exp g) = g; the last two are false for the complex functions at a general " ++
+            "point and are theorems, Uni.FR.logHomRel_R and Uni.FR.logExpRel_R, only at a " ++
+            "point where the arguments of all the logarithms of the expression are positive " ++
+            "and the g real: no such rational point was found by Uni.FR.fsPt, so they are " ++
+            "assumed here): the ") ++
           "value of fsDecide on the parsed expression: exp(q log b) (b without nodes, q = n/d) " ++
           "rewritten as root(d, b)^n with the value exp(q log b)^u b^w (u n + w d = 1), " ++
           "log(exp g) as g, log(c B^k) as k log B (fsPlan, checked by FSPlan.ok: P = c B^k as " ++
@@ -17482,8 +17614,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "(C_j + i S_j)^(g_j) for u = sum g_j b_j are the germs exp(i u), RealizesF and " ++
               "TrigRel proved for the functions)]" ++ goodTrig p]
         else
-        pure [hd, ans false,
-          "[certified decision in the function semantics under the hypothesis that the " ++
+        pure [hd, a272WUnk ws,
+          "[no decision; in the function semantics, under the hypothesis that the " ++
             "constant W = " ++ ws ++ " is not zero (W = m_t/m_s + c for two terms, " ++
             "W = c_0 + sum c_u m_u/m_s for a class reduced on the pivot s; " ++ a260NoLW ++
             " a hypothesis of the " ++
@@ -19025,21 +19157,69 @@ partial def PE.a163Rd (p : PE) : PE × List String :=
         "cos(k atan(L)) = C_k(L)/sqrt(1 + L^2)^k (cosAt_rv)" :: r.2)
     | none => let ra := a.a163Rd; (.cos ra.1, ra.2)
 
+/-- (a272) The arguments `u`, `L` of the compositions that `PE.a163Rd` collapses. -/
+partial def PE.a163Args (p : PE) : List PE :=
+  match p.a163AtanhTh with
+  | some u => u :: u.a163Args
+  | none =>
+  match p.a163AcothCth with
+  | some u => u :: u.a163Args
+  | none =>
+  match p.a163AsinhSh with
+  | some u => u :: u.a163Args
+  | none =>
+  match p.a163TanHalf with
+  | some L => L :: L.a163Args
+  | none =>
+  match p with
+  | .x | .num _ => []
+  | .add a b | .mul a b => a.a163Args ++ b.a163Args
+  | .neg a | .inv a | .exp a | .log a | .root _ a | .atan a => a.a163Args
+  | .sin a | .cos a =>
+    match a.a163AtK with
+    | some (_, L) => L :: L.a163Args
+    | none => a.a163Args
+
+/-- (a272) **A syntactic test of realness**: the expression is built from `x` and rational
+numbers by sums, products, quotients, `exp`, `sin`, `cos`, `atan`, roots of odd order, and
+roots of even order and logarithms of positive rational constants. Such an expression has a real
+value at every real point where it has one (no `I`, no root of a negative number, no logarithm
+of a negative number). -/
+def PE.real272 : PE → Bool
+  | .x | .num _ => true
+  | .add a b | .mul a b => a.real272 && b.real272
+  | .neg a | .inv a | .exp a | .sin a | .cos a | .atan a => a.real272
+  | .root n a => a.real272 && (n % 2 == 1 ||
+      (match a.const? with
+        | some q => decide (0 < q)
+        | none => false))
+  | .log a =>
+    match a.const? with
+    | some q => decide (0 < q)
+    | none => false
+
 /-- (a163) **The reading before every mode** (`Main.answer`): the input read by `PE.a163Rd` when
 one of its identities applies, printed; the printed text parsed back, and both checked against the
-input at sample points (`peGuard`); with the line saying which identities were used. -/
+input at sample points (`peGuard`); with the line saying which identities were used.
+(a272) Only when every argument of a collapsed composition is real by the syntactic test
+`PE.real272` (the identities are those of the real functions: `atanh(tanh(I*x))` is not `I*x`;
+the input was refused by the sampled guard only, which had no real point to compare). -/
 def a163Pre (s : String) : Option (String × String) :=
   match parse s with
   | .ok p =>
     let r := p.a163Rd
     if r.2.isEmpty || r.1 = p then none
+    else if !(p.a163Args.all PE.real272) then none
     else
       let s' := r.1.str
       match parse s' with
       | .ok q =>
         if peGuard p r.1 && peGuard r.1 q then
           some (s', "read as " ++ s' ++ " with " ++ ", ".intercalate r.2.eraseDups ++
-            " (Mixed/InvCompRead.lean: identities of the real functions at every real point; " ++
+            " (Mixed/InvCompRead.lean: identities of the real functions at every real point " ++
+            "where the argument u, L is real; the arguments here are real by a syntactic " ++
+            "test, PE.real272: built from x and rational numbers by +, *, /, exp, sin, cos, " ++
+            "atan, odd roots, and even roots and logarithms of positive constants; " ++
             "the decision below is the decision for the read expression)")
         else none
       | .error _ => none
@@ -21966,6 +22146,30 @@ def linCurveText (s : String) : Option (List String) :=
     | none => none
   | none => none
 
+/-- (a272) **May `yⁿ − p` be reducible** (over an extension of the constants)? `p` constant, or
+`p = c gᵈ` with `gcd(d, n) > 1`, read off Yun's decomposition (the criterion of Capelli:
+`yⁿ − p` is irreducible unless `p` is a `q`-th power for a prime `q ∣ n`, or `4 ∣ n` and
+`p = −4 g⁴`; the test is that criterion up to the constant `c`, which a constant extension can
+make a power). On such a curve (`y⁶ = (x² + 1)²`: `y³ = ±(x² + 1)`) the roots `y` are roots of
+different curves, for which the answers may differ, and the reading `y = root(p, n)` names one
+of them: `radCurveParts` and `swapCurveParts` give no answer. -/
+def a272RadRed (n : ℕ) (p : CPoly ℚ) : Bool :=
+  let ms := ((yun p).zipIdx.filter fun (ai : CPoly ℚ × ℕ) ↦ 2 ≤ (CPoly.trim ai.1).length).map
+    fun (ai : CPoly ℚ × ℕ) ↦ ai.2 + 1
+  decide (1 < ms.foldl Nat.gcd n)
+
+/-- (a272) What the head line of a radical curve says of the decision printed under it: it is
+the decision for the expression of the reading; it is the decision on the curve by `thm`
+(`Uni.radDecideD_spec`, `Uni.swapDecideD_spec`) when the decider named on the lines below is
+correct for every realization of the expression (`Uni.UCorrect`), which those lines state for
+the deciders with a `_spec` theorem over `Uni.Realizes` and which is not checked here route by
+route (the line said "holds on the curve by …" over any verdict of the chain). -/
+def a272CurveHolds (thm : String) : String :=
+  "it holds on the curve by " ++ thm ++ " when the decider cited below is correct for " ++
+    "every realization of the expression (Uni.UCorrect: a theorem over Uni.Realizes with no " ++
+    "other hypothesis on the nodes; a decision under a stated reading or hypothesis holds " ++
+    "on the curve under it only)"
+
 /-- **A curve `(y + s(x))ⁿ = p(x)`** (a radical curve; `y² + b(x) y = c(x)` after completing the
 square; any curve whose Tschirnhaus shift is a binomial): the integrand read with
 `y = root(p, n) + t`, `t = −s`, and that expression decided by the reference function
@@ -21979,7 +22183,7 @@ checked to be the reading itself. `none` when the input is not of this form or t
 function gives no decision. -/
 def radCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true)
     (cert : Bool := true) (bud : Option A161Bud := none) : Option (List String) :=
-    match Uni.radFind Fq with
+    match (Uni.radFind Fq).filter fun r ↦ !a272RadRed r.1 r.2.2 with
     | some (n, sh, p) =>
       let pP := PE.ofPoly p
       let t := CPoly.trim (CPoly.neg sh)
@@ -22004,7 +22208,8 @@ def radCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true
               else s!"(y + ({polyStr sh}))^{n} = {polyStr p}"
             let hd := s!"read as y = {σ.str}: the curve is {crv} (radRead_real: every model " ++
               "of the curve realizes this expression, with the value of the integrand; the " ++
-              "decision below holds on the curve by radDecideD_spec)"
+              "decision below is the decision for this expression: " ++ a272CurveHolds
+              "radDecideD_spec" ++ ")"
             if r.any (fun l ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
               some (hd :: r)
             -- (a175) the refusal of the budgeted search, at once (the curve is this radical
@@ -22037,7 +22242,7 @@ expression handed to `refTextE` is checked to be the reading itself. `none` when
 not of this form or the reference function gives no decision. -/
 def swapCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true)
     (cert : Bool := true) : Option (List String) :=
-  match Uni.swapFind Fq with
+  match (Uni.swapFind Fq).filter fun r ↦ !a272RadRed r.1 r.2.2.2 with
   | some (m, c, sh, p) =>
     let t := CPoly.trim (CPoly.neg sh)
     let dp := CPoly.trim (CPoly.deriv p)
@@ -22068,7 +22273,8 @@ def swapCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := tru
               s!"factor dx/dy = {φ.str}: the curve is {c} ((x + ({polyStr sh}))^{m} - " ++
               s!"({polyStr p})) in y (swapRead_real: every model of the curve realizes this " ++
               "expression for the derivation (dx/dy) d/dx, with the value dx/dy times the " ++
-              "integrand; the decision below holds on the curve by swapDecideD_spec)") :: r)
+              "integrand; the decision below is the decision for this expression: " ++
+              a272CurveHolds "swapDecideD_spec" ++ ")") :: r)
           else none
         else none
       | _, _ => none

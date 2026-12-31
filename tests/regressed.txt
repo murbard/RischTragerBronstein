@@ -1,0 +1,15 @@
+# Inputs that the tool answered correctly at f51a522 and refuses since the soundness fixes of round 14
+# (no wrong verdict: a refusal or no answer). To be recovered; label | input as tests/integrals.txt.
+# - sqrt(1 - cos^2), sqrt(1 - sin^2): the radicand is a square of a function that changes sign; the
+#   gate of a278 has no rule for it (three inputs).
+# - (3 log(5 x^17) + 2)^19 ...: the sample guard of the lamDecide reading needs three usable points
+#   under the cap of NumEval.agree since a272 and finds fewer (two inputs); the reading has theorems
+#   (logMono_rv, cbRw_rv) that should replace the guard.
+# - x^(7/3)/(1 + 3/x)^(1/6): the sample guard of the rootDiv_rv reading (a272); no answer in 16 s in
+#   default mode, outside the class in the others.
+E | 3*x**2*exp(x)/(x**6 - 2*x**4 + 2*x**3 + x**2 - 2*x + 2) + exp(x)*asin(sin(x + 1)) + exp(x)*atan(x**3 - x + 1) - exp(x)/(x**6 - 2*x**4 + 2*x**3 + x**2 - 2*x + 2) + exp(x)*cos(x + 1)/sqrt(1 - sin(x + 1)**2)
+E | -sin(x + 1)*cos(x + 1)**2/(-sqrt(1 - cos(x + 1)**2)*cos(x + 1)**2 + sqrt(1 - cos(x + 1)**2)) - sin(x + 1)/sqrt(1 - cos(x + 1)**2)
+E | -sin(x + 1)/(1 - cos(x + 1)**2)**(3/2)
+E | (3*log(5*x^17) + 2)^19*(11*log(13*x^23) + 7)
+E | x^2*(3*log(5*x^17) + 2)^19*(11*log(13*x^23) + 7)
+N | x**(7/3)/(1 + 3/x)**(1/6)

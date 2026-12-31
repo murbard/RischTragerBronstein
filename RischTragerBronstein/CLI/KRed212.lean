@@ -88,6 +88,9 @@ def a212WhereText (s : String) (srch cert : Bool) : Option (List String) := do
   if !a202RadWhereGate s then none
   let (_, Fq, e) ← whereParts s
   let (n, sh, p) ← Uni.radFind Fq
+  -- (a272) not when `y^n - p` may be reducible (`a272RadRed`): the reading names one
+  -- component of the curve
+  if a272RadRed n p then none
   if !(CPoly.trim sh).isEmpty then none
   let pP := PE.ofPoly p
   let aU ← pP.toUE

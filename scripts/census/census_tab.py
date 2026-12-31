@@ -39,6 +39,7 @@ def cl(r):
         if f('W_pf'): return ('ProblemW.cls', 'pfRd (two square roots as one), then clsU2')
         if f('W_sq'): return ('ProblemW.cls', 'clsSQC: a square root of a quadratic in one exponential, no pole')
         if f('W_sqr'): return ('ProblemW.cls', 'clsSQR: a square root over one exponential, a pole with a non-constant squared residue')
+        if f('W_sq3'): return ('ProblemW.cls', 'clsSQ3: a square root of a cubic in one exponential, with poles (a248)')
     if d.get('kind') == 'trig':
         for k in ['clsHalf', 'clsTan']:
             if f(k): return ('Problem.cls', k)

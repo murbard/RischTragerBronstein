@@ -63,6 +63,9 @@ def a239UE (s : String) : Option Uni.UE :=
   if (s.splitOn " where ").length != 1 then do
     let (_, Fq, e) ← whereParts s
     let (n, sh, p) ← Uni.radFind Fq
+    -- (a272) not when `y^n - p` may be reducible (`a272RadRed`): the reading names one
+    -- component of the curve
+    if a272RadRed n p then none
     let t := CPoly.trim (CPoly.neg sh)
     let aU ← (PE.ofPoly p).toUE
     let bU : Option Uni.UE ← (if t = [] then some none else (PE.ofPoly t).toUE.map some)

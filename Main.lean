@@ -13,6 +13,7 @@ import RischTragerBronstein.CLI.Anti239
 import RischTragerBronstein.CLI.EC197
 import RischTragerBronstein.CLI.EC215
 import RischTragerBronstein.CLI.Where256
+import RischTragerBronstein.CLI.Gate278
 import RischTragerBronstein.CLI.EC223
 import RischTragerBronstein.CLI.Trig198
 import RischTragerBronstein.CLI.Mono216
@@ -30,7 +31,12 @@ import RischTragerBronstein.CLI.EC230
 import RischTragerBronstein.CLI.Gate238
 import RischTragerBronstein.CLI.Class236
 import RischTragerBronstein.CLI.Deg260
+import RischTragerBronstein.CLI.Gate272
 import RischTragerBronstein.CLI.Verdict259
+import RischTragerBronstein.CLI.Anti270
+import RischTragerBronstein.CLI.Dep274
+import RischTragerBronstein.CLI.Rad253
+import RischTragerBronstein.CLI.EC253
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -542,6 +548,16 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     else if limit then withLimitA 4000 (fun _ ↦ a198LogTrigText s)
     else pure (some (a198LogTrigText s))
   if a198E.isNone then late := true
+  -- (a253) a radical of a polynomial in `exp(x)` whose radicand is not squarefree
+  -- (`root(exp(x)^2 + exp(x)^5, 3)`, the root form of `y where y^3 = exp(x)^2 + exp(x)^5`):
+  -- `g(exp x)` as `g(v)/v`, an eigenfunction sum (`a253ExpRadText`, `Uni.uDecideE0Eig_ok`), in
+  -- every mode, "not elementary" only; `none` at once outside this class (the Kummer routes
+  -- over an exponential need a squarefree radicand: the default mode ran to its 16 s limit,
+  -- `--ref` refused)
+  let a198E := if m212 == 1 || anti then a198E else
+    match a198E with
+    | some none => some (a253ExpRadText s)
+    | r => r
   -- (a202) the `where` routes and the curve front end (`whereF`, in the order of the chain
   -- below); in the default and strict modes, on a `where` input, in their own thread for at
   -- most 16 s: the general curve integrator `algText` has no clock (`y^3 where y^6 =
@@ -621,8 +637,9 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
         let r := r.dropLast
         let f210 : Unit → Option (List String) := fun _ ↦
           -- (a230) `a230NKExpText`: a218's text on reduced rows (`exactTGQ_correct`) with the
-          -- candidates `candsE230`
-          match a230NKExpText s with
+          -- candidates `candsE230`; (a253) `a253NKExpText`: the same front end with the bases
+          -- and the shifts in another order (`frontNKExp253WLine_sound`, `_valid`)
+          match a253NKExpText s with
           | some r2 => some r2
           | none =>
             match a218DrvText s with
@@ -1049,7 +1066,10 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   -- (a255) for every decision, positive or negative (a negative answer of the reading
   -- `√(a²) = a` says nothing of the branch `a < 0`); the signs by certificate, not by samples
   -- (a259: the gate of the final answers on the answer of the branch as well)
+  -- (a272) the input of the branch through the gate of the inputs without a value
+  -- (`a272ReadGate`: `exp(x^2)/(sqrt(x^2) - x)` on the branch `sqrt(x^2) = x`)
   let runM (t : String) : List String := radSignLines t <| a259Gate <|
+    if let some ls := a272ReadGate t then ls else
     if nocert then refText t false false else if reference then refText t
     else if total then
       -- (as the `--total` mode itself: the reference decision when `totalText` has none)
@@ -1058,20 +1078,36 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     else integrateText t
   let mut lines := lines
   let mut br := if hasVerdictLines lines then radSignBranch s lines else none
+  -- (a278) a verdict on one branch of a radical with another branch not answered is not the
+  -- verdict of the input (`a278Demote`)
+  let mut open278 : Option String := none
+  -- (a278) the budget of a branch answered apart: `RTB_MS255` milliseconds (3000; it was a
+  -- fixed 8000: an input whose other branch never answers ran 8 s longer)
+  let ms255 := ((← IO.getEnv "RTB_MS255").bind String.toNat?).getD 3000
   -- (a255) no decision (a reading refused by the sampled guard `signGuard`, or by the exact
   -- gate of `a147SqText`, …) with one radical read on a branch only: the two branches are
   -- answered as inputs without that radical (`radSignBoth`)
   if !hasVerdictLines lines then
     if let some (sP, sN, cp, cn, rd) := radSignBoth s then
-      let pos ← withLimit 8000 fun _ ↦ runM sP
+      let pos ← withLimit ms255 fun _ ↦ runM sP
       match pos with
       | some ls =>
         if hasVerdictLines ls then
           lines := s!"read as {sP} where {cp} ({rd} there; the other branch below)" :: ls
           br := some (sN, cp, cn, rd)
       | none => late := true
-  if let some (s', cp, cn, rd) := br then
-    let alt ← withLimit 8000 fun _ ↦ runM s'
+  if br.isSome && a278OddBranch s then
+    -- (a278) the input with the other value `-R` of the radical is the opposite of the input
+    -- with `R`: the branch is not run
+    if let some (s', cp, cn, rd) := br then
+      lines := lines ++ [s!"(display: {rd} where {cp}: the answer above holds there)",
+        s!"branch where {cn}: there the radical has the opposite value, and the input with " ++
+        s!"it, {s'}, is the opposite of the expression answered above (the radical occurs " ++
+        "to an odd power in every term: a278Par, a test on the structure of the expression): " ++
+        "the decision is the same, and the opposite of an antiderivative above is an " ++
+        "antiderivative there"]
+  else if let some (s', cp, cn, rd) := br then
+    let alt ← withLimit ms255 fun _ ↦ runM s'
     lines := lines ++ [s!"(display: {rd} where {cp}: the answer above holds there)"]
     match alt with
     | some ls =>
@@ -1082,6 +1118,10 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
           !l.startsWith "(reading of the radicals").map fun (l : String) ↦
         "  " ++ (l.replace "not elementary" "without elementary antiderivative").replace
           "outside the class" "beyond the class"
+      -- (a278) two branches with different decisions: no verdict for the input
+      if (a278Verdict ls).isSome && a278Verdict ls != a278Verdict lines then
+        open278 := some (s!"the answer holds where {cp} ({rd}), and the input has the " ++
+          s!"other decision where {cn}")
       if ls.any (fun (l : String) ↦ l.startsWith "not elementary") then
         lines := lines ++ (s!"branch where {cn}: there the integrand has no elementary " ++
           s!"antiderivative (the input with the other value of the radical, {s'}):") :: lsB
@@ -1091,12 +1131,20 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
       else
         lines := lines ++ [s!"branch where {cn}: no decision for the input with the " ++
           s!"other value of the radical, {s'}"]
+        open278 := some (s!"the answer holds where {cp} ({rd}), and the input is not " ++
+          s!"decided where {cn}")
     | none =>
       late := true
       lines := lines ++ [s!"branch where {cn}: no answer within the time limit for the " ++
         s!"input with the other value of the radical, {s'}"]
+      open278 := some (s!"the answer holds where {cp} ({rd}), and the input was not " ++
+        s!"decided where {cn} within the time limit")
   else if hasVerdictLines lines then
-    if let some n := radSignNote s lines then lines := lines ++ [n]
+    if let some n := radSignNote s lines then
+      lines := lines ++ [n]
+      open278 := some ("the answer holds on one branch of the radicals of the input, and " ++
+        "the other branches are not answered")
+  if let some why := open278 then lines := a278Demote why lines
   -- (a259's own display of the sign readings is replaced by a255's block above, which
   -- classifies every even radical of the reading by certificate and answers both branches)
   -- (a221) an elementary answer of a212's route `Uni.KR212.uDecideKRT` printed without its
@@ -1128,6 +1176,22 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
     let r239 ← if limit then withLimitA ms239 (fun _ ↦ a239Anti s lines)
       else pure (some (a239Anti s lines))
     match r239 with
+    | some (some ls) => lines := ls
+    | some none => pure ()
+    | none => late := true
+  -- (a270) an elementary answer of the arcsine routes (`axS`, `axB`, `axDQ`, `axQ1`, …, the
+  -- check `e − R − L − T = q F′`), or of `Uni.trigSinCosTan` by one reading in `u = sin θ`,
+  -- `cos θ`, `tan θ`, still without a certified antiderivative: the identity of the check with
+  -- its ratio and its terms read (`a270Ax`, `Uni.AN270.antiS_ok`, `antiQ_ok`, `antiAll_ok`),
+  -- or the antiderivative in `u` carried to the typed integrand (`a270Trig`,
+  -- `Uni.TS270.sinCos_anti`, `tan_anti`); not with `--ref` or `--nocert`; in its own thread
+  -- for at most `RTB_MS270` milliseconds (280; `--no-limit`: no limit); the answer is
+  -- unchanged when it has not ended
+  if !nocert && !reference && a270Gate lines then
+    let ms270 := ((← IO.getEnv "RTB_MS270").bind String.toNat?).getD 280
+    let r270 ← if limit then withLimitA ms270 (fun _ ↦ a270Anti s lines)
+      else pure (some (a270Anti s lines))
+    match r270 with
     | some (some ls) => lines := ls
     | some none => pure ()
     | none => late := true
@@ -1239,7 +1303,19 @@ def answerCore (s : String) (pre : List String) (sU : String) (preU : List Strin
 the reading of a216 beside the input before it. -/
 def answerRest (s : String) (pre0 : List String)
     (total anti limit quickOnly reference nocert : Bool) : IO (List String × Bool) := do
+  -- (a272) a reading of the input (a root of a quadratic `where` curve `a256Other`, a reading of
+  -- `a217Read1`, `a217Read2`) goes through the gate of the inputs without a value again
+  -- (`a272ReadGate`): a division by an expression that the reading has made identically zero
+  -- is refused, not answered with `0⁻¹ = 0`
+  let typed ← a223Typed.get
+  if s != typed then
+    if let some ls := a272ReadGate s then return (pre0 ++ ls, false)
+  let s0 := s
   let (s, pre, sU, preU) := a217Read2 s pre0
+  if s != s0 then
+    if let some ls := a272ReadGate s then return (pre ++ ls, false)
+  if sU != s0 && sU != s then
+    if let some ls := a272ReadGate sU then return (preU ++ ls, false)
   -- (a216) a product of radicals of different radicands read as one radical (`a216MonoPre`,
   -- `Uni.monoRead_spec`), in every mode
   -- (a217) the reading beside the input before it (`raceRead`): the first decision; the reading
@@ -1252,7 +1328,7 @@ def answerRest (s : String) (pre0 : List String)
   -- not run side by side: it cost up to 1 s before every reading, and the input alone did not
   -- always end where the probe had decided (`x^(3/5)*(x - 1)^(2/5)/(x + 1)`: no answer in 16 s,
   -- over 60 s with `--ref`)
-  match a216MonoPre s with
+  match (a216MonoPre s).filter fun r ↦ (a272ReadGate r.1).isNone with
   | some r => do
     let probe : IO (Option Bool × Bool) := eitherLimitA 1000
       (fun _ ↦ match parse s with
@@ -1272,21 +1348,54 @@ def answerRest (s : String) (pre0 : List String)
       pure (ls, l || left)
   | none => answerCore s pre sU preU false false total anti limit quickOnly reference nocert
 
-/-- Print the answer; `true` if a computation is left running in its thread. -/
-def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
-    (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
-    (nocert : Bool := false) : IO Bool := do
-  IO.println ("∫ " ++ s ++ " dx")
-  let t0 ← IO.monoMsNow
+/-- (a278) The answer lines of an input, and whether a computation is left running in its
+thread. `depth`: the number of readings of the gate `a278Gate` above this input. -/
+partial def answerLines (depth : Nat) (s : String) (total anti limit quickOnly reference
+    nocert : Bool) : IO (List String × Bool) := do
   -- (a260) an input without a value (the logarithm of, or a division by, an expression that is
-  -- identically zero; `0^x`): refused before every route, in every mode (`a260DegText`; the
-  -- proved test `Uni.Deg.logZero_no_model` / `invZero_spec`, then a numerical one)
-  if let some ls := a260DegText s then
-    for l in ls do
-      IO.println ("  " ++ l)
-    if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
-    (← IO.getStdout).flush
-    return false
+  -- identically zero; `0^x`): refused before every route, in every mode
+  -- (a272) `a272DegText`: the proved tests `Uni.Deg.logZero_no_model` / `invZero_spec`, then
+  -- the interval gate, which fails closed (every denominator and argument of a logarithm
+  -- separated from zero at the sample points, for every determination of its radicals, at
+  -- every root of the curve of a `where` input)
+  if let some ls := a272DegText s then
+    return (ls, false)
+  -- (a272) `log(1)` evaluated to `0` before deciding (`a272Log1`): the nodes `log(1)` are free
+  -- constants for the theorems (`Uni.Realizes` asks nothing of them); a `where` input with
+  -- `log(1)` is refused; the read input goes through the gate again and is answered as an input
+  match a272Log1 s with
+  | some (.inl ls) => return (ls, false)
+  | some (.inr (s', note)) =>
+    if let some ls := a272ReadGate s' then return (note :: ls, false)
+    if s' != s then
+      let (ls, late) ← answerLines depth s' total anti limit quickOnly reference nocert
+      return (note :: ls, late)
+  | none => pure ()
+  -- (a278) the gate of the radicals of even index (`a278Gate`, `CLI/Gate278.lean`), before every
+  -- route and in every mode: an input without a real interval, or whose radicals of a radicand
+  -- that is not rational in `x` cannot be read with a known sign, is refused; a radical
+  -- `root(f^n v, n)` is read `|f| root(v, n)` with the sign of `f` by a rule (`rewrite`), or on
+  -- the two branches `f > 0`, `f < 0`, each answered as an input (`split`, `a278Combine`: the
+  -- verdict of the input is theirs when they agree)
+  -- (`RTB_FORMAL278` set: an input without a real interval is answered as a formal expression
+  -- when its square roots are independent, `a278FormalOK`; the default is the refusal)
+  let formal278 := (← IO.getEnv "RTB_FORMAL278").isSome
+  match (if depth < 3 then a278Gate s formal278 else G278.pass) with
+  | .refuse ls => return (ls, false)
+  | .rewrite s' note =>
+    -- (a note on the input itself: the gate is not run again)
+    let (ls, late) ← answerLines (if s' == s then 3 else depth + 1) s' total anti limit
+      quickOnly reference nocert
+    return (note :: ls, late)
+  | .split note brs =>
+    let mut late := false
+    let mut out : List (String × List String) := []
+    for (c, sb) in brs do
+      let (ls, l) ← answerLines (depth + 1) sb total anti limit quickOnly reference nocert
+      out := out ++ [(c, ls)]
+      late := late || l
+    return (a278Combine note out, late)
+  | .pass =>
   -- (a236) the test of the total class, started beside the answer (`a236Start`)
   let cls236 ← a236Start s
   -- (a223) a `where` curve of degree at most one in its one exponential or logarithm: an
@@ -1302,11 +1411,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else pure (some (a223ExactText s))
   if let some (some ls) := a223R then
     -- (a259) the gate below
-    for l in a259Gate ls do
-      IO.println ("  " ++ l)
-    if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
-    (← IO.getStdout).flush
-    return false
+    return (a259Gate ls, false)
   -- (a217) the readings `a215SqPre` (a quadratic curve as a square root over the tower) and
   -- `a215XCurvePre` (a curve linear in `x` read in `u = y`) beside the input as typed
   -- (`raceRead`): the read input for at most `RTB_MS215` milliseconds (5000 with `--ref` and
@@ -1315,6 +1420,23 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- do not end in 16 s, 30–60 s with `--ref`; the input was refused at once before the reading);
   -- the other readings alone
   let (s1, pre0, budgeted) := a217Read1 s
+  -- (a278) the input read from a `where` curve passes the gate of the radicals too (the
+  -- expression of `y` put in the integrand can make `sqrt(a^2)`): a refusal of the gate is the
+  -- answer; a reading with a sign by rule replaces the read input (`a278WhereGate`)
+  let g1 : Except (List String) (String × List String) :=
+    -- a radical of even index of an expression of `y`: only under a reading that puts an
+    -- expression for `y` (the gate then reads it), or in `u = y` when it is read as itself
+    if a278YRad s && (s1 == s || ((a256WherePre s).isNone && !a278UOk s1)) then
+      .error ["unsupported: the integrand has a radical of even index of an expression of " ++
+        "y; its sign depends on the root y of the curve (sqrt(y^2) is y or -y), and the " ++
+        "tool reads such a radical only when the curve gives y as an explicit radical, or " ++
+        "when the radical keeps its radicand whole (no factor taken out) in the variable " ++
+        "u = y"]
+    else if s1 != s then a278WhereGate s1 else .ok (s1, [])
+  match g1 with
+  | .error ls => return (pre0 ++ ls, false)
+  | .ok (s1, n1) =>
+  let pre0 := pre0 ++ n1
   let ms215 := ((← IO.getEnv "RTB_MS215").bind String.toNat?).getD
     (if reference || nocert then 5000 else 8000)
   -- (a256) a quadratic `where` curve read as a square root (`a256WherePre`, `a256SqPre`): the
@@ -1323,7 +1445,20 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- curve is the value of one of the two expressions of `y`); a reading of `a256SqPre` for at
   -- most `RTB_MS215` milliseconds, as the first
   let other := a256Other s
-  let t2 ← match other.bind (·.neg) with
+  -- (a278) the same gate on the integrand with the other root
+  let g2 : Except (List String) (Option (String × String)) :=
+    match other.bind (·.neg) with
+    | some o =>
+      match a278WhereGate o.1 with
+      | .ok (so, _) => .ok (some (so, o.2))
+      | .error ls => .error ls
+    | none => .ok none
+  match g2 with
+  | .error ls =>
+    return (pre0 ++ [s!"unsupported: the integrand with the other root of the curve is " ++
+      "refused, as follows"] ++ ls, false)
+  | .ok otherNeg =>
+  let t2 ← match otherNeg with
     | some o => do
       let act : IO (List String × Bool) :=
         if budgeted then
@@ -1348,6 +1483,34 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
         | .ok (l2, late2) => pure (a256Combine r.note lines σm l2, late || late2)
         | .error e => pure (a256Combine r.note lines σm [s!"no answer: {e}"], late)
     | _, _ => pure (lines, late)
+  -- (a274) an input WITHOUT a decision whose tower has dependent nodes (the certificate of the
+  -- tower fails: `exp(x + log(x)/2)`, `exp((x^2+1)/x)` beside `exp(x)`, `exp(1/x)`,
+  -- `log(exp(2x) + 2 exp(x) + 1)` beside `log(exp(x) + 1)`): the dependent nodes rewritten
+  -- through the nodes below them by the relation that the certificate computed (`a274Pre`,
+  -- `Uni.DR.depRead`; an identity of the functions near a rational point, `Uni.DR.depRead_hei`)
+  -- and the reading answered by the same routes; the search for the reading for at most
+  -- `RTB_MS274` milliseconds (5000; `--no-limit`: no limit). Only after the routes above ended
+  -- without a decision, so no decided input changes; when the reading is not decided either
+  -- (or not in its budget), the first refusal stands, with one line naming the reading
+  let (lines, late) ←
+    if !undecided lines then pure (lines, late)
+    else do
+      let ms274 := ((← IO.getEnv "RTB_MS274").bind String.toNat?).getD 5000
+      let r274 ← if limit then withLimitA ms274 (fun _ ↦ a274Pre s) else pure (some (a274Pre s))
+      match r274 with
+      | some (some r) =>
+        -- the reading for at most `RTB_MS274R` milliseconds (6000) beside the refusal already
+        -- obtained (`raceRead`): `1/(exp(atan(x)) + exp(2*atan(x)) + x)` with `--ref`, whose
+        -- reading the reference deciders do not end on; the hypothesis on the logarithms of
+        -- constants of the reading (`a260LogNote`), which the input need not show
+        let ms274r := ((← IO.getEnv "RTB_MS274R").bind String.toNat?).getD 6000
+        raceRead ms274r limit
+          (do
+            let (l2, late2) ← answerRest r.1 [r.2] total anti limit quickOnly reference nocert
+            pure (if undecided l2 then l2 else a272LogNote r.1 l2, late || late2))
+          (pure (lines ++ [a274Left r.1], late))
+      | some none => pure (lines, late)
+      | none => pure (lines, true)
   -- (a236) the line of the total class: appended to an answer with a verdict when the input as
   -- parsed is in `Uni.ProblemX.cls` (`a236Find_cls`); the test ran beside the answer and is
   -- given at most 5 ms more (`a236Finish`); it reads the input alone: no verdict changes
@@ -1357,13 +1520,23 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   let lines := a259Gate lines
   let (lines, late236) ← a236Finish cls236 lines
   -- (a260) the hypothesis on the logarithms of constants of a certified answer, when no line
-  -- names it (`a260LogNote`)
-  let lines := a260LogNote s lines
+  -- names it (a272: `a272LogNote`, the lines that name it recognized by `a272LogNamed`)
+  let lines := a272LogNote s lines
+  return (lines, late || a223R.isNone || late236)
+
+
+/-- Print the answer; `true` if a computation is left running in its thread. -/
+def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
+    (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
+    (nocert : Bool := false) : IO Bool := do
+  IO.println ("∫ " ++ s ++ " dx")
+  let t0 ← IO.monoMsNow
+  let (lines, late) ← answerLines 0 s total anti limit quickOnly reference nocert
   for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush
-  return late || a223R.isNone || late236
+  return late
 
 partial def repl (timing total anti limit quickOnly reference nocert : Bool)
     (h : IO.FS.Stream) : IO Unit := do

@@ -66,7 +66,12 @@ def schanuelModules : List Name :=
     `RischTragerBronstein.Mixed.MuFreshReal257,
     -- (a228) the hypotheses RealBranch / ProdBranch / ExpInv / ExpHom / LogQ / LogLin proved in
     -- the field of the functions, and the deciders under them (through realizes_R, logQ_real)
-    `RischTragerBronstein.Mixed.HypRealModel228]
+    `RischTragerBronstein.Mixed.HypRealModel228,
+    -- (a274) dep_real / depDecide_real: a decision on the rewritten dependent nodes transferred
+    -- to the input function through uok_real
+    `RischTragerBronstein.Mixed.DepRealModel274,
+    -- (a277) fsRun_real / fsDecide_real / fsDecide_posAt / fsDecide_pt through realizes_R
+    `RischTragerBronstein.Mixed.FunSemReal277]
 
 def nameEndsWith (n : Name) (s : String) : Bool :=
   let t := n.toString
