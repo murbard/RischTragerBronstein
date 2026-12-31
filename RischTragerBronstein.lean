@@ -2793,6 +2793,11 @@ import RischTragerBronstein.Mixed.CompleteXH
 import RischTragerBronstein.Mixed.CompleteXT
 import RischTragerBronstein.Mixed.CompleteXV
 import RischTragerBronstein.Mixed.CompleteXZ
+import RischTragerBronstein.Mixed.CompleteB250
+import RischTragerBronstein.Mixed.CompleteQ250
+import RischTragerBronstein.Mixed.CompleteT250
+import RischTragerBronstein.Mixed.CompleteZ250
+import RischTragerBronstein.Mixed.CompleteU280
 import RischTragerBronstein.Mixed.FrontIntegrateLog
 import RischTragerBronstein.Mixed.MTKAlg
 import RischTragerBronstein.Mixed.MTKAlgG

@@ -5,6 +5,7 @@ import RischTragerBronstein.Mixed.CompleteX
 import RischTragerBronstein.Mixed.CompleteNX
 import RischTragerBronstein.Mixed.CompleteXY
 import RischTragerBronstein.Mixed.CompleteXZ
+import RischTragerBronstein.Mixed.CompleteZ250
 import RischTragerBronstein.CLI.Where202
 import RischTragerBronstein.CLI.EC215
 
@@ -43,6 +44,32 @@ outside the classes above:
 * `W_exp`: `<e> where <A(y)> + exp(x) <B(y)> = 0`, the coefficients read as the tool does
   (`PE.a179YC`, `PE.a197Lin`), the integrand an expression in `x`, `y`, `exp(j x)`
   (`peToEEx`), `CW.clsExp N M e`.
+
+(a250) `clseval --z "<formula>"` prints the classes added by `ProblemZ.cls`
+(`Mixed/CompleteZ250.lean`), each on the reading on which the tool runs the route:
+
+* `Z_nq`: `clsNQ` on `PE.toUE` (a root over a conic read in its value, then `clsW`);
+* `Z_akz`, `Z_akc`, `Z_mob`, `Z_eig`, `Z_hexp`: `clsAKZ`, `clsAKC`, `clsMob`, `clsEigSum`,
+  `clsHexp` on `PE.toUE`;
+* `Z_lam`: `clsLam` on the reading of a154 (`lcRw`, `cbRw`: the constant logarithms over one
+  base; the first candidate that passes the tool's guards);
+* `Z_tq`, `Z_astq`, `Z_asmore`, `Z_tl`: `clsTQR`, `clsAsTq`, `clsAsMore`, `clsTLR` on
+  `PE.trigNestUE` (sines and cosines read through `exp(i a)` at every depth);
+* `Z_np`: `clsNPR` on `PE.toUE` (towers of logarithms and arctangents);
+* `Z_trigN`: sines and cosines of several arguments, `(runTrigN (ofCls clsZ) bs e).isSome`
+  (`ProblemZ.trigA` with the arguments as parsed);
+* `Z_sf`: the same after `PE.sfRead` (constant summands of the arguments that are not rational
+  replaced by rationals, a constant factor split off: `ProblemZ.trigA`).
+
+* `Z_trigD`: the same as `Z_trigN` after the normalization of dependent nodes (`trigDep`:
+  `ProblemZ.trigD`).
+
+* `Z_frac`, `Z_fracG`: fractional powers of a sine or a cosine (the reading of
+  `a184FracPowText`: `ProblemZ.frac`), of a hyperbolic or scaled pair (the reading of
+  `a199FracPowText`: `ProblemZ.fracG`).
+
+`clseval --runz "<formula>"` prints the value of `ProblemZ.run` on the first of these problems
+in the class.
 -/
 
 open RTB.CLI Uni Uni.CX Curves.MT.Front
@@ -441,8 +468,113 @@ def runSq (s : String) : IO Unit := do
     | none => IO.println "sq=none done=1"
   | .error _ => IO.println "kind=parse-error done=1"
 
+/-- (a250) The sines and cosines of several arguments read through `exp(i b)`. -/
+def trigNOf (p : PE) : Option (List UE × UTN) :=
+  let bk := trigBasesOf p.trigArgs
+  match bk.1.mapM PE.toUE, p.toUTN bk.2 with
+  | some bs, some e => some (bs, e)
+  | _, _ => none
+
+/-- (a250) The problems of `ProblemZ` beyond `ProblemW` read from a formula (no `where`), with
+the names of their flags: the readings on which the tool runs the routes. -/
+def problemsZ (p : PE) : List (String × Option ProblemZ) :=
+  let nq : Option ProblemZ :=
+    if p.trigArgsAll.isEmpty then
+      p.toUE.bind fun e ↦ if (nqFind e).isSome && clsNQ e then some (.uni e) else none
+    else none
+  let tw (c : UE → Bool) : Option ProblemZ :=
+    p.trigNestUE.bind fun e ↦ if c e then some (.uni e) else none
+  let tn : Option ProblemZ :=
+    if p.trigArgs.isEmpty then none
+    else (trigNOf p).map fun be ↦ ProblemZ.trigA be.1 be.2
+  let td : Option ProblemZ :=
+    if p.trigArgs.isEmpty then none
+    else (trigNOf p).map fun be ↦ ProblemZ.trigD be.1 be.2
+  let qsOf (te : Uni.TE) (b : Bool) : List ℕ :=
+    (1 :: te.nodes.filterMap fun (n : Uni.TE) ↦
+      match n with
+      | .root k m => if 2 ≤ k && m == Uni.TE.vAtom b then some k else none
+      | _ => none).eraseDups
+  -- the reading of `a184FracPowText`
+  let fr : Option ProblemZ := do
+    if p.trigArgs.isEmpty || !p.expArgs.isEmpty || !p.logArgs.isEmpty || !p.atanArgs.isEmpty then
+      none
+    if !p.radicands.any (fun (r : ℕ × PE) ↦ !r.2.trigArgs.isEmpty) then none
+    let ts ← p.trigArgs.mapM PE.polyArgC?
+    let bT0 ← polyBase ts
+    let bT := CPoly.trim bT0
+    if bT.length != 2 then none
+    let a := bT.getD 1 0
+    if a == 0 then none
+    let te ← p.a171ToTE bT
+    let cands : List (Bool × ℕ) :=
+      ((qsOf te false).map fun (q : ℕ) ↦ (false, q)) ++ (qsOf te true).map fun (q : ℕ) ↦ (true, q)
+    cands.findSome? fun (bq : Bool × ℕ) ↦
+      let q := ProblemZ.frac bq.1 bq.2 a te
+      if q.cls then some q else none
+  -- the reading of `a199FracPowText`
+  let frG : Option ProblemZ := do
+    let R ← (a199HypRead p).orElse fun _ ↦ a199ScRead p
+    if !a199Guard p (a199TEtoPE R.sP R.cP R.te) R.sP R.cP then none
+    let cands : List (Bool × ℕ) :=
+      ((qsOf R.te true).map fun (q : ℕ) ↦ (true, q)) ++
+        (qsOf R.te false).map fun (q : ℕ) ↦ (false, q)
+    cands.findSome? fun (bq : Bool × ℕ) ↦
+      let q := ProblemZ.fracG R.c R.μ bq.1 bq.2 R.a R.te
+      if q.cls then some q else none
+  let sf : Option ProblemZ :=
+    p.sfRead.bind fun r ↦ (trigNOf r.2.2).map fun be ↦ ProblemZ.trigA be.1 be.2
+  let np : Option ProblemZ :=
+    if p.trigArgs.isEmpty then
+      p.toUE.bind fun e ↦ if npGate e && clsNPR e then some (.uni e) else none
+    else none
+  let ur (c : UE → Bool) : Option ProblemZ :=
+    if p.trigArgsAll.isEmpty then p.toUE.bind fun e ↦ if c e then some (.uni e) else none
+    else none
+  let lam : Option ProblemZ :=
+    if p.trigArgsAll.isEmpty then
+      p.toUE.bind fun ue ↦
+        let e1 := lcRw ue
+        (a154Base (a154CLogs e1)).bind fun b ↦
+          ([cbRw b e1, cbRw b ue].find? fun c ↦
+            (a154CLogs c).all (fun (q : ℚ) ↦ decide (0 < q)) && ueGuard p c && clsLam c).map
+            ProblemZ.uni
+    else none
+  [("Z_nq", nq), ("Z_lam", lam), ("Z_akz", ur clsAKZ), ("Z_akc", ur clsAKC), ("Z_mob", ur clsMob),
+    ("Z_eig", ur clsEigSum), ("Z_hexp", ur clsHexp), ("Z_tq", tw clsTQR),
+    ("Z_astq", tw clsAsTq), ("Z_asmore", tw clsAsMore), ("Z_tl", tw clsTLR), ("Z_np", np),
+    ("Z_trigN", tn), ("Z_sf", sf), ("Z_trigD", td), ("Z_frac", fr), ("Z_fracG", frG)]
+
+
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["--z", s] =>
+    -- (a250) the classes of `ProblemZ` beyond `ProblemW`
+    match parse s with
+    | .ok p =>
+      for (n, q) in problemsZ p do
+        match q with
+        | some q => put n q.cls
+        | none => put n false
+      IO.println "done=1"
+    | .error _ => IO.println "kind=parse-error done=1"
+    return 0
+  | ["--runz", s] =>
+    -- (a250) the value of the total decision `ProblemZ.run` on the first problem in the class
+    match parse s with
+    | .ok p =>
+      match (problemsZ p).findSome? fun nq ↦ nq.2.bind fun q ↦
+          if q.cls then some (nq.1, q) else none with
+      | some (n, q) =>
+        IO.print s!"cls=1 by={n} "
+        (← IO.getStdout).flush
+        match q.run with
+        | some true => IO.println "run=E done=1"
+        | some false => IO.println "run=N done=1"
+        | none => IO.println "run=none done=1"
+      | none => IO.println "cls=0 done=1"
+    | .error _ => IO.println "kind=parse-error done=1"
+    return 0
   | ["--sq", s] =>
     runSq s
     return 0
