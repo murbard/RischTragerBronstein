@@ -66,13 +66,25 @@ def a290Size : UE → ℕ
 def a290Pts : List ℚ :=
   [1 / 2, 1 / 3, 2, 3 / 2, 1 / 5, 3, 1 / 10, 5, -1 / 2, -2, 9 / 10, 1 / 100]
 
+/-- (a292) The candidate points for nested exponentials of depth 2 and 3: small arguments, where
+the rational enclosures of `exp(exp(…))` stay small (the tool's cost, no part of a theorem). -/
+def a292PtsDeep : List ℚ :=
+  [-1 / 2, 1 / 10, -2, 1 / 100, 1 / 5, 1 / 3, 1 / 2]
+
+/-- The candidate points for the typed expression `a` and the reading `b`: by the depth of the
+nested exponentials (above depth 3: none). -/
+def a290Cands (a : UET) (b : UE) : List ℚ :=
+  if a290Depth a.toUE ≤ 1 ∧ a290Depth b ≤ 1 then a290Pts
+  else if a290Depth a.toUE ≤ 3 ∧ a290Depth b ≤ 3 then a292PtsDeep
+  else []
+
 /-- **The search for a point** at which the reading `b` is proved to be the function of the typed
 expression `a`: the reading has no logarithm of a constant, `Uni.R290.rd` passes between the
-input read through Euler's formulas and `b`, both are good (`Uni.HR.goodW`). -/
+input read through Euler's formulas and `b`, both are good (`Uni.HR.goodW`). (a292) Nested
+exponentials of depth 2 and 3 are tried at the points `a292PtsDeep`. -/
 def a290Point (a : UET) (b : UE) : Option ℚ :=
-  if R290.noCLog b && decide (a290Depth a.toUE ≤ 1) && decide (a290Depth b ≤ 1) &&
-      decide (a290Size b ≤ 4000) then
-    a290Pts.find? fun t ↦ R290.rd t a.toUE b && goodW t a.toUE && goodW t b
+  if R290.noCLog b && decide (a290Size b ≤ 4000) then
+    (a290Cands a b).find? fun t ↦ R290.rd t a.toUE b && goodW t a.toUE && goodW t b
   else none
 
 /-- **What a value of `a290Point` proves** (`Uni.R290.read_real`): for a decider `D` proved
@@ -89,7 +101,7 @@ theorem a290Point_spec {D : UE → Option Bool} (hD : UOK D) {a : UET} {b : UE} 
   simp only [Bool.and_eq_true] at hc
   have h' := List.find?_some hp
   simp only [Bool.and_eq_true] at h'
-  exact R290.read_real hD h h'.1.1 (goodW_spec _ h'.1.2) (goodW_spec _ h'.2) hc.1.1.1
+  exact R290.read_real hD h h'.1.1 (goodW_spec _ h'.1.2) (goodW_spec _ h'.2) hc.1
 
 /-- **`Uni.uRun0 c` is a decider proved `UOK`** (`Uni.uRun0_spec`), for every certificate. -/
 theorem a290_uRun0_ok (c : UCert0) : UOK (uRun0 c) :=

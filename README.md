@@ -7170,6 +7170,47 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 17 (a292; 2027-01-01).** The delivery below is in the tree. Checks on the merged tree,
+Mac mini, 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict change against the
+round-16 baselines; default 2625 s, `--total` 2762 s, `--ref` 1572 s, `--nocert` 1531 s (two agent sessions
+were running on the same machine, so these are upper bounds), slowest answer 6.9 s. Grades, default mode:
+E: A 2070, B 393, C 151, D 537; N: A 2669, C 198, D 513. `--total` E: A 2061, B 366, C 153, D 571; N: A 2609,
+C 203, D 568. `--ref` E: A 544, B 1784, C 228, D 595; N: A 2665, C 223, D 492. `--nocert` E: A 547, B 1752,
+C 228, D 624; N: A 2645, C 223, D 512. Soundness file 586 inputs, wrong 0, crashes 0 in the four modes;
+proposal-only 18 of 18; formal-domain file 98 ok, 37 refused, wrong 0 in the four modes. `#print axioms` of `W292.chkC_spec`, `frontEx_typed`, `frontDrvB_typed`,
+`Uni.CT292.curve_typed`, `radDecide_typed`, `a292Rad_spec`, `a292ChkM_spec`, `A292D.ok`: the standard three.
+Grades lower than the baseline in this run (not re-run, so either variation between runs or a regression):
+default `exp(x)/(exp(2x)+sin(2x))` A to D and `(5*x^2 + 3*x + 2)/(x^3*sqrt(1 - 7*x)*sqrt(7*x + 1))` A to B;
+`--total` `exp(sqrt(x))*sqrt(x)` A to D, `root(x^2*(x+1)^3, 6)^3 + root(x^2*(x+1)^3, 6)^2` B to D and one
+long trigonometric product A to D. **Caution on grade A:** an audit of the grader in progress (a291) models
+a large overstatement of grade A (default mode E 1949 to 1733 and N 2587 to 1369 on the round-16 tree); the
+grade A counts above are those of the unaudited grader.
+
+**a292 — `where` expansions, curve readings and deep trigonometric readings, by proof.** The curve front
+ends over a tower (`frontEx`, `frontNK219`/`frontNK241`, `frontDrvB`) take the curve and the integrand of a
+`where` input as coefficients of the powers of `y`; the command line computed those lists by unverified
+code and said so (`tag:where-expansion`, 140 answers). The expansion is now defined on expressions and
+proved (`Mixed/WhereExp292.lean`: `Curves.MT.Front.W292.chkC_spec`, `chkM_spec`; `frontEx_typed`,
+`frontNK219_typed`, `frontNK241_typed`, `frontDrvB_typed`), the call sites compare their lists with it, and
+the answer states the theorem for the input as parsed: for every root `y` of the typed equation at which
+no typed denominator containing `y` vanishes. All 140 answers pass (123 E and 17 N, now grade A). The
+readings of a polynomial curve as a radical (`radCurveParts`), in the variable `y` (`swapCurveParts`) and of
+`log x = Q(y)` (`a202LogSwapText`) said that the decision holds on the curve *when* the decider that
+answered is correct; now the verified function `Uni.radDecideD` / `swapDecideD` / `LS202.lsDecideD` of a
+decider named in `RTB.CLI.A292D` (`uDecideORX`, `uDecideS`, `uDecideEigSum`, `uDecideEigRed`, `uDecideEigMix`;
+`A292D.ok`) is run again, the typed equation is checked against the curve by an exact zero test
+(`Uni.CT292.curve_typed`, `lsChk`), and `[reading proved: …]` is printed only when the value is the printed
+verdict (`a292Rad_spec`, `a292Swap_spec`, `a292Ls_spec`; 48 answers). The point search of a290 now also
+tries small points for nested exponentials of depth 2 and 3 (32 answers; theorem unchanged). Default mode,
+6531 vectors: grade D 1262 → 1049 (E 670 → 537, N 592 → 512), grade A 4541 → 4742; `--total` 1357 → 1138,
+`--ref` 1300 → 1089, `--nocert` 1349 → 1138; no status or verdict change in the four modes, soundness file
+wrong 0, crashes 0. The grader is unchanged. Cost: the named decider of a curve reading runs twice
+(slowest answer 7.0 s, was 3.5 s). **Not done:** `numeric` (134) and `tag:sum-own-fields` (97) are untouched
+— for the sums the theorem exists (`Uni.ES.exactSplit_ok`) but the route assembles printed verdicts;
+`tag:decider-assumed-correct` remains on 122 answers (the `u = y` readings of EC215/EC197, product-of-roots
+readings, deciders outside `A292D`), `tag:read-expression` on 141 (`sfDecide`, constants needing Schanuel);
+the known defects of the round-16 merge are not repaired.
+
 **Merged in round 16 (a286, a289, a290; 2027-01-01).** The three deliveries below are in the tree; each was
 tested alone by its agent, and together only by this run. Merged run (Mac mini, idle, 6531 vectors): wrong 0,
 timeout 0, no answer 0 in the four modes, no status or verdict change against the previous baselines and no

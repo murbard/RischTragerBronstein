@@ -2,6 +2,7 @@ import RischTragerBronstein.Computable.RealSign
 import RischTragerBronstein.CLI.Verdict259
 import RischTragerBronstein.CLI.Grade273
 import RischTragerBronstein.CLI.Read290
+import RischTragerBronstein.CLI.Curve292
 import RischTragerBronstein.CLI.Tower285
 import RischTragerBronstein.CLI.TowerRad285
 import RischTragerBronstein.CLI.TowerRad287
@@ -22873,6 +22874,54 @@ def a272CurveHolds (thm : String) : String :=
     "other hypothesis on the nodes; a decision under a stated reading or hypothesis holds " ++
     "on the curve under it only)"
 
+/-- (a292) The two sides of the typed equation of a `where` input, as expressions in `x` and
+the curve variable `y` (`PE.toEExy`, structural). -/
+def a292Sides (s : String) : Option (EE × EE) :=
+  match s.splitOn " where " with
+  | [_, cs] =>
+    match cs.splitOn "=" with
+    | [ls, rs] =>
+      match parseXY ls, parseXY rs with
+      | .ok pl, .ok pr => do
+        let l ← pl.toEExy
+        let r ← pr.toEExy
+        pure (l, r)
+      | _, _ => none
+    | _ => none
+  | _ => none
+
+/-- (a292) The decider of the reference chain that the tag of the answer `r` names, for the
+expression `pe'` handed to `refTextE` (a proposal: the verified function of that decider is
+run again and compared with the verdict, `a292CurveLine`). -/
+def a292Which (pe' : PE) (r : List String) : Option A292D :=
+  if r.any (fun (l : String) ↦ l.startsWith
+      "[certified decision: the value of uDecideORX on the parsed expression") then some .orx
+  else if r.any (fun (l : String) ↦ l.startsWith
+      "[certified decision: the value of Uni.uDecideEigSum on the parsed expression") then
+    some .eigSum
+  else if r.any (fun (l : String) ↦ l.startsWith
+      "[certified decision: the value of uDecideS on the parsed expression, the tool's") then
+    some (.us (uSearch pe'))
+  else if r.any (fun (l : String) ↦ l.startsWith
+      "[certified decision: the value of uDecideS on the parsed expression without") then
+    some (.us fun _ _ ↦ none)
+  else none
+
+/-- (a292) **The line `[reading proved: …]` of a curve reading**: when the typed sides `eq` are
+known, the tag of `r` names a decider of `A292D`, and the verified function `run` of that decider
+(`a292Rad`, `a292Swap`: `Uni.radDecideD`, `Uni.swapDecideD` guarded by the check of the typed
+equation) gives the verdict printed in `r`. `none` otherwise: the reading keeps its note. -/
+def a292CurveLine (eq : Option (EE × EE)) (pe' : PE) (r : List String)
+    (run : A292D → EE → EE → ℚ → Option Bool) (fn thm : String) : Option String :=
+  -- (`A292D` lives in `Type 1`: no `do` over it)
+  match eq, a292Which pe' r, a292Verdict r with
+  | some (Lh, Rh), some d, some b =>
+    match a292Lead Lh Rh with
+    | some c =>
+      if run d Lh Rh c == some b then some (a292Proved fn thm d.name "x and y") else none
+    | none => none
+  | _, _, _ => none
+
 /-- **A curve `(y + s(x))ⁿ = p(x)`** (a radical curve; `y² + b(x) y = c(x)` after completing the
 square; any curve whose Tschirnhaus shift is a binomial): the integrand read with
 `y = root(p, n) + t`, `t = −s`, and that expression decided by the reference function
@@ -22885,7 +22934,8 @@ differential field generated over its constants by `x` and a root `y` of `F(x, �
 checked to be the reading itself. `none` when the input is not of this form or the reference
 function gives no decision. -/
 def radCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true)
-    (cert : Bool := true) (bud : Option A161Bud := none) : Option (List String) :=
+    (cert : Bool := true) (bud : Option A161Bud := none) (eq : Option (EE × EE) := none) :
+    Option (List String) :=
     match (Uni.radFind Fq).filter fun r ↦ !a272RadRed r.1 r.2.2 with
     | some (n, sh, p) =>
       let pP := PE.ofPoly p
@@ -22914,7 +22964,14 @@ def radCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true
               "decision below is the decision for this expression: " ++ a272CurveHolds
               "radDecideD_spec" ++ ")"
             if r.any (fun l ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
-              some (hd :: r)
+              -- (a292) the verified function of the decider named by the tag, run again on
+              -- the curve with the typed equation checked: the reading proved
+              match a292CurveLine eq pe' r
+                  (fun (d : A292D) (Lh Rh : EE) (c : ℚ) ↦ a292Rad d Fq n aU bU e Lh Rh c)
+                  "Uni.radDecideD" ("RTB.CLI.a292Rad_spec: Uni.CT292.radDecide_typed, " ++
+                  "Uni.radDecideD_spec, Uni.radRead_real") with
+              | some pl => some (s!"read as y = {σ.str}: the curve is {crv}" :: pl :: r)
+              | none => some (hd :: r)
             -- (a175) the refusal of the budgeted search, at once (the curve is this radical
             -- curve: the other curve front ends would run the same search without the budget)
             else if bud.isSome &&
@@ -22930,7 +22987,7 @@ def radCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true
 def radCurveText (s : String) (search : Bool := true) (cert : Bool := true)
     (bud : Option A161Bud := none) : Option (List String) :=
   match whereParts s with
-  | some (pe, Fq, e) => radCurveParts pe Fq e search cert bud
+  | some (pe, Fq, e) => radCurveParts pe Fq e search cert bud (a292Sides s)
   | none => none
 
 /-- **A curve `c ((x + s(y))ᵐ − p(y))`** (`y³ − y = x²`, `y⁵ − 1 = x²`; a radical curve in `x`):
@@ -22944,7 +23001,7 @@ differential field generated over its constants by `x` and a root `y` of `F(x, �
 expression handed to `refTextE` is checked to be the reading itself. `none` when the input is
 not of this form or the reference function gives no decision. -/
 def swapCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true)
-    (cert : Bool := true) : Option (List String) :=
+    (cert : Bool := true) (eq : Option (EE × EE) := none) : Option (List String) :=
   match (Uni.swapFind Fq).filter fun r ↦ !a272RadRed r.1 r.2.2.2 with
   | some (m, c, sh, p) =>
     let t := CPoly.trim (CPoly.neg sh)
@@ -22972,6 +23029,17 @@ def swapCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := tru
         if ue = ue' then
           let r := refTextE (.ok pe') search cert
           if r.any (fun l ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
+            match a292CurveLine eq pe' r
+                (fun (d : A292D) (Lh Rh : EE) (c' : ℚ) ↦
+                  a292Swap d Fq m c aU bU a'U b'U e Lh Rh c')
+                "Uni.swapDecideD" ("RTB.CLI.a292Swap_spec: Uni.CT292.swapDecide_typed, " ++
+                "Uni.swapDecideD_spec, Uni.swapRead_real; the expression is dx/dy times the " ++
+                "integrand, for the derivation (dx/dy) d/dx") with
+            | some pl =>
+              some ((s!"read in the variable y (written x below), with x = {σ.str} and the " ++
+                s!"factor dx/dy = {φ.str}: the curve is {c} ((x + ({polyStr sh}))^{m} - " ++
+                s!"({polyStr p})) in y") :: pl :: r)
+            | none =>
             some ((s!"read in the variable y (written x below), with x = {σ.str} and the " ++
               s!"factor dx/dy = {φ.str}: the curve is {c} ((x + ({polyStr sh}))^{m} - " ++
               s!"({polyStr p})) in y (swapRead_real: every model of the curve realizes this " ++
@@ -22988,7 +23056,7 @@ def swapCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := tru
 def swapCurveText (s : String) (search : Bool := true) (cert : Bool := true) :
     Option (List String) :=
   match whereParts s with
-  | some (pe, Fq, e) => swapCurveParts pe Fq e search cert
+  | some (pe, Fq, e) => swapCurveParts pe Fq e search cert (a292Sides s)
   | none => none
 
 /-- The parts of `<integrand> where <F> = <G>` without the condition on the leading

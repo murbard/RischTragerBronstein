@@ -2862,3 +2862,7 @@ import RischTragerBronstein.Mixed.MTKStructQ
 import RischTragerBronstein.CLI.Robust286
 import RischTragerBronstein.Mixed.ReadReal290
 import RischTragerBronstein.CLI.Read290
+import RischTragerBronstein.Mixed.WhereExp292
+import RischTragerBronstein.CLI.Where292
+import RischTragerBronstein.Mixed.CurveTyped292
+import RischTragerBronstein.CLI.Curve292

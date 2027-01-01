@@ -1,4 +1,5 @@
 import RischTragerBronstein.CLI.NK193
+import RischTragerBronstein.CLI.Where292
 import RischTragerBronstein.Mixed.ExactRead223
 import RischTragerBronstein.Mixed.ExProp223
 
@@ -173,7 +174,8 @@ def a223ExactText (s : String) : Option (List String) := do
   if frontEx nkLine r.cs r.nu r.de logs ders then
     some [r.head, "elementary", s!"  antiderivative = {w.str}",
       "[certified: decision and antiderivative, the value true of the verified function " ++
-      "Curves.MT.Front.frontEx on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
+      "Curves.MT.Front.frontEx on the coefficients of the curve and of the integrand " ++
+      a292Ph (a292ChkC s r.cs r.nu r.de) "frontEx_typed" ++ "" ++
       "and on the antiderivative above (frontExLine_valid: the integrand is the derivative of " ++
       "the antiderivative above, sum c U'/U + (A/B)', for every root y of the curve in every " ++
       "differential field with the tower of x and the exponential or logarithm t of the " ++

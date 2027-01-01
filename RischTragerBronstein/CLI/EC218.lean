@@ -1,4 +1,5 @@
 import RischTragerBronstein.CLI.EC210
+import RischTragerBronstein.CLI.Where292
 import RischTragerBronstein.Mixed.DrvRead218
 import RischTragerBronstein.Mixed.FrontNKEW218
 
@@ -47,6 +48,7 @@ def a218DrvText (s : String) : Option (List String) := do
   let nuE ← (cl nd.1).mapM PE.toEE
   let deE ← (cl nd.2).mapM PE.toEE
   let (r, sd, nz) ← Curves.MT.Front.frontDrvB Curves.MT.Front.nkLine psE nuE deE
+  let wX := a292ChkM s psE nuE deE
   let rstr := s!"{a210QPoly r}/{a210QPoly sd}"
   let anti := match a218RatAnti rstr with
     | some a => [s!"  antiderivative = {a}  (the integral of R(u) du as printed by the " ++
@@ -57,7 +59,8 @@ def a218DrvText (s : String) : Option (List String) := do
   let cert :=
     if nz then
       "[certified decision: the value of the verified function Curves.MT.Front.frontDrvB " ++
-        "on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
+        "on the coefficients of the curve and of the integrand " ++
+        a292Ph wX "frontDrvB_typed" ++ "" ++
         "(frontDrvBLine_sound, drv_elemU: R proposed by drvFind and checked by drvChk, " ++
         "Nu s(y) = r(y) y' De modulo the curve with y' = dTheta(y), s != 0; the curve " ++
         "with its coefficients differentiated has no root in common with the curve, " ++
@@ -68,7 +71,8 @@ def a218DrvText (s : String) : Option (List String) := do
         "exponentials and logarithms of the input and y)]"
     else
       "[certified decision: the value of the verified function Curves.MT.Front.frontDrvB " ++
-        "on the coefficients of the curve and of the integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) " ++
+        "on the coefficients of the curve and of the integrand " ++
+        a292Ph wX "frontDrvB_typed_cond" ++ "" ++
         "(frontDrvBLine_cond, drv_elem: R proposed by drvFind and checked by drvChk, " ++
         "Nu s(y) = r(y) y' De modulo the curve with y' = dTheta(y), s != 0; then " ++
         "R(y) y' has an elementary integral, by the change of derivation (1/y') d/dx and " ++

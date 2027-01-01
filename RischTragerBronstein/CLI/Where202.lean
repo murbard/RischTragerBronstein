@@ -110,6 +110,24 @@ def a202LogSwapText (s : String) (search : Bool := true) (cert : Bool := true)
         let r := a232TowerAnti pe' r
         let Qs := polyStr Q
         let dQs := polyStr (CPoly.trim (CPoly.deriv Q))
+        -- (a292) `Uni.LS202.lsDecideD` of the decider named by the tag, run again with the
+        -- typed equation checked (`a292Ls`, `a292Ls_spec`): the reading proved
+        let pl292 : Option String :=
+          match pl.a202EE, pr.a202EE, a292Which pe' r, a292Verdict r with
+          | some Lh, some Rh, some d, some b =>
+            if a292Ls d Q e Lh Rh == some b then
+              some (a292Proved "Uni.LS202.lsDecideD" ("RTB.CLI.a292Ls_spec: " ++
+                "Uni.CT292.lsDecide_typed, Uni.LS202.lsDecideD_spec; the expression is " ++
+                "dx/dy times the integrand, for the derivation (dx/dy) d/dx, log x valued " ++
+                "by a logarithm of x") d.name "x, a logarithm of x and y")
+            else none
+          | _, _, _, _ => none
+        match pl292 with
+        | some l292 =>
+          pure ((s!"read in the variable y (written x below): the curve is log(x) = {Qs} " ++
+            s!"in y, so x = exp({Qs}) and dx/dy = exp({Qs})*({dQs}); the integrand times " ++
+            "dx/dy") :: l292 :: r)
+        | none =>
         pure ((s!"read in the variable y (written x below): the curve is log(x) = {Qs} in y, " ++
           s!"so x = exp({Qs}) and dx/dy = exp({Qs})*({dQs}); the integrand times dx/dy " ++
           "(Uni.LS202.lsDecideD_spec: for the derivation (dx/dy) d/dx, y has derivative 1 " ++
@@ -157,13 +175,27 @@ def a202RadEigText (s : String) : Option (List String) := do
     "integrand; the decision below holds on the curve by Uni.radDecideD_spec, the decider " ++
     "being correct for every realization: Uni.uDecideEigRed_correct, " ++
     "Uni.uDecideEigMix_correct)"
+  -- (a292) the typed equation checked against the curve (`a292Rad`, `a292Rad_spec`): the
+  -- reading proved when the verified function gives the verdict printed
+  let fix292 : A292D → List String → List String := fun (d : A292D) (r : List String) ↦
+    match (do
+      let (Lh, Rh) ← a292Sides s
+      let c ← a292Lead Lh Rh
+      let b ← a292Verdict r
+      if a292Rad d Fq n aU none e Lh Rh c == some b then
+        some (a292Proved "Uni.radDecideD" ("RTB.CLI.a292Rad_spec: " ++
+          "Uni.CT292.radDecide_typed, Uni.radDecideD_spec, Uni.radRead_real") d.name "x and y")
+      else none : Option String) with
+    | some l292 =>
+      s!"read as y = {(PE.root n pP).str}: the curve is y^{n} = {polyStr p}" :: l292 :: r
+    | none => hd :: r
   match Uni.radDecideD Uni.uDecideEigRed Fq n aU none e with
   | some _ =>
     let r ← a193EigRedOne ue
-    pure (hd :: r)
+    pure (fix292 .eigRed r)
   | none =>
     let b ← Uni.radDecideD (Uni.uDecideEigMix 6) Fq n aU none e
-    pure [hd, s!"integrand = {(ueToPE ue).str}", if b then "elementary" else "not elementary",
+    pure <| fix292 (.eigMix 6) [s!"integrand = {(ueToPE ue).str}", if b then "elementary" else "not elementary",
       "[certified decision: the value of Uni.radDecideD (Uni.uDecideEigMix 6) on the curve " ++
       "and the integrand (Uni.radDecideD_spec, Uni.uDecideEigMix_correct): the summands " ++
       "grouped by the gcd of the exponent of the radical and its order, the classes decided " ++

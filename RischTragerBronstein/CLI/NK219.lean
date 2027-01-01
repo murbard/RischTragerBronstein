@@ -1,4 +1,5 @@
 import RischTragerBronstein.CLI.NK193
+import RischTragerBronstein.CLI.Where292
 import RischTragerBronstein.Mixed.FrontNKRes219
 import RischTragerBronstein.Mixed.FrontNK241
 
@@ -76,6 +77,8 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
             "] and [" ++ ", ".intercalate (de.map PE.str) ++ "]"
           match ps.mapM PE.toEE, nu.mapM PE.toEE, de.mapM PE.toEE with
           | some psE, some nuE, some deE =>
+            -- (`a219NKText` renames `frontNK219` to `frontNK241` in these lines when `lim`)
+            let wX := a292Ph (a292ChkM s psE nuE deE) "frontNK219_typed"
             match (if lim then frontNK241 nkLine psE nuE deE 3
               else frontNK219 nkLine psE nuE deE 3) with
             | .ans o =>
@@ -85,7 +88,7 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
                   (rest.map fun (l : String) ↦ "  " ++ l.replace "theta" "y") ++
                   ["[certified: decision and antiderivative, the verified function " ++
                   "Curves.MT.Front.frontNK219 on the coefficients of the curve and of the " ++
-                  "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNK219Line_sound: for every root y of the curve in " ++
+                  "integrand " ++ wX ++ "(frontNK219Line_sound: for every root y of the curve in " ++
                   "every differential field generated over its constants by x, the logarithms " ++
                   "and y; frontNK219Line_valid: the integrand is tau + (sum Y_k y^k)' + " ++
                   "sum c U'/U + sum (Wn/Wd)', tau the trace part with the antiderivative " ++
@@ -99,7 +102,7 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
                 some [head, "not elementary",
                   "[certified decision: the value of the verified function " ++
                   "Curves.MT.Front.frontNK219 on the coefficients of the curve and of the " ++
-                  "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNK219Line_sound: for every root y of the curve in " ++
+                  "integrand " ++ wX ++ "(frontNK219Line_sound: for every root y of the curve in " ++
                   "every differential field generated over its constants by x, the logarithms " ++
                   "and exponentials and y; a single place at infinity over the top generator, " ++
                   "nkShape; either the integrand minus the logarithmic and polar parts " ++
@@ -113,7 +116,7 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
               some [head, "not elementary",
                 "[certified decision: the value res of the verified function " ++
                 "Curves.MT.Front.frontNK219 on the coefficients of the curve and of the " ++
-                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNK219Line_sound: for every root y of the curve in " ++
+                "integrand " ++ wX ++ "(frontNK219Line_sound: for every root y of the curve in " ++
                 "every differential field generated over its constants by x, the logarithms " ++
                 "and exponentials and y; a single place at infinity over the top generator t, " ++
                 "nkShape; the integrand reduced modulo the curve by unverified code, checked " ++
@@ -127,7 +130,7 @@ def a219NKTextL (s : String) (lim : Bool) : Option (List String) :=
               some [head, "not elementary",
                 "[certified decision: the value resH of the verified function " ++
                 "Curves.MT.Front.frontNK219 on the coefficients of the curve and of the " ++
-                "integrand as the tool expands them from the typed input (the expansion in powers of y is not proved) (frontNK219Line_sound: for every root y of the curve in " ++
+                "integrand " ++ wX ++ "(frontNK219Line_sound: for every root y of the curve in " ++
                 "every differential field generated over its constants by x, the logarithms " ++
                 "and exponentials and y; a single place at infinity over the top generator t, " ++
                 "nkShape; Hermite reduction on the curve: a polynomial W in y with " ++
