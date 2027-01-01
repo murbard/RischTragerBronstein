@@ -7170,6 +7170,66 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 17, second merge (a291, a293; 2027-01-01): grade A audited and corrected downwards.**
+The grade A counts of every earlier paragraph of this file are overstated: an audit of the grader (a291)
+found that about a third of the answers graded A rest on a proved decider applied to an expression the tool
+rewrote by unverified code (arguments of `exp`, `sin`, `cos` as integer multiples of a computed base), with
+no theorem relating it to the typed input. The grader now lowers them (`CLI/Grade291.lean`, `a291Lower_le`:
+it can only lower). Checks on the merged tree, Mac mini, 6531 vectors: four modes ok 6531, wrong 0,
+timeout 0, no answer 0, no verdict change against the previous baselines. Grades, default mode:
+E: A 1841, B 270, C 119, D 921; N: A 1431, C 134, D 1815 (grade A 3272 of 6531, 50 %; D 2736, 42 %).
+`--total` E: A 1801, B 270, C 121, D 959; N: A 1367, C 139, D 1874. `--ref` E: A 368, B 1042, C 189, D 1552;
+N: A 1364, C 155, D 1861. `--nocert` E: A 371, B 997, C 189, D 1594; N: A 1344, C 155, D 1881. Times (two
+agent sessions were running on the machine, so upper bounds): default 3150 s, `--total` 3292 s, `--ref`
+1683 s, `--nocert` 1641 s; slowest answer 8.7 s in default mode and 14.2 s in `--total`
+(`1/(x + 2)/(y + 1) where y**2 = 3*x**4 + 2*x**2 - x + 3`, 6.9 s in the previous run; not re-timed on an
+idle machine). Soundness file 586 inputs, wrong 0, crashes 0 in the four modes; proposal-only 18 of 18;
+formal-domain file 98 ok, 37 refused, wrong 0 in the four modes. `#print axioms` of `a291Lower_le`,
+`a291Close_spec`, `Uni.Mob293.mobRat_anti`, `mobRat_anti_red`, `Uni.Cheb293.chebRat_anti`,
+`chebRat_anti_red`: the standard three.
+
+**Merged in round 17 (a291): grade A audited, the grader lowered where it claimed too much.**
+An adversarial audit of the answers graded A (the tag signatures of the four benchmark modes, the
+statements of the theorems cited, the code that emits each tag) found four places where the
+wording of the tags claims more than the chain from the typed text to the verdict supports. A
+last step, `a291Close` (`CLI/Grade291.lean`), lowers those answers; `a291Lower_le` proves that it
+never raises a grade. No answer, verdict or timing changes: the races and hooks still use
+`a273Grade`. (1) `gap:base-multiples`, grade D, about 1450 answers per mode: deciders proved
+correct are run on an expression in which the arguments of `exp`, `sin`, `cos` are integer
+multiples of a base, and the base and the multiples are computed by the tool (`polyBase`,
+`polyRatio`, `trigBasesOf`, `PE.toUP`, `toUTN`, `toTE`, …) with no theorem or proved checker
+back to the typed tree; the routes of a285, a287, a289, a290 prove exactly that step and keep
+their grade. (2) `anti-in-display-only`, grade B: a certified-antiderivative tag inside a display
+block counted as certified for the input (12 answers in default mode, 28 with `--total`).
+(3) `gap:curve-by-tool-arithmetic`, grade D: `kumDecide_spec … on the input tree` with the curve
+`y^n = P(x)` computed by `PE.rat?` (4 and 28). (4) `gap:value-not-proved`, grade D: a tag that
+says its value is not proved (3). Grade A in default mode goes from 4536 to 3076 answers
+(E 1949 → 1724, N 2587 → 1352, run-to-run variation of a few answers); what remains is either proved at a rational point on the typed
+tree, or a theorem over every realization applied to a constructor-by-constructor image of the
+typed tree (for the second kind no point is exhibited). Every answer lowered to D by a new reason
+prints an `[unverified reading: …]` line naming the gap. To win the grades back: call
+`a290ReadS p.toUET ue "<decider>_ok"` in the base-and-multiples routes, as `asNew` does. The
+baselines `tests/baseline*.txt` must be regenerated after this merge.
+
+**Antiderivatives by theorem for three routes (a293).** An answer "elementary" that had no
+certified antiderivative now gets one, in the four modes, when the parsed input is in one of
+three classes; none searches and none differentiates a candidate. (1) An expression in `x` and
+one radical `w = root((αx+β)/(γx+δ), k)`: the integrand is `(A/D)(w) w′` and
+`Uni.Mob293.mobRat_anti` gives `⟦e⟧ = (gn(w)/gd(w) + Q(w))′ + (r(w)/s(w)) w′` with
+`(gn, gd, Q, r, s) = CPoly.integrateRational A D`, `s` squarefree, `deg r < deg s`. (2) A
+Chebyshev binomial `c x^M (a + b xⁿ)^(R/q)` with one radical in `u = xⁿ`:
+`Uni.Cheb293.chebRat_anti`, the same with `w = x^g · root(a + b xⁿ, q)`. (3) An expression in
+`x`, `exp`, `log` with a certified tower: the total integrator `integrateTF`
+(`integrateTF_some_nat`), which `--ref` and `--nocert` did not run. For (1) and (2) the
+polynomials printed are those of a theorem: the fractions in lowest terms are accepted by the
+Boolean check `Uni.Mob293.redOK` (`mobRat_anti_red`, `chebRat_anti_red`); what is not proved is
+the writing of a polynomial and of `w` as text, and the line "sum over the roots a of s of
+(r)/(s′) log(w − a)" as a statement. For (3) the printing of the pieces (`ADW.render`) is not
+proved. On `tests/integrals.txt`: grade B 379 → 352 (default), 354 → 344 (`--total`),
+1766 → 1341 (`--ref`), 1735 → 1309 (`--nocert`); no verdict changes. `RTB_A293=0` switches it
+off. Most elementary answers without an antiderivative are untouched: about 120 other routes
+return only a Boolean.
+
 **Merged in round 17 (a292; 2027-01-01).** The delivery below is in the tree. Checks on the merged tree,
 Mac mini, 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict change against the
 round-16 baselines; default 2625 s, `--total` 2762 s, `--ref` 1572 s, `--nocert` 1531 s (two agent sessions

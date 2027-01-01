@@ -38,7 +38,9 @@ import RischTragerBronstein.CLI.Dep274
 import RischTragerBronstein.CLI.Rad253
 import RischTragerBronstein.CLI.EC253
 import RischTragerBronstein.CLI.Grade273
+import RischTragerBronstein.CLI.Grade291
 import RischTragerBronstein.CLI.TowerK288
+import RischTragerBronstein.CLI.Anti293
 import RischTragerBronstein.CLI.Robust286
 
 /-!
@@ -1837,14 +1839,26 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     else do
       let msTop := ((← IO.getEnv "RTB_MSTOP").bind String.toNat?).getD 17000
       a289Hook s (msTop - ((← IO.monoMsNow) - t0)) lines
-  let lines := a273Close lines
+  -- (a293) an answer "elementary" still without a certified antiderivative, the parsed input an
+  -- expression in `x` and one radical of a Moebius transformation of `x`, or a Chebyshev
+  -- binomial with one radical in `u = x^n`: the rational function of the reading integrated
+  -- by the library's rational integrator (`Uni.Mob293.mobRat_anti`,
+  -- `Uni.Cheb293.chebRat_anti`; appended at grade B, the answer replaced at grade C or D); or
+  -- in `x`, `exp`, `log` with a certified tower: the total integrator `integrateTF`
+  -- (`a293Line`, for at most `RTB_MS293` milliseconds; with `--nocert` printed without the
+  -- log-part proposal). In the four modes; not with `--witness`, `--quick`. Nothing is run on
+  -- an answer "elementary" of grade A; on an answer "not elementary" only the two class
+  -- tests, and a line says so if one applies (`a293Hook`, `CLI/Anti293.lean`)
+  let (lines, late293) ← if anti || quickOnly then pure (lines, false)
+    else a293Hook limit nocert s lines
+  let lines := a291Close lines
   -- (a273) a parse error: the exit status of the process is 2
   if lines.any fun (l : String) ↦ l.startsWith "parse error" then a273ParseErr.set true
   for l in lines do
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush
-  return late || late288 || late289
+  return late || late288 || late289 || late293
 
 partial def repl (timing total anti limit quickOnly reference nocert : Bool)
     (h : IO.FS.Stream) : IO Unit := do
