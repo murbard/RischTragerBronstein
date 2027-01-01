@@ -55,7 +55,10 @@ def a222ExactText (p : PE) : Option (List String) := do
       (Ls.map fun (l : ℚ × Uni.UE) ↦ "c = " ++ qStr l.1 ++ ", D = " ++ (ueToPE l.2).str)
   let rS := if R = Uni.UE.cst 0 then "" else "; R = " ++ (ueToPE R).str
   pure (rd ++ ["integrand = " ++ q.str ++ tr, "elementary",
-    "[certified decision: the value of Uni.NZ222.epDecideG on the read expression and the " ++
+    -- (a290) without a reading (`q == p`, no sine or cosine) the expression is `PE.toUE` of
+    -- the parse
+    "[certified decision: the value of Uni.NZ222.epDecideG on the " ++
+      (if q == p && q.trigArgsAll.isEmpty then "parsed" else "read") ++ " expression and the " ++
       "proposal (Uni.NZ222.epDecideG_ok, for every proposal): the proposal F = " ++
       (ueToPE F).str ++ lsS ++ rS ++
       " (Uni.EP222.cands, untrusted: the products of at most four factors of the " ++

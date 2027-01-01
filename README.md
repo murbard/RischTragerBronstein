@@ -7170,6 +7170,101 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 16 (a286, a289, a290; 2027-01-01).** The three deliveries below are in the tree; each was
+tested alone by its agent, and together only by this run. Merged run (Mac mini, idle, 6531 vectors): wrong 0,
+timeout 0, no answer 0 in the four modes, no status or verdict change against the previous baselines and no
+grade lower than there; default 2508 s, `--total` 2648 s, `--ref` 1551 s, `--nocert` 1508 s (4 to 5 % more than
+the previous merge), slowest 6.2 s. Grades printed by the tool, default mode, E: A 1951, B 379, C 151, D 670
+(previous merge: A 1217, B 271, C 143, D 1520); N: A 2590, C 198, D 592 (previous: A 2143, C 196, D 1041);
+`--total`, E: A 1940, B 354, C 153, D 704; N: A 2524, C 203, D 653; `--ref`, E: A 425, B 1769, C 228, D 729;
+N: A 2586, C 223, D 571; `--nocert`, E: A 428, B 1738, C 228, D 757; N: A 2565, C 223, D 592.
+`tests/soundness.txt`, now 586 inputs (56 new from a286): wrong 0, crashes 0 in the four modes (correct verdicts
+refused: 97 default, 108 `--total`, 111 in the two others — the size gate of a286 refuses more);
+`tests/formal-domain.txt` with `RTB_FORMAL278=1`: 98 ok, 37 refused, wrong 0 in four modes; proposal-only 18 of
+18. Checked in the merged tree: `Uni.R290.read_real`, `RTB.CLI.a290_exAnti_ok`, `a290_uRun0_ok`,
+`a289Cert_spec`, `a286Gate_noVerdict`, `a273Final_spec`, `a273Close_spec` depend on `propext`,
+`Classical.choice`, `Quot.sound` only. **Read the grade counts with these reservations.** (1) Much of the rise
+comes from the grader (`CLI/Grade273.lean`, changed by a290) now recognising notes that cite theorems which were
+already printed (e.g. `MTower.baseRat_logPart` for the logarithmic part of rational functions); that change has
+not been reviewed by anyone but its author. (2) a289 found that the grader counts a certified-antiderivative tag
+inside a display block, so some elementary answers are graded A on an antiderivative certified only under a
+reading; not fixed. (3) For N verdicts a289 proves no transfer theorem: a grade-D answer of a radical reading is
+replaced by the reference decision on the parsed input when the verdict is the same and its grade is better.
+An independent audit of the grade-A answers is the next piece of work. **Known defects of this merge, same
+verdicts:** `x^10*cos(1000000*x)` with `--total` answers at grade D where it had B (a286); four
+`cosh(sqrt(x))`/`sinh(sqrt(x))` vectors no longer print their antiderivative (a286); five `sqrt(log(x)^2+c)`
+answers are 4 s slower and two of them lost their antiderivative (a289); memory is not bounded
+(`exp(x)^10000/(exp(x)+1)` takes 3.9 GB before the 17 s stop). The stack-overflow defect named in "Merged in
+round 15" is closed by a286 as a refusal (size gate, and a child process whose abnormal end is reported as
+`no answer`), not by a repair of the power functions.
+
+### Robustness: size gate, whole-answer time limit, child process, deterministic grades (a286)
+
+Every input now ends in a verdict or a refusal. Before, inputs with a large exponent ratio
+(`exp(100000000*x)/(exp(x)+1)`, `sin(100000000*x)*cos(x)`) aborted with a stack overflow
+(return code 134), `sin(k*x)` with `k ≥ 25` and a few radical inputs took gigabytes, and some
+inputs printed nothing long after the 16 s limit. Four mechanisms, none of which can change a
+verdict:
+
+* **Size gate** (`CLI/Robust286.lean`, `a286Gate`), before any route, in every mode: refuses
+  `unsupported: (a286 size gate, before any route) …` when two exponents (or two arguments of
+  sines and cosines) are in a ratio over 10000 to their common measure, when `k` in `c^(k x)`
+  exceeds 10000, when the least common multiple of the radical indices exceeds 12000, when the
+  nesting exceeds 12, the tree 200000 nodes or the input 100000 characters. One exponential or
+  sine alone is not bounded (`exp(100000000*x)` and `sin(100000000*x)` are answered). The
+  bounds are environment variables (`RTB_RATIO286`, `RTB_TRIG286`, `RTB_ROOT286`,
+  `RTB_NEST286`, `RTB_NODES286`, `RTB_LEN286`; `RTB_GATE286=0` switches the gate off).
+  Proved: no line of such a refusal is a verdict line (`a286Gate_noVerdict`).
+* **Whole-answer limit**: the answer is awaited for 17 s (`RTB_MSTOP`), then
+  `no answer within the time limit (17 s for the whole answer; --no-limit removes it)`,
+  whichever thread ignores its own clock.
+* **Child process**: inputs with a four-digit number, over 300 characters, or near the gate's
+  bounds (about 1 % of the test vectors) are answered by a second process of `rtb`; if that
+  process is stopped by the system the answer is
+  `no answer: the computation was stopped by the system (return code …)` and `rtb` continues
+  (`RTB_CHILD286=never|always`).
+* **Grade-aware races**: where two routes race, an answer of grade D is held for at most
+  150 ms (`RTB_MS286`; 0 restores the old rule) and the other route's answer is taken when it
+  has the same verdict and a better grade. On the benchmark this raises the printed grade of
+  about 265 vectors in default mode and 315 with `--total`, at a cost of about 2 % in time.
+
+`rtb` also now always leaves by `exit` once its answers are printed: before, about one run in
+twenty of some inputs stayed alive after printing, waiting for an abandoned route.
+
+Limits: memory is not bounded (an input inside the gate can still take 1.7 GB before it is
+answered or stopped); an answer that takes about as long as one of the inner clocks (4 s) can
+still print grade A or D depending on load; `x^n*cos(k*x)` with `k > 24` is now answered at once
+by a route with an unproved reading (grade D) where it was grade B after 4 s and 6 GB.
+
+**Grades (a290).** Every rational-function answer of the test file now ends at grade A with its
+antiderivative (125 of 125 inputs typed as rational functions; 76 were D only because the grader did not know the
+`[logarithmic part: …]` note, whose theorem `MTower.baseRat_logPart` was already cited). The routes
+that read sines and cosines through `t = exp(i a)` and then run a decider proved `Uni.UOK` now prove
+that reading instead of sampling it: `Uni.R290.read_real` (`Mixed/ReadReal290.lean`, standard axioms
+only, no Schanuel) states that the answer is the decision for the function typed near a rational
+point `z0`, found by the structural checker `Uni.R290.rd` and rational enclosures
+(`RTB.CLI.a290Point_spec`); the tag names the point. The tree routes for one arctangent, two
+primitives, and a primitive with an exponential or with sines (`decidePrim`, `decide3`) are
+confirmed by `Uni.uRun0` on the printed integrand (`uRun0_spec`) with the same proved reading. The
+exact-antiderivative route cites the theorem that actually applies (`exAntiFindN_deriv`, was
+`exCheckN_hei`). In default mode grade D falls from 2566 to 1769 of 6531 answers and grade A rises
+from 3355 to 4136; no verdict changes. What remains at D is listed per reason in
+`notes` (radical readings `simpRad`/`primRadAnti`/`a216MonoPre`, `where`-expansions, curve
+readings, constants needing Schanuel, sums decided part by part).
+
+**a289 — radical routes certified on the typed function.** The candidates of the one-radical routes
+(curve `y^n = a(x)`, a radical over `exp` or `log`, `log`/`atan` over a square root) are now re-checked by
+`a289Cert` (`CLI/Rad289.lean`; `a289Cert_spec`, the statement of `GenAnti.R287.cert_real287`): near a
+rational point the typed expression, with principal branches and positive radicands, is the tower element,
+is the derivative of the candidate, and its germ has an elementary integral. When the check passes the answer
+names that theorem and the simpRad reading is not needed; when it fails nothing changes. An answer still
+graded D for a radical reading (simpRad, a216MonoPre, primRadAnti, rad1_elementary) is replaced by the
+decision of the reference routes on the parsed input when that has the same verdict and a better grade
+(`a289Hook`, at most 2 s, `RTB_A289=0` to switch off). Default mode, 6531 vectors: E grade A 1262 → 1521,
+D 1429 → 1113; N grade A 2184 → 2245, D 1000 → 937; no verdict changes. Not proved: the simpRad and
+a216MonoPre readings themselves, and no non-elementarity transfer theorem was added. Known defect: two
+inputs `sqrt(log(x)^2+1)…/x` lose their displayed antiderivative (the check takes 4 s there).
+
 **Merged in round 15, third merge (a287; 2027-01-01).** The delivery below is in the tree. Merged run (Mac
 mini, 6531 vectors, one other agent on the machine, load 3 to 5): wrong 0, timeout 0, no answer 0 in the four
 modes, no status or verdict change against the previous baselines; default 2416 s, `--total` 2574 s, `--ref`

@@ -1,9 +1,11 @@
 import RischTragerBronstein.Computable.RealSign
 import RischTragerBronstein.CLI.Verdict259
 import RischTragerBronstein.CLI.Grade273
+import RischTragerBronstein.CLI.Read290
 import RischTragerBronstein.CLI.Tower285
 import RischTragerBronstein.CLI.TowerRad285
 import RischTragerBronstein.CLI.TowerRad287
+import RischTragerBronstein.CLI.Rad289
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedBudget
 import RischTragerBronstein.Mixed.UnifiedConicPt
@@ -515,6 +517,18 @@ def PE.powMax282 : ℕ := 10000
 /-- (a282) The largest index of a radical read by the parser (`a^(p/q)` with `q` over the bound
 is refused: the index is carried to powers and degrees further on). -/
 def PE.rootMax282 : ℕ := 100000
+
+/-- (a286) The largest multiple `k` for which `sin(k a)`, `cos(k a)` are written out in `sin a`,
+`cos a` (`trigMul`: a tree of `2ᵏ` nodes, read in full by every consumer; `trigRF`, `meTrig`:
+`k` steps on rational functions of degree `2k`). At `k = 24` the tool answers `sin(24*x)` in 4 s
+with 1 GB; from `k = 25` to `30` on the same routes allocated more than 3 GB within 1.5 s and
+did not end (`sin(30*x)`, `tan(30*x)`, `exp(x)*sin(100*x)`). Above the bound the routes that
+expand do not apply (`none`); the routes that keep `sin(k a)` as it is are not concerned. -/
+def PE.trigMax286 : ℕ := 24
+
+/-- (a286) The largest power of the generator written out by the routes of `intMult`
+(`mePowZ`: a product of `k` factors). -/
+def PE.intMax286 : ℕ := 10000
 
 /-- (a282) The refusal of the parser for an exponent over the bounds, `none` when within. -/
 def PE.powBig282 (q : ℚ) : Option String :=
@@ -2349,13 +2363,15 @@ def PE.trigSubst (q0 : ℚ) (S C : PE) : PE → Option PE
   | .atan a => do pure (.atan (← PE.trigSubst q0 S C a))
   | .sin a => do
     let k := (← a.linCoeff?) / q0
-    if k.den ≠ 1 then none
+    -- (a286) not a multiple over `PE.trigMax286`
+    if k.den ≠ 1 ∨ k.num.natAbs > PE.trigMax286 then none
     else
       let s := (trigMul C S k.num.natAbs).2
       pure (if k.num < 0 then .neg s else s)
   | .cos a => do
     let k := (← a.linCoeff?) / q0
-    if k.den ≠ 1 then none else pure (trigMul C S k.num.natAbs).1
+    if k.den ≠ 1 ∨ k.num.natAbs > PE.trigMax286 then none
+    else pure (trigMul C S k.num.natAbs).1
 
 /-- Replace `tan(q x)`, `cot(q x)` (as parsed: `sin/cos`, `cos/sin`) by `W`, `1/W`; `none` if
 `sin`, `cos` or `x` occur in any other way. -/
@@ -2483,14 +2499,15 @@ def PE.toUT (q0 : ℚ) (S C : PE) : PE → Option (TP × TP)
     if u.1.all RF.isZ then none else pure (u.2, u.1)
   | .sin a => do
     let k := (← a.linCoeff?) / q0
-    if k.den ≠ 1 then none
+    -- (a286) not a multiple over `PE.trigMax286`
+    if k.den ≠ 1 ∨ k.num.natAbs > PE.trigMax286 then none
     else
       let pq ← (trigMul C S k.num.natAbs).2.rat?
       let r := RF.mk' pq.1 pq.2
       pure ([if k.num < 0 then r.neg else r], [RF.ofPoly [1]])
   | .cos a => do
     let k := (← a.linCoeff?) / q0
-    if k.den ≠ 1 then none
+    if k.den ≠ 1 ∨ k.num.natAbs > PE.trigMax286 then none
     else
       let pq ← (trigMul C S k.num.natAbs).1.rat?
       pure ([RF.mk' pq.1 pq.2], [RF.ofPoly [1]])
@@ -3060,6 +3077,10 @@ the routes decide): the line `uRun … on the integrand printed above` (`lineTot
 radicals were read, and the reading is stated (`radReadNote255`). -/
 def radReadMark255 (p0 p : PE) (rs : List Rd255) (ls : List String) : List String :=
   if p == p0 then ls else
+  -- (a289) an answer with a certified antiderivative of the function of the tree `p0` itself
+  -- (`a289Cert_spec`: the tag names `p0`) does not rest on the reading of the radicals
+  if ls.any (fun (l : String) ↦ l.startsWith "[certified antiderivative: " &&
+      a273Has l a289Name && a273Has l (a289For p0.str ++ " ")) then ls else
   let ls := ls.map fun (l : String) ↦
     l.replace "on the integrand printed above: uRun_spec"
       "on the integrand printed above (after the reading of the radicals by simpRad): uRun_spec"
@@ -3572,6 +3593,23 @@ def ratKDecide (p0 : PE) : Option (List String) :=
       else none
     | none => none
 
+/-- (a290) The tree of the parser as a typed expression with sines and cosines, constructor by
+constructor (the same function as `PE.toUET` below, which is defined later in this file); its
+function is `Uni.RM.UET.fv`. -/
+def PE.a290T : PE → Uni.RM.UET
+  | .x => .x
+  | .num q => .cst q
+  | .add a b => .add a.a290T b.a290T
+  | .mul a b => .mul a.a290T b.a290T
+  | .neg a => .neg a.a290T
+  | .inv a => .inv a.a290T
+  | .exp a => .exp a.a290T
+  | .log a => .log a.a290T
+  | .root n a => .root n a.a290T
+  | .sin a => .sin a.a290T
+  | .cos a => .cos a.a290T
+  | .atan a => .atan a.a290T
+
 /-- **The decision for rational expressions in `x`, the exponentials of integer multiples of a
 polynomial `b` and the sines and cosines of integer multiples of a polynomial `a`**: the
 description of the tower, the answer, and the theorem that covers it.
@@ -3608,19 +3646,21 @@ def expTrigDecide (p : PE) (slow : Bool := false) : Option (String × Bool × St
           -- `sin a`, `cos a` are read as `(t − 1/t)/(2i)`, `(t + 1/t)/2`, `t = exp(i a)`,
           -- `i = root(−1, 2)`: an algebraic constant and one exponential (`uRun0_spec`)
           let κU : Uni.UE := .root 2 (.cst (-1))
-          let uni : Option Bool :=
+          -- (a290) with the read expression, for the proof of the reading (`a290ReadS`)
+          let uni : Option (Bool × Uni.UE) :=
             match (PE.ofPoly bT).toUE with
             | some bU =>
               let argU : Uni.UE := .mul κU bU
               (PE.toUEtrig (.exp argU) κU kT p).bind fun (ue : Uni.UE) ↦
                 if !ueGuard p ue then none else
-                Uni.uRun0 (.expK [[1, 0, 1]] 1 2 (-1) argU) ue
+                (Uni.uRun0 (.expK [[1, 0, 1]] 1 2 (-1) argU) ue).map fun (b : Bool) ↦ (b, ue)
             | none => none
           match uni with
-          | some b => some (s!"in Q(i)(x)(t) with t = exp(i*({polyStr bT}))", b,
+          | some (b, ue) => some (s!"in Q(i)(x)(t) with t = exp(i*({polyStr bT}))", b,
               "decideExp_spec over Q(i), as the value of uRun0 on the expression with " ++
                 "sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, t = exp(i*a), i = root(-1, 2) " ++
-                "(uRun0_spec)")
+                "(uRun0_spec)" ++
+                a290ReadS p.a290T ue "RTB.CLI.a290_uRun0_ok (Uni.uRun0_spec)")
           | none => some (s!"in Q(i)(x)(t) with t = exp(i*({polyStr bT}))",
               Tower.decideExp a (fun _ ↦ im) e, "decideExp_spec over Q(i), on the tree in x, t, i")
       | none =>
@@ -4015,6 +4055,55 @@ def primEtaOf (g : PE) : Option RF :=
         (CPoly.mul r.num (CPoly.deriv r.den))) (CPoly.mul r.num r.den))
   | _ => none
 
+/-- (a290) The primitive atom `g` (`atan u` or `log u`, `u ∈ ℚ(x)`) as the data of a certificate
+of `Uni.uRun0`: whether it is an arctangent, its argument, and `g′ = En/Ed`. -/
+def a290PrimC (g : PE) : Option (Bool × Uni.UE × CPoly ℚ × CPoly ℚ) :=
+  match g with
+  | .atan u => do
+    let eta ← primEtaOf g
+    pure (true, ← u.toUE, eta.num, eta.den)
+  | .log u => do
+    let eta ← primEtaOf g
+    pure (false, ← u.toUE, eta.num, eta.den)
+  | _ => none
+
+/-- (a290) The certificates of `Uni.uRun0` read off the atoms of a tower of one arctangent, of
+two primitives, or of a primitive and an exponential of a polynomial (`Uni.runAtan`,
+`Uni.runPrim2`, `Uni.runExpPrim`: each checks its certificate itself). -/
+def a290Certs (gs : List PE) : List Uni.UCert0 :=
+  match gs with
+  | [g] =>
+    match a290PrimC g with
+    | some (true, u, En, Ed) => [.atanPrim u En Ed]
+    | _ => []
+  | [g1, g2] =>
+    match a290PrimC g1, a290PrimC g2, g2 with
+    | some (i1, u1, En1, Ed1), some (i2, u2, En2, Ed2), _ => [.prim2 i1 u1 i2 u2 En1 Ed1 En2 Ed2]
+    | some (i1, u1, En1, Ed1), none, .exp b =>
+      match b.toUE with
+      | some bU => [.expPrim i1 u1 En1 Ed1 bU]
+      | none => []
+    | _, _, _ => []
+  | _ => []
+
+/-- (a290) **The tree decisions as decisions on the integrand printed.** The Boolean `b` of a
+route that decides on a tree in `x` and the atoms (compiled from `p` by unverified code) is
+compared with the value of `Uni.uRun0` on `p` itself (`PE.toUE`, constructor by constructor):
+when a certificate of `cs` gives `some b`, `Uni.uRun0_spec` makes `b` the decision for `p` in
+every differential field generated by `x` and values realizing its nodes, and
+`Uni.R290.read_real` (`a290ReadS`) the decision for the function of `p` near a rational point.
+The end of the tag; empty when no certificate answers `b`. -/
+def a290UniS (p : PE) (b : Bool) (cs : List Uni.UCert0) : String :=
+  match p.toUE with
+  | some ue =>
+    if cs.any (fun (c : Uni.UCert0) ↦ Uni.uRun0 c ue == some b) then
+      "; the same answer is the value of uRun0 on the integrand printed above (its own " ++
+        "compilation of that expression, Uni.uRun0_spec: the decision in every differential " ++
+        "field generated by x and values realizing its nodes)" ++
+        a290ReadS p.a290T ue "RTB.CLI.a290_uRun0_ok (Uni.uRun0_spec)"
+    else ""
+  | none => ""
+
 /-- A polynomial exponent `a ∈ ℚ[x]`. -/
 def polyOf? (e : PE) : Option (CPoly ℚ) :=
   match e.rat? with
@@ -4103,7 +4192,9 @@ def twoGenDecide (g1 g2 p : PE) : Option (String × Bool × String) := do
         | .expPrim .. => "decide3_expPrim_spec, on the tree in x, t1, t2"
         | .expExp .. => "decide3_expExp_spec, on the tree in x, t1, t2"
         | _ => "decide3_spec, on the tree in x, t1, t2"
-      some (tw, Tower.decide3 spec (fun _ ↦ 0) e, tag)
+      let b := Tower.decide3 spec (fun _ ↦ 0) e
+      -- (a290) the same Boolean as the value of `Uni.uRun0` on `p` (`a290UniS`)
+      some (tw, b, tag ++ a290UniS p b (a290Certs [g1, g2]))
     -- (`PE.toG2` has the shape of `PE.toME2`: no guarded tree, no answer)
     | none => none
   else none
@@ -4170,9 +4261,30 @@ def trigPrimDecide (p : PE) : Option (String × Bool × String) :=
       -- the guard: atoms `x`, `g₁`, `exp(i bT)`, `i`
       if !meGuard p (fun t ↦ do pure [CF.ofF t, ← g1.evR t, eiAt bT t, CF.I]) e then none
       if spec.certs then
+        let b := Tower.decide3 spec (fun _ ↦ im) e
+        -- (a290) the same Boolean as the value of `Uni.uRun0` on the expression in which
+        -- `sin a`, `cos a` are read through `t = exp(i a)`, `i = root(−1, 2)` (`runExpPrimK`:
+        -- a number field of constants, a primitive and an exponential), and the reading
+        -- proved near a rational point (`a290ReadS`)
+        let κU : Uni.UE := .root 2 (.cst (-1))
+        let uni : String :=
+          match (PE.ofPoly bT).toUE, a290PrimC g1 with
+          | some bU, some (isA, uU, En', Ed') =>
+            let argU : Uni.UE := .mul κU bU
+            match PE.toUEtrig (.exp argU) κU kT p with
+            | some ue =>
+              if ueGuard p ue &&
+                  Uni.uRun0 (.expPrimK [[1, 0, 1]] 1 2 (-1) isA uU En' Ed' argU) ue == some b then
+                "; the same answer is the value of uRun0 on the expression with " ++
+                  "sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, t = exp(i*a), i = root(-1, 2) " ++
+                  "(Uni.uRun0_spec: the decision in every differential field generated by x " ++
+                  "and values realizing its nodes)" ++
+                  a290ReadS p.a290T ue "RTB.CLI.a290_uRun0_ok (Uni.uRun0_spec)"
+              else ""
+            | none => ""
+          | _, _ => ""
         some (s!"in Q(i)(x)(t1)(t2) with t1 = {g1.str}, t2 = exp(i*({polyStr bT}))",
-          Tower.decide3 spec (fun _ ↦ im) e,
-          "decide3_expPrim_spec over Q(i), on the tree in x, t1, t2, i")
+          b, "decide3_expPrim_spec over Q(i), on the tree in x, t1, t2, i" ++ uni)
       else none
     | _ => none
   else none
@@ -5092,6 +5204,112 @@ def antiStr (n : ℕ) (sp : CPoly ℚ) (A : KAntiR) : String :=
   let v := canonStr n sp A.v
   " + ".intercalate ((if v = "0" ∧ !(lg ++ rs).isEmpty then [] else [v]) ++ lg ++ rs)
 
+/-! ### (a289) The candidates of the radical routes as theorems about the typed function
+
+`CLI/Rad289.lean`: the candidate that a route has checked on a curve or in an abstract tower is
+handed, with the tree of the integrand, to the checkers of `GenAnti.R287.cert_real287` and
+`GenAnti.R285.cert_realR` (`a289Cert`, `a289Cert_spec`). The tower is `x` and the subtrees that
+the route reads as generators, each with its argument translated node for node (`a289ME`, which
+follows the check `GenAnti.T285.rd` case by case). A value `some (b, t)` adds two tag lines to
+the answer (`a289Tags`); nothing else depends on it. -/
+
+/-- (a285) The tree of an input for `GenAnti.T285` (the same constructors). -/
+def PE.toPX : PE → GenAnti.T285.PX
+  | .x => .x
+  | .num q => .num q
+  | .add a b => .add (PE.toPX a) (PE.toPX b)
+  | .mul a b => .mul (PE.toPX a) (PE.toPX b)
+  | .neg a => .neg (PE.toPX a)
+  | .inv a => .inv (PE.toPX a)
+  | .exp a => .exp (PE.toPX a)
+  | .log a => .log (PE.toPX a)
+  | .root n a => .root n (PE.toPX a)
+  | .sin a => .sin (PE.toPX a)
+  | .cos a => .cos (PE.toPX a)
+  | .atan a => .atan (PE.toPX a)
+
+open GenAnti in
+/-- (a289) The atom of a subtree of the table, or `alt` (as `GenAnti.T285.hit`). -/
+def a289Hit (tab : List (PE × ℕ)) (e : PE) (alt : Option ME) : Option ME :=
+  match tab.find? (fun (t : PE × ℕ) ↦ t.1 == e) with
+  | some t => some (.atom t.2)
+  | none => alt
+
+open GenAnti in
+/-- (a289) **The translation node for node of a tree** over the atoms of `tab` (subtrees of the
+input) and `0 ↦ x`; `kT`: the atom of `T = exp(x)`, and then `exp(k x)`, `k` an integer, is
+`Tᵏ` (`GenAnti.T285.pz`, the form that `GenAnti.T285.expChk` accepts). Everything else is
+refused. -/
+def a289ME (kT : Option ℕ) (tab : List (PE × ℕ)) : PE → Option ME
+  | .x => a289Hit tab .x (some (.atom 0))
+  | .num q => a289Hit tab (.num q) (some (.cst q))
+  | .add a b => a289Hit tab (.add a b)
+      (do pure (.add (← a289ME kT tab a) (← a289ME kT tab b)))
+  | .mul a b => a289Hit tab (.mul a b)
+      (do pure (.mul (← a289ME kT tab a) (← a289ME kT tab b)))
+  | .neg a => a289Hit tab (.neg a) (do pure (.neg (← a289ME kT tab a)))
+  | .inv a => a289Hit tab (.inv a) (do pure (.inv (← a289ME kT tab a)))
+  | .exp a => a289Hit tab (.exp a) (do
+      let k ← kT
+      let P ← GenAnti.T285.polyOf a.toPX
+      match CPoly.trim P with
+      | [z0, c] =>
+        if z0 = 0 ∧ c.den = 1 then some (GenAnti.T285.pz (.atom k) c.num) else none
+      | _ => none)
+  | .log a => a289Hit tab (.log a) none
+  | .root n a => a289Hit tab (.root n a) none
+  | .sin a => a289Hit tab (.sin a) none
+  | .cos a => a289Hit tab (.cos a) none
+  | .atan a => a289Hit tab (.atan a) none
+
+open GenAnti in
+/-- (a289) An expression in `x`, `y` over the atom `0` and the expression `yM`. -/
+def a289EE (yM : ME) : EE → ME
+  | .x => .atom 0
+  | .y => yM
+  | .cst c => .cst c
+  | .add a b => .add (a289EE yM a) (a289EE yM b)
+  | .mul a b => .mul (a289EE yM a) (a289EE yM b)
+  | .neg a => .neg (a289EE yM a)
+  | .inv a => .inv (a289EE yM a)
+  | .exp _ => .cst 0
+  | .log _ => .cst 0
+
+/-- (a289) Whether an expression on the curve has a denominator. -/
+def a289HasInv : EE → Bool
+  | .add a b => a289HasInv a || a289HasInv b
+  | .mul a b => a289HasInv a || a289HasInv b
+  | .neg a => a289HasInv a
+  | .inv _ => true
+  | _ => false
+
+open GenAnti in
+/-- (a289) **One radical `root(a, n)` of a rational function of `x`, a candidate on the curve
+`yⁿ = a`**: the tower `x`, `y = root(a, n)` as typed (its radicand translated node for node),
+the integrand the translation of the tree `p0`, the candidate with `y` the atom of the radical;
+the tag lines when `a289Cert` gives a point (`a289Cert_spec`), otherwise none. -/
+def a289Tags1 (p0 : PE) (n : ℕ) (A : KAntiR) : List String :=
+  match p0.radicands with
+  | [(n0, a0)] =>
+    if n0 ≠ n then [] else
+    -- a cost guard, no part of the statement: the check evaluates the polynomials of a sum over
+    -- roots at its argument, seconds when the degree is three or more and the argument has
+    -- denominators; such candidates keep their old tags
+    if A.rs.any (fun (t : CPoly ℚ × CPoly ℚ × EE) ↦
+        decide (4 ≤ (CPoly.trim t.2.1).length) && a289HasInv t.2.2) then [] else
+    let R : PE := .root n0 a0
+    match a289ME none [] a0, a289ME none [(R, 1)] p0 with
+    | some aM, some e =>
+      let cand : GAnti := ⟨a289EE (.atom 1) A.v,
+        A.logs.map fun (cu : ℚ × EE) ↦ (ME.cst cu.1, a289EE (.atom 1) cu.2),
+        A.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦
+          (ME.cst 1, t.1, t.2.1, a289EE (.atom 1) t.2.2)⟩
+      match a289Cert [(1, GenAnti.R285.EntR.rad R.toPX n0 aM)] p0.toPX e cand with
+      | some bt => a289Tags p0.str ("y = " ++ R.str) bt.1 bt.2
+      | none => []
+    | _, _ => []
+  | _ => []
+
 /-- The check of a candidate and the tags of its theorem: `antiCheck_spec` without sums over
 roots, `antiCheckR_elementary` with them. -/
 def checkCand (n : ℕ) (sp : CPoly ℚ) (A : KAntiR) (e : EE) : Option (List String) :=
@@ -5167,11 +5385,12 @@ def PE.toME : PE → Option ME
   | .inv a => do pure (.inv (← a.toME))
   | .sin a => do
     let k ← intMult a
-    if k = 0 then none
+    -- (a286) not a multiple over `PE.trigMax286` (`meToRFu`: `trigRF k`)
+    if k = 0 ∨ k.natAbs > PE.trigMax286 then none
     else pure (if k > 0 then .atom (2 * k.natAbs) else .neg (.atom (2 * k.natAbs)))
   | .cos a => do
     let k ← intMult a
-    if k = 0 then none else pure (.atom (2 * k.natAbs + 1))
+    if k = 0 ∨ k.natAbs > PE.trigMax286 then none else pure (.atom (2 * k.natAbs + 1))
   | _ => none
 
 /-- `(cos kx, sin kx)` as rational functions of `u`. -/
@@ -5559,7 +5778,30 @@ def radTAnti (p00 : PE) : Option (List String) :=
         A.logs.map fun (cu : ℚ × EE) ↦ (ME.cst cu.1, eeToMEuy cu.2),
         A.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦ (ME.cst 1, t.1, t.2.1, eeToMEuy t.2.2)⟩
       let w : GPoly (GFrac ℚ) := [([], [1]), ([1], [1])]
-      let note := if p0 == p00 then [] else ["exponentials read: exp(k x) = exp(x)^k"]
+      -- (a289) the same candidate for the function of the tree `p00` as typed (`exp(k x)` as it
+      -- stands, the radical with its radicand): the tower `x`, `T`, `y`
+      let R00 := match p00.radicands with
+        | [(n00, a00)] => PE.root n00 a00
+        | _ => R
+      let pt289 : Option (Bool × ℚ) := (match R00 with
+        | .root n00 a00 => do
+          if n00 ≠ n then none
+          let kT := if Tb.2 then some 1 else none
+          let tabT : List (PE × ℕ) := if Tb.2 then [] else [(T, 1)]
+          let aM ← a289ME kT tabT a00
+          let e00 ← a289ME kT ((R00, 2) :: tabT) p00
+          let gT : GenAnti.R285.EntR :=
+            if Tb.2 then .eT (.atom 0) else .gen T.toPX (TG.log (.atom 0))
+          a289Cert [(2, GenAnti.R285.EntR.rad R00.toPX n00 aM), (1, gT)] p00.toPX e00 cand
+        | _ => none)
+      let tags289 : List String := match pt289 with
+        | some bt => a289Tags p00.str ("u = " ++ T.str ++ ", y = " ++ R00.str) bt.1 bt.2
+        | none => []
+      let note := if p0 == p00 then [] else
+        ["exponentials read: exp(k x) = exp(x)^k"] ++
+          (match pt289 with
+            | some bt => [a273Proved (a289Thm bt.1)]
+            | none => [])
       if Tb.2 then
         let c : GFrac (GFrac ℚ) := (sp.map fun (r : ℚ) ↦ (([r] : CPoly ℚ), ([1] : CPoly ℚ)),
           [(([1] : CPoly ℚ), ([1] : CPoly ℚ))])
@@ -5568,7 +5810,7 @@ def radTAnti (p00 : PE) : Option (List String) :=
               (polyStr sp).replace "x" "u" ++ ":",
             "  " ++ (antiStr n sp A).replace "x" "u",
             "[certified antiderivative: rad1_elementary (gCheck_spec)]",
-            "[certified decision: rad1_elementary]"])
+            "[certified decision: rad1_elementary]"] ++ tags289)
         else none
       else
         -- atoms: `0 ↦ u = log x`, `1 ↦ x`, `2 ↦ y`; the radicand is a polynomial in the atom `0`
@@ -5584,7 +5826,7 @@ def radTAnti (p00 : PE) : Option (List String) :=
             "  " ++ (antiStr n sp A).replace "x" "u",
             "[certified antiderivative: rad1_elementary_rescale (gCheck_spec), for the " ++
               "derivation x d/dx: u = log(x), x = exp(u)]",
-            "[certified decision: rad1_elementary_rescale]"])
+            "[certified decision: rad1_elementary_rescale]"] ++ tags289)
         else none
   | _ => none
 
@@ -5729,9 +5971,22 @@ def primRadAnti (p0 : PE) : Option (List String) :=
       A0.rs.map fun (t : CPoly ℚ × CPoly ℚ × EE) ↦ (ME.cst 1, t.1, t.2.1, eeToMExy t.2.2)⟩
     let c := cPrim 2 bG.1 gME (cRad 1 2 (ME.polyAt (.atom 0) sp) cBase)
     if gCheck c.O c.atom cand e then
+      -- (a289) the same candidate for the function of the tree as typed: the tower `x`,
+      -- `y = root(a, 2)` with its radicand as typed, `t = Θ0` with its argument as typed
+      let R0 : PE := .root 2 a
+      let pt289 : Option (Bool × ℚ) := (match Θ0 with
+        | .atan G0 | .log G0 => do
+          let aM ← a289ME none [] a
+          let gM ← a289ME none [(R0, 1)] G0
+          let e0 ← a289ME none [(Θ0, 2), (R0, 1)] pIn
+          a289Cert [(2, GenAnti.R285.EntR.gen Θ0.toPX (if bG.1 then TG.atan gM else TG.log gM)),
+            (1, GenAnti.R285.EntR.rad R0.toPX 2 aM)] pIn.toPX e0 cand
+        | _ => none)
       pure ([s!"elementary; antiderivative, with y^2 = {polyStr sp}, t = {Θ.str}:",
         "  " ++ " + ".intercalate (st.2.2.1 ++ [antiStr 2 sp A0])] ++
-        a273LevTags "primRadAnti")
+        (match pt289 with
+          | some bt => a289Tags pIn.str ("y = " ++ R0.str ++ ", t = " ++ Θ0.str) bt.1 bt.2
+          | none => a273LevTags "primRadAnti"))
     else none
   | _, _ => none
 
@@ -5758,21 +6013,6 @@ formulas). -/
 def meTrig (u : ME) (k : ℕ) : ME × ME :=
   (meRF u (trigRF k).1, meRF u (trigRF k).2)
 
-/-- (a285) The tree of an input for `GenAnti.T285` (the same constructors). -/
-def PE.toPX : PE → GenAnti.T285.PX
-  | .x => .x
-  | .num q => .num q
-  | .add a b => .add (PE.toPX a) (PE.toPX b)
-  | .mul a b => .mul (PE.toPX a) (PE.toPX b)
-  | .neg a => .neg (PE.toPX a)
-  | .inv a => .inv (PE.toPX a)
-  | .exp a => .exp (PE.toPX a)
-  | .log a => .log (PE.toPX a)
-  | .root n a => .root n (PE.toPX a)
-  | .sin a => .sin (PE.toPX a)
-  | .cos a => .cos (PE.toPX a)
-  | .atan a => .atan (PE.toPX a)
-
 open GenAnti in
 /-- `tᵏ` for an integer `k`. -/
 def mePowZ (t : ME) (k : ℤ) : ME :=
@@ -5789,12 +6029,19 @@ def PE.toMEet : PE → Option ME
   | .mul a b => do pure (.mul (← a.toMEet) (← b.toMEet))
   | .neg a => do pure (.neg (← a.toMEet))
   | .inv a => do pure (.inv (← a.toMEet))
-  | .exp a => do let k ← intMult a; pure (mePowZ (.atom 1) k)
+  -- (a286) not a power over `PE.intMax286`, not a multiple over `PE.trigMax286`
+  | .exp a => do
+    let k ← intMult a
+    if k.natAbs > PE.intMax286 then none else pure (mePowZ (.atom 1) k)
   | .sin a => do
     let k ← intMult a
+    if k.natAbs > PE.trigMax286 then none
     let s := (meTrig (.atom 2) k.natAbs).2
     pure (if k < 0 then .neg s else s)
-  | .cos a => do let k ← intMult a; pure (meTrig (.atom 2) k.natAbs).1
+  | .cos a => do
+    let k ← intMult a
+    if k.natAbs > PE.trigMax286 then none
+    pure (meTrig (.atom 2) k.natAbs).1
   | _ => none
 
 open GenAnti in
@@ -6059,7 +6306,7 @@ def torsAnti (p0 : PE) : Option (List String) :=
     let A ← torsCand sp e0
     let tags ← checkCand 2 sp A e0
     pure ([s!"integrand = {e0.toStr}, where y^2 = {polyStr sp}", "elementary; antiderivative:",
-      "  " ++ antiStr 2 sp A] ++ tags)
+      "  " ++ antiStr 2 sp A] ++ tags ++ a289Tags1 p0 2 A)
   | _ => none
 
 /-- **A checked antiderivative on a parametrised radical curve** (`conicCand`, including
@@ -6077,7 +6324,7 @@ def paramAnti (p0 : PE) : Option (List String) :=
     let A ← conicCand n sp p0
     let tags ← checkCand n sp A e0
     pure ([s!"integrand = {e0.toStr}, where y^{n} = {polyStr sp}", "elementary; antiderivative:",
-      "  " ++ antiStr n sp A] ++ tags)
+      "  " ++ antiStr n sp A] ++ tags ++ a289Tags1 p0 n A)
   | _ => none
 
 open GenAnti in
@@ -6195,15 +6442,23 @@ partial def towerOf (p0 : PE) : Option Tw := do
       | .inv a => do pure (.inv (← tr tab a))
       | .exp a => do
         if !hasE then none
-        let k ← expK a; pure (mePowZ (.atom iT) k)
+        let k ← expK a
+        -- (a286) not a power over `PE.intMax286`
+        if k.natAbs > PE.intMax286 then none
+        pure (mePowZ (.atom iT) k)
       -- only the logarithm of the base `c` is the atom `L` (`log(1)` was read as `L` too: a
       -- wrong certified antiderivative `x 2ˣ` for `2ˣ (1 + log(1) x)`)
       | .log a => if hasL ∧ a.const? = consts.head? then some (.atom iL) else none
       | .sin a => do
         let k ← trigK a
+        -- (a286) not a multiple over `PE.trigMax286`
+        if k.natAbs > PE.trigMax286 then none
         let sn := (meTrig (.atom iU) k.natAbs).2
         pure (if k < 0 then .neg sn else sn)
-      | .cos a => do let k ← trigK a; pure (meTrig (.atom iU) k.natAbs).1
+      | .cos a => do
+        let k ← trigK a
+        if k.natAbs > PE.trigMax286 then none
+        pure (meTrig (.atom iU) k.natAbs).1
       | _ => none
   let d1 : List ME := [.cst 1] ++ (if hasL then [.cst 0] else [])
   let eArg : ME := if hasL then .mul (.atom iL) x else x
@@ -6687,6 +6942,28 @@ def a287PointR (p0 : PE) (tw : Tw) (A : GAnti) : Option ℚ := do
   a287CertR ds p0.toPX tw.e A
 
 open GenAnti in
+/-- (a289) **Which check refused**, for a tower with radicals on which `a287PointR` gave no
+point: the line of `a289Why` on the description that `a287PointR` hands to the checkers (none
+when that description cannot be assembled). -/
+def a289WhyR (p0 : PE) (tw : Tw) (A : GAnti) : List String :=
+  let targs := p0.trigArgs
+  let tbase : PE := if targs.all (fun (a : PE) ↦ (intMult a).isSome) then .x else targs.headD .x
+  if tw.gens.length ≠ tw.tab.length then
+    [a289WhyLine "the generators of the tower are not all subtrees of the integrand"]
+  else
+  match ((tw.gens.zip tw.tab).mapM fun (kgc : (ℕ × TGen) × (PE × ℕ)) ↦
+    if kgc.1.1 ≠ kgc.2.2 then none else
+    match kgc.1.2 with
+    | .prim false g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.log g))
+    | .prim true g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.atan g))
+    | .exp g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.exp g))
+    | .rad n g => some (kgc.1.1, GenAnti.R285.EntR.rad kgc.2.1.toPX n g)).bind fun gens ↦
+      a285EntsR (if tw.hasL then p0.constLogs.head? else none) tw.eArg tw.iU tbase.toPX gens with
+  | some ds =>
+    [a289WhyLine (a289Why (fun (k : ℕ) ↦ tw.names.getD k s!"a{k}") ds p0.toPX tw.e A)]
+  | none => [a289WhyLine "the generators of the tower are not all subtrees of the integrand"]
+
+open GenAnti in
 /-- **The search**: `∑ qᵢ mᵢ + ∑ cⱼ log uⱼ` by linear algebra modulo a prime at random points
 (the generators are independent variables there), rational reconstruction, then `gCheck`.
 (a285) `direct`: `p0` is the integrand that the caller prints on the line above; then the
@@ -6857,7 +7134,9 @@ def towerAntiG (p0 : PE) (direct : Bool) : Option (List String) := do
             match (if direct then a287PointR p0 tw ⟨v, lg, rsG⟩ else none) with
             | some t => a273Proved a287ThmR :: a287TagsR t
             | none =>
-              ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]))
+              ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"] ++
+                -- (a289) which check of `a287CertR` refused
+                (if direct then a289WhyR p0 tw ⟨v, lg, rsG⟩ else [])))
   else none
 
 /-- `towerAntiG` for an expression that is not the integrand printed by the caller (a
@@ -7275,7 +7554,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
       match (atanShow (fun g ↦ match g.toPE.toEE with
         | some e0 => ((lineShow e0).drop 1).filter fun (l : String) ↦ !l.startsWith "elementary"
         | none => []) p) with
-      | some ls => ls ++ certD "decidePrim_spec, on the tree in x, t"
+      | some ls => ls ++ certD ("decidePrim_spec, on the tree in x, t" ++
+          a290UniS p (!ls.contains "not elementary") (a290Certs (p.atanArgs.map PE.atan)))
       | none =>
         match p.atoms with
         | [g1, g2] =>
@@ -7366,7 +7646,9 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
               let e0 := p0.toEEy
               (checkCand n sp A e0).map fun tags ↦
                 [s!"integrand = {e0.toStr}, where " ++ eqn,
-                  "elementary; antiderivative:", "  " ++ antiStr n sp A] ++ tags
+                  "elementary; antiderivative:", "  " ++ antiStr n sp A] ++ tags ++
+                  -- (a289) the same candidate for the function of the tree `p0`
+                  a289Tags1 p0 n A
           else none
         match lin with
         | some r => r
@@ -7440,7 +7722,9 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                       ⟨EE.add vE R.v, [], R.rs⟩
                   let tags : List String :=
                     if d == 0 && treeOK then
-                      ((checkCand n sp cand e0).map fun (t : List String) ↦ t.take 1).getD []
+                      -- (a289) and for the function of the tree `p0`
+                      ((checkCand n sp cand e0).map fun (t : List String) ↦
+                        t.take 1 ++ a289Tags1 p0 n cand).getD []
                     else []
                   some ([echo, "elementary; antiderivative = sum of the pieces:",
                     "radical part: " ++ (if strs.isEmpty then "0" else " + ".intercalate strs)]
@@ -7475,7 +7759,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   let e0 := p0.toEEy
                   (checkCand n sp A' e0).map fun tags ↦
                     [s!"integrand = {e0.toStr}, where " ++ eqn,
-                      "elementary; antiderivative:", "  " ++ antiStr n sp A'] ++ tags
+                      "elementary; antiderivative:", "  " ++ antiStr n sp A'] ++ tags ++
+                      a289Tags1 p0 n A'
               else none
             match candP with
             | some r => r
@@ -7656,7 +7941,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                   let e0 := p0.toEEy
                   if pb.2.isEmpty && d == 0 && treeOK && r0.isZ &&
                       antiCheck 2 sp (ksOf (kumC 2 sp) e0) ⟨vE, []⟩ e0 then
-                    pure ["[certified antiderivative: antiCheck_spec]"]
+                    pure (["[certified antiderivative: antiCheck_spec]"] ++
+                      a289Tags1 p0 2 ⟨vE, [], []⟩)
                   else none).getD []
                 some (echo :: (anti.getD ("elementary; antiderivative = sum of the pieces:" ::
                   (if sh.isEmpty then ["radical part: (not displayed)"] else sh))) ++
@@ -8465,13 +8751,26 @@ def a161Run {τ : Type} (bud : A161Bud) (run : Uni.UCert → Option τ) (c : Uni
 /-- (a170) **Certified exact quotient antiderivative over transcendental denominators**
 (`Mixed/UnifiedExactNZ.lean`): `exAntiFindN` checks `e − F′ ≡ 0` in `EX.nf3B` with inverses split
 (`sInv`) and denominators certified nonzero by `RXN.nzRecB` (`exAntiFindN_deriv`, `nzRec_ne`). -/
-def a170ExAnti (p0 : PE) : Option (List String) := do
+def a170ExAnti (p0 : PE) (inp : Bool := false) : Option (List String) := do
   let ue ← p0.toUE
   let F ← Uni.exAntiFindN ue
+  -- (a290) the theorem of this route is `Uni.exAntiFindN_deriv` alone (the check that ran is
+  -- `exAntiCheckN`, not `exCheckN`): the derivative of the value of `F` is the value of `ue` in
+  -- every differential field realizing the nodes, so that value has an elementary integral
+  -- (`hasElementaryIntegral_of_deriv`). `ue` is `PE.toUE p0`, constructor by constructor; `inp`:
+  -- `p0` is the parse of the input. With a point of `a290Point` the decision is that of the
+  -- function (`a290_exAnti_ok`, `Uni.R290.read_real`)
+  let obj := if inp then "on the parsed expression" else "on the integrand printed above"
   pure ["elementary; antiderivative:",
     "  " ++ (a155ToPE F).str,
-    "[certified antiderivative: exAntiFindN_deriv]",
-    "[certified decision: exCheckN_hei]"]
+    "[certified antiderivative: exAntiFindN_deriv " ++ obj ++ ", the expression of the " ++
+      "decision tag below: in every differential field with x' = 1 and values realizing its " ++
+      "nodes, the derivative of the value of the antiderivative found is the value of the " ++
+      "integrand (the line above is a printing of that antiderivative)]",
+    "[certified decision: elementary by that antiderivative, exAntiFindN_deriv with " ++
+      "hasElementaryIntegral_of_deriv, " ++ obj ++
+      a290ReadS p0.a290T ue ("RTB.CLI.a290_exAnti_ok (Uni.exAntiFindN_deriv, " ++
+        "hasElementaryIntegral_of_deriv)") ++ "]"]
 
 /-- (a170) **Two radicals, at least one Möbius/linear** (`Mixed/LinRadMob.lean`): `uDecideMobLin`
 and signed/coprime-power `MFLin.mfLinRun` (`linRadMobDecide_ok`), run before `linRadDecide`. -/
@@ -8528,7 +8827,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) (inp : Bool
   let outside (why : String) : List String :=
     ["outside the class of the total integrators: " ++ why]
   match (if anti then none else ((primRadAnti p0).orElse fun _ ↦
-      if (trigAnti p0).isSome then none else expTrigAntiP p0).orElse fun _ ↦ a170ExAnti p0) with
+      if (trigAnti p0).isSome then none else expTrigAntiP p0).orElse fun _ ↦ a170ExAnti p0 inp) with
   | some r => ("integrand = " ++ p0.str) :: r
   | none =>
   -- algebraic constants in a rational function of `x`
@@ -8564,7 +8863,8 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) (inp : Bool
       if p0.trigArgs.isEmpty then
         (atanDecide p0).map fun (hb : String × Bool) ↦
           ([hb.1, if hb.2 then "elementary" else "not elementary",
-            "[certified decision: decidePrim_spec, on the tree in x, t]"], hb.2)
+            "[certified decision: decidePrim_spec, on the tree in x, t" ++
+              a290UniS p0 hb.2 (a290Certs (p0.atanArgs.map PE.atan)) ++ "]"], hb.2)
       else none
     -- one hyperexponential over `ℚ(x)` (`decideHexp_spec`)
     let dec : Option (List String × Bool) := dec.orElse fun _ ↦
@@ -9249,7 +9549,7 @@ def integrateCore (p0 : PE) (inp : Bool := false) : List String :=
     | none =>
     -- checked antiderivatives in a tower over a conic or exact quotient over primitives first
     match ((primRadAnti p0).orElse fun _ ↦
-        if (trigAnti p0).isSome then none else expTrigAntiP p0).orElse fun _ ↦ a170ExAnti p0 with
+        if (trigAnti p0).isSome then none else expTrigAntiP p0).orElse fun _ ↦ a170ExAnti p0 inp with
     | some r => ("integrand = " ++ p0.str) :: r
     | none =>
     -- (a171) trigonometric radicals decided directly by sin/cos/tan substitution before half-angle
@@ -11732,7 +12032,8 @@ def pseudoAnti (p00 : PE) : Option (List String) := do
         pseudoRealLine n ("  in real form: " ++ (let r := antiStr n sp ⟨A.v, A.logs, A.rs.dropLast⟩
           if r = "0" then "" else r ++ " + ") ++ pseudoRealStr n pp ms "x") ++
         [s!"  (pseudo-elliptic: y - p is a unit, p = {polyStr pp}, y^{n} - p^{n} = " ++
-          polyStr (CPoly.trim (CPoly.sub sp (PS.pw pp n))) ++ ")"] ++ tags)
+          polyStr (CPoly.trim (CPoly.sub sp (PS.pw pp n))) ++ ")"] ++ tags ++
+        a289Tags1 p0 n A)
     else
       let T : PE := PE.exp .x
       let R : PE := .root n a
@@ -11755,7 +12056,25 @@ def pseudoAnti (p00 : PE) : Option (List String) := do
       let c : GFrac (GFrac ℚ) := (sp.map fun (r : ℚ) ↦ (([r] : CPoly ℚ), ([1] : CPoly ℚ)),
         [(([1] : CPoly ℚ), ([1] : CPoly ℚ))])
       if gCheck ((O1.monomial w).algExt (radP (O1.monomial w) n c)) atomR cand e then
-        let note := if p0 == p00 then [] else ["exponentials read: exp(k x) = exp(x)^k"]
+        -- (a289) the same candidate for the function of the tree `p00` as typed
+        let pt289 : Option (Bool × ℚ) := (match p00.radicands with
+          | [(n00, a00)] => do
+            if n00 ≠ n then none
+            let R00 : PE := .root n00 a00
+            let aM ← a289ME (some 1) [] a00
+            let e00 ← a289ME (some 1) [(R00, 2)] p00
+            a289Cert [(2, GenAnti.R285.EntR.rad R00.toPX n00 aM), (1, .eT (.atom 0))]
+              p00.toPX e00 cand
+          | _ => none)
+        let tags289 : List String := match pt289, p00.radicands with
+          | some bt, [(n00, a00)] =>
+            a289Tags p00.str ("u = exp(x), y = " ++ (PE.root n00 a00).str) bt.1 bt.2
+          | _, _ => []
+        let note := if p0 == p00 then [] else
+          ["exponentials read: exp(k x) = exp(x)^k"] ++
+            (match pt289 with
+              | some bt => [a273Proved (a289Thm bt.1)]
+              | none => [])
         pure (["integrand = " ++ p00.str] ++ note ++
           ["elementary; antiderivative, with u = exp(x), " ++ s!"y^{n} = " ++
             (polyStr sp).replace "x" "u" ++ ":",
@@ -11767,7 +12086,7 @@ def pseudoAnti (p00 : PE) : Option (List String) := do
             (polyStr (CPoly.trim (CPoly.sub sp (PS.pw pp n)))).replace "x" "u" ++
             ", supported on the poles and u = 0)",
           "[certified antiderivative: rad1_elementary (gCheck_spec)]",
-          "[certified decision: rad1_elementary]"])
+          "[certified decision: rad1_elementary]"] ++ tags289)
       else none
   | _ => none
 
@@ -11786,7 +12105,9 @@ def pseudoRef (p : PE) : Option (List String) := do
   let anti : Unit → List String := fun _ ↦
     (((pseudoAnti p).getD []).filter fun (l : String) ↦
       !l.startsWith "integrand" && !l.startsWith "[certified decision" &&
-        !l.startsWith "exponentials read").map fun (l : String) ↦
+        !l.startsWith "exponentials read" &&
+        -- (a289) the marker that discharges that note goes with it
+        !(l.startsWith a273Pre && a273Has l a289Name)).map fun (l : String) ↦
       l.replace "elementary; antiderivative" "antiderivative"
   if p.expArgs.isEmpty then
     let ue ← p.toUE
@@ -12254,7 +12575,8 @@ def a133TrigText (p : PE) : Option (List String) := do
       "theta (decide3_hexpHexp_log, tqFor2_spec), the decision moved back by " ++
       "hasElementaryIntegral_rescale_iff; also after u = log(x), v = exp(x) (twBase_ok) or " ++
       "w = root(x, k) (uDecideRtG_spec) (tqChain_ok: correct in every differential field " ++
-      "generated by x and values realizing the nodes of the read expression)]"]
+      "generated by x and values realizing the nodes of the read expression)" ++
+        a290ReadS p.toUET ue "Uni.tqChain_ok" ++ "]"]
 
 /-- (a133) `a133TrigText` first, for a sine or a cosine of an expression with a sine or a cosine
 (`x cos(sin x)`, `cos(sin x) tanh x`: the routes before it take seconds or time out). -/
@@ -12397,7 +12719,7 @@ def a136QuotText (p : PE) : Option (List String) := do
       "tower: Tower.decide3 of the shape hexpHexp over Q(i)(x) (tqFor0_spec, tqDecideQ_ok), " ++
       "also after w = root(x, k) (uDecideRtG_spec) (tqChainQ_ok: correct in every " ++
       "differential field generated by x and values realizing the nodes of the read " ++
-      "expression)]"]
+      "expression)" ++ a290ReadS p.toUET ue "Uni.tqChainQ_ok" ++ "]"]
 
 /-- (a136) **An exponential of an exponential beside a sine or cosine of `log x`**
 (`Mixed/TrigExpLog.lean`): `eˣ tan(log x)`, `x eˣ tan(log x)`, `eˣ/(2 + sin(log x))`. The
@@ -12420,7 +12742,8 @@ def a136ExpLogText (p : PE) : Option (List String) := do
       "expArgHexp over Q(i)(v) under the logarithm theta = a u of v " ++
       "(decide3_expArgHexp_log, teFor_spec), the decision moved back by " ++
       "hasElementaryIntegral_rescale_iff (teChain_ok: correct in every differential field " ++
-      "generated by x and values realizing the nodes of the read expression)]"]
+      "generated by x and values realizing the nodes of the read expression)" ++
+        a290ReadS p.toUET ue "Uni.teChain_ok" ++ "]"]
 
 /-- (a140) A product of constants and exponential nodes. -/
 def a140Mono : Uni.UE → Bool
@@ -12468,7 +12791,8 @@ def a140AsinFirst (p : PE) : Option (List String) := do
       "[certified decision: the value of asTqS on the read expression: " ++ cert ++ "; also " ++
         "after another square root of c^2 (1 - L^2) is written +/- c root(1 - L^2, 2), both " ++
         "signs agreeing (rootSgnK_ok) (asTqS_ok: correct in every differential field " ++
-        "generated by x and values realizing the nodes of the read expression)]"]
+        "generated by x and values realizing the nodes of the read expression)" ++
+          a290ReadS p.toUET ue "Uni.AT.asTqS_ok" ++ "]"]
   | none =>
     let pl ← Uni.AT.asBrFind ue
     let b ← Uni.AT.asBr ue
@@ -12506,7 +12830,8 @@ def a141NestText (p : PE) : Option (List String) := do
       "decideEL_nat under the logarithm theta = a x of v (decideEL_log, tlFor_spec), the " ++
       "decision moved back by hasElementaryIntegral_rescale_iff; also after u = log(x), " ++
       "v = exp(x) (twBase_ok) (tlChain_ok: correct in every differential field generated by " ++
-      "x and values realizing the nodes of the read expression)]"]
+      "x and values realizing the nodes of the read expression)" ++
+        a290ReadS p.toUET ue "Uni.tlChain_ok" ++ "]"]
 
 /-- (a145) A radical of a non-constant radicand. -/
 def a145XRoot : Uni.UE → Bool
@@ -12586,7 +12911,8 @@ def a145AsinText (p : PE) : Option (List String) := do
       "ibpRed_spec, ibpX_ok) and the rest decided by tqChain (tqChain_ok); also after " ++
       "another square root of c^2 (1 - L^2) is written +/- c root(1 - L^2, 2), both signs " ++
       "agreeing (rootSgnK_ok) (asMore_ok: correct in every differential field generated by " ++
-      "x and values realizing the nodes of the read expression)]"]
+      "x and values realizing the nodes of the read expression)" ++
+        a290ReadS p.toUET ue "Uni.AT.asMore_ok" ++ "]"]
 
 /-- (a145) a140's arcsine route, then a145's. -/
 def a145AsinFirst (p : PE) : Option (List String) :=
@@ -12677,7 +13003,8 @@ def a149AsinText (p : PE) : Option (List String) := do
     pure [hd, if b then "elementary" else "not elementary",
       "[certified decision: the value of asNew on the read expression: " ++ cert ++
         " (asNew_ok: correct in every differential field generated by x and values " ++
-        "realizing the nodes of the read expression)]"]
+        "realizing the nodes of the read expression)" ++
+          a290ReadS p.toUET ue "Uni.AT.asNew_ok" ++ "]"]
   | none =>
     if ne < 2 then none
     let b ← Uni.AT.asDep ue
@@ -13158,7 +13485,7 @@ def a142RootLogText (p : PE) : Option (List String) := do
       "field and the same value (rx_core, rxRun_ok); then uDecide0 or the certificate " ++
       "expExpK over Q(i) with two independent exponentials (rxDec_ok; rlDecide_ok: correct " ++
       "in every differential field generated by x and values realizing the nodes of the " ++
-      "read expression)]"]
+      "read expression)" ++ a290ReadS p.toUET ue "Uni.rlDecide_ok" ++ "]"]
 
 /-- (a146) `exp(a)·exp(a)` read as `exp(2a)` (the same function): the reading of `asinh z`,
 `asin z` (`z² = z·z`) of an exponential `z = exp(a)` then has the radical `√(exp(2a) ± 1)` of the
@@ -13188,7 +13515,9 @@ def a152AntiLines (p : PE) (q : ℚ) (F : Uni.UE) (Ls : List (ℚ × Uni.UE)) : 
     "elementary; antiderivative:",
     "  " ++ Ls.foldl (fun (acc : String) (cD : ℚ × Uni.UE) ↦ acc ++ " + " ++ qStr cD.1 ++
       "*log(" ++ (ueToPE (ueTidy cD.2)).str ++ ")") (ueToPE (ueTidy (.mul (.cst q) F))).str,
-    "[certified antiderivative: apRunC_anti (IND.rtQC_eq: the integrand equals (q F)' + " ++
+    -- (a290) the expression: `PE.toUE` of the parse (`a143Text`; `apRunCS_eq`)
+    "[certified antiderivative: apRunC_anti on the parsed expression (apRunCS_eq: the value " ++
+      "is that of apRunC; IND.rtQC_eq: the integrand equals (q F)' + " ++
       "sum c D'/D in every differential field realizing its nodes, any choice of the roots; " ++
       "the nonzero tests of the normal forms by the algebraic independence of x, log(a + b x) " ++
       "and exp(p(x)) (IND.algIndXLT), a derivative known nonzero, a norm certificate; " ++
@@ -13281,7 +13610,9 @@ def a143Text (p : PE) : Option (List String) := do
     | some (q, F, Ls) =>
       ["  " ++ Ls.foldl (fun (acc : String) (cD : ℚ × Uni.UE) ↦ acc ++ " + " ++ qStr cD.1 ++
           "*log(" ++ (ueToPE (ueTidy cD.2)).str ++ ")") (ueToPE (ueTidy (.mul (.cst q) F))).str,
-        "[certified antiderivative: apRun_anti (rtQG_eq: the integrand equals " ++
+        -- (a290) the expression: `ue`, `PE.toUE` of the parse, as in the decision tag below
+        "[certified antiderivative: apRun_anti on the parsed expression (apRunS_eq: the " ++
+          "value is that of apRun; rtQG_eq: the integrand equals " ++
           "(q F)' + sum c D'/D in every differential field realizing its nodes, any choice " ++
           "of the roots; q the ratio of the checked cross multiplication)]"]
     | none => []
@@ -13729,9 +14060,11 @@ over `ℚ` (`Tower.NestR.nestN_decides`, with reduced codes). Gated by `Uni.npGa
 only logarithms, arctangents, exponentials and roots of `x`); last in the chain. -/
 def a135Text (p : PE) : Option (List String) := do
   if !p.trigArgs.isEmpty then none
-  let msg : Bool → String → List String := fun b how ↦
+  -- (a290) `obj`: the expression `npChain` is applied to (`PE.toUE` of the parse, or
+  -- `Uni.TWP.read` of `PE.toTWP`: `exp(k b)` the `k`-th power of the node `exp b`)
+  let msg : Bool → String → String → List String := fun b how obj ↦
     ["integrand = " ++ p.str ++ how, if b then "elementary" else "not elementary",
-      "[certified decision: the value of npChain on the expression: as it is, or the same " ++
+      "[certified decision: the value of npChain on " ++ obj ++ ": as it is, or the same " ++
         "field in v = exp(x) (uDecideXE_spec), in u = log(x) (uDecideLGw_ok), after x = s w + r " ++
         "(twShiftG_ok), in w = root(x, k) (uDecideRtG_spec), the derivation rescaled " ++
         "(hasElementaryIntegral_rescale_iff); then npDecideN: the nodes logarithms log a " ++
@@ -13752,12 +14085,13 @@ def a135Text (p : PE) : Option (List String) := do
     if !Uni.npGate e then none
     let b ← Uni.npChain e
     pure (msg b (", with exp(k*b) the k-th power of exp(b), b = " ++ polyStr bE ++
-      " (twpRun_spec), a tower of logarithms and arctangents"))
+      " (twpRun_spec), a tower of logarithms and arctangents")
+      "the expression with exp(k*b) the k-th power of exp(b)")
   viaPow.orElse fun _ ↦ do
     let ue ← p.toUE
     if !Uni.npGate ue then none
     let b ← Uni.npChain ue
-    pure (msg b ", a tower of logarithms and arctangents")
+    pure (msg b ", a tower of logarithms and arctangents" "the parsed expression")
 
 /-- (a151) **Arctangents over radicals of linear polynomials** (`Mixed/NestPrimShift.lean`):
 `atan(exp(√(x + 1)))`, `log x · atan(∛(3x − 2))`: the affine change `x = (w − β)/α` making a
@@ -13772,7 +14106,7 @@ def a151NpShiftText (p : PE) : Option (List String) := do
   pure ["integrand = " ++ p.str ++ ", read with x = (w - b)/a for a radical of a x + b, " ++
       "a tower of logarithms and arctangents",
     if b then "elementary" else "not elementary",
-    "[certified decision: the value of npChainS on the expression: x = s w + r making a " ++
+    "[certified decision: the value of npChainS on the parsed expression: x = s w + r making a " ++
       "linear radicand the variable (twShiftG_ok, hasElementaryIntegral_rescale_iff), then " ++
       "npChain (w = root(x, k), uDecideRtG_spec; v = exp(x), u = log(x); npDecideN: Risch's " ++
       "primitive case over a tower of logarithms and arctangents, nestN_decides) " ++
@@ -14012,7 +14346,8 @@ def a173LauLogText (p : PE) : Option (List String) := do
       "(transcendental_exp_laurent); at a constant pole theta = alpha in Q(i)* (m = 1 or 2), " ++
       "Hermite reduction (hermite_exp_point_gen) leaves a simple-pole residue r in F with " ++
       "r' != 0, which no logarithmic derivative over the algebraic closure of F can cancel " ++
-      "(no_liouville_exp_point, lauLogDecide_ok, lauLogDecide_spec)]"]
+      "(no_liouville_exp_point, lauLogDecide_ok, lauLogDecide_spec)" ++
+        a290ReadS p.toUET ue "Uni.lauLogDecide_ok" ++ "]"]
 
 /-- (a173) **Sums of exponentials and sines/cosines over a height-2 exponential base
 `ℚ(i)(x, v₁, v₂)`** (`Mixed/TrigExp2Sum.lean`, `c005 = sin(exp(exp x)) cos x` and E/N siblings):
@@ -14032,7 +14367,8 @@ def a173TrigXE2Text (p : PE) : Option (List String) := do
       "(liou_split_dep), and each term's RDE y' + chi y = A in C(x, v1)(v2) with deg_{v2} chi " ++
       ">= 1 reduces to a polynomial Y in C(x, v1)[v2] (rde_denominator_exp_poly, " ++
       "exp_arg_no_new_constants, kappa_zero_SQ3) where GPoly.rdeNC is sound and complete " ++
-      "(rdeNC_sound, rdeNC_complete, xe2Decide_ok, xe2Decide_spec)]"]
+      "(rdeNC_sound, rdeNC_complete, xe2Decide_ok, xe2Decide_spec)" ++
+        a290ReadS p.toUET ue "Uni.xe2Decide_ok" ++ "]"]
 
 /-- (a188) **Sums of exponentials and sines/cosines over a height-2 exponential base, the top
 exponents with a real part** (`Mixed/TrigExp2SumC.lean`, `exp(exp(exp x)) cos x`,
@@ -14057,7 +14393,8 @@ def a188TrigXE2CText (p : PE) : Option (List String) := do
       "and the coefficient q0 + i s0 of v2^0 in chi with s0 != 0 or q0 = 0 (no pole of y at " ++
       "v2 = 0: exp(x) exp(exp(x) + exp(exp(x))) is refused), reduces to a polynomial Y in " ++
       "C(x, v1)[v2] (xe2_no_rde_gen, rde_denominator_exp_poly) where GPoly.rdeNC is sound and " ++
-      "complete (rdeNC_sound, rdeNC_complete, xe2DecideC_ok, xe2DecideC_spec)]"]
+      "complete (rdeNC_sound, rdeNC_complete, xe2DecideC_ok, xe2DecideC_spec)" ++
+        a290ReadS p.toUET ue "Uni.xe2DecideC_ok" ++ "]"]
 
 /-- (a195) **The same with solutions `Y / v₂ᴷ` and several real parts**
 (`Mixed/TrigExp2SumL.lean`, `exp(exp x + exp(exp x)) cos(exp(exp x))`,
@@ -14089,7 +14426,8 @@ def a195TrigXE2LText (p : PE) : Option (List String) := do
       "in C(x, v1)[v2] (xe2_no_rde_lau, xe2_no_rde_genW, rde_denominator_exp_poly) where " ++
       "GPoly.rdeNC is sound and complete; " ++
       "the antiderivative is the sum of the Y_j v2^(-K_j) theta_j (xe2_elem_sumL, " ++
-      "rdeNC_sound, rdeNC_complete, xe2DecideL_ok, xe2DecideL_spec)]"]
+      "rdeNC_sound, rdeNC_complete, xe2DecideL_ok, xe2DecideL_spec)" ++
+        a290ReadS p.toUET ue "Uni.xe2DecideL_ok" ++ "]"]
 
 /-- (a188) **Constant-point residue obstruction for a rational function of `θ = exp(i s_θ)` over
 `ℚ(i)(x, v₁, v₂, T)`** (`Mixed/LaurentExp2Decide.lean`, `cos(x) tan(exp(exp x))`): `v₁ = exp(a₁(x))`,
@@ -14113,7 +14451,8 @@ def a188LauExp2Text (p : PE) : Option (List String) := do
       "(hom_zero_b, transcendental_exponential); at a constant pole theta = alpha in Q(i)* " ++
       "(m = 1 or 2), Hermite reduction (hermite_exp_point_gen) leaves a simple-pole residue r " ++
       "in F with r' != 0, which no logarithmic derivative over the algebraic closure of F can " ++
-      "cancel (no_liouville_exp_point, lauCheckWithη_sound, lx2Decide_ok, lx2Decide_spec)]"]
+      "cancel (no_liouville_exp_point, lauCheckWithη_sound, lx2Decide_ok, lx2Decide_spec)" ++
+        a290ReadS p.toUET ue "Uni.lx2Decide_ok" ++ "]"]
 
 /-- (a173) The four new late routes of `refTextE` (`a173TrigEPLogText`, `a173LauLogText`,
 `a173TrigXE2Text`, `a173PrimTopAlgLate`); (a188) then `a188TrigXE2CText`, `a188LauExp2Text`;
@@ -14297,7 +14636,7 @@ def a178TrigGenText (p : PE) : Option (List String) := do
     pure ["integrand = " ++ p.str ++ ", read with sin a = (t - 1/t)/(2i), cos a = (t + 1/t)/2, " ++
         "t = exp(i a), at every depth", ans b,
       "[certified decision on the reading: the value of tgChain on the read expression: " ++
-        core ++ "]"]
+        core ++ a290ReadS p.toUET ue "Uni.tgChain_ok" ++ "]"]
 
 /-- (a178) `log(root(a, k))` read `log(a)/k` (`Uni.RM.logRoot_rv`: the real functions where
 `a > 0`). -/
@@ -18320,7 +18659,7 @@ def a147ExpNestText (p : PE) : Option (List String) := do
       "v = exp(x) (twBase_ok) (tlChain_ok: correct in every differential field generated by " ++
       "x and values realizing the nodes of the read expression); i = root(-1, 2) added as " ++
       "e + 0*i, the field extended by a root of X^2 + 1 when it has none, an elementary " ++
-      "extension (padKRun_ok, tlChainR_ok)]"]
+      "extension (padKRun_ok, tlChainR_ok)" ++ a290ReadS p.toUET ue "Uni.tlChainR_ok" ++ "]"]
 
 /-- (a151) **Dependent exponentials with transcendental arguments** (`Mixed/ExpDepNest.lean`):
 `exp(exp(eˣ + e⁻ˣ) + exp(−eˣ − e⁻ˣ))` and higher nests: pairs of exponential nodes `exp a`,

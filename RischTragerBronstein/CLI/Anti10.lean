@@ -54,7 +54,12 @@ def relAns (sh : Uni.UE → String) (b : Bool) (A : Option Uni.RA232.Anti) (thm 
   match b, A with
   | true, some A =>
     ["elementary; antiderivative:", "  " ++ antiStr sh A,
-      "[certified antiderivative: " ++ thm ++ ": the integrand equals G' + sum c D'/D for " ++
+      -- (a290) the expression the theorem is applied to: the one of the decision tag that
+      -- follows (`Uni.UP.read` of the parse, `exp(k b)` the `k`-th power of the node `exp b`;
+      -- `uRel…A_fst`: the decision is the first component of the same value)
+      "[certified antiderivative: " ++ thm ++ " on the expression with exp(k*b) the k-th " ++
+        "power of exp(b), the expression of the decision tag below: the integrand equals " ++
+        "G' + sum c D'/D for " ++
         "the printed G + sum c log(D), in every differential field of characteristic zero " ++
         "with x' = 1 realizing its nodes, any choice of the roots; these are the identities " ++
         "of the checks the decision makes (relCheck_eq / relCheckT_eq: e = sum c D'/D + e'; " ++

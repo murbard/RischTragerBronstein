@@ -26,7 +26,7 @@ when the input **as parsed** (`RTB.CLI.parse`, no rewriting of the tool; the rea
   (the tool leaves without waiting for it, as for the other abandoned computations). The answer
   is delayed by at most 5 ms. A syntactic gate (`a236GateS`, `a236GateU`: no `where`, at most 300
   characters, at most 6 distinct nodes, no root of order above 4, at most 4 trigonometric
-  arguments) keeps the abandoned work small.
+  arguments; a286: no exponent ratio over 10000, no multiple over 24 of the base of a trigonometric reading) keeps the abandoned work small.
 * Consequently **no line does not mean outside the class**: the input may be outside the gate,
   or its class test slower than its answer.
 -/
@@ -57,7 +57,11 @@ def a236GateS (s : String) : Bool :=
 
 /-- **The gate on a unified expression**: at most 6 distinct nodes, no root of order above 4. -/
 def a236GateU (e : UE) : Bool :=
-  decide (e.nodes.eraseDups.length ≤ 6) && decide (a236MaxRoot e ≤ 4)
+  decide (e.nodes.eraseDups.length ≤ 6) && decide (a236MaxRoot e ≤ 4) &&
+    -- (a282, built and tested by a286) no exponential written as a power over 10000 of another
+    -- by `normDep` (`DepPlan.sub → depPowZU → depPowU` is a chain of `k` multiplications: with
+    -- `k` of the order of 10^8 the thread overflows its stack and the tool aborts)
+    (depPlan e).ex.all fun (r : CPoly ℚ × ℤ × CPoly ℚ) ↦ decide (r.2.1.natAbs ≤ 10000)
 
 /-- **The class of a unified expression, cheapest checks first**: `uClass`; the normal form of
 dependent nodes followed by `clsU0`; then `clsUX` itself. -/
@@ -90,16 +94,39 @@ lemma a236Uni_cls {e : UE} {q : ProblemX} (h : a236Uni e = some q) : q.cls = tru
 /-- The readings of an input with sines and cosines (as `ClassEval.lean`): `sin x`, `cos x`; the
 multiples of one argument; several arguments. -/
 def a236Trigs (p : PE) : List ProblemX :=
-  let c1 : Option ProblemX := p.toTE.map ProblemX.trig
+  -- (a286) each reading only when no sine or cosine is a multiple over `PE.trigMax286` of the
+  -- base of that reading: the tests of the class are recursive on the multiple (`Uni.TE.sig`
+  -- on the tree `csT k` of the first reading: `sin(50*x)` took gigabytes in this thread,
+  -- `sin(10^8*x)` overflowed its stack). The multiple is counted in the base of the reading:
+  -- `cos(1000*x)` alone is the multiple 1000 of `x` for the first and the third reading, and
+  -- the multiple 1 of `1000*x` for the second
+  let c1 : Option ProblemX :=
+    if p.trigArgs.all fun (a : PE) ↦
+        match a.xMult? with
+        | some k => decide (k.natAbs ≤ PE.trigMax286)
+        | none => true
+    then p.toTE.map ProblemX.trig else none
   let c2 : Option ProblemX := (a236TrigBase p).bind fun bk ↦
-    match bk.1.toUE, PE.toUTrig bk.2 p with
-    | some bU, some ut => some (.trigB bU ut)
-    | _, _ => none
+    if p.trigArgs.all fun (a : PE) ↦
+        match bk.2 a with
+        | some k => decide (k.num.natAbs ≤ PE.trigMax286)
+        | none => true
+    then
+      match bk.1.toUE, PE.toUTrig bk.2 p with
+      | some bU, some ut => some (.trigB bU ut)
+      | _, _ => none
+    else none
   let bkN := trigBasesOf p.trigArgs
   let c3 : Option ProblemX :=
-    match bkN.1.mapM PE.toUE, p.toUTN bkN.2 with
-    | some bs, some e => some (.trigN bs e)
-    | _, _ => none
+    if p.trigArgs.all fun (a : PE) ↦
+        match bkN.2 a with
+        | some jk => decide (jk.2.num.natAbs ≤ PE.trigMax286)
+        | none => true
+    then
+      match bkN.1.mapM PE.toUE, p.toUTN bkN.2 with
+      | some bs, some e => some (.trigN bs e)
+      | _, _ => none
+    else none
   [c1, c2, c3].filterMap id
 
 /-- The first reading in the class (at most 4 trigonometric arguments). -/

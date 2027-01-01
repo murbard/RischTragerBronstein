@@ -122,9 +122,69 @@ def a273Expand (l : String) : List String :=
             | n :: t :: _ => n ++ ": " ++ t
             | _ => c.1) ++ "]").eraseDups
 
-/-- The lines of an answer as printed: the marker lines and the inline markers rendered. -/
+/-! ### (a289) A tag of a curve or tower route beside the statement for the functions
+
+The routes that answer an integrand with one radical by a checked candidate (`checkCand`,
+`radTAnti`, `pseudoAnti`) print the tags of their own theorems, which speak of an element of a
+curve `yⁿ = s` or of an abstract tower, and do not say so; other routes test the exact text of
+these tags, so the routes leave them as they are. When the same candidate is also certified for
+the function of the tree (`RTB.CLI.a289Cert_spec`, `CLI/Rad289.lean`), the tags of that
+statement follow directly; `a289Fuse` then completes each older tag of the same block with what
+it is a statement about and with a pointer to the tag for the functions. It changes no other
+line, and nothing when no tag names `RTB.CLI.a289Cert_spec`. -/
+
+/-- The tags of the curve and tower routes, as the routes print them. -/
+def a289Old : List String :=
+  ["[certified antiderivative: antiCheck_spec]", "[certified decision: antiCheck_elementary]",
+    "[certified antiderivative: antiCheckR_elementary, sums over roots by " ++
+      "hasElementaryIntegral_rootSum]", "[certified decision: antiCheckR_elementary]",
+    "[certified decision: kumFast_spec]", "[certified decision: kumHypMob_spec]",
+    "[certified antiderivative: rad1_elementary (gCheck_spec)]",
+    "[certified decision: rad1_elementary]",
+    "[certified antiderivative: rad1_elementary_rescale (gCheck_spec), for the " ++
+      "derivation x d/dx: u = log(x), x = exp(u)]",
+    "[certified decision: rad1_elementary_rescale]"]
+
+/-- A tag of `RTB.CLI.a289Cert_spec` (the text of `a289Tags`). -/
+def a289IsNew (l : String) : Bool :=
+  (l.startsWith "[certified antiderivative: " || l.startsWith "[certified decision: ") &&
+    a273Has l "(RTB.CLI.a289Cert_spec), for the functions near z0 = "
+
+/-- An older tag completed: what it speaks of, and where the statement for the functions is. -/
+def a289Reword (l : String) : String :=
+  String.ofList l.toList.dropLast ++ ", a statement about the algebraic element shown above " ++
+    "(the radical read as the generator y of a curve or of a tower); the statement for the " ++
+    "functions near z0 is the tag that names RTB.CLI.a289Cert_spec]"
+
+/-- A maximal block of tag lines at one indentation, as printed: the older tags completed when
+the block has a tag of `RTB.CLI.a289Cert_spec`. -/
+def a289Flush (run : List String) : List String :=
+  if run.any (fun (l : String) ↦ a289IsNew (a273Body l)) then
+    run.map fun (l : String) ↦
+      if a289Old.contains (a273Body l) then
+        String.ofList (List.replicate (a273Indent l) ' ') ++ a289Reword (a273Body l)
+      else l
+  else run
+
+/-- **The older tags beside a tag of `RTB.CLI.a289Cert_spec`, completed**: the lines are cut
+into maximal blocks of consecutive lines of one indentation that are older tags (`a289Old`) or
+tags of `a289Cert_spec`; `a289Flush` on each block, every other line unchanged. -/
+def a289Fuse (ls : List String) : List String :=
+  let st := ls.foldr (fun (l : String) (st : List String × List String) ↦
+    let b := a273Body l
+    if a289Old.contains b || a289IsNew b then
+      match st.2 with
+      | [] => (st.1, [l])
+      | r :: _ =>
+        if a273Indent r == a273Indent l then (st.1, l :: st.2)
+        else (a289Flush st.2 ++ st.1, [l])
+    else (l :: (a289Flush st.2 ++ st.1), [])) (([] : List String), ([] : List String))
+  a289Flush st.2 ++ st.1
+
+/-- The lines of an answer as printed: the marker lines and the inline markers rendered, and
+(a289) the older tags beside a tag of `RTB.CLI.a289Cert_spec` completed (`a289Fuse`). -/
 def a273Lines (ls : List String) : List String :=
-  ls.flatMap fun (l : String) ↦ a273Expand (a273Render l)
+  a289Fuse (ls.flatMap fun (l : String) ↦ a273Expand (a273Render l))
 
 /-! ### The words of a line -/
 
@@ -200,7 +260,11 @@ def a273Indirect : List (String × String) :=
     ("on the substituted", "tag:substituted"), ("on the expression with", "tag:generators"),
     ("on the expression in", "tag:generators"), ("decision on the curve", "tag:curve"),
     ("as the tool expands them", "tag:where-expansion"),
-    ("exactSplit_ok", "tag:sum-exactSplit"), ("hei_iff_steps", "tag:sum-own-fields"),
+    -- (a290) `hei_iff_steps` alone is also cited by tags of one decider on the parsed
+    -- expression, for a step inside its theorem (`tDecideLX`, `tDecideTGN`, `uDecideHexpMore`,
+    -- `frontSemLogDecideC`): those are not sums. A sum whose parts are decided in their own
+    -- fields says "each part decided" or "over the field of the sum".
+    ("exactSplit_ok", "tag:sum-exactSplit"), ("the field of the sum", "tag:sum-own-fields"),
     ("each part decided", "tag:sum-own-fields"), ("a sum of elementary terms", "tag:sum-termwise"),
     ("term by term", "tag:sum-termwise"), ("both elementary: the sum is", "tag:sum-two-parts"),
     ("with the exponentials rewritten", "tag:normalizeS")]
@@ -246,7 +310,12 @@ def a273KnownHeads : List String :=
     "[reading checked numerically only", "[total class: ", "[the same decision is the value of",
     "[the constants ", "[read ", "[the reading ", "[for the reading ", "[for the functions ",
     "[real-domain note: ", "[j = ", "[the remainder of the reduction", "[the integral is ",
-    "[the antiderivative", "[antiderivative assembled by", "[node check failed", "[grade: "]
+    "[the antiderivative", "[antiderivative assembled by", "[node check failed", "[grade: ",
+    -- (a290) the note of `Front.logPartTag` (a269) under a base line printed from a log-part
+    -- certificate: it names `MTower.baseRat_logPart` (with `CPoly.logPartPropose_check`: the
+    -- certificate printed is an accepted one), the theorem of that line; the decision and the
+    -- pieces are the `[certified: …]` tag of `integrateTF` that follows
+    "[logarithmic part: "]
 
 /-- The fixed forms that discharge a reading line. -/
 def a273IsDischarge (l : String) : Bool :=
@@ -399,6 +468,15 @@ def a273AntiOK (ls : List String) : Bool :=
     else (st.1 || a273IsAnti l, st.2.1, false)) (false, [], false)
   st.1 || (!st.2.1.isEmpty && st.2.1.all id)
 
+/-- (a290) Are the reading lines that start with `opener` proved by tags of a277? Every such
+line of the answer in scope has its `[certified …]` tag that names `thm` and the point
+("for the input as a function near z0 = …"): at least as many such tags as lines. -/
+def a290NormOK (sc : List String) (opener thm : String) : Bool :=
+  let n := (sc.filter fun (l : String) ↦ l.startsWith opener).length
+  let m := (sc.filter fun (l : String) ↦ l.startsWith "[certified" && a273Has l thm &&
+    a273Has l "for the input as a function near z0 = ").length
+  decide (0 < n) && decide (n ≤ m)
+
 /-! ### The grade -/
 
 /-- The four grades. -/
@@ -438,6 +516,14 @@ def a273GradeOf (n : Bool) (ls : List String) : Grade273 :=
       "unknown-tag:" ++ "-".intercalate ((a273Tokens l).take 3)) ++
     (if top.any fun (l : String) ↦ l.startsWith "[certified" then [] else ["no-certified-tag"])
     ).eraseDups
+  -- (a290) the reading lines `exponentials rewritten: …` and `normalized: …` are proved by the
+  -- tag of a277 that follows them when it names the theorem at a point (`Uni.FSR.lineSPt_spec`,
+  -- `Uni.FSR.line2Pt_spec`: the answer is the decision for the input as a function near z0):
+  -- one such tag for every such line of the answer
+  let d := d.filter fun (r : String) ↦
+    !((r == "reading:normalizeS" &&
+        a290NormOK sc "exponentials rewritten: " "Uni.FSR.lineSPt_spec") ||
+      (r == "reading:normalize2" && a290NormOK sc "normalized: " "Uni.FSR.line2Pt_spec"))
   -- an answer that states its reading in a fixed form: the reasons read off the wording of
   -- its tags (`tag:…`, `object:…`) say the same thing less precisely and are dropped
   let named := sc.any fun (l : String) ↦ l.startsWith "[unverified reading " ||
@@ -608,5 +694,54 @@ theorem a273Final_spec (ls : List String) (l : String)
 #guard (a273Grade ["elementary", "[certified: decision and antiderivative, T on the parsed expression]",
     "[antiderivative assembled by unverified code (a221Anti), not covered by a theorem]"]).map
   (fun g ↦ a273Line g.grade g.reasons) == some "[grade: B]"
+
+-- (a290)
+#guard a273LineD ("[certified decision: the value of tDecideLX tDecide on the parsed " ++
+  "expression: x an exponential step over that field (lx_core, hei_iff_steps)]") == []
+#guard a273LineD ("[certified decision: each part decided by the reference function in the field " ++
+  "of its own nodes (hei_iff_steps)]") == ["tag:sum-own-fields"]
+#guard a273LineD ("[certified decision: the term x decided not elementary, over its field iff " ++
+  "over the field of the sum (hei_iff_steps)]") == ["tag:sum-own-fields"]
+#guard (a273Grade ["exponentials rewritten: x", "elementary",
+    "[certified: decision and antiderivative, total integrator integrateTF on the rewritten " ++
+      "integrand; this is the decision for the input as a function near z0 = 1/2 " ++
+      "(Uni.FSR.lineS_real, Uni.FSR.lineSPt_spec)]"]).map
+  (fun g ↦ a273Line g.grade g.reasons) == some "[grade: A]"
+#guard (a273Grade ["exponentials rewritten: x", "elementary",
+    "[certified: decision and antiderivative, total integrator integrateTF on the parsed " ++
+      "expression; (Uni.FSR.lineS_real) no such point was checked here]"]).map
+  (fun g ↦ a273Line g.grade g.reasons) == some "[grade: D reading:normalizeS]"
+#guard (a273Grade ["elementary", "[logarithmic part: residues grouped (logPartCheck)]",
+    "[certified: decision and antiderivative, total integrator integrateTF on the parsed " ++
+      "expression]"]).map (fun g ↦ a273Line g.grade g.reasons) == some "[grade: A]"
+
+/-! ### (a289) Checks of `a289Fuse` -/
+
+#guard a289Fuse ["elementary", "[certified antiderivative: antiCheck_spec]",
+    "[certified decision: antiCheck_elementary]"] ==
+  ["elementary", "[certified antiderivative: antiCheck_spec]",
+    "[certified decision: antiCheck_elementary]"]
+#guard (a273Grade (a273Lines ["integrand = y, where y^2 = 5 + 3*x", "elementary; antiderivative:",
+    "  (10/9 + 2/3*x)*y", "[certified antiderivative: antiCheck_spec]",
+    "[certified decision: antiCheck_elementary]",
+    "[certified antiderivative: GenAnti.R287.cert_real287 (RTB.CLI.a289Cert_spec), for the " ++
+      "functions near z0 = 1/2: the expression root((3*x + 5), 2), as the function of its tree]",
+    "[certified decision: GenAnti.R287.cert_real287 (RTB.CLI.a289Cert_spec), for the " ++
+      "functions near z0 = 1/2: the germ]"])).map
+  (fun g ↦ a273Line g.grade g.reasons) == some "[grade: A]"
+#guard (a273Grade (a273Lines ["elementary; antiderivative:", "  y",
+    "[certified antiderivative: antiCheck_spec]",
+    "[certified decision: antiCheck_elementary]"])).map
+  (fun g ↦ a273Line g.grade g.reasons) ==
+    some "[grade: D object:antiCheck_spec,object:antiCheck_elementary]"
+-- a tag of another block (a part of a sum, deeper) is not completed
+#guard (a289Fuse ["  [certified decision: kumFast_spec]",
+    "[certified antiderivative: GenAnti.R287.cert_real287 (RTB.CLI.a289Cert_spec), for the " ++
+      "functions near z0 = 1: the expression x]"]).head? ==
+  some "  [certified decision: kumFast_spec]"
+#guard ((a289Fuse ["[certified antiderivative: antiCheck_spec]",
+    "[certified antiderivative: GenAnti.R287.cert_real287 (RTB.CLI.a289Cert_spec), for the " ++
+      "functions near z0 = 1: the expression x]",
+    "[certified decision: kumFast_spec]"]).map fun (l : String) ↦ a273LineD l) == [[], [], []]
 
 end RTB.CLI

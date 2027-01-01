@@ -39,6 +39,7 @@ import RischTragerBronstein.CLI.Rad253
 import RischTragerBronstein.CLI.EC253
 import RischTragerBronstein.CLI.Grade273
 import RischTragerBronstein.CLI.TowerK288
+import RischTragerBronstein.CLI.Robust286
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -75,6 +76,65 @@ initialize a282Branch : IO.Ref Bool ← IO.mkRef false
 
 /-- (a273) Set when an answer printed is a parse error: the exit status of `rtb` is then `2`. -/
 initialize a273ParseErr : IO.Ref Bool ← IO.mkRef false
+
+/-- (a286) Set when the answer of an input was abandoned at the global time limit
+(`answer`): its computation, which sets `a223Typed` and `a282Branch`, is still running in its
+thread, so the inputs that follow in the same session are answered in a child process. -/
+initialize a286Stale : IO.Ref Bool ← IO.mkRef false
+
+/-- (a286) The bounds of the size gate `a286Gate` (`CLI/Robust286.lean`), with the environment
+variables that override them. -/
+def a286Lim : IO Lim286 := do
+  let g (n : String) (d : Nat) : IO Nat := do
+    pure (((← IO.getEnv n).bind String.toNat?).getD d)
+  let d : Lim286 := {}
+  return { d with
+    ratio := ← g "RTB_RATIO286" d.ratio, lam := ← g "RTB_RATIO286" d.lam,
+    trig := ← g "RTB_TRIG286" d.trig, root := ← g "RTB_ROOT286" d.root,
+    nest := ← g "RTB_NEST286" d.nest, nodes := ← g "RTB_NODES286" d.nodes,
+    len := ← g "RTB_LEN286" d.len }
+
+/-- (a286) The rank of the grade that an answer would be printed with (`a273Grade` after the
+gate of a259 and the rendering of the markers, as `answer` does): 4 for A, 3 for B, 2 for C,
+1 for D, 0 without a verdict. Used only to choose between two answers of the same input that
+are both ready (`raceRead`, `withTwo`, `withThree`). -/
+def a286Rank (ls : List String) : Nat :=
+  match a273Grade (a273Lines (a259Gate ls)) with
+  | some g =>
+    match g.grade with
+    | .A => 4
+    | .B => 3
+    | .C => 2
+    | .D => 1
+  | none => 0
+
+/-- (a286) Is `r` an answer with the verdict of `cur` and a strictly better grade? -/
+def a286Beats (cur r : List String) : Bool :=
+  a278Verdict (a259Gate r) == a278Verdict (a259Gate cur) && a286Rank r > a286Rank cur
+
+/-- (a286) The grace period of the races (milliseconds, `RTB_MS286`, 150; 0 switches it off):
+an answer of grade D that is ready while the other route of the race is still running is held
+for at most this long, and the other answer is taken instead when it arrives in that time with
+the same verdict and a better grade. -/
+def a286Grace : IO Nat := do
+  pure (((← IO.getEnv "RTB_MS286").bind String.toNat?).getD 150)
+
+/-- (a286) `cur` is an answer about to be taken while the task `alt` is still running: when
+`cur` has grade D, `alt` is awaited for at most `grace` milliseconds; its value when it ends in
+that time with the verdict of `cur` and a better grade (`a286Beats`). -/
+def a286Wait (grace : Nat) (cur : List String) (alt : Option (Task (List String))) :
+    IO (Option (List String)) := do
+  match alt with
+  | none => return none
+  | some t =>
+    if grace == 0 || a286Rank cur != 1 then return none
+    let t0 ← IO.monoMsNow
+    repeat
+      if ← IO.hasFinished t then
+        return (if a286Beats cur t.get then some t.get else none)
+      if (← IO.monoMsNow) - t0 ≥ grace then return none
+      IO.sleep 2
+    return none
 
 /-- Evaluate `f ()` in a dedicated thread for at most `ms` milliseconds: `none` if it has not
 finished (the thread is not interrupted; `rtb` exits after printing). -/
@@ -294,6 +354,7 @@ def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String)
   -- (a259) the time at which the full answer was first seen ready, and the budgets
   let mut tfDone : Option Nat := none
   let bud259 ← a259Budgets
+  let grace286 ← a286Grace
   repeat
     if ← IO.hasFinished tf then
       -- (a259) a full answer whose verdict has no `[certified …]` line (a bare verdict, or one
@@ -307,6 +368,11 @@ def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String)
         if let some t := tg then
           if ← IO.hasFinished t then return (some (a259Prefer tf.get t.get, false), false)
       else
+        -- (a286) a full answer of grade D while the decision routes are still running: they
+        -- are awaited for the grace period, and their answer comes first when its grade is
+        -- better (`a286Wait`; as `a259Prefer` above)
+        if let some q ← a286Wait grace286 tf.get tg then
+          return (some (a259Prefer tf.get q, false), false)
         let left ← match tg with
           | some t => do pure !(← IO.hasFinished t)
           | none => pure false
@@ -317,7 +383,11 @@ def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String)
     -- "not elementary" from the quick computation: taken at once (not after `ms1`)
     if let some t := tg then
       if ← IO.hasFinished t then
-        if isNotElem t.get || isEigAnti t.get then return (some (t.get, false), true)
+        if isNotElem t.get || isEigAnti t.get then
+          -- (a286) of grade D while the full answer is still running: the full answer is
+          -- awaited for the grace period and taken when its grade is better
+          if let some r ← a286Wait grace286 t.get (some tf) then return (some (r, false), true)
+          return (some (t.get, false), true)
         -- a certified "elementary": taken from `msE` (only an antiderivative is awaited)
         if dt > msE && isCertElem t.get then return (some (t.get, true), true)
     -- (a220) the answer of the route run beside the chain (`tx`: the Hermite shift of the
@@ -353,6 +423,7 @@ def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
   -- (a259) the time at which the full answer was first seen ready, and the budgets
   let mut tfDone : Option Nat := none
   let bud259 ← a259Budgets
+  let grace286 ← a286Grace
   repeat
     if ← IO.hasFinished tf then
       -- (a259) as in `withTwo`: a full answer without a `[certified …]` line waits for the
@@ -366,6 +437,10 @@ def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
         if let some t := tg then
           if ← IO.hasFinished t then return (some (a259Prefer tf.get t.get, false), true)
       else
+        -- (a286) as in `withTwo`: a full answer of grade D waits for the decision routes for
+        -- the grace period
+        if let some q ← a286Wait grace286 tf.get tg then
+          return (some (a259Prefer tf.get q, false), true)
         let lg ← match tg with
           | some t => do pure !(← IO.hasFinished t)
           | none => pure false
@@ -381,11 +456,17 @@ def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
     -- "not elementary" from the quick computation: taken at once (not after `ms1`)
     if let some t := tg then
       if ← IO.hasFinished t then
-        if isNotElem t.get || isEigAnti t.get then return (some (t.get, false), true)
+        if isNotElem t.get || isEigAnti t.get then
+          -- (a286) as in `withTwo`: of grade D, the full answer is awaited for the grace period
+          if let some r ← a286Wait grace286 t.get (some tf) then return (some (r, false), true)
+          return (some (t.get, false), true)
     if dt > ms0 then
       if let some t := th then
         if ← IO.hasFinished t then
-          if let some ls := t.get then return (some (ls, false), true)
+          if let some ls := t.get then
+            -- (a286) the same for the certified antiderivative alone
+            if let some r ← a286Wait grace286 ls (some tf) then return (some (r, false), true)
+            return (some (ls, false), true)
     -- (a179) a certified "elementary" of the quick computation, taken as soon as the certified
     -- antiderivative alone (`h`) has ended without one: the wait until `msE` is for an
     -- antiderivative, and the search made for it has none
@@ -1236,6 +1317,16 @@ def raceRead (ms : Nat) (limit : Bool) (A B : IO (List String × Bool)) (ms0 : N
       | .ok r => r
       | .error e => ([s!"no answer: {e}"], false)
     let mut step : UInt32 := 1
+    -- (a286) the grace period of the races (`a286Grace`): a decision of grade D of one side,
+    -- ready to be taken while the other side is still running, is held for at most `grace`
+    -- milliseconds (`held`: since when, and whether it is the decision of `A`); when both
+    -- sides have decided, with the same verdict, the better grade is the answer (`a286Beats`),
+    -- and at equal grades the one that was taken before: the first to end when `ms0 = 0`
+    -- (`A` when both ended at once), `B` otherwise. With `ms0 > 0` only a decision of `A` is
+    -- held (at `ms0`: the clock of `A` here and the clock `msE` of the routes of `B` are the
+    -- same 4 s, and which of the two fired first decided the answer)
+    let grace ← a286Grace
+    let mut held : Option (Nat × Bool) := none
     repeat
       let dA ← IO.hasFinished tA
       let dB ← IO.hasFinished tB
@@ -1243,17 +1334,33 @@ def raceRead (ms : Nat) (limit : Bool) (A B : IO (List String × Bool)) (ms0 : N
       if dB then
         let b := val tB
         if !undecided b.1 then
-          if ms0 == 0 && dA && !undecided (val tA).1 then return ((val tA).1, (val tA).2 || b.2)
-          return (b.1, b.2 || !dA)
-        if dA then
-          let a := val tA
-          return (if !undecided a.1 then (a.1, a.2 || b.2) else (b.1, b.2 || a.2))
-        if el > ms then return (b.1, true)
+          if dA && !undecided (val tA).1 then
+            let a := val tA
+            if grace != 0 && a286Beats a.1 b.1 then return (b.1, a.2 || b.2)
+            if grace != 0 && a286Beats b.1 a.1 then return (a.1, a.2 || b.2)
+            if ms0 == 0 && !(grace != 0 && (held.map (·.2)) == some false) then
+              return (a.1, a.2 || b.2)
+            return (b.1, if ms0 == 0 then a.2 || b.2 else b.2)
+          if grace != 0 && ms0 == 0 && !dA && a286Rank b.1 == 1 &&
+              el - (held.map (·.1)).getD el < grace then
+            if held.isNone then held := some (el, false)
+            step := 1
+          else return (b.1, b.2 || !dA)
+        else
+          if dA then
+            let a := val tA
+            return (if !undecided a.1 then (a.1, a.2 || b.2) else (b.1, b.2 || a.2))
+          if el > ms then return (b.1, true)
       else if dA then
         let a := val tA
         -- (a282) `aNow`: a decision of `A` that nothing is awaited for (`answerCore`: it has
         -- its certified antiderivative) is taken before `ms0`
-        if !undecided a.1 && (el ≥ ms0 || aNow a.1) then return (a.1, true)
+        if !undecided a.1 && (el ≥ ms0 || aNow a.1) then
+          if grace != 0 && !aNow a.1 && a286Rank a.1 == 1 &&
+              el - (held.map (·.1)).getD el < grace then
+            if held.isNone then held := some (el, true)
+            step := 1
+          else return (a.1, true)
         if aEnds && undecided a.1 && el > ms then return (a.1, true)
       IO.sleep step
       if step < 20 then step := step + 1
@@ -1373,6 +1480,13 @@ def answerRest (s : String) (pre0 : List String)
 thread. `depth`: the number of readings of the gate `a278Gate` above this input. -/
 partial def answerLines (depth : Nat) (s : String) (total anti limit quickOnly reference
     nocert : Bool) : IO (List String × Bool) := do
+  -- (a286) the size gate (`a286Gate`, `CLI/Robust286.lean`): an input whose exponent ratios,
+  -- multiples of an angle, indices of radicals, nesting or size would make a route write out a
+  -- power or a multiple that the thread cannot hold (stack overflow, gigabytes within a
+  -- second) is refused before every route and every reading, in every mode; refusing code
+  -- only (`RTB_GATE286=0` switches it off, for tests)
+  if (← IO.getEnv "RTB_GATE286") != some "0" then
+    if let some ls := a286Gate (← a286Lim) s then return (ls, false)
   -- (a260) an input without a value (the logarithm of, or a division by, an expression that is
   -- identically zero; `0^x`): refused before every route, in every mode
   -- (a272) `a272DegText`: the proved tests `Uni.Deg.logZero_no_model` / `invZero_spec`, then
@@ -1563,13 +1677,146 @@ partial def answerLines (depth : Nat) (s : String) (total anti limit quickOnly r
   return (lines, late || a223R.isNone || late236)
 
 
+/-- (a286) The answer of `s` computed and printed by a child process of this executable (the
+same mode flags; the environment variable `RTB_CHILD286=1` tells the child to answer in its
+own process). Its standard output is printed as it is when it ends with return code 0, or 2
+(an input that does not parse); otherwise the refusal `no answer` with the return code.
+`none` when the child could not be started (the caller then answers in this process). -/
+def a286Child (timing : Bool) (t0 : Nat) (s : String) (flags : Array String) :
+    IO (Option Bool) := do
+  try
+    let app ← IO.appPath
+    let out ← IO.Process.output
+      { cmd := app.toString, args := flags.push s, env := #[("RTB_CHILD286", some "1")] }
+    if out.exitCode == 0 || out.exitCode == 2 then
+      IO.print out.stdout
+      if !out.stderr.isEmpty then IO.eprint out.stderr
+      if out.exitCode == 2 then a273ParseErr.set true
+    else
+      IO.println ("∫ " ++ s ++ " dx")
+      IO.println ("  no answer: the computation was stopped by the system (return code " ++
+        s!"{out.exitCode} of the child process that ran it: " ++
+        (if out.exitCode == 134 then "abort, a stack overflow"
+          else if out.exitCode == 137 then "killed, as for lack of memory"
+          else "abnormal end") ++
+        "); a refusal, not a decision (a286)")
+    if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
+    (← IO.getStdout).flush
+    return some false
+  catch _ => return none
+
+/-- (a289) The reasons of a grade D that name a reading of radicals made by the tool, or a
+candidate of a radical route checked in an abstract tower only. -/
+def a289Reasons : List String :=
+  ["unverified:simpRad", "reading:simpRad", "reading:a216MonoPre", "unverified:primRadAnti",
+    "object:rad1_elementary", "object:rad1_elementary_rescale"]
+
+/-- (a289) Does the hook run on this answer: it has a verdict, its grade is D, and one of its
+reasons is in `a289Reasons` (`all`: any grade D). -/
+def a289Wants (all : Bool) (lines : List String) : Bool :=
+  match a273Grade (a273Lines (a259Gate lines)) with
+  | some g => g.grade == .D && (all || g.reasons.any fun (r : String) ↦ a289Reasons.contains r)
+  | none => false
+
+/-- (a289) The note under a decision that replaced an answer with the same verdict. -/
+def a289Note : String :=
+  "(this is the decision on the input as parsed; the other routes of the tool gave the same " ++
+    "verdict through a reading of the radicals that no theorem relates to the input)"
+
+/-- (a289) **An answer that rests on a reading of radicals, and the decision of the reference
+routes on the input as typed.** When the answer of the tool has grade D for one of the reasons
+of `a289Reasons`, the answer that `rtb --ref` gives for the same input (`answerLines` with
+`reference`: the verified deciders on the parsed expression, with the same gates and readings
+as in that mode) is computed, for at most `RTB_MS289` milliseconds (2000) and no longer than
+`left`, what remains of the limit of the whole answer. When it has the same
+verdict and a better grade (`a286Beats`) it is the answer (`a259Prefer`: for `elementary` the
+answer of the tool follows it as a display). Otherwise nothing changes: another verdict, no
+verdict, or no better grade leave the answer as it is. `RTB_A289=0` switches the hook off,
+`RTB_A289=all` runs it on every answer of grade D. The second value: a computation is left
+running in its thread (then `a286Stale` is set, as at the global limit). The hook runs after
+`answerLines` has returned: the computations that `answerLines` may have left running are pure
+tasks, which do not touch the references `a223Typed`, `a282Branch` that the second call sets. -/
+def a289Hook (s : String) (left : ℕ) (lines : List String) : IO (List String × Bool) := do
+  let mode ← IO.getEnv "RTB_A289"
+  if mode == some "0" || !a289Wants (mode == some "all") lines then return (lines, false)
+  let ms := min left (((← IO.getEnv "RTB_MS289").bind String.toNat?).getD 2000)
+  if ms == 0 then return (lines, false)
+  let t ← IO.asTask (prio := .dedicated) (answerLines 0 s false false true false true false)
+  let t0 ← IO.monoMsNow
+  let mut step : UInt32 := 1
+  repeat
+    if ← IO.hasFinished t then
+      match t.get with
+      | .ok (q, lateQ) =>
+        if a286Beats lines q then
+          -- the answer of the tool as a display, without its bracketed lines: its tags speak
+          -- of the reading, and a tag `[certified antiderivative: …]` inside a display would
+          -- be counted by the grade (`a273AntiOK` reads every line) as an antiderivative
+          -- certified for the input, which it is not
+          let old := lines.filter fun (l : String) ↦ !(a273Body (a273Render l)).startsWith "["
+          return (a259Prefer old (q ++ [a289Note]), lateQ)
+        else return (lines, lateQ)
+      | .error _ => return (lines, false)
+    if (← IO.monoMsNow) - t0 > ms then
+      a286Stale.set true
+      return (lines, true)
+    IO.sleep step
+    if step < 16 then step := step * 2
+  return (lines, true)
+
 /-- Print the answer; `true` if a computation is left running in its thread. -/
 def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := false)
     (limit : Bool := true) (quickOnly : Bool := false) (reference : Bool := false)
     (nocert : Bool := false) : IO Bool := do
-  IO.println ("∫ " ++ s ++ " dx")
   let t0 ← IO.monoMsNow
-  let (lines, late) ← answerLines 0 s total anti limit quickOnly reference nocert
+  -- (a286) **the child process.** An input that the test `a286Risky` singles out (a number of
+  -- four digits or more, a long input, a measure of the size gate above a tenth of its bound),
+  -- and every input that follows one abandoned at the global limit below, is answered by a
+  -- second process of this executable (`RTB_CHILD286=1` marks it) whose output is printed as
+  -- it is. When that process ends abnormally (a stack overflow aborts it with return code
+  -- 134; the system kills it for lack of memory with 137) the answer is the refusal
+  -- `no answer`, and `rtb` goes on. `RTB_CHILD286=never` answers every input in this
+  -- process, `RTB_CHILD286=always` every input in a child. Not with `--no-limit`, `--witness`
+  let mode286 ← IO.getEnv "RTB_CHILD286"
+  let gateOn := (← IO.getEnv "RTB_GATE286") != some "0"
+  let refused := gateOn && (a286Gate (← a286Lim) s).isSome
+  if limit && !anti && !refused && mode286 != some "1" && mode286 != some "never" &&
+      (mode286 == some "always" || (← a286Stale.get) || a286Risky s) then
+    let flags : Array String :=
+      (if total then #["--total"] else #[]) ++ (if quickOnly then #["--quick"] else #[]) ++
+      (if reference then #["--ref"] else #[]) ++ (if nocert then #["--nocert"] else #[])
+    if let some late ← a286Child timing t0 s flags then return late
+  IO.println ("∫ " ++ s ++ " dx")
+  -- (a286) **the global time limit.** Under the limit the answer is computed in its own
+  -- thread and awaited for at most `RTB_MSTOP` milliseconds (17000: the 16 s of the routes
+  -- and one second for the steps after them); then `no answer within the time limit`. The
+  -- clocks of the routes do not cover everything: `raceRead` has no clock when neither of its
+  -- two sides ends, several steps of `answerCore0` and the readings and gates before it run
+  -- without one, and the branches of a sign split are answered one after the other, each
+  -- with its own 16 s
+  let (lines, late) ←
+    if !limit then answerLines 0 s total anti limit quickOnly reference nocert
+    else do
+      let msTop := ((← IO.getEnv "RTB_MSTOP").bind String.toNat?).getD 17000
+      let t ← IO.asTask (prio := .dedicated)
+        (answerLines 0 s total anti limit quickOnly reference nocert)
+      let mut r : Option (List String × Bool) := none
+      let mut step : UInt32 := 1
+      repeat
+        if ← IO.hasFinished t then
+          r := some (match t.get with
+            | .ok v => v
+            | .error e => ([s!"no answer: {e}"], false))
+          break
+        if (← IO.monoMsNow) - t0 > msTop then break
+        IO.sleep step
+        if step < 10 then step := step + 1
+      match r with
+      | some v => pure v
+      | none =>
+        a286Stale.set true
+        pure ([s!"no answer within the time limit ({msTop / 1000} s for the whole answer; " ++
+          "--no-limit removes it)"], true)
   -- (a273) last: the hidden marker lines of the routes as their final lines
   -- (`[unverified reading <name>: …]`, `[reading proved: …]`), and, when the answer has a
   -- verdict line, one last top-level line `[grade: A]`, `[grade: B]`, `[grade: C <names>]` or
@@ -1582,6 +1829,14 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- not with `--ref`, `--nocert`; an answer of grade A is not touched and nothing is run
   let (lines, late288) ← if reference || nocert then pure (lines, false)
     else a288Hook limit s lines
+  -- (a289) an answer of grade D by a reading of radicals: the decision of the reference routes
+  -- on the input as typed instead, when it has the same verdict and a better grade
+  -- (`a289Hook`); not with `--ref`, `--nocert`, `--no-limit`, `--witness`, `--quick`, `--total`
+  let (lines, late289) ←
+    if reference || nocert || !limit || anti || quickOnly || total then pure (lines, false)
+    else do
+      let msTop := ((← IO.getEnv "RTB_MSTOP").bind String.toNat?).getD 17000
+      a289Hook s (msTop - ((← IO.monoMsNow) - t0)) lines
   let lines := a273Close lines
   -- (a273) a parse error: the exit status of the process is 2
   if lines.any fun (l : String) ↦ l.startsWith "parse error" then a273ParseErr.set true
@@ -1589,7 +1844,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush
-  return late || late288
+  return late || late288 || late289
 
 partial def repl (timing total anti limit quickOnly reference nocert : Bool)
     (h : IO.FS.Stream) : IO Unit := do
@@ -1619,13 +1874,15 @@ def main (args : List String) : IO UInt32 := do
   if args.isEmpty then
     repl timing total anti limit quickOnly reference nocert (← IO.getStdin)
   else
-    let mut late := false
     for a in args do
-      if ← answer timing a total anti limit quickOnly reference nocert then late := true
-    -- abandoned computations still run in their threads: leave without waiting for them
-    -- (a273) status 2 when an input did not parse
-    if late then
-      (← IO.getStdout).flush
-      IO.Process.exit (if ← a273ParseErr.get then 2 else 0)
+      let _ ← answer timing a total anti limit quickOnly reference nocert
+  -- (a286) always by `exit`, after the answers are printed and flushed, whether or not `answer`
+  -- reported a computation left running. Returning from `main` runs the finalizer of the task
+  -- manager, which waits for every dedicated thread: an abandoned route that `answer` did not
+  -- report (the route `a220RaceText` beside the chain, seen on
+  -- `(exp(3*x)+x)/(exp(2*x)+exp(x)+log(x))^(5/3)`: about one run in twenty, before this change
+  -- as well) kept the process alive, with its answer printed, until that route ended.
   -- (a273) status 2 when an input did not parse (also at the end of the read–eval loop)
-  return (if ← a273ParseErr.get then 2 else 0)
+  (← IO.getStdout).flush
+  (← IO.getStderr).flush
+  IO.Process.exit (if ← a273ParseErr.get then 2 else 0)
