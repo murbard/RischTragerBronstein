@@ -7170,6 +7170,43 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 15, second merge (a288; 2027-01-01).** The delivery below is in the tree. Merged run (Mac
+mini, 6531 vectors): wrong 0, timeout 0, no answer 0 in the four modes, no status or verdict change against the
+previous baselines; `tests/soundness.txt` (530) wrong 0, crashes 0 in the four modes; proposal-only 18 of 18.
+Grades, default mode, E: A 846, B 269, C 145, D 1891; `--total`, E: A 821, B 309, C 147, D 1874. Grade letters
+lower than in the previous baseline on 13, 12, 1, 4 vectors in the four modes and higher on 26, 31, 4, 3: apart
+from the 18 answers lifted by a288 this is the run-to-run variation described above (a288 re-ran its own unlisted
+drops with both binaries and found the same behaviour in the old one; the list of a285 is incomplete). **The
+times of this run are not a measurement of the tool:** two agents were benchmarking on the same machine (load
+about 15 on 12 cores) during the default and `--total` runs, which took 4701 s and 4792 s, slowest 8.5 s;
+`--ref` 1509 s and `--nocert` 1467 s ran later under less load and are within 1 % of the previous run. a288
+measured about 35 s over the whole file for its hook. A clean timing is owed. Checked in the merged tree:
+`MTK.Front.frontDecide_sem`, `MTK.MTower.exists_line`, `MTK.MTower.elMW_valid`, `MTK.MTower.mix_structure_rat`,
+`MTK.MTower.pldQ_spec` depend on `propext`, `Classical.choice`, `Quot.sound` only.
+
+**Towers over `K(x)` read as functions, with their antiderivative; one radical constant in the tool
+(`Mixed/MTKSound`, `MTKCanon`, `MTKFront`, `MTKWit*`, `MTKFrontInt`, `CLI/TowerK288`).** The decider `MTK.elM` of
+a283 now has the layers that the ℚ version has. `MTK.elM_sound`: an answer at any bound is correct;
+`MTK.MTower.exists_line`: realizations exist. `MTK.Front.frontDecide_sem`: for an expression in `x`, constants
+of `Rk`, `exp`, `log`, the answer of `frontDecide` is the truth about the function it denotes in any
+differential field with `exp` and `log` that is generated over its constants by `x` and the nodes.
+`MTK.Front.frontIntegrate_none_sem` / `_some_sem`: the same with the pieces of an antiderivative, proved valid
+(`MTK.MTower.ValidW`). In `rtb` (default and `--total` modes) an input with one constant radical
+`k = root(q, n)`, `n ≤ 6`, is also run through this route over `Q(k) = Q[k]/(kⁿ − q)` when the other routes
+answer below grade A: an elementary answer that had no certified antiderivative gets one, an answer of grade C
+or D with the same verdict, and the refusal of a root of a constant, are replaced; a different verdict is
+never overwritten (a line says so and the grade is D). On `tests/integrals.txt` 18 elementary answers with an algebraic constant go from grade B to grade A in the default and in the `--total` mode (wrong 0, timeout 0 in the four modes; `tests/soundness.txt` wrong 0, crashes 0). Limits: the certificate is `certC`,
+so `exp(x)` beside `exp(k·x)`, `x^k`, and dependent exponentials are not answered by this route; one radical
+only; printing of the pieces is not proved; `--ref` and `--nocert` do not use the route.
+
+**Towards `certQ` (`Mixed/MTKStructQ`).** The structure theorem with rational coefficients is proved
+(`MTK.MTower.mix_structure_rat`: if `Z′ = ∑ cᵢ uᵢ′/uᵢ` with the constants `cᵢ` linearly independent over ℚ, each
+`uᵢ′/uᵢ` is a rational combination of the derivatives of the generators), and from it the two facts that the
+certificate with rational relations has to give: no `e′ + j·a′·e = 0` at a level that passes it
+(`hom_of_certQ`, `mixHyp_succ_certQ`), and the exponent of the cancellation case computed from the rational
+relations (`pldQ`, `pldQ_spec_logs`). The decider under `certQ` is not proved: the bounds of the algorithm
+that call `pldC` must be replaced and the modules above them regenerated.
+
 **The two extensions of the proved-total class put together: `ProblemU` (a280; a250's `ProblemZ` merged beside a249's `ProblemV`; `Mixed/CompleteB250.lean`, `CompleteQ250.lean`, `CompleteT250.lean`, `CompleteZ250.lean`, `CompleteU280.lean`, `ClassEval.lean`, `scripts/census/census_union.py`; standard axioms; library only, the tool is unchanged).**
 This replaces the paragraph "Delivered, not merged: fourteen more routes and four more readings (a250, `ProblemZ`)".
 (1) *What is in the tree.* a250's four modules under names that no longer clash (`CompleteXB`, `XQ`, `XT`, `XZ` of a250 are `CompleteB250`, `Q250`, `T250`, `Z250`), with `Uni.ProblemZ.decideClass_spec`: on `ProblemZ.cls` the total decision is `true` exactly when the value has an elementary integral, in every model in `Type`. `ProblemZ` adds to `ProblemW` fourteen routes on unified expressions (`nqDecide`, `akzDecide` and the Möbius reading over `decW`, the check `akcDecideA`, the deciders `tqChain`, `asTqS`, `asMore`, `tlChain`, `npChain`, `uDecideEigSum`, `lamDecide`, `hexpDecide`, `ehDecide`, `xbDecideC2`) and four readings (`trigA`, `trigD`, `frac`, `fracG`). `Uni.ProblemU` (`CompleteU280.lean`) is the disjoint sum of `ProblemV` and `ProblemZ`, with `ProblemU.decideClass_spec`, `cls_V`, `cls_Z`, `cls_W`. It is an assembly by cases: no new mathematics, and the two families are not composed (a sum decided part by part whose parts need `ProblemZ` is in neither).

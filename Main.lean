@@ -38,6 +38,7 @@ import RischTragerBronstein.CLI.Dep274
 import RischTragerBronstein.CLI.Rad253
 import RischTragerBronstein.CLI.EC253
 import RischTragerBronstein.CLI.Grade273
+import RischTragerBronstein.CLI.TowerK288
 
 /-!
 # `rtb`: integrate formulas from the command line
@@ -1574,6 +1575,13 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- verdict line, one last top-level line `[grade: A]`, `[grade: B]`, `[grade: C <names>]` or
   -- `[grade: D <reasons>]` (`a273Close`, `a273Close_spec`; after the gate of a259 this is
   -- `a273Final`, `a273Final_spec`). No verdict changes: the grade reads the lines
+  -- (a288) one constant `k = root(q, n)` in an expression in `x`, `exp`, `log`: the tower over
+  -- the number field `Q(k)` (`MTK.Front.frontIntegrate`, `a288Core_none`, `a288Core_some`) —
+  -- the pieces of the antiderivative appended to an elementary answer that has none, an answer
+  -- of grade C or D or one refusal replaced when this route answers (`a288Hook`, `a288Merge`);
+  -- not with `--ref`, `--nocert`; an answer of grade A is not touched and nothing is run
+  let (lines, late288) ← if reference || nocert then pure (lines, false)
+    else a288Hook limit s lines
   let lines := a273Close lines
   -- (a273) a parse error: the exit status of the process is 2
   if lines.any fun (l : String) ↦ l.startsWith "parse error" then a273ParseErr.set true
@@ -1581,7 +1589,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush
-  return late
+  return late || late288
 
 partial def repl (timing total anti limit quickOnly reference nocert : Bool)
     (h : IO.FS.Stream) : IO Unit := do
