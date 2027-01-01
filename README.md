@@ -7170,6 +7170,38 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 15, third merge (a287; 2027-01-01).** The delivery below is in the tree. Merged run (Mac
+mini, 6531 vectors, one other agent on the machine, load 3 to 5): wrong 0, timeout 0, no answer 0 in the four
+modes, no status or verdict change against the previous baselines; default 2416 s, `--total` 2574 s, `--ref`
+1476 s, `--nocert` 1435 s, slowest 6.2 s — this is also the timing owed for the a288 merge, whose route is in
+this binary. `tests/soundness.txt` (530) wrong 0, crashes 0 in the four modes; proposal-only 18 of 18. Grades,
+default mode, E: A 1217, B 271, C 143, D 1520 (before a282: A 430, D 2287); N: A 2143, C 196, D 1041;
+`--total`, E: A 1175, B 308, C 145, D 1523; `--ref` and `--nocert` unchanged (E: A 187). Grade letters lower
+than in the previous baseline on 8, 14, 4, 1 vectors in the four modes (run-to-run variation, see above; not
+re-run one by one at this merge). Checked in the merged tree: `GenAnti.R287.cert_real287`, `tower_real287`,
+`GenAnti.N287.radC_irr`, `GenAnti.T285.cert_real` (whose file a287 edited) depend on `propext`,
+`Classical.choice`, `Quot.sound` only.
+
+**Towers with radicals: more radicands read by theorem (a287).** An answer found in a tower with
+radicals is graded A when the tool proves that the tower element it integrated is the function
+typed, near a rational point where every radicand is positive (principal branches). a285 proved
+this when each radicand is a squarefree polynomial in one generator; the tool now also accepts
+radicands in several generators, quotients, a radical after another over the same generators,
+radicands that contain a square root or another radical, radicands that are not squarefree, and
+the degree four. The answer line names `GenAnti.R287.cert_real287` and says what was checked: for
+each radical `E^(1/p)`, a recursive check (`nrC`) shows that `E` has no `p`-th root in the formal
+field of the tower below it — by a degree, a leading coefficient or a value over a transcendental
+generator, by a norm over a radical, by a rational number at the bottom — which makes `Yᵖ − E`
+irreducible there (for `p = 4`: neither `E` nor `−E` is a square). Nothing is claimed where a
+radicand is negative or zero. Still at grade D (the line states the reading as unverified; it does not say which
+check refused): radicands whose norm
+is a perfect power (`cbrt(x + sqrt(x² − 1))`), a cube root over a cube root of the same base field
+(`cbrt(x)` with `cbrt(2x+3)`), the degree six, radicands negative at every real point, and
+radicals that are not of full degree (`sqrt((x+1)²)`). The antiderivatives in `tan(x/2)` of
+`trigAnti` are now read by the theorem of a285 (`GenAnti.T285.cert_real`), as are towers over a
+base such as `(3/2)^x`; the four answers with `sin`/`cos` of a non-polynomial argument
+(`sin(1/x)/x²`) stay at D. `simpRad` and `mergeBases` are still stated, unproved readings.
+
 **Merged in round 15, second merge (a288; 2027-01-01).** The delivery below is in the tree. Merged run (Mac
 mini, 6531 vectors): wrong 0, timeout 0, no answer 0 in the four modes, no status or verdict change against the
 previous baselines; `tests/soundness.txt` (530) wrong 0, crashes 0 in the four modes; proposal-only 18 of 18.

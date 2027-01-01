@@ -143,8 +143,9 @@ def linL (c : ℚ) : PX → Option (ℚ × ℚ × ℚ × ℚ)
   | .x => some (0, 1, 0, 0)
   | .num q => some (q, 0, 0, 0)
   | .log a =>
-    match a with
-    | .num c' => if c' = c then some (0, 0, 1, 0) else none
+    -- (a287) the argument is a constant tree (`3*1/(2)` for the base `3/2`), not only a numeral
+    match polyOf a with
+    | some [c'] => if c' = c then some (0, 0, 1, 0) else none
     | _ => none
   | .add a b => do
     let u ← linL c a
@@ -177,15 +178,17 @@ theorem linL_spec (c : ℚ) : ∀ (a : PX) (u : ℚ × ℚ × ℚ × ℚ), linL 
     subst h
     simp [PX.fn, lfVal]
   | .log a, u, h, z => by
-    cases a with
-    | num c' =>
-      simp only [linL] at h
+    simp only [linL] at h
+    split at h
+    · next c' hc' =>
       split_ifs at h with hc
       simp only [Option.some.injEq] at h
       subst h
       subst hc
-      simp [PX.fn, lfVal]
-    | _ => simp [linL] at h
+      have h1 := polyOf_spec a [c'] hc' z
+      simp only [PX.fn, h1]
+      simp [toPoly_cons, lfVal]
+    · cases h
   | .add a b, u, h, z => by
     simp only [linL, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.some.injEq] at h

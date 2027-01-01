@@ -94,7 +94,8 @@ def a285TagsR (t : ℚ) : List String :=
       "rounded outwards); every radical has a prime degree and a radicand that is a " ++
       "squarefree polynomial of positive degree in one generator (radsOK), which makes the " ++
       "radical of full degree over the formal tower (HasFormalR.rad); the generators are not " ++
-      "assumed independent as functions]",
+      "assumed independent as functions, and a constant L = log(c) is that number (the " ++
+      "transcendence of L = log(c) is not used)]",
     "[certified decision: GenAnti.R285.cert_realR, for the functions near z0 = " ++ a285Q t ++
       ": the germ at z0 of that function has an elementary integral in the differential field " ++
       "of germs of meromorphic functions at z0 (HasFormalR.elementary in that field)]"]

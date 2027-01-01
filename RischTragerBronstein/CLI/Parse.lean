@@ -3,6 +3,7 @@ import RischTragerBronstein.CLI.Verdict259
 import RischTragerBronstein.CLI.Grade273
 import RischTragerBronstein.CLI.Tower285
 import RischTragerBronstein.CLI.TowerRad285
+import RischTragerBronstein.CLI.TowerRad287
 import RischTragerBronstein.Mixed.UnifiedConic
 import RischTragerBronstein.Mixed.UnifiedBudget
 import RischTragerBronstein.Mixed.UnifiedConicPt
@@ -5314,7 +5315,7 @@ def trigCandL (ts : List (ℕ × CPoly ℚ × CPoly ℚ)) : GAnti × List String
 open GenAnti in
 /-- **A checked antiderivative of a trigonometric integrand**: the text of the candidate that
 passes `gCheck` in the model `ℚ(x)(tan(x/2))` (`trig_spec`, `trig_elementary`). -/
-def trigAnti (p0 : PE) : Option (List String) := do
+def trigAntiC (p0 : PE) : Option (GAnti × List String) := do
   let e ← p0.toME
   -- the guard: atoms `x`, `tan(x/2)`, then `sin(k x)`, `cos(k x)` at `2k`, `2k + 1`
   if !meGuard p0 (fun t ↦ some ((List.range 64).map fun (i : ℕ) ↦
@@ -5329,13 +5330,21 @@ def trigAnti (p0 : PE) : Option (List String) := do
     let f ← rest.foldlM (fun (acc : RF) (m : ME) ↦ (meToRFu m).map (RF.mul acc)) (RF.ofPoly [1])
     trigCandP P f
   let c2 : Option (GAnti × List String) := (meLinTrig e).map trigCandL
-  let ok (c : Option (GAnti × List String)) : Option (List String) :=
+  let ok (c : Option (GAnti × List String)) : Option (GAnti × List String) :=
     c.bind fun (As : GAnti × List String) ↦
-      if gCheck OTrig atomTrig As.1 e then some As.2 else none
-  let strs ← (ok c2).orElse fun _ ↦ ok c1
-  pure ["elementary; antiderivative, with u = tan(x/2):",
-    "  " ++ (if strs.isEmpty then "0" else " + ".intercalate strs),
-    "[certified antiderivative: trig_spec_hom: F' = f in every differential field with x' = 1, " ++
+      if gCheck OTrig atomTrig As.1 e then some As else none
+  (ok c2).orElse fun _ ↦ ok c1
+
+/-- The two lines of an answer of `trigAnti`: the candidate that passed `gCheck`. -/
+def trigAntiHead (strs : List String) : List String :=
+  ["elementary; antiderivative, with u = tan(x/2):",
+    "  " ++ (if strs.isEmpty then "0" else " + ".intercalate strs)]
+
+/-- `trigAntiC` as the lines of an answer, with the tags of a276 (a statement in every
+differential field with `u′ = (1 + u²)/2`: not yet a statement about the expression typed). -/
+def trigAnti (p0 : PE) : Option (List String) :=
+  (trigAntiC p0).map fun (As : GenAnti.GAnti × List String) ↦ trigAntiHead As.2 ++
+    ["[certified antiderivative: trig_spec_hom: F' = f in every differential field with x' = 1, " ++
       "u' = (1 + u^2)/2, 1 + u^2 not zero, provided the denominators of f and of F and the " ++
       "arguments of the logarithms of F are not zero there; u need not be transcendental]",
     "[certified decision: trig_elementary_hom, under the same conditions]"]
@@ -5855,6 +5864,39 @@ def expTrigAnti (p0 : PE) : Option (List String) := expTrigAntiG p0 false
 
 /-- (a285) `expTrigAntiG` for the integrand that the caller prints on the line above. -/
 def expTrigAntiP (p0 : PE) : Option (List String) := expTrigAntiG p0 true
+
+/-- (a287) An expression with its atoms replaced. -/
+def meSubst287 (σ : ℕ → GenAnti.ME) : GenAnti.ME → GenAnti.ME
+  | .atom i => σ i
+  | .cst q => .cst q
+  | .add a b => .add (meSubst287 σ a) (meSubst287 σ b)
+  | .mul a b => .mul (meSubst287 σ a) (meSubst287 σ b)
+  | .neg a => .neg (meSubst287 σ a)
+  | .inv a => .inv (meSubst287 σ a)
+
+open GenAnti in
+/-- (a287) **`trigAnti` for the integrand that the caller prints on the line above**: the
+candidate of `trigAntiC` (atoms `x`, `u = tan(x/2)`, `sin(k x)`, `cos(k x)`) is rewritten in
+the tower `x`, `eˣ`, `u` of `expTrigAntiG` (`sin(k x)`, `cos(k x)` as their rational functions
+of `u`, `meTrig`) and handed with the translation `toMEet` of the tree to the checkers of
+`GenAnti.T285.cert_real` (`a285Cert`: the structural check `rd`, a rational point, `gCheck` in
+the description of the theorem). When they pass, the tags are those of a proved reading; else
+the answer of `trigAnti`. The antiderivative printed and the verdict are those of `trigAnti`. -/
+def trigAntiP (p0 : PE) : Option (List String) :=
+  match trigAntiC p0 with
+  | none => none
+  | some As =>
+    let σ : ℕ → ME := fun i ↦
+      if i = 0 then .atom 0 else if i = 1 then .atom 2
+      else if i % 2 = 0 then (meTrig (.atom 2) (i / 2)).2 else (meTrig (.atom 2) (i / 2)).1
+    let A : GAnti := ⟨meSubst287 σ As.1.v,
+      As.1.logs.map fun (cu : ME × ME) ↦ (meSubst287 σ cu.1, meSubst287 σ cu.2),
+      As.1.rs.map fun (t : ME × CPoly ℚ × CPoly ℚ × ME) ↦
+        (meSubst287 σ t.1, t.2.1, t.2.2.1, meSubst287 σ t.2.2.2)⟩
+    match (p0.toMEet.bind fun (e : ME) ↦
+        a285Cert [(2, .uT .x [0, 1] (.atom 0)), (1, .eT (.atom 0))] p0.toPX e A) with
+    | some t => some (trigAntiHead As.2 ++ (a273Proved a285Thm :: a285Tags t))
+    | none => trigAnti p0
 
 /-! ### A generic candidate search in a tower without radicals
 
@@ -6624,6 +6666,27 @@ def a285PointR (p0 : PE) (tw : Tw) (A : GAnti) : Option ℚ := do
   a285CertR ds p0.toPX tw.e A
 
 open GenAnti in
+/-- (a287) `a285PointR` with the recursive check of the radicals: the checkers of
+`GenAnti.R287.cert_real287` (`a287CertR`, `CLI/TowerRad287.lean`). The same tower with the same
+subtrees; a radical is accepted when its degree is prime and `nrC` shows that its radicand has
+no root of that degree in the formal tower below it (several generators, a quotient, a radical
+after another, a radicand that contains a square root or is not squarefree), at a rational
+point where every radicand is positive. -/
+def a287PointR (p0 : PE) (tw : Tw) (A : GAnti) : Option ℚ := do
+  let targs := p0.trigArgs
+  let tbase : PE := if targs.all (fun (a : PE) ↦ (intMult a).isSome) then .x else targs.headD .x
+  if tw.gens.length ≠ tw.tab.length then none
+  let gens ← (tw.gens.zip tw.tab).mapM fun (kgc : (ℕ × TGen) × (PE × ℕ)) ↦
+    if kgc.1.1 ≠ kgc.2.2 then none else
+    match kgc.1.2 with
+    | .prim false g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.log g))
+    | .prim true g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.atan g))
+    | .exp g => some (kgc.1.1, GenAnti.R285.EntR.gen kgc.2.1.toPX (TG.exp g))
+    | .rad n g => some (kgc.1.1, GenAnti.R285.EntR.rad kgc.2.1.toPX n g)
+  let ds ← a285EntsR (if tw.hasL then p0.constLogs.head? else none) tw.eArg tw.iU tbase.toPX gens
+  a287CertR ds p0.toPX tw.e A
+
+open GenAnti in
 /-- **The search**: `∑ qᵢ mᵢ + ∑ cⱼ log uⱼ` by linear algebra modulo a prime at random points
 (the generators are independent variables there), rational reconstruction, then `gCheck`.
 (a285) `direct`: `p0` is the integrand that the caller prints on the line above; then the
@@ -6790,7 +6853,11 @@ def towerAntiG (p0 : PE) (direct : Bool) : Option (List String) := do
           match (if direct then a285PointR p0 tw ⟨v, lg, rsG⟩ else none) with
           | some t => a273Proved a285ThmR :: a285TagsR t
           | none =>
-            ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]))
+            -- (a287) the recursive check of the radicals, when the check of a285 refuses
+            match (if direct then a287PointR p0 tw ⟨v, lg, rsG⟩ else none) with
+            | some t => a273Proved a287ThmR :: a287TagsR t
+            | none =>
+              ["[certified antiderivative: Lev.spec]", "[certified decision: Lev.elementary]"]))
   else none
 
 /-- `towerAntiG` for an expression that is not the integrand printed by the caller (a
@@ -7055,7 +7122,7 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
   match p0.trigArgs with
   | α :: αs =>
     -- a checked antiderivative in `ℚ(x)(tan(x/2))` first
-    match (if d = 0 then trigAnti p0 else none) with
+    match (if d = 0 then trigAntiP p0 else none) with
     | some r => ("integrand = " ++ p0.str) :: r
     | none =>
     let disp : List String :=
@@ -8530,7 +8597,7 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) (inp : Bool
     match dec with
     | some (ls, false) => ls
     | _ =>
-    match ((trigAnti p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ towerAntiP p0 with
+    match ((trigAntiP p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ towerAntiP p0 with
     | some r => ("integrand = " ++ p0.str) :: r
     | none =>
       match dec with
@@ -19858,7 +19925,7 @@ def towerText (s : String) : Option (List String) :=
     let p00 := mr.1
     let mb := p00.mergeBases
     let p0 := (mb.map (·.1)).getD p00
-    ((((trigAnti p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ a170ExAnti p0).orElse
+    ((((trigAntiP p0).orElse fun _ ↦ atanAnti p0).orElse fun _ ↦ a170ExAnti p0).orElse
         fun _ ↦ towerAntiP p0).map
       fun (r : List String) ↦
         List.append (mr.2 ++ (mb.map fun (pn : PE × String) ↦ [pn.2]).getD []) <|
