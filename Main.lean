@@ -42,6 +42,8 @@ import RischTragerBronstein.CLI.Grade273
 import RischTragerBronstein.CLI.Grade291
 import RischTragerBronstein.CLI.TowerK288
 import RischTragerBronstein.CLI.Anti293
+import RischTragerBronstein.CLI.Anti297
+import RischTragerBronstein.CLI.Post298
 import RischTragerBronstein.CLI.Robust286
 
 /-!
@@ -1863,6 +1865,27 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- tests, and a line says so if one applies (`a293Hook`, `CLI/Anti293.lean`)
   let (lines, late293) ← if anti || quickOnly then pure (lines, false)
     else a293Hook limit nocert s lines
+  -- (a298) a sum decided part by part, a product of radicals read as one fresh radical, a
+  -- curve read as a radical or in the variable `y`: the verified function of the rule
+  -- (`Uni.ES.exactSplit`, `Uni.MF.mfRun`, `Uni.pfRun`, `Uni.radDecideD`, `Uni.swapDecideD`) of
+  -- the deciders that the tags name, evaluated on the input as parsed; the line that only
+  -- named the theorem is replaced when the value is the verdict printed (`a298Hook`,
+  -- `CLI/Post298.lean`; at most `RTB_MS298` milliseconds). In the four modes; no verdict changes
+  let (lines, late298) ← if anti || quickOnly then pure (lines, false)
+    else a298Hook limit reference nocert s lines
+  -- (a297) an answer "elementary" of grade B, or of grade D only because a tag of a293 says
+  -- that its printing is not proved: when the parsed expression is `q (A/D)(w) w'` for an
+  -- element `w` (by theorem for a rational function, a Moebius radical, a Chebyshev binomial;
+  -- by the checked certificate `Uni.A297.genChk` for a change of variable proposed by the
+  -- tool), the antiderivative of the rational integrator with its logarithms, when every
+  -- residue is rational, the printed line read back by the parser into the trees of the
+  -- theorem (`Uni.A297.ratAnti_ok`, `a297Hook`, `CLI/Anti297.lean`); in the four modes, for at
+  -- most `RTB_MS297` milliseconds
+  let (lines, late297) ← if anti || quickOnly then pure (lines, false)
+    else a297Hook limit s lines
+  -- (a297) the polynomial of a sum over the roots `a` of a base line written in `a`
+  -- (`ADW.render` writes it in the variable of the line)
+  let lines := lines.map a297FixRoots
   let lines := a291Close lines
   -- (a273) a parse error: the exit status of the process is 2
   if lines.any fun (l : String) ↦ l.startsWith "parse error" then a273ParseErr.set true
@@ -1870,7 +1893,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush
-  return late || late288 || late289 || late293
+  return late || late288 || late289 || late293 || late297 || late298
 
 partial def repl (timing total anti limit quickOnly reference nocert : Bool)
     (h : IO.FS.Stream) : IO Unit := do

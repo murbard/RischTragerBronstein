@@ -7,6 +7,7 @@ import RischTragerBronstein.CLI.Read295
 import RischTragerBronstein.CLI.Curve296
 import RischTragerBronstein.CLI.Sf296
 import RischTragerBronstein.CLI.Curve292
+import RischTragerBronstein.CLI.Named298
 import RischTragerBronstein.CLI.Tower285
 import RischTragerBronstein.CLI.TowerRad285
 import RischTragerBronstein.CLI.TowerRad287
@@ -14862,7 +14863,10 @@ multiples of one polynomial as powers of one exponential; sines and cosines of t
 multiples of one polynomial through `exp(i a)`, `i = root(−1, 2)`. `refTextE` takes the
 parsed expression (`refText` below parses the string). -/
 def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := true)
-    (bud : Option A161Bud := none) : List String :=
+    (bud : Option A161Bud := none)
+    -- (a298) the value of `Uni.uDecideORX` on one expression, kept in a thunk by the caller
+    -- (`radCurveParts`, `swapCurveParts`: `A298D.memo`), read here in place of a second run
+    (orx : Option (Uni.UE × Thunk (Option Bool)) := none) : List String :=
   -- `cert = false` (`rtb --nocert`): no data proposed by unverified code either (covers of
   -- `covDecide`, `radCert`, the fixed tower certificates): the total deciders alone (the covers
   -- of a radical with factors of different multiplicities: `Uni.uDecideSC`, its candidates
@@ -15545,7 +15549,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         -- point (`√(−2x⁴ + 2x + 3)`, `∛(2x³ + x + 1)`: no answer in 300 s before)
         -- (a128) the residues at infinity computed first (`uDecideSGR`), then a124's chains,
         -- then the poles of a square root of odd degree one at a time (`Uni.uDecideORX`)
-        match Uni.uDecideORX ue with
+        match (match orx with
+            | some (u, t) => if u = ue then t.get else Uni.uDecideORX ue
+            | none => Uni.uDecideORX ue) with
         | some b => some ["integrand = " ++ p.str, ans b,
             "[certified decision: the value of uDecideORX on the parsed expression: the curve " ++
               "y^n = P(x) over Q; the residue-free class with the residues at the places at " ++
@@ -23128,6 +23134,24 @@ def a292CurveLine (eq : Option (EE × EE)) (pe' : PE) (r : List String)
     | none => none
   | _, _, _ => none
 
+/-- (a298) **The line `[reading proved: …]` of a curve reading decided by `Uni.uDecideORX`**,
+without a second run of the decider: `run` is `a298Rad` / `a298Swap` of the decider of
+`A298D.memo`, whose value on the expression of the reading is the thunk that `refTextE` has
+already evaluated (`A298D.memo_run`: the same function as `Uni.uDecideORX`). `none` when the tag
+of `r` does not name `uDecideORX`, the typed sides are not known or the value is not the
+verdict printed. -/
+def a298OrxLine (eq : Option (EE × EE)) (r : List String) (run : EE → EE → ℚ → Option Bool)
+    (fn thm nm : String) : Option String :=
+  if r.any (fun (l : String) ↦ l.startsWith
+      "[certified decision: the value of uDecideORX on the parsed expression") then
+    match eq, a292Verdict r with
+    | some (Lh, Rh), some b =>
+      match a292Lead Lh Rh with
+      | some c => if run Lh Rh c == some b then some (a298CurveProved fn thm nm) else none
+      | none => none
+    | _, _ => none
+  else none
+
 /-- **A curve `(y + s(x))ⁿ = p(x)`** (a radical curve; `y² + b(x) y = c(x)` after completing the
 square; any curve whose Tschirnhaus shift is a binomial): the integrand read with
 `y = root(p, n) + t`, `t = −s`, and that expression decided by the reference function
@@ -23162,7 +23186,9 @@ def radCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true
         | some ue, some ue' =>
           if ue = ue' then
             -- (a175) under the search budget of `rtb --ref` (`bud`), as for an expression
-            let r := refTextE (.ok pe') search cert bud
+            -- (a298) `Uni.uDecideORX` on the reading through a thunk (`A298D.memo`)
+            let mo := A298D.orx.memo ue'
+            let r := refTextE (.ok pe') search cert bud (some (ue', mo.1))
             let crv := if sh = [] then s!"y^{n} = {polyStr p}"
               else s!"(y + ({polyStr sh}))^{n} = {polyStr p}"
             let hd := s!"read as y = {σ.str}: the curve is {crv} (radRead_real: every model " ++
@@ -23172,7 +23198,11 @@ def radCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := true
             if r.any (fun l ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
               -- (a292) the verified function of the decider named by the tag, run again on
               -- the curve with the typed equation checked: the reading proved
-              match a292CurveLine eq pe' r
+              match (a298OrxLine eq r
+                  (fun (Lh Rh : EE) (c : ℚ) ↦ a298Rad mo.2 Fq n aU bU e Lh Rh c)
+                  "Uni.radDecideD" ("RTB.CLI.a298Rad_spec: Uni.CT292.radDecide_typed, " ++
+                  "Uni.radDecideD_spec, Uni.radRead_real") mo.2.name).orElse fun _ ↦
+                a292CurveLine eq pe' r
                   (fun (d : A292D) (Lh Rh : EE) (c : ℚ) ↦ a292Rad d Fq n aU bU e Lh Rh c)
                   "Uni.radDecideD" ("RTB.CLI.a292Rad_spec: Uni.CT292.radDecide_typed, " ++
                   "Uni.radDecideD_spec, Uni.radRead_real") with
@@ -23233,9 +23263,16 @@ def swapCurveParts (pe : PE) (Fq : Sup.BPoly ℚ) (e : EE) (search : Bool := tru
       match Uni.swapRead Fq m c aU bU a'U b'U e, pe'.toUE with
       | some ue, some ue' =>
         if ue = ue' then
-          let r := refTextE (.ok pe') search cert
+          -- (a298) `Uni.uDecideORX` on the reading through a thunk (`A298D.memo`)
+          let mo := A298D.orx.memo ue'
+          let r := refTextE (.ok pe') search cert none (some (ue', mo.1))
           if r.any (fun l ↦ l.startsWith "elementary" || l.startsWith "not elementary") then
-            match a292CurveLine eq pe' r
+            match (a298OrxLine eq r
+                (fun (Lh Rh : EE) (c' : ℚ) ↦ a298Swap mo.2 Fq m c aU bU a'U b'U e Lh Rh c')
+                "Uni.swapDecideD" ("RTB.CLI.a298Swap_spec: Uni.CT292.swapDecide_typed, " ++
+                "Uni.swapDecideD_spec, Uni.swapRead_real; the expression is dx/dy times the " ++
+                "integrand, for the derivation (dx/dy) d/dx") mo.2.name).orElse fun _ ↦
+              a292CurveLine eq pe' r
                 (fun (d : A292D) (Lh Rh : EE) (c' : ℚ) ↦
                   a292Swap d Fq m c aU bU a'U b'U e Lh Rh c')
                 "Uni.swapDecideD" ("RTB.CLI.a292Swap_spec: Uni.CT292.swapDecide_typed, " ++

@@ -2885,3 +2885,8 @@ import RischTragerBronstein.CLI.Read296
 import RischTragerBronstein.CLI.E0Eig296
 import RischTragerBronstein.Mixed.SfRead296
 import RischTragerBronstein.CLI.Sf296
+import RischTragerBronstein.Mixed.RatGen297
+import RischTragerBronstein.CLI.Anti297
+import RischTragerBronstein.CLI.Named298
+import RischTragerBronstein.CLI.Assoc298
+import RischTragerBronstein.CLI.Post298

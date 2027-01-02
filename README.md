@@ -7170,6 +7170,70 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 19, second merge (a297, a298; 2027-01-02).** The two deliveries below are in the tree
+(the step of a298 in `Main.lean` was placed by hand before that of a297, since both edit the same lines; the
+two were never built together by their authors). Checks on the merged tree, Mac mini, 6531 vectors: four
+modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict change against the previous baselines. Grades,
+default mode: E: A 2073, B 359, C 135, D 584; N: A 2694, C 188, D 498 (grade A 4767 of 6531, 73 %; D 1082,
+17 %). `--total` E: A 2055, B 346, C 134, D 616; N: A 2631, C 193, D 556. `--ref` E: A 889, B 1208, C 202,
+D 852; N: A 2746, C 209, D 425. `--nocert` E: A 893, B 1191, C 202, D 865; N: A 2745, C 209, D 426. Times are
+not a measurement (three agent sessions on the machine, load 12): default 3653 s, `--total` 3751 s, `--ref`
+2114 s, `--nocert` 2066 s, slowest answer 8.2 s. Soundness file 586 inputs, wrong 0, crashes 0 in the four
+modes; proposal-only 18 of 18; formal-domain file 98 ok, 37 refused, wrong 0 in the four modes.
+`#print axioms` of `Uni.A297.ratAnti_ok`, `genChk_rd`, `a298OrxLine`, `refTextE`, `radCurveParts`,
+`swapCurveParts`: the standard three. Grades lower than the baseline in this run: 9, 16, 6, 5 in the four
+modes (not re-run). **Open on the grades, under audit (a299):** (i) about 200 of the `--ref` answers raised
+to A by a297 use a change of variable `w` proposed by unverified code and accepted by a check that
+differentiates `w` and compares with the integrand; the tag says so, the grader gives A; (ii) two readings
+of a298 (`ProdBranch`, `ExpInv`, 11 to 14 answers per mode) hold under a condition stated in the line, and
+the grader gives A or B; (iii) the overstatement named in the round-19 paragraph below. The root file was
+not built.
+
+**An antiderivative by theorem when the integrand is a rational function of one element times its
+derivative (a297).** An answer "elementary" of a route that returns a Boolean had no
+antiderivative (grade B), and a293's antiderivatives had an unproved printing (grade D). A hook
+after a293's (`a297Hook`, `CLI/Anti297.lean`) now looks for a reading `e = q·R(w)·w′` of the parsed
+expression, `R` a rational function over ℚ and `w` an element of its field: by theorem for a
+rational function of `x`, a radical of a Möbius transformation and a Chebyshev binomial; otherwise
+for a change of variable proposed by the tool (a node as the variable, Euler's substitutions, two
+radicals of one radicand, a root of `l₀ + l₁x + c·sqrt(q)`) and accepted by the check
+`Uni.A297.genChk`, which differentiates `w` in normal form and compares with `e/R(w)`. The
+antiderivative is then that of the library's rational integrator read at `w`
+(`Uni.A297.ratGen_anti`, `Mixed/RatGen297.lean`: Hermite's reduction and
+`CPoly.logPartCheck_sound` for the derivation rescaled by `1/w′`), printed only when every residue
+is rational. The printed line is parsed back by the tool's parser and the theorem
+(`Uni.A297.ratAnti_ok`) is about the trees read; with a point of `a290Point` it is stated for the
+germ of the function typed (`Uni.R294.anti_real`). The grader is unchanged. On
+`tests/integrals.txt` grade A among the answers "elementary" goes from 537 to 864 in `--ref` and
+from 540 to 866 in `--nocert` (202 of the 327 through the checked change of variable), from 2039
+to 2048 in default mode and 2015 to 2025 in `--total`, with no verdict changed. Not covered:
+residues that are not rational (arctangents), inputs with sines and cosines, integrands that are
+not of this form (integration by parts), inputs with ` where `; the deciders `tDecideT4`,
+`akcDecideA`, `nqDecide`, `uDecideEulerK` were not given constructive forms. The polynomial of
+"sum over the roots a of …" is now written in `a` on every base line (`a297FixRoots`, a text
+replacement in `Main.lean`; `ADW.render` itself is not changed).
+
+**Merged in round 18 (a298): the verified function of a rule run on the typed tree, for sums, fresh radicals and curve readings.**
+Several routes hand an expression computed from the input to the whole reference chain, print its answer and justify the step
+back to the input by a theorem of the form "for every correct decider `D`, `F D` is correct" — without checking that the route
+that answered is such a `D` and without running `F D` (grade D: `tag:sum-own-fields`, `tag:decider-assumed-correct`,
+`reading:read-with`, `reading:mfRun`, `reading:radCurveParts`). `CLI/Named298.lean` makes a decider travel with its proof
+(`A298D`: the function, its name, a proof of `Uni.UOK`), with the combinators `split`/`chain` (`Uni.ES.exactSplit_ok`), `mf`
+(`Uni.MF.mfRun_spec`), `pf` (`Uni.pfRun_spec`), `orElse`, `memo`, and `assoc` (`CLI/Assoc298.lean`: `Uni.assoc298`, the
+re-association `(u·√r)·√s ↦ u·(√r·√s)` outside the nodes, with `val_assoc298`, `nodes_assoc298`, `assoc298_ok`). The hook
+`a298Hook` (`CLI/Post298.lean`, called in `Main.lean` after `a293Hook`) reads from the tags which decider answered (a proposal),
+builds the combined decider, evaluates it on `PE.toUE` of the parse (for a `where` input: `Uni.radDecideD` / `Uni.swapDecideD`
+guarded by the exact check of the typed equation, `a298Rad_spec`, `a298Swap_spec`), and replaces the line that only named the
+theorem by `[reading proved: …]` / `[certified decision: the value of the decider … computed again here and equal to the verdict
+printed]` only when the value is the verdict printed; otherwise the answer is unchanged. Two readings hold under a named
+condition on the realization, stated in the line: the real branch of a product of two square roots (`a298Pb_spec`, under
+`Uni.ProdBranch`) and `exp(−b) = 1/exp(b)` (`a298ExpInv_spec`, under `Uni.ExpInv`). The curve readings decided by
+`Uni.uDecideORX` no longer run the decider twice (`A298D.memo`, `memo_run`: the value is kept in a thunk that `refTextE` reads):
+`1/(x + 2)/(y + 1) where y**2 = 3*x**4 + 2*x**2 - x + 3` 7.3 s → 3.9 s. No verdict changes in the four modes; grader
+(`CLI/Grade291.lean`) not edited. Not done: sums with a trigonometric part (no sum theorem on `TE`/`NE`), parts decided by
+deciders outside the table, the numeric, read-expression (sfDecide; Schanuel: grade C at best), read-as, goodChk, EC215/EC197
+`u = y`, antiCheckR, cov, fracPowGen, frontThG reasons (see notes).
+
 **Merged in round 19 (a296; 2027-01-02).** The delivery below is in the tree. Checks on the merged tree,
 Mac mini (machine nearly idle), 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict
 change against the previous baselines; default 2534 s, `--total` 2673 s, `--ref` 1585 s, `--nocert` 1543 s,
