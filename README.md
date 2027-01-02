@@ -7170,6 +7170,33 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 20 (a301; 2027-01-02).** The delivery below is in the tree. Checks on the merged tree,
+Mac mini, 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict change against the
+previous baselines; default 2583 s, `--total` 2732 s, `--ref` 1665 s, `--nocert` 1628 s, slowest answer
+6.8 s. Grades, default mode: E: A 2077, B 486, C 137, D 451; N: A 2765, C 194, D 421 (grade A 4842 of 6531,
+74 %; D 872, 13 %). `--total` E: A 2066, B 490, C 139, D 456; N: A 2734, C 199, D 447. `--ref` E: A 892,
+B 1547, C 207, D 505; N: A 2789, C 215, D 376. `--nocert` E: A 894, B 1533, C 207, D 517; N: A 2789, C 215,
+D 376. Soundness file 586 inputs, wrong 0, crashes 0 in the four modes; proposal-only 18 of 18;
+formal-domain file 98 ok, 37 refused, wrong 0 in the four modes. `#print axioms` of `Uni.E301.atomM_spec`,
+`cpw_spec`, `mono_spec`, `logM_spec`, `monoE_spec`: the standard three. Grades lower than the baseline in
+this run: 10, 11, 5, 6 in the four modes (not re-run here). These grade A counts precede the second audit
+(a299), which lowers about 60 of them and marks others. The root file was not built.
+
+**Merged in round 20 (a301): grade-D answers decided again through a checked reading.** A
+post-hook (`a301Hook`, `CLI/Post301.lean`) takes an answer of grade D without a curve and
+reaches the same verdict by theorems: a decider carried with its proof of `Uni.UOK` is
+evaluated on the input as parsed, or on a reading the answer prints, and the reading is proved
+equal to the input as a function near a rational point by `Uni.E301.chk`
+(`Mixed/Eqv301.lean`: polynomial identities, logarithms and roots of products of positive
+factors, exact arithmetic, no sampling; `chk_spec`, `read_chk`, `a301Point_spec`; three
+standard axioms only). The verdict never changes. Grade D falls from 1077 to 864 in default
+mode (total 1153 to 892, ref 1274 to 873, nocert 1291 to 887). "Not elementary" answers reach
+grade A; "elementary" answers reach grade B, because the antiderivative printed by the tool was
+certified for its own reading and is kept as a display. Readings with a logarithm of a constant
+reach grade C under Schanuel (existing `Uni.RM.uok_real`; only the transfer is new). The
+trigonometric routes (TOK deciders), the graded sinh/sin readings and the curves are not
+covered. `RTB_A301=0` switches the hook off; `RTB_MS301` (800 ms) caps it.
+
 **Merged in round 19, second merge (a297, a298; 2027-01-02).** The two deliveries below are in the tree
 (the step of a298 in `Main.lean` was placed by hand before that of a297, since both edit the same lines; the
 two were never built together by their authors). Checks on the merged tree, Mac mini, 6531 vectors: four

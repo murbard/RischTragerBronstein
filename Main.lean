@@ -44,6 +44,7 @@ import RischTragerBronstein.CLI.TowerK288
 import RischTragerBronstein.CLI.Anti293
 import RischTragerBronstein.CLI.Anti297
 import RischTragerBronstein.CLI.Post298
+import RischTragerBronstein.CLI.Post301
 import RischTragerBronstein.CLI.Robust286
 
 /-!
@@ -1873,6 +1874,18 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
   -- `CLI/Post298.lean`; at most `RTB_MS298` milliseconds). In the four modes; no verdict changes
   let (lines, late298) ← if anti || quickOnly then pure (lines, false)
     else a298Hook limit reference nocert s lines
+  -- (a301) an answer of grade D without a curve: the same verdict reached again by a chain of
+  -- theorems from the input as typed — a reading that the answer prints (or the input itself)
+  -- parsed back, a decider carried with its proof (`A298D`) evaluated on it, and the reading
+  -- checked against the input at a rational point by `Uni.E301.chk` (exact, no sampling:
+  -- `Uni.E301.read_chk`, `a301Point_spec`); then that chain is the answer and the answer of
+  -- the tool follows as a display when it is "elementary" (`a301Hook`, `CLI/Post301.lean`; at
+  -- most `RTB_MS301` milliseconds and what is left of the limit). In the four modes; no
+  -- verdict changes
+  let (lines, late301) ← if anti || quickOnly then pure (lines, false)
+    else do
+      let msTop301 := ((← IO.getEnv "RTB_MSTOP").bind String.toNat?).getD 17000
+      a301Hook limit reference nocert s (msTop301 - ((← IO.monoMsNow) - t0)) lines
   -- (a297) an answer "elementary" of grade B, or of grade D only because a tag of a293 says
   -- that its printing is not proved: when the parsed expression is `q (A/D)(w) w'` for an
   -- element `w` (by theorem for a rational function, a Moebius radical, a Chebyshev binomial;
@@ -1893,7 +1906,7 @@ def answer (timing : Bool) (s : String) (total : Bool := false) (anti : Bool := 
     IO.println ("  " ++ l)
   if timing then IO.println s!"  [{(← IO.monoMsNow) - t0} ms]"
   (← IO.getStdout).flush
-  return late || late288 || late289 || late293 || late297 || late298
+  return late || late288 || late289 || late293 || late297 || late298 || late301
 
 partial def repl (timing total anti limit quickOnly reference nocert : Bool)
     (h : IO.FS.Stream) : IO Unit := do
