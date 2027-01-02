@@ -94,7 +94,9 @@ def a240TrigMultiText (s : String) (fast : Bool) : Option (List String) :=
         "(elM) (Uni.TM240.tDecideMulti_spec, Uni.TM240.trigMultiU_ok, " ++
         "MTower.trigMulti_sound, RTB240.liouP, Uni.runTrigN_spec: in every differential " ++
         "field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading " ++
-        "through exp(i b_j) is inside the theorem; both answers are theorems)]"] ++
+        "through exp(i b_j) is inside the theorem; both answers are theorems)" ++
+        a295ReadN p.toUET bs e
+          "Uni.R295.tokm_of_tok (RTB.CLI.A295.tDecideMulti pre fast N)" ++ "]"] ++
       (if p == p0 then [] else [a183GermLine p0 p])
   | .error _ => none
 

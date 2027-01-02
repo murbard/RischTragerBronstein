@@ -77,13 +77,25 @@ def a291ReadPt : List String :=
   ["the read expression is, on a neighbourhood of z0", "as the function of its tree",
     "for the input as a function near z0", "the reading proved, not only sampled"]
 
-/-- A line that announces a reading through multiples of a base. -/
+/-- A line that announces a reading through multiples of a base. (a295: the antiderivative
+line of `a239ExactPE` is no longer counted here, see `a291AntiRdLine`.) -/
 def a291MultLine (l : String) : Bool :=
-  ((l.startsWith "integrand = " || l.startsWith "[certified") &&
-    a291Mult.any fun (p : String) ↦ a273Has l p) ||
-  -- `a239ExactPE`: an antiderivative of the expression read through Euler's formulas by
-  -- `PE.trigNestUE`, its tag saying "on the parsed expression"
-  (l.startsWith "antiderivative" && a273Has l "(in the reading through t = exp(i*a)")
+  (l.startsWith "integrand = " || l.startsWith "[certified") &&
+    a291Mult.any fun (p : String) ↦ a273Has l p
+
+/-- (a295) `a239ExactPE`: an antiderivative of the expression read through Euler's formulas by
+`PE.trigNestUE`, its tag saying "on the parsed expression". a291 counted this line as a reading
+of the *decision* through multiples (grade D); it says nothing of the decision (`nestDecide`,
+`nestXDecide` decide the structural image `PE.toNE` of the input). What it shows is that the
+antiderivative is certified for the reading only: the answer loses its certified antiderivative
+(grade B, reason `anti-in-reading-only`), as for an antiderivative certified in a display. -/
+def a291AntiRdLine (l : String) : Bool :=
+  l.startsWith "antiderivative" && a273Has l "(in the reading through t = exp(i*a)"
+
+/-- A tag of the answer proves its reading at a rational point (`a291ReadPt`). -/
+def a291Pt (sc : List String) : Bool :=
+  sc.any fun (l : String) ↦ l.startsWith "[" &&
+    a291ReadPt.any fun (p : String) ↦ a273Has l p
 
 /-- A tag of a decision or an antiderivative on the tree in `x`, `y` of a curve `y^n = P(x)`
 (`PE.toEEy`: every radical written `y`), `P` the normal form of the typed radicand computed by
@@ -95,8 +107,7 @@ def a291CurveLine (l : String) : Bool :=
 
 /-- The new reasons for grade D of an answer (`sc`: its lines in scope). -/
 def a291D (sc : List String) : List String :=
-  let pt := sc.any fun (l : String) ↦ l.startsWith "[" &&
-    a291ReadPt.any fun (p : String) ↦ a273Has l p
+  let pt := a291Pt sc
   (if sc.any a291MultLine && !pt then ["gap:base-multiples"] else []) ++
   (if sc.any a291CurveLine && !pt then ["gap:curve-by-tool-arithmetic"] else []) ++
   (if sc.any fun (l : String) ↦ l.startsWith "[certified" && a273Has l "is not proved"
@@ -107,14 +118,20 @@ def G273.rank : G273 → Nat
   | .A => 0 | .B => 1 | .C => 2 | .D => 3
 
 /-- The reasons of a grade C that are not names of hypotheses. -/
-def a291Extras : List String := ["noanti", "abandoned", "anti-in-display-only"]
+def a291Extras : List String :=
+  ["noanti", "abandoned", "anti-in-display-only", "anti-in-reading-only"]
 
 /-- **The grade lowered**: `g` is the grade of `a273GradeOf` for the lines `ls`. -/
 def a291Lower (ls : List String) (g : Grade273) : Grade273 :=
   let dNew := a291D (a273Scope ls)
   -- an elementary answer whose only certified antiderivative is under a display or branch
-  let lost := !g.neg && a273AntiOK ls && !a273AntiOK (a291Keep ls)
-  let lostR := if lost then ["anti-in-display-only"] else []
+  let lostD := !g.neg && a273AntiOK ls && !a273AntiOK (a291Keep ls)
+  -- (a295) the antiderivative certified for the reading through Euler's formulas only
+  let lostE := !g.neg && a273AntiOK ls && (a273Scope ls).any a291AntiRdLine &&
+    !a291Pt (a273Scope ls)
+  let lost := lostD || lostE
+  let lostR := (if lostD then ["anti-in-display-only"] else []) ++
+    (if lostE then ["anti-in-reading-only"] else [])
   if !dNew.isEmpty then
     match g.grade with
     | .D => ⟨g.neg, .D, g.reasons ++ dNew ++ lostR⟩
@@ -171,6 +188,11 @@ def a291Generic (g : Grade273) : List String :=
   (if g.reasons.contains "anti-in-display-only" then
     ["[the antiderivative shown is certified only for the reading of the display block or " ++
       "of the other branch, not for the input]"]
+   else []) ++
+  (if g.reasons.contains "anti-in-reading-only" then
+    ["[the antiderivative shown is certified only for the expression read through " ++
+      "t = exp(i*a) (PE.trigNestUE: the base and the multiples of the arguments computed by " ++
+      "the tool), not for the input]"]
    else [])
 
 /-- **The last step before printing**, after the audit: as `a273Close`, with the grade of
@@ -279,5 +301,21 @@ private def a291G (ls : List String) : Option String :=
 #guard a291G ["integrand = 0 + (1) sqrt(log(x))", "not elementary",
   "[certified decision: frontSqrtAuto_sound, on the input tree]"] == some "[grade: A]"
 #guard a291Close ["unsupported: x"] == ["unsupported: x"]
+-- (a295) a structural decision with an antiderivative certified for the Euler reading only:
+-- B, not D
+#guard a291G ["integrand = cos(sin(x))*cos(x), read with u = sin(x)", "elementary",
+  "[certified decision: the value of nestDecide on the parsed expression (nestDecide_spec)]",
+  "antiderivative (in the reading through t = exp(i*a), i = root(-1, 2), of the sines and " ++
+    "cosines) = F",
+  "[certified antiderivative: Uni.NZ222.epCert_anti on the parsed expression]"] ==
+  some "[grade: B anti-in-reading-only]"
+-- the same line under a decision through multiples: D as before, the new reason added
+#guard a291G ["integrand = sin(2*x), an expression in the sines and the cosines of the " ++
+    "multiples of x", "elementary",
+  "[certified decision: the value of tDecide on the parsed expression (tDecide_spec)]",
+  "antiderivative (in the reading through t = exp(i*a), i = root(-1, 2), of the sines and " ++
+    "cosines) = F",
+  "[certified antiderivative: Uni.NZ222.epCert_anti on the parsed expression]"] ==
+  some "[grade: D gap:base-multiples,anti-in-reading-only]"
 
 end RTB.CLI

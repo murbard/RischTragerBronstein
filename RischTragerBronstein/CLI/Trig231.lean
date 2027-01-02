@@ -81,7 +81,8 @@ def a231TrigTopText (s : String) : Option (List String) :=
         "is elementary (elM) (Uni.TT231.trigTopU_ok, MTower.trigTop_sound, " ++
         "Uni.runTrigG_spec: in every differential field with S' = u'C, C' = -u'S, " ++
         "S^2 + C^2 = 1; the reading through exp(i u) is inside the theorem; both answers " ++
-        "are theorems)]"] ++ (if p == p0 then [] else [a183GermLine p0 p])
+        "are theorems)" ++ a295Read1 p.toUET bU ut
+          "RTB.CLI.A295.runTrigG (Uni.TT231.trigTopU_ok b pre N)" ++ "]"] ++ (if p == p0 then [] else [a183GermLine p0 p])
   | .error _ => none
 
 end RTB.CLI

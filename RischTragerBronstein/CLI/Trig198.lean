@@ -71,7 +71,7 @@ def a198LogTrigText (s : String) : Option (List String) := do
       "x d/dx (hasElementaryIntegral_rescale_iff) A is decided by tDecide in Kc(u, S, C), " ++
       "x an exponential step over that field (lx_core, hei_iff_steps) (tDecideLX_spec, " ++
       "tDecideLXt_spec: in every differential field with S' = b'C, C' = -b'S, " ++
-      "S^2 + C^2 = 1)]"]
+      "S^2 + C^2 = 1)" ++ a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideLXt" ++ "]"]
 
 /-- (a198) **A rational function of `θ = exp(i s_θ)` over `ℚ(i)(x, v₁, v₂, T)`, `T` with a real
 part** (`exp(exp(exp x)) tan x`): `Uni.lx2DecideR` on `p.trigNestUE` (`lx2DecideR_ok`). -/

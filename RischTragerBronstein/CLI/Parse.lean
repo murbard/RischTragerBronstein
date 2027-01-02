@@ -3,6 +3,7 @@ import RischTragerBronstein.CLI.Verdict259
 import RischTragerBronstein.CLI.Grade273
 import RischTragerBronstein.CLI.Read290
 import RischTragerBronstein.CLI.Read294
+import RischTragerBronstein.CLI.Read295
 import RischTragerBronstein.CLI.Curve292
 import RischTragerBronstein.CLI.Tower285
 import RischTragerBronstein.CLI.TowerRad285
@@ -10027,6 +10028,29 @@ def PE.toTEsq : PE → Option Uni.TE
   | .log a => do pure (.log (← a.toTEsq))
   | .atan a => do pure (.atan (← a.toTEsq))
 
+/-- (a295) **The typed side of `PE.toTE` (`sq = false`) and of `PE.toTEsq` (`sq = true`)**: the
+same tree with `sin(k b)`, `cos(k b)` as constructors of `Uni.R295.TK`, `k` from `PE.xMult?`
+(`b = x`) or `PE.x2Mult?` (`b = x²`). Nothing is assumed of it: the tag of `a295ReadT` is given
+only when its expansion `Uni.R295.TK.toTE` is the expression the decider has answered on. -/
+def PE.toTK (sq : Bool) : PE → Option Uni.R295.TK
+  | .x => some .x
+  | .num q => some (.cst q)
+  | .add a b => do pure (.add (← a.toTK sq) (← b.toTK sq))
+  | .mul a b => do pure (.mul (← a.toTK sq) (← b.toTK sq))
+  | .neg a => do pure (.neg (← a.toTK sq))
+  | .inv a => do pure (.inv (← a.toTK sq))
+  | .sin a => do
+    let k ← if sq then a.x2Mult? else a.xMult?
+    if k = 0 ∧ !sq then none
+    else if 0 < k then pure (.sinK k.toNat) else pure (.neg (.sinK (-k).toNat))
+  | .cos a => do
+    let k ← if sq then a.x2Mult? else a.xMult?
+    if k = 0 ∧ !sq then none else pure (.cosK k.natAbs)
+  | .root n a => do pure (.root n (← a.toTK sq))
+  | .exp a => do pure (.exp (← a.toTK sq))
+  | .log a => do pure (.log (← a.toTK sq))
+  | .atan a => do pure (.atan (← a.toTK sq))
+
 /-- **The certificate of the normalization of a radical of a rational function** (the one
 node of `e`): `N Dⁿ⁻¹ = r₀ rⁿ` with `r₀` free of `n`-th powers (`rootSplit`). -/
 def radCert (e : Uni.UE) : Option (ℕ × CPoly ℚ × CPoly ℚ × CPoly ℚ × Uni.UE) :=
@@ -10414,6 +10438,34 @@ def goodTrig (p : PE) : String :=
   let bk := trigBasesOf p.trigArgs
   match bk.1.mapM PE.toUE, p.toUTN bk.2 with
   | some bs, some e => goodLine [] (Uni.LW.eT bs e)
+  | _, _ => ""
+
+/-- (a295) The term cited in a tag for the decider whose name begins `nm`, wrapped by the
+theorem `wrap` of `Uni.R295` (`tokm_of_tok`, `tokm_trigDep`, `tokm_trigLin`, `tokm_noHyp`,
+`tokm_trigDepK`, `tokm_trigLinK`): the theorems `Uni.<decider>_tok` exist for every decider of
+the chains that use it (checked by the audit file of a295). -/
+def a295Nm (wrap nm : String) : String :=
+  wrap ++ " Uni." ++ nm.takeWhile (fun (c : Char) ↦ c.isAlphanum) ++ "_tok"
+
+/-- (a295) The end of a tag put before its closing bracket. -/
+def a295Ins (tag ins : String) : String :=
+  if tag.endsWith "]" then (tag.dropRight 1) ++ ins ++ "]" else tag ++ ins
+
+/-- (a295) **The reading in `S_j = sin b_j`, `C_j = cos b_j` of the routes that take the
+arguments from `trigBasesOf`, proved near a rational point** (`a295ReadN`: `Uni.R295.utn_real`):
+the end of the tag, empty when no point is found. -/
+def a295Bases (p : PE) (wrap nm : String) : String :=
+  let bk := trigBasesOf p.trigArgs
+  match bk.1.mapM PE.toUE, p.toUTN bk.2 with
+  | some bs, some e => a295ReadN p.toUET bs e (a295Nm wrap nm)
+  | _, _ => ""
+
+/-- (a295) The same for an answer under a constant `W` proved nonzero by the theorem `thm` of
+the model (`a295ReadH`: `Uni.R295.utn_transfer`). -/
+def a295BasesH (p : PE) (thm : String) : String :=
+  let bk := trigBasesOf p.trigArgs
+  match bk.1.mapM PE.toUE, p.toUTN bk.2 with
+  | some bs, some e => a295ReadH p.toUET bs e thm
   | _, _ => ""
 
 /-- The expression in `x`, the sines and the cosines of the multiples `k b` (`kB` gives `k`) and
@@ -12361,7 +12413,8 @@ def trigKKNText (p : PE) : Option (List String) := do
       "through exp(i b_j), then kkDecide: the number field Q(i, k) of the two constants " ++
       "with a checked primitive element, and Tower.decideExpExp over it (tDecideKKN_spec: " ++
       "runTrigN_spec, kkDecide_ok; in every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
-      "S_j^2 + C_j^2 = 1)]"]
+      "S_j^2 + C_j^2 = 1)" ++
+        a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok RTB.CLI.A295.tDecideKKN" ++ "]"]
 
 /-- (a126) **Radicals and arctangents over a transcendental level, in a new variable**
 (`Mixed/UnifiedTwRead.lean`): `√(eˣ + 2) log(x + 2)`, `x ∛(eˣ + 3) log x`, `√(log(2 − x) + 2) eˣ`,
@@ -13113,7 +13166,8 @@ def pkkText (p : PE) (search : Bool)
         "through exp(i b_j), then pkkOr1Decide: the two constants i and k beside primitives " ++
         "and exponentials over Q[g]/(M) with a checked primitive element (pkkDecide_ok), or one " ++
         "constant (pk1NFDecide_ok), or runRatK (tDecidePKKN_spec: runTrigN_spec; in every " ++
-        "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+        "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)" ++
+          a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok RTB.CLI.A295.tDecidePKKN" ++ "]"]
 
 /-- (a134) **Height-three hyperexponential towers** (`Mixed/UnifiedTrigHexpMore.lean`): the
 shapes `expHexp`, `expArgHexp`, `hexpPrim` of `Tower3Spec` over `ℚ` and `ℚ(i)`, an unused inner
@@ -13147,7 +13201,8 @@ def hexpMoreText (p : PE) : Option (List String) := do
         "reading through exp(i b_j), then uDecideHexpMore: Tower.decide3 on the shapes " ++
         "expHexp, expArgHexp, hexpPrim over Q(i) (thmBaseDecide_ok, uDecideHexpMore_ok; " ++
         "tDecideHexpMoreN_tok: runTrigN_spec, in every differential field with " ++
-        "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+        "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)" ++
+          a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideHexpMoreN_tok" ++ "]"]
 
 /-- (a134) **Dependent logarithms up to an additive constant** (`Mixed/FrontSemLog.lean`,
 `Uni.frontSemLogDecideC_okF : UOKF`): a logarithm `log u` with `u` a product of the arguments of
@@ -14321,7 +14376,8 @@ def a173TrigEPLogText (p : PE) : Option (List String) := do
         "[certified decision: the value of tDecideEPLog1 on the parsed expression: read through " ++
           "exp(i b) with one node i over the primitive base Q(i)(x)(v), v = log u or atan u, " ++
           "split by exponential characters (liou_split_dep, hom_primBase), each term decided " ++
-          "by Tower.decide3 of the shape expPrim (tDecideEPLog1_spec, xlPDecide_ok)]"]
+          "by Tower.decide3 of the shape expPrim (tDecideEPLog1_spec, xlPDecide_ok)" ++
+            a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideEPLog1" ++ "]"]
     if p.mixedDen then none
     let rls : List (ℕ × Uni.UE) := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
       match nd with
@@ -14336,7 +14392,8 @@ def a173TrigEPLogText (p : PE) : Option (List String) := do
         "(rtSigLN), then tDecide, tDecideEP or tDecideEPLog1 over Q(i)(w)(v), v = log u(w) or " ++
         "atan u(w), split by exponential characters and decided term-by-term by Tower.decide3 " ++
         "of the shape expPrim (tDecideRtEPLog_spec, xlPDecide_ok: in every differential field " ++
-        "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
+        "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)" ++
+          a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideRtEPLog k r" ++ "]"]
   oneBase.orElse fun _ ↦ do
     let bk := trigBasesOf p.trigArgs
     let bs ← bk.1.mapM PE.toUE
@@ -14348,7 +14405,8 @@ def a173TrigEPLogText (p : PE) : Option (List String) := do
         "[certified decision: the value of tDecideXLP on the parsed expression: read through " ++
           "exp(i b_j) over Q(i)(x)(v), v = log u or atan u, split by characters " ++
           "(liou_split_dep, hom_primBase), each term decided by Tower.decide3 of the shape " ++
-          "expPrim (tDecideXLP_spec, xlPDecide_ok, runTrigN_spec)]"]
+          "expPrim (tDecideXLP_spec, xlPDecide_ok, runTrigN_spec)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideXLP_tok" ++ "]"]
     let rls : List (ℕ × Uni.UE) := (e.shadow bs).nodes.filterMap fun (nd : Uni.UE) ↦
       match nd with
       | .root k r => some (k, r)
@@ -14357,11 +14415,13 @@ def a173TrigEPLogText (p : PE) : Option (List String) := do
       return [hd ++ ", read in the variable w = root(a x + c, k)", ans b,
         "[certified decision: the value of tDecideRtXLN on the parsed expression: the root " ++
           "w = root(a x + c, k) as the variable (tDecideRtLGN_tok), then tDecideXLP or " ++
-          "tDecideXPP over Q(i)(w)(v) (tDecideRtXLN_spec, tDecideRtXLN_tok)]"]
+          "tDecideXPP over Q(i)(w)(v) (tDecideRtXLN_spec, tDecideRtXLN_tok)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok (Uni.tDecideRtXLN_tok k r)" ++ "]"]
     let b ← Uni.trigDep Uni.tDecideXLP bs e
     pure [hd ++ ", with dependent exponentials normalized (normDep)", ans b,
       "[certified decision in the function semantics: the value of trigDep tDecideXLP on the " ++
-        "parsed expression: DepPlan.ok, then tDecideXLP (trigDep_spec, tDecideXLP_tok)]" ++
+        "parsed expression: DepPlan.ok, then tDecideXLP (trigDep_spec, tDecideXLP_tok)" ++
+          a295ReadN p.toUET bs e "Uni.R295.tokm_trigDep Uni.tDecideXLP_tok" ++ "]" ++
         goodTrig p]
 
 /-- (a173) **Constant-point residue obstruction for `exp(Laurent(T))` over `ℚ(i)(x, T)` or
@@ -14565,7 +14625,8 @@ def a177TrigEPAtanText (p : PE) : Option (List String) := do
           "(v' = En/Ed not a derivative in C(x): rationalCheck, no_prim_ratCheck), split by " ++
           "exponential characters (hom_primBase, " ++
           "hasElementaryIntegral_term_of_sum_primBase), each term decided by Tower.decide3 of " ++
-          "the shape expPrim (tDecideEALog1_spec, xlADecide_ok)]"]
+          "the shape expPrim (tDecideEALog1_spec, xlADecide_ok)" ++
+            a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideEALog1" ++ "]"]
     if p.mixedDen then none
     let rls : List (ℕ × Uni.UE) := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
       match nd with
@@ -14581,7 +14642,8 @@ def a177TrigEPAtanText (p : PE) : Option (List String) := do
         "(rtSigLN), then tDecide, tDecideEP or tDecideEALog1 over Q(i)(w)(v), v = atan u(w) or " ++
         "log u(w), split by exponential characters and decided term by term by Tower.decide3 " ++
         "of the shape expPrim (tDecideRtEALog_spec, xlADecide_ok: in every differential field " ++
-        "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
+        "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)" ++
+          a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideRtEALog k r" ++ "]"]
   oneBase.orElse fun _ ↦ do
     let bk := trigBasesOf p.trigArgs
     let bs ← bk.1.mapM PE.toUE
@@ -14593,7 +14655,8 @@ def a177TrigEPAtanText (p : PE) : Option (List String) := do
         "[certified decision: the value of tDecideXLA on the parsed expression: read through " ++
           "exp(i b_j) over Q(i)(x)(v), v = atan u or log u, split by characters " ++
           "(hom_primBase, hasElementaryIntegral_term_of_sum_primBase), each term decided by " ++
-          "Tower.decide3 of the shape expPrim (tDecideXLA_spec, xlADecide_ok, runTrigN_spec)]"]
+          "Tower.decide3 of the shape expPrim (tDecideXLA_spec, xlADecide_ok, runTrigN_spec)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideXLA_tok" ++ "]"]
     let rls : List (ℕ × Uni.UE) := (e.shadow bs).nodes.filterMap fun (nd : Uni.UE) ↦
       match nd with
       | .root k r => some (k, r)
@@ -14602,7 +14665,8 @@ def a177TrigEPAtanText (p : PE) : Option (List String) := do
     pure [hd ++ ", read in the variable w = root(a x + c, k)", ans b,
       "[certified decision: the value of tDecideRtXAN on the parsed expression: the root " ++
         "w = root(a x + c, k) as the variable (tDecideRtLGN_tok), then tDecideXLA or " ++
-        "tDecideXPP over Q(i)(w)(v) (tDecideRtXAN_spec, tDecideRtXAN_tok)]"]
+        "tDecideXPP over Q(i)(w)(v) (tDecideRtXAN_spec, tDecideRtXAN_tok)" ++
+          a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok (Uni.tDecideRtXAN_tok k r)" ++ "]"]
 
 /-- (a177) **`r₁ θ + r₀`, `θ` an arctangent or a logarithm of a rational function, over
 radicals of rational functions, `r₁` not elementary** (`Mixed/PrimTopMix.lean`,
@@ -14666,7 +14730,8 @@ def a178TrigGenText (p : PE) : Option (List String) := do
       "[certified decision: the value of tDecideTGN on the parsed expression: the reading " ++
         "through exp(i b_j) with one node i, then tgChain: " ++ core ++ " (tDecideTGN_tok: " ++
         "runTrigN_spec, in every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
-        "S_j^2 + C_j^2 = 1)]"]
+        "S_j^2 + C_j^2 = 1)" ++
+          a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideTGN_tok" ++ "]"]
   direct.orElse fun _ ↦ do
     let ue ← p.trigNestUE
     let b ← Uni.tgChain ue
@@ -16617,7 +16682,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "expArgExp or expArgPrim, the code of i b compiled from its tree by argCode " ++
               "(tDecideAE_spec, aeDecide_spec, decide3_expArgExp_code, " ++
               "decide3_expArgPrim_code: in every differential field with S' = b'C, " ++
-              "C' = -b'S, S^2 + C^2 = 1; the reading through exp(i b) is inside the theorem)]"]
+              "C' = -b'S, S^2 + C^2 = 1; the reading through exp(i b) is inside the theorem)" ++
+                a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideAE" ++ "]"]
       -- sums of logarithmic derivatives `q D′/D`, through `exp(i b)` (`tDecideLD_spec`)
       if b0.isNone then
         if let some b := Uni.tDecideLD bU ut then
@@ -16627,7 +16693,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "through exp(i b), a sum of terms q D'/D (D' the formal derivative of D) and of " ++
               "terms of epDecide (tDecideLD_spec: in every differential field with " ++
               "S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading through exp(i b) is inside the " ++
-              "theorem)]"]
+              "theorem)" ++ a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideLD" ++ "]"]
       -- an exact derivative plus terms of `ldDecide`, through `exp(i b)` (`tDecideEX_spec`)
       if b0.isNone then
         if let some b := Uni.tDecideEX bU ut then
@@ -16637,7 +16703,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "through exp(i b), (q F)' (F' the formal derivative of F, checked by cross " ++
               "multiplication) plus a sum of terms of ldDecide (tDecideEX_spec: in every " ++
               "differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the reading through " ++
-              "exp(i b) is inside the theorem)]"]
+              "exp(i b) is inside the theorem)" ++
+                a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideEX" ++ "]"]
       -- with a root of a linear polynomial `a x + c` other than `x`: the variable
       -- `w = root(a x + c, k)` (`tDecideRtL_spec`)
       if b0.isNone ∧ !p.mixedDen then
@@ -16651,7 +16718,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "[certified decision: the value of tDecideRtL on the parsed expression: the root " ++
               "w = root(a x + c, k) as the variable, x = (w^k - c)/a, then tDecide " ++
               "(tDecideRtL_spec, in every differential field with S' = b'C, C' = -b'S, " ++
-              "S^2 + C^2 = 1)]"]
+              "S^2 + C^2 = 1)" ++ a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideRtL k r" ++ "]"]
       -- with a radical `root(a(x), k)` of any genus, `a` not linear: a non-constant residue at
       -- `exp(i b) = 1, -1, i, -i` (`resTrig_spec`); the only answer is "not elementary"
       if b0.isNone then
@@ -16668,7 +16735,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "a1 g + a2 (g' - i b' g)/(i b' c) is not a constant (zero test on the curve); " ++
               "the residue criterion at t = c over the function field of the curve " ++
               "(resTrig_spec, not_elementary_exp_curve: in every differential field with " ++
-              "S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
+              "S' = b'C, C' = -b'S, S^2 + C^2 = 1)" ++
+                a295Read1 p.toUET bU ut "RTB.CLI.A295.resTrig k r" ++ "]"]
       -- (a165) a root of a linear polynomial `a x + c` other than `x`, other nodes carried
       -- along (`cos(√(2x + 3)) log x`): the variable `w = root(a x + c, k)` (`tDecideRtLN_spec`)
       if b0.isNone ∧ !p.mixedDen then
@@ -16683,7 +16751,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "[certified decision: the value of tDecideRtLN on the parsed expression: the root " ++
               "w = root(a x + c, k) as the variable, x = (w^k - c)/a, the other nodes read in " ++
               "it, then tDecide or tDecideEP (tDecideRtLN_spec, in every differential field " ++
-              "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
+              "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)" ++
+                a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideRtLN k r" ++ "]"]
       -- with a root of `x`: the variable `w = root(x, k)` (`tDecideRt_spec`)
       if b0.isNone ∧ !p.mixedDen then
         let rts : List ℕ := (Uni.UT.shadow bU ut).nodes.filterMap fun (nd : Uni.UE) ↦
@@ -16696,7 +16765,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               s!"cosines of the multiples of {bk.1.str}", ans b,
             "[certified decision: the value of tDecideRt on the parsed expression: the root of " ++
               "x as the variable, then tDecide (tDecideRt_spec, in every differential field " ++
-              "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)]"]
+              "with S' = b'C, C' = -b'S, S^2 + C^2 = 1)" ++
+                a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideRt k" ++ "]"]
         | none =>
           -- other nodes carried along: `exp(√x) ↦ exp(w)` (`tDecideRtN_spec`)
           let b ← rts.findSome? fun (k : ℕ) ↦ Uni.tDecideRtN k bU ut
@@ -16705,7 +16775,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "[certified decision: the value of tDecideRtN on the parsed expression: the root " ++
               "of x as the variable, the other nodes read in it, then tDecide or tDecideEP " ++
               "(tDecideRtN_spec, in every differential field with S' = b'C, C' = -b'S, " ++
-              "S^2 + C^2 = 1)]"]
+              "S^2 + C^2 = 1)" ++ a295Read1 p.toUET bU ut "RTB.CLI.A295.tDecideRtN k" ++ "]"]
       let b ← b0
       pure [s!"integrand = {p.str}, an expression in the sines and the cosines of the " ++
           s!"multiples of {bk.1.str}", ans b,
@@ -16720,7 +16790,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         else "[certified decision: the value of tDecide (or tDecideEP, tDecideKL, tDecideKK) on the parsed " ++
           "expression (tDecide_spec, tDecideEP_spec, tDecideKL_spec, tDecideKK_spec: ")
           ++ "in every differential field with S' = b'C, C' = -b'S, S^2 + C^2 = 1; the " ++
-          "reading through exp(i b) is inside the theorem)]"]
+          "reading through exp(i b) is inside the theorem)" ++
+          a295Read1 p.toUET bU ut (if p.mixedDen && cert then "RTB.CLI.A295.runTrig c"
+            else "RTB.CLI.A295.trigChain o") ++ "]"]
     -- `g(sin x) cos x` (`g(cos x) sin x`), `g` without `x` and the other function: `u = sin x`
     -- (`u = cos x`), `g(u)` decided in its own field, `√(1 − u²)` a root and `x` an arctangent
     -- over it (`vDecideX_spec`); before `trigV` and `half`, whose readings of a radical of
@@ -16735,7 +16807,9 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         "[certified decision: the value of vDecideX on the parsed expression (vDecideX_spec: in " ++
           "every differential field with S' = C, C' = -S, S^2 + C^2 = 1; +-g(u) decided by " ++
           "uDecideKA or uDecideX in its own field, root(1 - u^2, 2) a root and x an arctangent " ++
-          "over it, with the derivation (+-1/C) d/dx)]"]
+          "over it, with the derivation (+-1/C) d/dx)" ++
+          a295ReadT p.toUET .x "x" (p.toTK false) te
+            "RTB.CLI.A295.vDecideX search cert" ++ "]"]
     -- sines and cosines of `x` under a radical, a logarithm, an exponential: `u = tan(x/2)`
     -- (`hDecide_spec`)
     let half : Unit → Option (List String) := fun _ ↦ do
@@ -16749,7 +16823,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "[certified decision: the value of tDecTanX on the parsed expression (tDecTanX_spec: " ++
             "in every differential field with S' = C, C' = -S, S^2 + C^2 = 1; uDecideS in the " ++
             "field of the expression in t, cos x a square root and x = atan(t) an arctangent " ++
-            "over it)]"]
+            "over it)" ++ a295ReadT p.toUET .x "x" (p.toTK false) te
+              "RTB.CLI.A295.tDecTanX search cert" ++ "]"]
       let e' ← Uni.TE.sig te
       let b ← (Uni.hDecideX (uSearchU search) radC te).orElse fun _ ↦ Uni.hDecide0 te
       pure [s!"integrand = {p.str}, read with u = tan(x/2): sin x = 2u/(1+u^2), " ++
@@ -16757,7 +16832,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         "[certified decision: the value of hDecideX (or hDecide0) on the parsed expression " ++
           "(hDecideX_spec, hDecide0_spec: " ++
           "in every differential field with S' = C, C' = -S, S^2 + C^2 = 1; uDecideS in the " ++
-          "field of the expression in u, x/2 = atan(u) an arctangent over it)]"]
+          "field of the expression in u, x/2 = atan(u) an arctangent over it)" ++
+          a295ReadT p.toUET .x "x" (p.toTK false) te
+            "RTB.CLI.A295.teOrElse (RTB.CLI.A295.hDecideX search cert) RTB.CLI.A295.hDecide0" ++
+          "]"]
     -- `x g(x²)` with the sine and the cosine of `x²`: `w = x²`, then `u = tan(w/2)`
     -- (`sqDecideX_spec`, `sqDecide0_spec`)
     let sq : Unit → Option (List String) := fun _ ↦ do
@@ -16769,7 +16847,10 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         "[certified decision: the value of sqDecideX (or sqDecide0) on the parsed expression " ++
           "(sqDecideX_spec, sqDecide0_spec: in every differential field with S' = 2xC, " ++
           "C' = -2xS, S^2 + C^2 = 1; g(w)/2 decided by hDecideG with the derivation " ++
-          "(2x)^(-1) d/dx, x = root(w, 2) a root over the field of g)]"]
+          "(2x)^(-1) d/dx, x = root(w, 2) a root over the field of g)" ++
+          a295ReadT p.toUET (.mul .x .x) "x^2" (p.toTK true) te
+            "RTB.CLI.A295.teOrElse (RTB.CLI.A295.sqDecideX search cert) RTB.CLI.A295.sqDecide0" ++
+          "]"]
     -- the sine and the cosine of one argument `b` with `x` an expression in `u = b`
     -- (`log`, `exp`, `cˣ`, a radical or a Möbius transformation of `x`, `α(x + γ)ᵏ + β`): the
     -- change of variable `u = b`, then `u = tan(w/2)` (`subTX_spec`)
@@ -16813,7 +16894,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "through exp(i b_j) with one node i, then uDecide0 or the certificate expExpK with " ++
           "the two orders of the exponentials (tDecideN_spec, runTrigN_spec: in every " ++
           "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the " ++
-          "reading is inside the theorem)]"]
+          "reading is inside the theorem)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideN_tok" ++ "]"]
     -- sines and cosines of polynomial arguments that differ by rational constants
     -- (`sin(x + 1) cos x`, `cos(2x + 1) sin x`): `bⱼ = kⱼ β + nⱼ η`, read with
     -- `exp(i bⱼ) = μ^nⱼ τ^kⱼ`, `τ = exp(i β)`, `μ = exp(i η)`, decided over `ℚ(i)(μ)`;
@@ -16863,7 +16945,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "expHexp; x is a logarithm of v over that field (tDecideEH_spec, ehDecide_spec, " ++
             "decide3_expHexp_log, runTrigN_spec: in every differential field with " ++
             "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading, the change " ++
-            "of variable and the subfield are inside the theorem)]"])
+            "of variable and the subfield are inside the theorem)" ++
+              a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideEH_tok" ++ "]"])
       | none =>
         let b ← Uni.tDecideNA bs e
         pure (b, [hd, ans b,
@@ -16873,7 +16956,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "then Tower.decide3 of the shape expArgExp or expArgPrim over Q(i) " ++
             "(tDecideNA_spec, aeDecide_spec, runTrigN_spec: in every differential field " ++
             "with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading is " ++
-            "inside the theorem)]"])
+            "inside the theorem)" ++
+              a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideNA_tok" ++ "]"])
     -- (first for "not elementary" only: an elementary answer is left to the routes whose
     -- readings `f = (q F)′` show `F`, and taken from this one at the end of the chain)
     let trigEHn : Unit → Option (List String) := fun _ ↦
@@ -16901,7 +16985,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "of v over that field (tDecideEHA_spec, ehForA_spec, decide3_expHexp_log, " ++
           "runTrigN_spec: in every differential field with S_j' = b_j' C_j, " ++
           "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading, the change of variable and " ++
-          "the subfield are inside the theorem)]"])
+          "the subfield are inside the theorem)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideEHA_tok" ++ "]"])
     let trigEAn : Unit → Option (List String) := fun _ ↦
       ((trigEA ()).filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
     let trigEAe : Unit → Option (List String) := fun _ ↦ (trigEA ()).map (·.2)
@@ -16944,7 +17029,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "(tDecideXPP_spec, xpDecideP_spec, xpPar_spec, xpDecideC_spec, " ++
           "runTrigN_spec: in every differential field with S_j' = b_j' C_j, " ++
           "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading and the splitting are inside " ++
-          "the theorem)]"])
+          "the theorem)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideXPP_tok" ++ "]"])
     -- (computed once: the route is asked three times)
     let trigXPt : Thunk (Option (Bool × List String)) := Thunk.mk trigXP0
     let trigXP : Unit → Option (Bool × List String) := fun _ ↦ trigXPt.get
@@ -17000,7 +17086,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "exists_rde_of_sum_expBase, rde_deg0_expBase, CPoly.prdeRationalG)" ++
           " (tDecideXBC2_spec, xbDecideC2_spec, runTrigN_spec: in every differential field with " ++
           "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading and the " ++
-          "splitting are inside the theorem)]"])
+          "splitting are inside the theorem)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideXBC2_tok" ++ "]"])
     let trigXBt : Thunk (Option (Bool × List String)) := Thunk.mk trigXB0
     let trigXBn : Unit → Option (List String) := fun _ ↦
       (trigXBt.get.filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
@@ -17037,7 +17124,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "elementary when a term of non-zero character is not while the other terms of its " ++
           "character are (hei_term_of_class) (tDecideXL_spec, xlDecide_spec, runTrigN_spec: " ++
           "in every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
-          "S_j^2 + C_j^2 = 1; the reading and the splitting are inside the theorem)]"])
+          "S_j^2 + C_j^2 = 1; the reading and the splitting are inside the theorem)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideXL_tok" ++ "]"])
     let trigXLt : Thunk (Option (Bool × List String)) := Thunk.mk trigXL0
     let trigXLn : Unit → Option (List String) := fun _ ↦
       (trigXLt.get.filter fun (r : Bool × List String) ↦ !r.1).map (·.2)
@@ -17122,7 +17210,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "(pairFind_spec, classFind_ok, runTrigNK_spec with no hypothesis: in every " ++
             "differential field " ++
             "with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the reading and the " ++
-            "splitting are inside the theorem)]"]
+            "splitting are inside the theorem)" ++ a295Bases p "Uni.R295.tokm_noHyp" nm ++ "]"]
       | some _ => none
     -- a class of three or more terms of one character with unrelated coefficients over
     -- `ℚ(i)(x)` (`cos x² + cos(x² + 1)/x + cos(x² + 2)/(x + 1)`): the class merged on a pivot,
@@ -17148,7 +17236,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         "[certified decision: the value of tDecideXPM on the parsed expression: " ++ multiText ++
           " (tDecideXPM_spec, xpMulti_spec, multiRule_spec, runTrigN_spec: in every " ++
           "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; the " ++
-          "reading and the splitting are inside the theorem)]"]
+          "reading and the splitting are inside the theorem)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideXPM_tok" ++ "]"]
     -- the same when the class is elementary for exactly one value of the constant
     -- (`cos x² + cos(x² + 1)`: is `e^{i} = −1`?): `(a_s − c a_t) m_s` is elementary for a
     -- `c ∈ ℚ(i)` and `a_t m_t` is not, so the class is elementary exactly when
@@ -17173,14 +17262,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             lwTextG ws "Uni.LW.tokn_realG" ++ "the value of " ++ nm ++ " on the parsed " ++
               "expression: " ++ pairText ++ "; for two terms, (a_s - c a_t) m_s is elementary " ++
               "and a_t m_t is not, so the class is elementary exactly when W = 0 " ++
-              "(not_hei_pair_const, pairFind_spec; runTrigNK_spec, TOKN)]" ++ goodTrig p]
+              "(not_hei_pair_const, pairFind_spec; runTrigNK_spec, TOKN)" ++
+              a295BasesH p "Uni.LW.tokn_realG" ++ "]" ++ goodTrig p]
         else
         if lwOk then
           pure [pairHd, ans false,
             lwTextT ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ pairText ++
               "; for two terms, (a_s - c a_t) m_s is elementary and a_t m_t is not, so the " ++
               "class is elementary exactly when W = 0 (not_hei_pair_const, pairFind_spec; " ++
-              "runTrigNK_spec, TOKN)]" ++ goodTrig p]
+              "runTrigNK_spec, TOKN)" ++ a295BasesH p "Uni.LW.tokn_real" ++ "]" ++ goodTrig p]
         else
         pure [pairHd, a272WUnk ws,
           "[no decision; under the hypothesis that the constant W = " ++ ws ++
@@ -17321,7 +17411,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the " ++
           "exponential nodes and the roots of one radicand are powers of one branch, " ++
           "RealizesF; nothing is assumed between the sines, the cosines and the " ++
-          "exponentials" ++ funText "Uni.LW.trigDep_real" ++ ")]" ++ goodTrig p])
+          "exponentials" ++ funText "Uni.LW.trigDep_real" ++ ")" ++
+          a295ReadN p.toUET bs e (a295Nm "Uni.R295.tokm_trigDep" nm) ++ "]" ++ goodTrig p])
     let trigDt : Thunk (Option (Bool × List String)) := Thunk.mk trigD0
     -- the classes of several terms of one character after `normDep` (`trigDepK_spec`): the
     -- answers of `tDecideXPCK`, `tDecideXLCK`, `tDecideXBCK` on the normal form, without
@@ -17357,7 +17448,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "every differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, " ++
             "S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the exponential " ++
             "nodes and the roots of one radicand are powers of one branch, RealizesF" ++
-            funText "Uni.LW.trigDepK_none_real" ++ ")]" ++ goodTrig p]
+            funText "Uni.LW.trigDepK_none_real" ++ ")" ++
+            a295Bases p "Uni.R295.tokm_trigDepK" nm ++ "]" ++ goodTrig p]
       | some _ => none
     let trigDPK : Unit → Option (List String) := fun _ ↦ do
       let (r, nm) ← depPairT.get
@@ -17379,7 +17471,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "of normDep, their values the plan's products of powers, the " ++
               "germs of their functions (Uni.LW.rho_germ, fv_sub); the value of trigDepK on " ++
               "the parsed expression: the plan of normDep, checked by DepPlan.ok, then " ++ nm ++
-              " on the normal form: " ++ pairText ++ " (trigDepK_spec)]" ++ goodTrig p]
+              " on the normal form: " ++ pairText ++ " (trigDepK_spec)" ++
+              a295BasesH p "Uni.LW.trigDepK_realG" ++ "]" ++ goodTrig p]
         else
         pure [depPairHd, a272WUnk ws,
           "[no decision; in the function semantics, under the hypothesis that the " ++
@@ -17455,7 +17548,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "[certified decision: the value of " ++ nm ++ " on the parsed expression: " ++
             multiKText ++ multiNoHyp ++ " (runTrigNK_spec with no hypothesis: in every " ++
             "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1; " ++
-            "the reading and the splitting are inside the theorem)]"]
+            "the reading and the splitting are inside the theorem)" ++
+            a295Bases p "Uni.R295.tokm_noHyp" nm ++ "]"]
       | some _ => none
     let trigMK : Unit → Option (List String) := fun _ ↦ do
       let (r, nm) ← multiKT.get
@@ -17473,7 +17567,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             lwTextG ws "Uni.LW.tokn_realG" ++ "W = c_0 + sum c_u m_u/m_s for the relation " ++
               "c_0 + sum c_u K_u = 0 that the constants making the class elementary satisfy: " ++
               "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
-              " (runTrigNK_spec, TOKN)]" ++ goodTrig p]
+              " (runTrigNK_spec, TOKN)" ++ a295BasesH p "Uni.LW.tokn_realG" ++ "]" ++
+              goodTrig p]
         else
         pure [pairHd, a272WUnk ws,
           multiHyp ws ++ "the value of " ++ nm ++ " on the parsed expression: " ++ multiKText ++
@@ -17492,7 +17587,7 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "hypothesis: in every differential field with S_j' = b_j' C_j, " ++
             "C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1, correct whenever exp(m a) = exp(a)^m for the " ++
             "exponential nodes and the roots of one radicand are powers of one branch, " ++
-            "RealizesF)]"]
+            "RealizesF)" ++ a295Bases p "Uni.R295.tokm_trigDepK" nm ++ "]"]
       | some _ => none
     let trigDMK : Unit → Option (List String) := fun _ ↦ do
       let (r, nm) ← depMultiKT.get
@@ -18032,17 +18127,19 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "built from rationals and the sine and the cosine of the rational constant b " ++
             "(a constant: S' = C' = 0), f decided elementary by chebDecide or cfChain in the " ++
             "same field (trigCEc_spec, trigCE_spec: in every differential field with " ++
-            "S' = b'C, C' = -b'S; only the answer elementary)]"]
+            "S' = b'C, C' = -b'S; only the answer elementary)" ++
+              a295Read1 p.toUET bU ut "RTB.CLI.A295.trigCEc search cert" ++ "]"]
       | _ =>
         if !Uni.trigConGate bU ut then none
         let b ← Uni.trigConDecide (uSearchU search) radC bU ut
-        pure [s!"integrand = {p.str}, an expression in a square root of a quadratic and the " ++
-            s!"sine and the cosine of {b0.str}", ans b,
+        pure [s!"integrand = {p.str}, an expression in a square root of a quadratic and " ++
+            s!"sin(b), cos(b) for the one argument b = {b0.str}, the subtree as typed", ans b,
           "[certified decision: the value of trigConDecide on the parsed expression: read " ++
             "through exp(i b) (runTrigG_spec), then the square root of a quadratic read on a " ++
             "line through a rational point of its conic (uDecideConP), then chainK " ++
             "(trigConDecide_spec: in every differential field with S' = b'C, C' = -b'S, " ++
-            "S^2 + C^2 = 1)]"]
+            "S^2 + C^2 = 1)" ++
+              a295Read1 p.toUET bU ut "RTB.CLI.A295.trigConDecide search cert" ++ "]"]
     -- sines, cosines and tangents of transcendental or nested arguments (`cos(sin(1/(x + 3)))`,
     -- `tan(exp(-x^2))`, `exp(tan(cos(2x + 1)))`): substitutions `u = g` with `f = q H(g) g′`,
     -- checked in a normal form, down to leaves decided through `exp(i b)` or without
@@ -18223,7 +18320,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "exponential nodes and the roots of one radicand are powers of one branch, " ++
           "RealizesF, and prod (C_j + i S_j)^(m_j) = 1 in E[i] whenever sum m_j b_j = 0, " ++
           "TrigRel, true of sin and cos of functions; the new arguments get the values " ++
-          "prod (C_j + i S_j)^(g_j) of their vectors g" ++ funText "Uni.LW.trigLin_real" ++ ")]" ++ goodTrig p]
+          "prod (C_j + i S_j)^(g_j) of their vectors g" ++ funText "Uni.LW.trigLin_real" ++ ")" ++
+          a295ReadN p.toUET bs e (a295Nm "Uni.R295.tokm_trigLin" nm) ++ "]" ++ goodTrig p]
     -- integer relations between the arguments, then a class rule under `W ≠ 0` (a91;
     -- `2 sin(x + eˣ) sin(eˣ) + 2 cos(x + 2eˣ) + cos(x + 2eˣ + 1)`): `TL.trigLinK` with the
     -- deciders of `TOKN` (`TL.trigLinK_spec`); after `trigL`, gated by the plan (one `trigLin`
@@ -18270,7 +18368,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
         pure [hd, ans false,
           "[certified decision in the function semantics: " ++ lk ++ "; no constant makes " ++
             "the class elementary (TL.trigLinK_spec with no hypothesis: " ++ sem ++
-            funText "Uni.LW.trigLinK_none_real" ++ ")]" ++ goodTrig p]
+            funText "Uni.LW.trigLinK_none_real" ++ ")" ++
+            a295ReadN p.toUET bs e (a295Nm "Uni.R295.tokm_trigLinK" nm) ++ "]" ++ goodTrig p]
       | some w =>
         let ws := ((ueToPE (ueTidy w)).str).replace "root(-1, 2)" "i"
         -- (a157) `W ≠ 0` by the checked table, `LinHyp` for the functions (no `normDep`)
@@ -18279,7 +18378,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             lwTextG ws "Uni.LW.trigLinK_realG" ++ lk ++ " (TL.trigLinK_spec, " ++
               "TL.linRunK_toknr; the values exp(i u) = prod (C_j + i S_j)^(g_j) for " ++
               "u = sum g_j b_j are the germs exp(i u), RealizesF and TrigRel proved for the " ++
-              "functions)]" ++ goodTrig p]
+              "functions)" ++ a295ReadH p.toUET bs e "Uni.LW.trigLinK_realG" ++ "]" ++
+              goodTrig p]
         else
         -- (a159, a172) the same after `normDep`: the table checked on the normal form
         let Dd := Uni.depPlan (e.shadow bs)
@@ -18291,7 +18391,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "germs of their functions (Uni.LW.rho_germ, fv_sub); " ++ lk ++
               " (TL.trigLinK_spec, TL.linRunK_toknr; the values exp(i u) = prod " ++
               "(C_j + i S_j)^(g_j) for u = sum g_j b_j are the germs exp(i u), RealizesF and " ++
-              "TrigRel proved for the functions)]" ++ goodTrig p]
+              "TrigRel proved for the functions)" ++
+              a295ReadH p.toUET bs e "Uni.LW.trigLinK_realG'" ++ "]" ++ goodTrig p]
         else
         pure [hd, a272WUnk ws,
           "[no decision; in the function semantics, under the hypothesis that the " ++
@@ -18335,7 +18436,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "exponents r and not on a1, found by Gram-Schmidt and checked (phiOK, lin_kappaR, " ++
           "kappa_span); split by characters, each term decided by Tower.decide3 " ++
           "(xbForR_spec, the proof of xbForC2_spec; tDecideXBR_spec: runTrigN, in every " ++
-          "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+          "differential field with S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideXBR_tok" ++ "]"]
     -- (a110) sines and cosines of two arguments in a denominator (`x/(2 + cos(eˣ) cos x)`): the
     -- reading is a rational function of `τ₁ = exp(i r₁)`, `τ₂ = exp(i r₂)` over `ℚ(i)(x)(v)`,
     -- `v = exp(a₁)`, a tower of height 4 (`tDecideT4_spec`); last, it answers only its class
@@ -18371,7 +18473,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "arguments and the parts read in w = root(x, k) (rtSigN, the other nodes carried " ++
               "along), the integrand multiplied by k w^(k-1); the same field and the same " ++
               "S_j, C_j with the derivation k w^(k-1) d/dx (hasElementaryIntegral_rescale_iff; " ++
-              "rtSubK_tok, tDecideSubR_tok); " ++ tl]
+              "rtSubK_tok, tDecideSubR_tok); " ++
+              a295Ins tl (a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideSubR_tok")]
       let rL : Unit → Option (List String) := fun _ ↦
         if !ns.contains (Uni.UE.log .x) then none
         else (Uni.tDecideSubL bs e).map fun (b : Bool) ↦
@@ -18380,7 +18483,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "arguments and the parts read in u = log x (sigL: x = exp(u)), the integrand " ++
               "multiplied by exp(u) = x; the same field and the same S_j, C_j with the " ++
               "derivation x d/dx (hasElementaryIntegral_rescale_iff; logSub_realizes, " ++
-              "lgSubT_tok, tDecideSubL_tok); " ++ tl]
+              "lgSubT_tok, tDecideSubL_tok); " ++
+              a295Ins tl (a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideSubL_tok")]
       match r.orElse rL with
       | some ls => pure ls
       | none =>
@@ -18395,7 +18499,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "i, the term 0*log(v) removed with its node put back (stripG_spec, zsum_spec), " ++
             "and aeDecideX: Tower.decide3 of the shapes expArgExp, expArgPrim over Q(i) " ++
             "(exTS_tok, runTrigN_spec, tDecideSubE_tok: in every differential field with " ++
-            "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+            "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)" ++
+              a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideSubE_tok" ++ "]"]
     let trigT4 : Unit → Option (List String) := fun _ ↦ do
       if p.trigArgs.length < 2 then none
       let bk := trigBasesOf p.trigArgs
@@ -18436,7 +18541,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "(t4PairL_spec); one fraction split over its denominator, the equality checked " ++
           "over the four levels (t4_eqv, t4PairS_spec) (t4SumS_ok, tDecideT4R_spec: " ++
           "runTrigN, in every differential field with " ++
-          "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+          "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideT4R_tok" ++ "]"]
     -- real exponentials of `ℚ[x, v]` beside the base `v = exp(a₁)` (a91; `exp(x eˣ) cos(eˣ)`): the
     -- functional on the non-constant monomials `xᵃ vʲ` (`tDecideXBR2_spec`); after `trigXBR`
     let trigXBR2 : Unit → Option (List String) := fun _ ↦ do
@@ -18460,7 +18566,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "non-constant monomial (ker2: Q_j' + j a1' Q_j = 0, the degrees); split by " ++
           "characters, each term decided by Tower.decide3 (xbForR2_spec, the proof of " ++
           "xbForR_spec; tDecideXBR2_spec: runTrigN, in every differential field with " ++
-          "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)]"]
+          "S_j' = b_j' C_j, C_j' = -b_j' S_j, S_j^2 + C_j^2 = 1)" ++
+            a295ReadN p.toUET bs e "Uni.R295.tokm_of_tok Uni.tDecideXBR2_tok" ++ "]"]
     match (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((direct.orElse fun u ↦ (xxr u).orElse constE).orElse powP).orElse constP).orElse powL).orElse powB).orElse powM).orElse constN).orElse dep).orElse pow).orElse vsub).orElse
         fun _ ↦ a171TrigSubText p search cert false bud).orElse
         trigV).orElse half).orElse trig).orElse trigLog).orElse sq).orElse tsub).orElse

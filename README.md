@@ -7170,6 +7170,40 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 18, second merge (a295; 2027-01-02).** The delivery below is in the tree. Checks on the
+merged tree, Mac mini, 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict change
+against the previous baselines. Grades under the audited grader, default mode: E: A 2043, B 347, C 134,
+D 627; N: A 2605, C 188, D 587 (grade A 4648 of 6531, 71 %; D 1214, 19 %). `--total` E: A 2016, B 338, C 133,
+D 664; N: A 2540, C 193, D 647. `--ref` E: A 538, B 1303, C 202, D 1108; N: A 2617, C 209, D 554. `--nocert`
+E: A 541, B 1268, C 202, D 1140; N: A 2597, C 209, D 574. Times are not a measurement: three agent sessions
+were running on the machine (load 12); default 3786 s, `--total` 3982 s, `--ref` 2006 s, `--nocert` 1955 s,
+slowest answer 10.1 s. Soundness file 586 inputs, wrong 0, crashes 0 in the four modes; proposal-only 18 of
+18; formal-domain file 98 ok, 37 refused, wrong 0 in the four modes. `#print axioms` of `Uni.R295.utn_real`,
+`ut_real`, `te_real`, `utn_transfer`: the standard three. Grades lower than the baseline in this run: 13 in
+default mode, 16 in `--total`, 1 in `--ref`, 3 in `--nocert`; among them the ones the delivery names
+(`2^x + 3^x` and `x 2^x + 3^x/9` B to C, `x root(x^6+2, 6)^4` B to D), the rest not re-run, so either
+variation between runs or regressions (for instance `sqrt(x)*sqrt(x**3 + 1)` B to D in three modes,
+`log(1859*(3*x + 2)^46*(7*x + 5)^58)/(19*x + 17)^2` A to B in two). The grader was edited by this delivery
+(described below). The root file was not built.
+
+**Sines and cosines: the reading is a theorem (a295).** The trigonometric routes write the
+input as an expression in `S_j = sin b_j`, `C_j = cos b_j` (`Uni.UTN`, `Uni.UT`, `Uni.TE`), with
+the arguments `b_j` and the multiples chosen by unverified code, and run a decider proved in
+every differential field with `S' = b'C`, `C' = -b'S`, `S² + C² = 1`. The link to the typed
+tree is now proved near a rational point `z0` found by the tool: `Uni.R295.utn_real`,
+`ut_real`, `te_real` say that the decider's answer is the truth about the germ at `z0` of the
+function of the parser's tree (complex `exp`, `sin`, `cos`, principal branches), over the field
+generated over ℂ by the germs of `x` and of the nodes of the input read through Euler's
+formulas. The check is structural (`Uni.R290.rd`) plus `Uni.HR.goodW` at `z0`; no transcendence
+statement is used when the expression has no logarithm of a constant, and a157's model of
+`sin`, `cos` is re-proved without the Schanuel axiom for that case. Answers that rest on a
+constant `W ≠ 0` keep their Schanuel hypothesis and get the same link by
+`Uni.R295.utn_transfer`. The answer line states the point and the theorems; a291's grader no
+longer lowers these answers (+354 / +365 / +386 / +386 answers at grade A in the four modes of
+`tests/integrals.txt`, no verdict changed). Not covered: a logarithm or a root of a sine
+(`log(sin x)`: `goodW` cannot certify the branch condition), the substitution route `subTXG`,
+shifted arguments (`sfDecide`), `Uni.TT`, and the "exp(k·b)" routes (a294).
+
 **Merged in round 18 (a294; 2027-01-02).** The delivery below is in the tree. Checks on the merged tree,
 Mac mini, 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict change against the
 previous baselines; default 2557 s, `--total` 2699 s, `--ref` 1606 s, `--nocert` 1564 s, slowest answer

@@ -309,6 +309,17 @@ def a259ReadTag (l : String) : String :=
       "on the input tree" "on the input tree read as stated below"
   else l
 
+/-- (a295) **`a259Prefer`, the tool's own answer shown without its bracketed lines**: when the
+certified answer `q` comes first and the answer `fr` of the tool follows it as a display, the
+tags of `fr` are dropped (as `a289Hook` does): they speak of the reading of the tool, and a tag
+`[certified antiderivative: …]` inside a display is not an antiderivative certified for the
+input (a291, `anti-in-display-only`). In the two other cases (`fr` alone, `q` alone) nothing
+changes. -/
+def a295Prefer (fr q : List String) : List String :=
+  if !(q.any a259IsVerdict && q.any fun (l : String) ↦ l.startsWith "[certified") then fr
+  else if a259FirstIsN q || a259FirstIsN fr || !fr.any a259IsVerdict then q
+  else a259Prefer (fr.filter fun (l : String) ↦ !(a273Body (a273Render l)).startsWith "[") q
+
 /-- (a259) The budgets of `a259Hold` (milliseconds): `RTB_MS259` (3000; 0 switches the wait
 off) for a full answer whose tag lines only state a change of variable or an unverified reading
 of the tool, `RTB_MS259U` (5000) for a full answer whose verdict has no tag line at all. -/
@@ -368,13 +379,13 @@ def withTwo (msG msE ms1 ms2 : Nat) (f g : Unit → List String)
       if a259Hold bud259 tf.get (dtF - tfDone.getD dtF) dtF ms2 then
         if tg.isNone then tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
         if let some t := tg then
-          if ← IO.hasFinished t then return (some (a259Prefer tf.get t.get, false), false)
+          if ← IO.hasFinished t then return (some (a295Prefer tf.get t.get, false), false)
       else
         -- (a286) a full answer of grade D while the decision routes are still running: they
         -- are awaited for the grace period, and their answer comes first when its grade is
         -- better (`a286Wait`; as `a259Prefer` above)
         if let some q ← a286Wait grace286 tf.get tg then
-          return (some (a259Prefer tf.get q, false), false)
+          return (some (a295Prefer tf.get q, false), false)
         let left ← match tg with
           | some t => do pure !(← IO.hasFinished t)
           | none => pure false
@@ -437,12 +448,12 @@ def withThree (msG ms0 msE ms1 ms2 : Nat) (f g : Unit → List String)
           tg := some (Task.spawn (prio := .dedicated) fun _ ↦ g ())
           th := some (Task.spawn (prio := .dedicated) fun _ ↦ h ())
         if let some t := tg then
-          if ← IO.hasFinished t then return (some (a259Prefer tf.get t.get, false), true)
+          if ← IO.hasFinished t then return (some (a295Prefer tf.get t.get, false), true)
       else
         -- (a286) as in `withTwo`: a full answer of grade D waits for the decision routes for
         -- the grace period
         if let some q ← a286Wait grace286 tf.get tg then
-          return (some (a259Prefer tf.get q, false), true)
+          return (some (a295Prefer tf.get q, false), true)
         let lg ← match tg with
           | some t => do pure !(← IO.hasFinished t)
           | none => pure false
@@ -997,7 +1008,7 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   -- thread for at most `RTB_MS259U` milliseconds under the time limit
   let lines ←
     if !reference && !nocert && !refTried && a259Untagged lines then
-      let f : Unit → List String := fun _ ↦ a259Prefer lines (refText s)
+      let f : Unit → List String := fun _ ↦ a295Prefer lines (refText s)
       if !limit then pure (f ())
       else match ← withLimitA (← a259Budgets).2 f with
         | some r => pure r

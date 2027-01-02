@@ -2,6 +2,7 @@ import RischTragerBronstein.CLI.KRed212
 import RischTragerBronstein.CLI.RadSign
 import RischTragerBronstein.Mixed.KRed221
 import RischTragerBronstein.Mixed.KMix221
+import RischTragerBronstein.Mixed.ProjTrace295
 
 /-!
 # (a221) The antiderivative of an elementary answer of `Uni.KR212.uDecideKRT`
@@ -221,10 +222,12 @@ def a221Body (ue : Uni.UE) (cert : Bool) : Option (List String) :=
     match Uni.KR221.projTrace D 1 ue with
     | some (d, e') =>
       some [s!"integrand = {(ueToPE ue).str}", "not elementary",
-        "[certified decision: found by Uni.KR221.projTrace on the parsed expression " ++
-        "(the search of Uni.KR221.uDecideKRN for a part that uDecideKN decides not " ++
-        "elementary; Uni.KR221.uDecideKRN_ok is the theorem of uDecideKRN, and the equality " ++
-        "of this value with its value is not proved): a sum of terms R_j(x) y^j on y^n = G(x) with several " ++
+        "[certified decision: the value of Uni.KR221.projTraceD (Uni.KR221.krInner2) 1 on " ++
+        "the parsed expression (Uni.KR221.projTraceD_ok with Uni.KR221.krInner2_ok: the " ++
+        "search for a part that uDecideKN decides not elementary, read as a decider that " ++
+        "answers not elementary when it finds one; a value of the search is a value of " ++
+        "Uni.KR221.projN, Uni.KR221.projTrace_projN, whose theorem is Uni.KR221.projN_ok): " ++
+        "a sum of terms R_j(x) y^j on y^n = G(x) with several " ++
         "classes of exponents, none decided elementary; the part of the sum over the " ++
         s!"exponents j divisible by d = {d}, {(ueToPE (ueTidy e')).str}, is decided not " ++
         "elementary (by a212's splitting Uni.KR212.uDecideKMix on its radical of lower order, " ++
