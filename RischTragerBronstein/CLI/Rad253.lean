@@ -17,23 +17,29 @@ in the tower); `none` at once otherwise
 
 namespace RTB.CLI
 
+/-- (a296) The expression `Uni.uDecideE0Eig` is run on for the input `p` (the code of
+`a253ExpRadText`, named so that `a296E0Eig` of `CLI/E0Eig296.lean` relates that very expression
+to the typed tree). -/
+def a253UE (p : PE) : Option Uni.UE := do
+  if !p.trigArgs.isEmpty then none
+  let ueA : Option Uni.UE := p.toUE
+  let ueB : Option Uni.UE := do
+    let es ← p.expArgs.mapM PE.polyArg?
+    let bE ← polyBase es
+    if CPoly.trim bE != [0, 1] then none
+    let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
+    let bU ← (PE.ofPoly bE).toUE
+    let up ← p.toUP kE
+    pure (up.read bU)
+  ([ueA, ueB].filterMap id).find? fun (u : Uni.UE) ↦ (Uni.uDecideE0Eig u).isSome
+
 /-- (a253) See the header. -/
 def a253ExpRadText (s : String) (nonElemOnly : Bool := true) : Option (List String) :=
   if (s.splitOn "exp").length < 2 then none else
   match parse s with
   | .error _ => none
   | .ok p => do
-    if !p.trigArgs.isEmpty then none
-    let ueA : Option Uni.UE := p.toUE
-    let ueB : Option Uni.UE := do
-      let es ← p.expArgs.mapM PE.polyArg?
-      let bE ← polyBase es
-      if CPoly.trim bE != [0, 1] then none
-      let kE : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bE (← e.polyArg?)
-      let bU ← (PE.ofPoly bE).toUE
-      let up ← p.toUP kE
-      pure (up.read bU)
-    let ue ← ([ueA, ueB].filterMap id).find? fun (u : Uni.UE) ↦ (Uni.uDecideE0Eig u).isSome
+    let ue ← a253UE p
     let b ← Uni.uDecideE0Eig ue
     -- an elementary one is left to the other routes (they print the antiderivative in the
     -- tower; `nonElemOnly = false` prints the antiderivative in `v` instead)

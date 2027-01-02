@@ -7170,6 +7170,43 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 19 (a296; 2027-01-02).** The delivery below is in the tree. Checks on the merged tree,
+Mac mini (machine nearly idle), 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict
+change against the previous baselines; default 2534 s, `--total` 2673 s, `--ref` 1585 s, `--nocert` 1543 s,
+slowest answer 6.6 s. Grades, default mode: E: A 2056, B 347, C 133, D 615; N: A 2653, C 188, D 539 (grade A
+4709 of 6531, 72 %; D 1154, 18 %). `--total` E: A 2044, B 339, C 133, D 635; N: A 2584, C 193, D 603. `--ref`
+E: A 544, B 1329, C 202, D 1076; N: A 2663, C 209, D 508. `--nocert` E: A 547, B 1296, C 202, D 1106; N:
+A 2643, C 209, D 528. Soundness file 586 inputs, wrong 0, crashes 0 in the four modes; proposal-only 18 of
+18; formal-domain file 98 ok, 37 refused, wrong 0 in the four modes. `#print axioms` of
+`RTB.Irr296.irreducible_of_prime_once`, `Uni.C296.le_norm_toC`, `mem_half`, `bop_spec`, `a290Point_spec`:
+the standard three. Grades lower than the baseline in this run: 12 in default mode, 27 in `--total`, 3 in
+`--ref`, 1 in `--nocert` (not re-run; the list of vectors whose grade varies between runs is known to be
+incomplete). **Known overstatement in the grader, not yet corrected:** the rule that drops
+`anti-in-reading-only` whenever a tag proves a reading at a point also applies where that tag proves only
+the decision for the typed function and not the antiderivative shown (8 `sfDecide` answers in default mode,
+and the tags of a295 likewise); those answers should be grade B. The root file was not built.
+
+**a296 (round 15): the remaining base-and-multiples routes and the radical curves, by theorem.**
+Three of the readings a291 found unproved are now proved for more answers; the grader is
+unchanged. (1) *Radical curves.* `Tⁿ − AᵉB` is irreducible when `A` is squarefree, prime to `B`
+and `e` is prime to `n` (`RTB.Irr296.irreducible_poly`), so a `KumCert` run decides the typed
+expression itself even for a radicand that is not squarefree (`Uni.K296.run_ok`,
+`RTB.CLI.a296Chk_decides`, `a296Chk_ratSub`): `cbrt((x^2+1)^2)` is graded A, and
+`gap:curve-by-tool-arithmetic` falls from 7 to 0 answers in default mode and from 37 to 4 in
+`--total` (the 4 have a rational-function radicand). (2) *Points off the real line.* A square
+root of a radicand negative on the whole real line is on its cut at every real point; the
+reading is now proved at a point `p + q i` with enclosures in discs (`Uni.C296.gkC_good`,
+`read_cplx`, `RTB.CLI.a296Point_spec`), which settles the 23 inputs a294 left. The same discs
+certify `Good` at a rational point for `log(sin x)`, `log(tan x)`, `sqrt(sin x)`
+(`RTB.CLI.a296GW_spec`). (3) *`sfDecide`.* `sin(x + √2) cos x`, decided as
+`sin(x + 1/7) cos x`, is now the decision for the function typed (`Uni.S296.sf_real`): 29 of the
+44 answers; the 15 left split off a constant factor or read `log(k h)` as `log h`. The tag of
+`uDecideE0Eig` carries a290's proved reading. `gap:base-multiples`: 248 → 184 answers in default
+mode, 313 → 232 in `--ref`. Still at the gap: `subTXG` (24), `tDecideSN/SA` (9), `ttDecide`,
+`tnDecide`, `tm2Decide`, `nestXDecide`. Four modes: ok 6531, wrong 0, timeout 0; soundness wrong
+0, crashes 0; slowest answer 7.0 s. Axioms of the 70 new statements: `propext`,
+`Classical.choice`, `Quot.sound`.
+
 **Merged in round 18, second merge (a295; 2027-01-02).** The delivery below is in the tree. Checks on the
 merged tree, Mac mini, 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict change
 against the previous baselines. Grades under the audited grader, default mode: E: A 2043, B 347, C 134,

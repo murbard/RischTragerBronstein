@@ -72,8 +72,8 @@ def a221PowRad (p : PE) : Option (List String) :=
       | none => ""
     pure ((s!"integrand = {p.str}; the radical is written with a squarefree radicand{rel}:") ::
         ls ++
-      ["[certified decision: kumDecide_spec with a certificate sub (a birational change of " ++
-        "the curve, checked by substCheck), on the input tree]"])
+      [a296TP p ("[certified decision: kumDecide_spec with a certificate sub (a birational " ++
+        "change of the curve, checked by substCheck), on the input tree]")])
   | _ => none
 
 /-- (a221) **A reading answered as an input of its own**, with a certified antiderivative:

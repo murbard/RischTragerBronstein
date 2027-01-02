@@ -216,8 +216,17 @@ def a239RatSub (s : String) : Option (List String) :=
     let C : EE := EE.mul (EE.cst (-1 / a)) (EE.mul (EE.pow U (n - 1)) (EE.pow EE.x (n + 1)))
     let e := p0.toEEy
     if !ratSubCheck n sp (ksOf (kumC n sp) e) e U C A D then none
+    -- (a296) the check of `CLI/Curve296.lean` on the arguments of `ratSubCheck` above: then
+    -- the identity is stated for the typed expression (`a296Chk_ratSub`)
+    let onE : Bool := match p0.radicands with
+      | [(_, a)] =>
+        match a.toUE, p0.toUE with
+        | some aU, some ue => (a296Chk n sp aU ue e).isSome
+        | _, _ => false
+      | _ => false
     pure [s!"antiderivative, with u = y/x, y^{n} = {polyStr sp}:", "  " ++ a239RatStr A D,
-      "[certified antiderivative: Curves.MT.Front.kum_ratSub_anti on the input tree (the " ++
+      "[certified antiderivative: Curves.MT.Front.kum_ratSub_anti" ++
+        (if onE then a296EndAnti else " on the input tree (the ") ++
         "change of variables that the decision checks, ratSubCheck: c u' = 1 and " ++
         "c e D(u) = A(u) by the zero test of the curve, so the integrand is (A/D)(u) u'; " ++
         "A/D = (gn/gd + Q)' + r/s by Hermite's reduction, CPoly.integrateRational, " ++

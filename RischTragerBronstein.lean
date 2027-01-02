@@ -2876,3 +2876,12 @@ import RischTragerBronstein.CLI.Curve292
 import RischTragerBronstein.Mixed.MobAnti293
 import RischTragerBronstein.Mixed.ChebAnti293
 import RischTragerBronstein.CLI.Anti293
+import RischTragerBronstein.Algebraic.KumIrr296
+import RischTragerBronstein.Mixed.KumRaw296
+import RischTragerBronstein.CLI.Curve296
+import RischTragerBronstein.Mixed.Ball296
+import RischTragerBronstein.Mixed.ReadCplx296
+import RischTragerBronstein.CLI.Read296
+import RischTragerBronstein.CLI.E0Eig296
+import RischTragerBronstein.Mixed.SfRead296
+import RischTragerBronstein.CLI.Sf296

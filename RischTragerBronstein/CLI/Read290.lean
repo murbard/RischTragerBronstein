@@ -1,6 +1,7 @@
 import RischTragerBronstein.Mixed.ReadReal290
 import RischTragerBronstein.Mixed.UnifiedConst
 import RischTragerBronstein.Mixed.UnifiedExactNZ
+import RischTragerBronstein.CLI.Read296
 
 /-!
 # (a290, round 15) The reading through Euler's formulas as a proved reading: the part of the tool
@@ -144,10 +145,12 @@ def a290Tag (t : ℚ) (thm : String) : String :=
     "the nodes of that integrand read through Euler's formulas"
 
 /-- The tag end for the typed expression `a` and the reading `b` (empty when no point is
-found: the tag then keeps its wording "on the read expression"). -/
+found: the tag then keeps its wording "on the read expression"). (a296) When no rational
+point passes the real checkers, `a296ReadS`: the checkers of `Mixed/ReadCplx296.lean` at
+points `p + q i` (`RTB.CLI.a296Point_spec`). -/
 def a290ReadS (a : UET) (b : UE) (thm : String) : String :=
   match a290Point a b with
   | some t => a290Tag t thm
-  | none => ""
+  | none => a296ReadS a.toUE b thm
 
 end RTB.CLI

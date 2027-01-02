@@ -28,6 +28,7 @@ import RischTragerBronstein.CLI.Trig231
 import RischTragerBronstein.CLI.TrigMulti240
 import RischTragerBronstein.CLI.EC218
 import RischTragerBronstein.CLI.EC230
+import RischTragerBronstein.CLI.E0Eig296
 import RischTragerBronstein.CLI.Gate238
 import RischTragerBronstein.CLI.Class236
 import RischTragerBronstein.CLI.Deg260
@@ -659,7 +660,7 @@ def answerCore0 (m212 : Nat) (s : String) (pre : List String) (sU : String)
   -- `--ref` refused)
   let a198E := if m212 == 1 || anti then a198E else
     match a198E with
-    | some none => some (a253ExpRadText s)
+    | some none => some ((a253ExpRadText s).map (a296E0Eig s))
     | r => r
   -- (a202) the `where` routes and the curve front end (`whereF`, in the order of the chain
   -- below); in the default and strict modes, on a `where` input, in their own thread for at

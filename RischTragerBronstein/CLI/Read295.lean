@@ -58,8 +58,8 @@ and the reading `e.read bs`, and the three expressions are good (`Uni.HR.goodW`)
 def a295PointN (a : UET) (bs : List UE) (e : UTN) : Option ℚ :=
   if R290.noCLog (LW.eT bs e) && R295.subChk bs e && decide (a290Size (e.read bs) ≤ 4000) then
     (a290Cands a (e.read bs)).find? fun t ↦
-      R290.rd t a.toUE (e.read bs) && goodW t a.toUE && goodW t (e.read bs) &&
-        goodW t (LW.eT bs e)
+      R290.rd t a.toUE (e.read bs) && a296GW t a.toUE && a296GW t (e.read bs) &&
+        a296GW t (LW.eT bs e)
   else none
 
 /-- **What a value of `a295PointN` proves** (`Uni.R295.utn_real`): for a decider `Td` correct
@@ -78,8 +78,8 @@ theorem a295PointN_spec {Td : List UE → UTN → Option Bool} (hT : R295.TOKM T
   simp only [Bool.and_eq_true] at hc
   have h' := List.find?_some hp
   simp only [Bool.and_eq_true] at h'
-  exact R295.utn_real hT h h'.1.1.1 (goodW_spec _ h'.1.1.2) (goodW_spec _ h'.1.2)
-    (goodW_spec _ h'.2) hc.1.1 hc.1.2
+  exact R295.utn_real hT h h'.1.1.1 (a296GW_spec h'.1.1.2) (a296GW_spec h'.1.2)
+    (a296GW_spec h'.2) hc.1.1 hc.1.2
 
 /-- **The same for one argument** (`Uni.R295.ut_real`): `D` a decider in the shape of
 `tDecide_spec` (`Uni.R295.TOK1`), the point that of `a295PointN` for `[b]` and `e.toN`. -/
@@ -94,8 +94,8 @@ theorem a295Point1_spec {D : UE → UT → Option Bool} (hD : R295.TOK1 D) {a : 
   have h' := List.find?_some hp
   simp only [Bool.and_eq_true] at h'
   rw [R295.toN_read] at h'
-  exact R295.ut_real hD h h'.1.1.1 (goodW_spec _ h'.1.1.2) (goodW_spec _ h'.1.2)
-    (goodW_spec _ h'.2) hc.1.1 hc.1.2
+  exact R295.ut_real hD h h'.1.1.1 (a296GW_spec h'.1.1.2) (a296GW_spec h'.1.2)
+    (a296GW_spec h'.2) hc.1.1 hc.1.2
 
 /-- **The end of a tag whose reading in `S`, `C` is proved** (`a295PointN` gave the point `t`);
 `thm`: the theorem that the decider of the tag is correct for the functions; `by_`: the theorem
@@ -114,7 +114,8 @@ def a295Tag (t : ℚ) (thm by_ : String) : String :=
     "germs of sin b_j, cos b_j, is the value of that reading (Uni.R295.val_read) and the " ++
     "hypotheses of the theorem of the decider hold (" ++ thm ++ "); the input read through " ++
     "Euler's formulas, the reading and the expression of the model pass Uni.HR.goodW at z0 " ++
-    "(rational enclosures) and have no logarithm of a constant, so that no transcendence " ++
+    "(rational enclosures; or Uni.C296.goodWC, discs where a value is not real: " ++
+    "RTB.CLI.a296GW_spec) and have no logarithm of a constant, so that no transcendence " ++
     "statement is used: by " ++ by_ ++ " the verdict is the truth about the germ at z0 of " ++
     "that function, over the differential field generated over C by the germs at z0 of x " ++
     "and of the nodes of that integrand read through Euler's formulas"
@@ -141,8 +142,8 @@ without the condition on the logarithms of constants. -/
 def a295PointH (a : UET) (bs : List UE) (e : UTN) : Option ℚ :=
   if R295.subChk bs e && decide (a290Size (e.read bs) ≤ 4000) then
     (a290Cands a (e.read bs)).find? fun t ↦
-      R290.rd t a.toUE (e.read bs) && goodW t a.toUE && goodW t (e.read bs) &&
-        goodW t (LW.eT bs e)
+      R290.rd t a.toUE (e.read bs) && a296GW t a.toUE && a296GW t (e.read bs) &&
+        a296GW t (LW.eT bs e)
   else none
 
 /-- **What a value of `a295PointH` proves**: the model expression is good at `t` (the
@@ -162,8 +163,8 @@ theorem a295PointH_spec {a : UET} {bs : List UE} {e : UTN} {t : ℚ}
   simp only [Bool.and_eq_true] at hc
   have h' := List.find?_some hp
   simp only [Bool.and_eq_true] at h'
-  exact ⟨goodW_spec _ h'.2, R295.utn_transfer h'.1.1.1 (goodW_spec _ h'.1.1.2)
-    (goodW_spec _ h'.1.2) (goodW_spec _ h'.2) hc.1⟩
+  exact ⟨a296GW_spec h'.2, R295.utn_transfer h'.1.1.1 (a296GW_spec h'.1.1.2)
+    (a296GW_spec h'.1.2) (a296GW_spec h'.2) hc.1⟩
 
 /-- The tag end for an answer "not elementary" that rests on a constant `W` proved nonzero by
 the theorem `thm` of the model (`Uni.LW.tokn_real`, `tokn_realG`, `trigDepK_realG`,
@@ -180,7 +181,9 @@ def a295ReadH (a : UET) (bs : List UE) (e : UTN) (thm : String) : String :=
     "(t_j^k - 1/t_j^k)/(2i), cos(k b_j) = (t_j^k + 1/t_j^k)/2, t_j = exp(i b_j) " ++
     "(Uni.UTN.read), and the check is structural (Uni.R290.rd, rd_spec); the input read " ++
     "through Euler's formulas, the reading and the expression of the model pass " ++
-    "Uni.HR.goodW at z0 (rational enclosures), so that " ++ thm ++ " applies at z0 (with the " ++
+    "Uni.HR.goodW at z0 " ++
+    "(rational enclosures; or Uni.C296.goodWC, discs where a value is not real: " ++
+    "RTB.CLI.a296GW_spec), so that " ++ thm ++ " applies at z0 (with the " ++
     "hypothesis named in this tag): the value of the expression decided, with S_j, C_j the " ++
     "germs at z0 of sin b_j, cos b_j, has no elementary integral in the field of the germs " ++
     "at z0; by Uni.R295.utn_transfer (RTB.CLI.a295PointH_spec, Uni.R295.val_read) that is " ++
@@ -208,7 +211,7 @@ def a295PointT (a : UET) (b : UE) (tk : R295.TK) : Option ℚ :=
   if R290.noCLog (R295.mT b tk.toTE) && decide (a290Size (tk.rdU b) ≤ 4000) &&
       decide (a290Size (R295.mT b tk.toTE) ≤ 20000) then
     (a290Cands a (tk.rdU b)).find? fun t ↦
-      R290.rd t a.toUE (tk.rdU b) && goodW t a.toUE && goodW t (R295.mT b tk.toTE)
+      R290.rd t a.toUE (tk.rdU b) && a296GW t a.toUE && a296GW t (R295.mT b tk.toTE)
   else none
 
 /-- **What a value of `a295PointT` proves** (`Uni.R295.te_real`): for a decider `D` of
@@ -228,7 +231,7 @@ theorem a295PointT_spec {D : TE → Option Bool} {b : UE} (hD : R295.TEOKb b D)
   simp only [Bool.and_eq_true] at hc
   have h' := List.find?_some hp
   simp only [Bool.and_eq_true] at h'
-  exact R295.te_real hD hb h h'.1.1 (goodW_spec _ h'.1.2) (goodW_spec _ h'.2) hc.1.1
+  exact R295.te_real hD hb h h'.1.1 (a296GW_spec h'.1.2) (a296GW_spec h'.2) hc.1.1
 
 /-- **The end of a tag of a route of `Uni.TE` whose reading is proved** (`a295PointT` gave the
 point `t`); `bs`: the argument `b`; `thm`: a term of type `Uni.R295.TEOKb b D` for the decider
@@ -250,7 +253,9 @@ def a295TagT (t : ℚ) (bs thm : String) : String :=
     "of the expression decided is the value of its reading and the hypotheses of the " ++
     "theorem of the decider hold (" ++ thm ++ "; Uni.R295.te_val, te_realizes, te_gen); the " ++
     "input read through Euler's formulas and the expression of the model pass " ++
-    "Uni.HR.goodW at z0 (rational enclosures) and have no logarithm of a constant, so that " ++
+    "Uni.HR.goodW at z0 " ++
+    "(rational enclosures; or Uni.C296.goodWC, discs where a value is not real: " ++
+    "RTB.CLI.a296GW_spec) and have no logarithm of a constant, so that " ++
     "no transcendence statement is used: by Uni.R295.te_real (RTB.CLI.a295PointT_spec) the " ++
     "verdict is the truth about the germ at z0 of that function, over the differential " ++
     "field generated over C by the germs at z0 of x and of the nodes of that integrand read " ++

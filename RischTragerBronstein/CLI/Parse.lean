@@ -4,6 +4,8 @@ import RischTragerBronstein.CLI.Grade273
 import RischTragerBronstein.CLI.Read290
 import RischTragerBronstein.CLI.Read294
 import RischTragerBronstein.CLI.Read295
+import RischTragerBronstein.CLI.Curve296
+import RischTragerBronstein.CLI.Sf296
 import RischTragerBronstein.CLI.Curve292
 import RischTragerBronstein.CLI.Tower285
 import RischTragerBronstein.CLI.TowerRad285
@@ -1977,12 +1979,37 @@ def uTag (cls : String) : String :=
   "[certified decision: uRun_spec (" ++ cls ++ "; certificates found by the tool, run by " ++
     "uRun), on the input expression]"
 
+/-- (a296) **A decision tag of a run of `kumDecide` (or of one `KumCert.run`) on `(n, sp, e)`**,
+for the input `p0`: when `a296Chk` accepts those arguments against the expression `p0.toUE`
+and its radicand (`CLI/Curve296.lean`), the tag ends with `a296End` (`a296Chk_decides`) instead
+of `, on the input tree]`. Unchanged otherwise. -/
+def a296T (p0 : PE) (n : ℕ) (sp : CPoly ℚ) (e : EE) (tag : String) : String :=
+  match p0.radicands with
+  | [(_, a)] =>
+    match a.toUE, p0.toUE with
+    | some aU, some ue => if (a296Chk n sp aU ue e).isSome then a296Swap tag else tag
+    | _, _ => tag
+  | _ => tag
+
+/-- (a296) `a296T` for a decision `powRadDecide n sp a p0 p0.toEEy` with `[(n, a)]` the
+radicands of `p0` and `sp` the numerator of `a.rat?` (`powRadDecide` runs `kumDecide` on
+`(n, trim sp, p0.toEEy)`). -/
+def a296TP (p0 : PE) (tag : String) : String :=
+  match p0.radicands with
+  | [(n, a)] =>
+    match a.rat? with
+    | some (sp, _) => a296T p0 n (CPoly.trim sp) p0.toEEy tag
+    | none => tag
+  | _ => tag
+
 /-- The tag of an answer of `kumAuto` for the input `p0`. -/
 def kumTagP (p0 : PE) : String :=
   match p0.radicands with
   | [(n, a)] =>
     match a.rat? with
-    | some (sp, _) => if (uRadOK n sp p0).isSome then uTag "one radical" else kumAutoTag
+    | some (sp, _) => if (uRadOK n sp p0).isSome then uTag "one radical"
+      -- (a296) `kumAuto` ran `c.run n sp p0.toEEy`
+      else a296T p0 n sp p0.toEEy kumAutoTag
     | none => kumAutoTag
   | _ => kumAutoTag
 
@@ -7824,6 +7851,8 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
             | some (_, r, s, q') =>
               match binomQuotDecide n sp q' r s p0.toEEy with
               | some (bq, tag) =>
+                -- (a296) `binomQuotDecide` runs `kumDecide` on `(n, trim sp, p0.toEEy)`
+                let tag := a296T p0 n (CPoly.trim sp) p0.toEEy tag
                 let disp := binomDisp q' r s
                 -- (a259) on a disagreement the decision of the theorem (it was dropped)
                 if bq == !disp.contains "not elementary" then some (disp ++ [tag])
@@ -7983,11 +8012,11 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                 match (if d = 0 ∧ treeOK then compSubDecide n n1 sp par a p p0.toEEy else none) with
                 | some b =>
                   if b == !disp.contains "not elementary" then
-                    disp ++ ["[certified decision: kumDecide_spec with a certificate sub (a " ++
-                      "birational change of the curve, checked by substCheck), on the input tree]"]
+                    disp ++ [(a296T p0 n sp p0.toEEy ("[certified decision: kumDecide_spec with a certificate sub (a " ++
+                      "birational change of the curve, checked by substCheck), on the input tree]"))]
                   -- (a259) on a disagreement the decision of the theorem, not the display
-                  else thmWins b ("[certified decision: kumDecide_spec with a certificate sub " ++
-                    "(a birational change of the curve, checked by substCheck), on the input tree]")
+                  else thmWins b (a296T p0 n sp p0.toEEy ("[certified decision: kumDecide_spec with a certificate sub " ++
+                    "(a birational change of the curve, checked by substCheck), on the input tree]"))
                 | none => disp
           match comp with
           | some ls => ls
@@ -8033,7 +8062,9 @@ partial def integratePE (d : ℕ) (p0 : PE) (skip : Bool := false) (chain : Bool
                           n sp p0.toEEy
               else none) with
             | some b => [s!"integrand = {p0.toEEy.toStr}, where " ++ eqn,
-                if b then "elementary" else "not elementary", kumAutoTag]
+                if b then "elementary" else "not elementary",
+                -- (a296) `kumDecide` was run on `(n, sp, p0.toEEy)`
+                a296T p0 n sp p0.toEEy kumAutoTag]
             | none => general ()
     | none =>
       -- a checked antiderivative in `ℚ(x)(T)(y)`, `T = exp(x)` or `log(x)`, first
@@ -8987,8 +9018,8 @@ def totalPE (p0 : PE) (anti : Bool := false) (quick : Bool := false) (inp : Bool
         -- a radicand `c qᵏ`: the reduction to `vⁿ = c^a q` inside the theorem
         match (if e.nodesOf.isEmpty then powRadDecide n sp a p0 e else none) with
         | some (b, _) => [hd, if b then "elementary" else "not elementary",
-            "[certified decision: kumDecide_spec with a certificate sub (a birational change " ++
-              "of the curve, checked by substCheck), on the input tree]"]
+            a296T p0 n (CPoly.trim sp) e ("[certified decision: kumDecide_spec with a certificate sub (a birational change " ++
+              "of the curve, checked by substCheck), on the input tree]")]
         | none =>
         -- the residue-free class (`kumFast_spec`)
         match (if e.nodesOf.isEmpty then kumFast n sp e else none) with
@@ -9632,15 +9663,15 @@ def integrateCore (p0 : PE) (inp : Bool := false) : List String :=
           let disp := integratePE 0 bq.2
           if bq.1 == !disp.contains "not elementary" then
             some (("integrand = " ++ p0.str ++ "; the radical is written with a squarefree " ++
-              "radicand:") :: disp ++ ["[certified decision: kumDecide_spec with a " ++
+              "radicand:") :: disp ++ [a296TP p0 ("[certified decision: kumDecide_spec with a " ++
               "certificate sub (a birational change of the curve, checked by substCheck), on " ++
-              "the input tree]"])
+              "the input tree]")])
           -- (a259) on a disagreement the decision of the theorem, not the display (the
           -- decision was dropped and the display printed below)
           else some ["integrand = " ++ p0.str,
             if bq.1 then "elementary" else "not elementary",
-            "[certified decision: kumDecide_spec with a certificate sub (a birational change " ++
-              "of the curve, checked by substCheck), on the input tree]", a259DisNote]) with
+            a296TP p0 ("[certified decision: kumDecide_spec with a certificate sub (a birational change " ++
+              "of the curve, checked by substCheck), on the input tree]"), a259DisNote]) with
       | some ls => ls
       | none =>
       let r := integratePE 0 p0 false false inp
@@ -13842,6 +13873,15 @@ def a144SfText (p : PE) : Option (List String) := do
   let bs ← bk.1.mapM PE.toUE
   let e ← p2.toUTN bk.2
   let b ← Uni.sfDecide bs e
+  -- (a296) the arguments as typed (the renaming undone), for `a296ReadSf`: when no constant
+  -- factor was split off and a point is found, `Uni.S296.sf_real` relates the answer to the
+  -- function typed
+  let rdS : String :=
+    if !cs.isEmpty then "" else
+    match (bk.1.map fun (b0 : PE) ↦
+        ((ren.find? fun (r : PE × PE) ↦ r.2 == b0).map (·.1)).getD b0).mapM PE.toUE with
+    | some bsT => a296ReadSf p.toUET bsT bs e
+    | none => ""
   let rd := ", ".intercalate (ren.map fun (r : PE × PE) ↦ s!"{r.1.str} read as {r.2.str}")
   let cf := if cs.isEmpty then "" else
     ", the constant factor " ++ " * ".intercalate (cs.map PE.str) ++ " split off"
@@ -13852,13 +13892,15 @@ def a144SfText (p : PE) : Option (List String) := do
       "i = root(-1, 2)",
     if b then "elementary" else "not elementary",
     "[certified decision, no hypothesis on the constants: the value of sfDecide (subTS, then " ++
-      "tDecideSubL, tDecideSubR or tDecideSubE) on the read expression; the deciders correct " ++
+      "tDecideSubL, tDecideSubR or tDecideSubE) " ++
+      (if rdS.isEmpty then "on the read expression" else "on the expression decided") ++
+      "; the deciders correct " ++
       "in the sense of TOK use an argument b only through its derivative: in every " ++
       "differential field, for all S_j, C_j with S_j' = A_j' C_j, C_j' = -A_j' S_j, " ++
       "S_j^2 + C_j^2 = 1, A_j' = b_j' (A_j the argument of the integrand, b_j the read one: " ++
       "a constant summand replaced, log(k h) = log h + log k), and every nonzero constant c, " ++
       "the answer is the decision for c times the expression (sfDecide_spec, tok_spec_args, " ++
-      "hasElementaryIntegral_const_mul_iff, sfDecide_tok)]"]
+      "hasElementaryIntegral_const_mul_iff, sfDecide_tok)" ++ rdS ++ "]"]
 
 /-- (a144) The reading of `PE.toUEm` with the nodes given by functions: `exp(i a)` is `fT a` (or
 the node `exp(i a)`), `exp a` is `fE a` (or the node `exp a`), at every depth;
