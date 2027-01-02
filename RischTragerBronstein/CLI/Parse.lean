@@ -2,6 +2,7 @@ import RischTragerBronstein.Computable.RealSign
 import RischTragerBronstein.CLI.Verdict259
 import RischTragerBronstein.CLI.Grade273
 import RischTragerBronstein.CLI.Read290
+import RischTragerBronstein.CLI.Read294
 import RischTragerBronstein.CLI.Curve292
 import RischTragerBronstein.CLI.Tower285
 import RischTragerBronstein.CLI.TowerRad285
@@ -10563,13 +10564,15 @@ def PE.constRelM? (p : PE) (u : Uni.UE) : Option (List String) := do
   let bA ← Uni.RA232.uRelMXA u
   pure (s!"integrand = {p.str}, an expression in the exponentials of x" ::
     Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
-      "Uni.RA232.uRelMXA_anti (uRelMXA_fst: the decision is that of uDecideRelMX)" ++ [
+      "Uni.RA232.uRelMXA_anti (uRelMXA_fst: the decision is that of uDecideRelMX)"
+      (a294AntiS p.toUET u bA.2 "RTB.CLI.a294_antiMX") ++ [
     "[certified decision: the value of uDecideRelMX on the expression with exp(k*x) the k-th " ++
       "power of exp(x): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), U " ++
       "vanishing on a pole orbit given by a Mumford pair over Q (proposed by relPropM: linear " ++
       "algebra over Q modulo the orbit's polynomial, untrusted), checked in normal forms " ++
       "reduced by the relation of the radical (relCheck_iff, lgUE_hei); e' = 0, or decided by " ++
-      "rtDecideE, uDecideS or uDecideTw (relRun_spec, uDecideRelM_ok, uDecideRelMX_spec)]"])
+      "rtDecideE, uDecideS or uDecideTw (relRun_spec, uDecideRelM_ok, uDecideRelMX_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_RelMX" ++ "]"])
 
 /-- (a109) **A constant curve, elementary by a sum of Mumford pairs with multiplicities**
 (`Uni.uDecideRelMNX`): several pole orbits `Sₖ = 0` (rational poles among them) whose ordinates
@@ -10581,14 +10584,16 @@ def PE.constRelMN? (p : PE) (u : Uni.UE) : Option (List String) := do
   let bA ← Uni.RA232.uRelMNXA u
   pure (s!"integrand = {p.str}, an expression in the exponentials of x" ::
     Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
-      "Uni.RA232.uRelMNXA_anti (uRelMNXA_fst: the decision is that of uDecideRelMNX)" ++ [
+      "Uni.RA232.uRelMNXA_anti (uRelMNXA_fst: the decision is that of uDecideRelMNX)"
+      (a294AntiS p.toUET u bA.2 "RTB.CLI.a294_antiMNX") ++ [
     "[certified decision: the value of uDecideRelMNX on the expression with exp(k*x) the " ++
       "k-th power of exp(x): e = c (U'/U - V'/V) + e', U = p + q sqrt(a), V = p - q sqrt(a), U " ++
       "vanishing on a sum of pole orbits with multiplicities, a Mumford pair over Q (proposed " ++
       "by relPropMN: Hensel lifts, the Chinese remainder theorem and linear algebra over Q, " ++
       "untrusted), checked in normal forms reduced by the relation of the radical " ++
       "(relCheck_iff, lgUE_hei); e' = 0, or decided by rtDecideE, uDecideS or uDecideTw " ++
-      "(relRun_spec, uDecideRelMN_ok, uDecideRelMNX_spec)]"])
+      "(relRun_spec, uDecideRelMN_ok, uDecideRelMNX_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_RelMNX" ++ "]"])
 
 /-- (a122) **A constant curve, elementary by a torsion relation read off the residues**
 (`Uni.uDecideRelTX`): every pole orbit `Sₖ` (rational poles included) carries ordinates `±Yₖ(t)`
@@ -10603,7 +10608,8 @@ def PE.constRelT? (p : PE) (u : Uni.UE) : Option (List String) := do
   let bA ← Uni.RA232.uRelTXA u
   pure (s!"integrand = {p.str}, an expression in the exponentials of x" ::
     Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
-      "Uni.RA232.uRelTXA_anti (uRelTXA_fst: the decision is that of uDecideRelTX)" ++ [
+      "Uni.RA232.uRelTXA_anti (uRelTXA_fst: the decision is that of uDecideRelTX)"
+      (a294AntiS p.toUET u bA.2 "RTB.CLI.a294_antiTX") ++ [
     "[certified decision: the value of uDecideRelTX on the expression with exp(k*x) the " ++
       "k-th power of exp(x): e = c (U'/U - V'/V), U = p + q sqrt(a), V = p - q sqrt(a), U " ++
       "vanishing on m times the divisor read off the residues, a Mumford pair over Q (proposed " ++
@@ -10612,7 +10618,8 @@ def PE.constRelT? (p : PE) (u : Uni.UE) : Option (List String) := do
       "checked in normal forms reduced by the relation of the radical without inverting U: " ++
       "(e - e') U V = c (U' V - V' U), U V = c0 prod S_k(exp x)^e_k, each S_k(exp x) " ++
       "nonzero (zeroNFK_val, nzNF_ne, relCheckT_iff); e' = 0, or decided by rtDecideE, " ++
-      "uDecideS or uDecideTw (uDecideRelT_ok, uDecideRelTX_spec)]"])
+      "uDecideS or uDecideTw (uDecideRelT_ok, uDecideRelTX_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_RelTX" ++ "]"])
 
 /-- (a122) **`PE.constRelT?` after a twist by a constant** (`Uni.uDecideRelTK`): `√a = √κ √(a/κ)`
 with `κ` the squarefree part of a constant value of `a` modulo a pole orbit (`kapCandsT`,
@@ -10629,7 +10636,8 @@ def PE.constRelTK? (p : PE) (u : Uni.UE) : Option (List String) := do
       "logarithmic part c log(U/V), U = p + q sqrt(a/kappa) vanishing on m times the divisor " ++
       "read off the residues (relPropT, untrusted), checked without inverting U (relCheckT_iff), " ++
       "the remainder decided by rtDecideE, uDecideS or uDecideTw (uDecideRelT_ok, " ++
-      "uDecideRelTK_ok, uDecideRelTK_spec)]"]
+      "uDecideRelTK_ok, uDecideRelTK_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_RelTK" ++ "]"]
 
 /-- **The relation case**: one square root over the exponentials of the multiples of one
 polynomial, the poles of its coefficient in a class of finite order on the curve of the radical.
@@ -10659,7 +10667,8 @@ def relPE (p : PE) : Option (List String) := do
   match (if Uni.brGate bU (up.read bU) then Uni.RA232.uRelBA (up.read bU) else none) with
   | some bA =>
     pure (hd :: Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
-      "Uni.RA232.uRelBA_anti (uRelBA_fst: the decision is that of uDecideRelB)" ++ [
+      "Uni.RA232.uRelBA_anti (uRelBA_fst: the decision is that of uDecideRelB)"
+      (a294AntiS p.toUET (up.read bU) bA.2 "RTB.CLI.a294_antiB") ++ [
     "[certified decision: the value of uDecideRelB on the expression with exp(k*b) the k-th " ++
       "power of exp(b): e = c U'/U + e' (U = (sqrt(a) - h)/(sqrt(a) + h) proposed by relProp), " ++
       "or e = c (U'/U - V'/V) + e' (U = p + q sqrt(a) proposed by relPropE), untrusted and " ++
@@ -10667,12 +10676,14 @@ def relPE (p : PE) : Option (List String) := do
       "remainder e' has), then e' = 0 or the value on e' of uDecideKP, uDecideKEK, " ++
       "uDecideKB (no pole, a branch point above t = 0: no logarithm, logsIn_branch, and a " ++
       "Risch equation), rtDecideE, uDecideS or uDecideTw (pRun_spec, relRun_ok, " ++
-      "uDecideRelG_ok, uDecideRelE_ok, uDecideRelB_spec)]"])
+      "uDecideRelG_ok, uDecideRelE_ok, uDecideRelB_spec)" ++
+        a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_RelB" ++ "]"])
   | none =>
   match Uni.RA232.uRelKA (fun _ _ _ ↦ none) (up.read bU) with
   | some bA =>
     pure (hd :: Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
-      "Uni.RA232.uRelKA_anti (uRelKA_fst: the decision is that of uDecideRelK)" ++ [
+      "Uni.RA232.uRelKA_anti (uRelKA_fst: the decision is that of uDecideRelK)"
+      (a294AntiS p.toUET (up.read bU) bA.2 "RTB.CLI.a294_antiK") ++ [
     "[certified decision: the value of uDecideRelK on the expression with exp(k*b) the k-th " ++
       "power of exp(b): e = c U'/U + e', U = (sqrt(a) - h)/(sqrt(a) + h) proposed by " ++
       "relProp (h through the points of the curve above the poles; untrusted) and checked " ++
@@ -10680,7 +10691,8 @@ def relPE (p : PE) : Option (List String) := do
       "elementary integral iff the remainder e' has, lgUE_hei), then e' = 0 or the value " ++
       "of uDecideKP (the Manin certificate at the point above exp(b) = 0, then the Risch " ++
       "equation of the remainder), uDecideS or uDecideTw on the remainder (pRun_spec, " ++
-      "relRun_spec, uDecideRelK_spec)]"])
+      "relRun_spec, uDecideRelK_spec)" ++
+        a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_RelK" ++ "]"])
   | none =>
     -- `U = p + q sqrt(a)`: a multiple of the class of the poles, the orders above `t = 0` and
     -- at infinity free (even degree), Pell units, genus 0 (`Uni.RelPE.relPropE`)
@@ -10692,7 +10704,8 @@ def relPE (p : PE) : Option (List String) := do
         fun _ ↦ p.constRelM? (up.read bU)).orElse (fun _ ↦ p.constRelMN? (up.read bU))
     | some bA =>
     pure (hd :: Anti10.relAns (fun v ↦ (ueToPE (Anti10.tidy v)).str) bA.1 bA.2
-      "Uni.RA232.uRelXEWKA_anti (uRelXEWKA_fst: the decision is that of uDecideRelXEWK)" ++ [
+      "Uni.RA232.uRelXEWKA_anti (uRelXEWKA_fst: the decision is that of uDecideRelXEWK)"
+      (a294AntiS p.toUET (up.read bU) bA.2 "RTB.CLI.a294_antiXEWK") ++ [
     "[certified decision: the value of uDecideRelXEWK (or of uDecideKapRel: the same on " ++
       "e[sqrt(a) -> sqrt(a/kappa)], kappa a rational constant proposed from the values of a at " ++
       "the poles; e[sqrt(a) -> sqrt(kappa) sqrt(a/kappa)] = sqrt(kappa) e[sqrt(a) -> " ++
@@ -10716,7 +10729,8 @@ def relPE (p : PE) : Option (List String) := do
       "keDecideEvW_correct), rtDecideE, uDecideS or uDecideTw, then uDecideKEWK (W0 over " ++
       "Q(sqrt(kappa)), keDecideEvWK_correct) on the " ++
       "remainder, or the same once more on the remainder (pRun_spec, relRun_ok, " ++
-      "uDecideRelE_ok, keDecideEvenG_correct, uDecideRelXEWK_spec)]"])
+      "uDecideRelE_ok, keDecideEvenG_correct, uDecideRelXEWK_spec)" ++
+        a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_RelXEWK or RTB.CLI.a294_KapRel (the theorem of the function that gave the value)" ++ "]"])
 
 /-- (a88) **The constant curves whose poles are irrational** (`Uni.constRefuse`, an untrusted
 gate): one square root over the powers of `exp x` of a polynomial with rational coefficients of
@@ -10754,7 +10768,8 @@ def PE.constPieceE? (p : PE) (u : Uni.UE) : Option (List String) := do
       "their ordinates proposed and checked; every residue component torsion, a principal " ++
       "multiple found and checked, the logarithms built and the exactness test run, or one " ++
       "component of infinite order at two primes (superFrontPts_spec, torsSearch_spec, " ++
-      "torsOracleF_spec, supPtsE_spec, kumSupPtsE_spec, uDecideCE_spec)]"]
+      "torsOracleF_spec, supPtsE_spec, kumSupPtsE_spec, uDecideCE_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_CE" ++ "]"]
 
 /-- (a104) **A constant curve of odd degree, one pole at a time** (`Uni.uDecideCP`): the residue
 at one pole `(α, β)` (over its own field `ℚ(α, β)`, degree at most 8) certified outside the span
@@ -10773,7 +10788,8 @@ def PE.constPointP? (p : PE) (u : Uni.UE) : Option (List String) := do
       "extension of embeddings into Q_p: pCert_sound, indep_of_padic); Abel's theorem for that " ++
       "functional (abel_componentL, superLogP_sound); the class (alpha, beta) - (alpha, -beta) " ++
       "certified non-torsion at two primes over Q(alpha, beta), by descent; the field of all " ++
-      "the poles only in the proof (supPtsPC_soundF, kum_transferP, uDecideCP_spec)]"]
+      "the poles only in the proof (supPtsPC_soundF, kum_transferP, uDecideCP_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_CP" ++ "]"]
 
 /-- (a105) **A constant quartic curve, one pole at a time** (`Uni.uDecideCQP`): the quartic on
 a83's cubic model, where a pole `(α, ±β)` of the quartic gives two poles of the model; the
@@ -10795,7 +10811,8 @@ def PE.constQuartP? (p : PE) (u : Uni.UE) : Option (List String) := do
       "Abel's theorem for the functional 1 on the pair (abel_componentL, superLogP_sound); " ++
       "the class 2 (X1, W1) + 2 (X2, -W2) certified non-torsion at two primes over " ++
       "Q(alpha, beta), by descent; the field of all the poles only in the proof " ++
-      "(supPtsQC_soundF, kum_transferQP, uDecideQ4P_spec, uDecideCQP_spec)]"]
+      "(supPtsQC_soundF, kum_transferQP, uDecideQ4P_spec, uDecideCQP_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_CQP" ++ "]"]
 
 /-- (a108) **A constant curve, a rational pole by a trace** (`Uni.uDecideCT`, odd degree;
 `Uni.uDecideCQT`, a quartic on a83's cubic model): the residue `r₀ β` at a rational pole
@@ -10818,7 +10835,8 @@ def PE.constTrace? (p : PE) (u : Uni.UE) : Option (List String) :=
         "(Hensel, Euler's criterion: nsCert_sound); Abel's theorem for that functional " ++
         "(abel_componentL, superLogP_sound); the class (a0, beta) - (a0, -beta) certified " ++
         "non-torsion at two primes over Q(beta), by descent; the field of the poles only in " ++
-        "the proof (supPtsTC_soundF, kum_transferT, uDecideCT_spec)]"]
+        "the proof (supPtsTC_soundF, kum_transferT, uDecideCT_spec)" ++
+          a290ReadS p.toUET u "RTB.CLI.a294_CT" ++ "]"]
   | none => do
     let b ← Uni.uDecideCQT u
     pure [s!"integrand = {p.str}, an expression in the powers of exp(x)",
@@ -10833,7 +10851,8 @@ def PE.constTrace? (p : PE) (u : Uni.UE) : Option (List String) :=
         "x/beta separates the pair (indep_of_trace'); Abel's theorem for the functional 1 on " ++
         "the pair (abel_componentL, superLogP_sound); the class 2 (X1, W1) + 2 (X2, -W2) " ++
         "certified non-torsion at two primes over Q(beta), by descent (supPtsQTC_soundF, " ++
-        "kum_transferQT, uDecideQ4T_spec, uDecideCQT_spec)]"]
+        "kum_transferQT, uDecideQ4T_spec, uDecideCQT_spec)" ++
+          a290ReadS p.toUET u "RTB.CLI.a294_CQT" ++ "]"]
 
 /-- (a109) **A constant curve, every residue in `γ ℚ(α)`** (`Uni.uDecideCMu6`; odd degree, a
 quartic on a83's cubic model, or (a111) a sextic with a rational root on its quintic model): at the
@@ -10860,7 +10879,8 @@ def PE.constMum? (p : PE) (u : Uni.UE) : Option (List String) := do
       "certified non-torsion at two primes: the order and a non-principal multiple by Cantor " ++
       "chains of checked steps (rep_step, rep_final_pos, rep_final_neg), injectivity of " ++
       "torsion under good reduction (mumCheckC_sound, mumAny_sound, mum_nonprincA, " ++
-      "supPtsMuC_soundF, kum_transferMu, uDecideCMu6_spec)]"]
+      "supPtsMuC_soundF, kum_transferMu, uDecideCMu6_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_CMu6" ++ "]"]
 
 /-- (a116) **A constant sextic with a rational root, every odd-degree route on its quintic
 model** (`Uni.uDecideC6X`): `X = 1/(v − x₀)`, `W = y X³` (`sexProp`, the identities checked by zero
@@ -10879,7 +10899,8 @@ def PE.constSex? (p : PE) (u : Uni.UE) : Option (List String) := do
       "biratRun_spec, sexRun_spec); on the model the first answer of uDecideSHT (a rational " ++
       "pole by a trace: its residue outside the span of the others, the class certified " ++
       "non-torsion at two primes) and uDecideSHE (the full decision over the field of the " ++
-      "poles) (sexInner_spec, uDecideS6X_spec, uDecideC6X_spec)]"]
+      "poles) (sexInner_spec, uDecideS6X_spec, uDecideC6X_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_C6X" ++ "]"]
 
 /-- (a116) **A constant quartic without a rational point, after the twist by its leading
 coefficient** (`Uni.uDecideCK4`): `√q = √κ √(q/κ)`, `κ` the non-square part of the leading
@@ -10898,7 +10919,8 @@ def PE.constKap4? (p : PE) (u : Uni.UE) : Option (List String) := do
       "X^2 - kappa (kapRun_ok); on e-hat, whose curve has rational points at infinity, the " ++
       "first answer of uDecideCQT (a rational pole by a trace) and uDecideCMu6 (Mumford " ++
       "pairs over Q), each on a83's cubic model (k4Inner_ok, uDecideCK4_ok, " ++
-      "uDecideCK4_spec)]"]
+      "uDecideCK4_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_CK4" ++ "]"]
 
 /-- (a118) **A constant sextic without a rational root, on its quintic model at a root `θ` of
 `f`, inside the proofs only** (`Uni.uDecideCMob`): `t = 1/(v − θ)`, `w = y t³`, the derivation
@@ -10925,7 +10947,8 @@ def PE.constMob? (p : PE) (u : Uni.UE) : Option (List String) := do
       "exists_trace_functional2, mob_divisor) and its divisor on the model certified " ++
       "non-torsion at two primes by Cantor chains on the model modulo p at a p-adic root of " ++
       "f (embed_theta, pBaseM_facts, mobCheckC_sound, supPtsMobC_soundF, kum_transferMob, " ++
-      "uDecideCMob_spec)]"]
+      "uDecideCMob_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_CMob" ++ "]"]
 
 /-- (a101) **A constant curve, a residue component of infinite order over the field of the
 poles** (`Uni.uDecideCM`: `uDecideCNFast` with a component moved by a checked principal divisor as
@@ -10949,7 +10972,8 @@ def PE.constCM? (p : PE) (u : Uni.UE) : Option (List String) := do
       "the primes on a proposed relation, checked: uDecideCNFast_spec; or the component " ++
       "first moved by a proposed principal divisor, checked, to points over a smaller field: " ++
       "torsMove_spec, supPtsM_sound, uDecideCM_spec; the oracles capped: torsCap_spec, " ++
-      "supPtsMC_sound, uDecideCMC_spec)]"]
+      "supPtsMC_sound, uDecideCMC_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_CMC" ++ "]"]
 
 /-- (a99) **A constant curve, the poles over two fields** (`Uni.uDecideCNQ`: the tower
 `(ℚ[θ]/(M₂))(√d)`, no field of degree 16 built); only *not elementary*. (a122: a route of its own,
@@ -10966,7 +10990,8 @@ def PE.constCNQ? (p : PE) (u : Uni.UE) : Option (List String) := do
       "Q[t]/(M2) (one prime: Q[t]/(M2) embeds in Q_p and d is not a square mod p, " ++
       "nsqCert_sound); the residue component along sqrt d, on the points over Q(sqrt d), " ++
       "certified non-torsion at two primes there, by descent (torsSubG_spec, " ++
-      "superFrontPtsN_sound, supPtsQ_sound, kum_transfer2, uDecideCNQ_spec)]"]
+      "superFrontPtsN_sound, supPtsQ_sound, kum_transfer2, uDecideCNQ_spec)" ++
+        a290ReadS p.toUET u "RTB.CLI.a294_CNQ" ++ "]"]
 
 /-- (a96) **A constant curve with irrational poles, one residue component at a time**
 (`Uni.uDecideCN`): tried only where `PE.constRefuse?` refuses. `g(exp x)` as `g(v)/v`, the
@@ -11174,12 +11199,12 @@ def PE.a182Kum? (p : PE) : Option (List String) := do
   if !p.trigArgs.isEmpty ∨ p.radicands.isEmpty ∨ 2 < p.radicands.length then none
   let ue ← p.toUE
   if !a196KumOK ue then none
-  let r : Option (Bool × String) :=
+  let r : Option (Bool × String × String) :=
     if Uni.xlRefuse ue || Uni.kumGate ue then
       -- the parsed expression, else (several multiples of one argument) with `exp(k b)` the
       -- `k`-th power of `exp(b)`
       match Uni.uDecideKumX 3 ue with
-      | some b => some (b, "uDecideKumX on the parsed expression")
+      | some b => some (b, "uDecideKumX on the parsed expression", "")
       | none => do
         let es ← p.expArgs.mapM PE.polyArg?
         if es.dedup.length < 2 then none
@@ -11188,13 +11213,14 @@ def PE.a182Kum? (p : PE) : Option (List String) := do
         let bU ← (PE.ofPoly bE).toUE
         let up ← p.toUP kE
         let b ← Uni.uDecideKumX 3 (up.read bU)
-        pure (b, "uDecideKumX on the expression with exp(k*b) the k-th power of exp(b)")
+        pure (b, "uDecideKumX on the expression with exp(k*b) the k-th power of exp(b)",
+          a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_KumX")
     else if Uni.kumGateR ue then
       (Uni.uDecideKumR 3 ue).map fun (b : Bool) ↦
         (b, "uDecideKumR on the parsed expression (w = x^(1/k) the variable, the derivation " ++
-          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumR_spec)")
+          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumR_spec)", "")
     else none
-  let (b, rd) ← r
+  let (b, rd, rs) ← r
   pure [s!"integrand = {p.str}", if b then "elementary" else "not elementary",
     "[certified decision: the value of " ++ rd ++ ": one root " ++
       "theta^n = A over a tower of exponentials and logarithms of any height (in the parsed " ++
@@ -11206,7 +11232,7 @@ def PE.a182Kum? (p : PE) : Option (List String) := do
       "gcd(j, n) = 1, B nonzero, deg B < deg A, or deg B = deg A and B(0) = 0: the logarithms " ++
       "have no theta^j-part (krDecideC_correct) and the Risch equation " ++
       "y' + (j/n)(A'/A) y = B/A has no solution by the top and bottom coefficients (the " ++
-      "degree lemma kumRde_no_sol, krNeg_correct; frontRootAutoNeg_sound, uDecideKumX_spec)]"]
+      "degree lemma kumRde_no_sol, krNeg_correct; frontRootAutoNeg_sound, uDecideKumX_spec)" ++ rs ++ "]"]
 
 /-- (a182) `PE.a182Kum?` on a string, for `rtb`'s default and strict modes. -/
 def a182KumText (s : String) : Option (List String) := (parse s).toOption.bind PE.a182Kum?
@@ -11224,10 +11250,10 @@ def PE.a187Kum? (p : PE) : Option (List String) := do
   if !p.trigArgs.isEmpty ∨ p.radicands.isEmpty ∨ 2 < p.radicands.length then none
   let ue ← p.toUE
   if !a196KumOK ue then none
-  let r : Option (Bool × String) :=
+  let r : Option (Bool × String × String) :=
     if Uni.xlRefuse ue || Uni.kumGate ue then
       match Uni.uDecideKumK 3 ue with
-      | some b => some (b, "uDecideKumK on the parsed expression")
+      | some b => some (b, "uDecideKumK on the parsed expression", "")
       | none => do
         let es ← p.expArgs.mapM PE.polyArg?
         if es.dedup.length < 2 then none
@@ -11236,13 +11262,14 @@ def PE.a187Kum? (p : PE) : Option (List String) := do
         let bU ← (PE.ofPoly bE).toUE
         let up ← p.toUP kE
         let b ← Uni.uDecideKumK 3 (up.read bU)
-        pure (b, "uDecideKumK on the expression with exp(k*b) the k-th power of exp(b)")
+        pure (b, "uDecideKumK on the expression with exp(k*b) the k-th power of exp(b)",
+          a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_KumK")
     else if Uni.kumGateR ue then
       (Uni.uDecideKumKR 3 ue).map fun (b : Bool) ↦
         (b, "uDecideKumKR on the parsed expression (w = x^(1/k) the variable, the derivation " ++
-          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumKR_spec)")
+          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumKR_spec)", "")
     else none
-  let (b, rd) ← r
+  let (b, rd, rs) ← r
   -- an elementary answer only where the gate `Uni.xlRefuse` would refuse: elsewhere the routes
   -- below answer with an antiderivative
   if b && !Uni.xlRefuse ue then none
@@ -11258,7 +11285,7 @@ def PE.a187Kum? (p : PE) : Option (List String) := do
       "decided from a proposed y0 (krCert_correct): its residual is 0, or B1/A with B1 " ++
       "nonzero and no solution by the degree lemma (kumRde_no_sol) or because the Risch " ++
       "equation of the top coefficient one level down has none (kumRde_top; " ++
-      "frontRootAutoK_sound, uDecideKumK_spec)]"]
+      "frontRootAutoK_sound, uDecideKumK_spec)" ++ rs ++ "]"]
 
 /-- (a187) `PE.a187Kum?` on a string, for `rtb`'s default and strict modes. -/
 def a187KumText (s : String) : Option (List String) := (parse s).toOption.bind PE.a187Kum?
@@ -11280,12 +11307,12 @@ def PE.a190Kum? (p : PE) (late : Bool := false) : Option (List String) := do
   -- of the multiples of x (`uKEq`, `uDecideKFME`), which answered such inputs before
   if p.logArgs.isEmpty && p.expArgs.all (fun (e : PE) ↦ e.expArgs.isEmpty) then none
   let ue ← p.toUE
-  let r : Option (Bool × String) :=
+  let r : Option (Bool × String × String) :=
     let g := Uni.xlRefuse ue || Uni.kumGate ue
     -- `late`: only the inputs of the late gate, the others were tried in the chain before
     if (!late && g) || (late && !g && Uni.kumGateK ue) then
       match Uni.uDecideKumSX 3 ue with
-      | some b => some (b, "uDecideKumSX on the parsed expression")
+      | some b => some (b, "uDecideKumSX on the parsed expression", "")
       | none => do
         let es ← p.expArgs.mapM PE.polyArg?
         if es.dedup.length < 2 then none
@@ -11294,13 +11321,14 @@ def PE.a190Kum? (p : PE) (late : Bool := false) : Option (List String) := do
         let bU ← (PE.ofPoly bE).toUE
         let up ← p.toUP kE
         let b ← Uni.uDecideKumSX 3 (up.read bU)
-        pure (b, "uDecideKumSX on the expression with exp(k*b) the k-th power of exp(b)")
+        pure (b, "uDecideKumSX on the expression with exp(k*b) the k-th power of exp(b)",
+          a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_KumSX")
     else if !late && Uni.kumGateR ue then
       (Uni.uDecideKumSR 3 ue).map fun (b : Bool) ↦
         (b, "uDecideKumSR on the parsed expression (w = x^(1/k) the variable, the derivation " ++
-          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumSR_spec)")
+          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumSR_spec)", "")
     else none
-  let (b, rd) ← r
+  let (b, rd, rs) ← r
   if b then none
   pure [s!"integrand = {p.str}", "not elementary",
     "[certified decision: the value of " ++ rd ++ ": one root " ++
@@ -11332,7 +11360,7 @@ def PE.a190Kum? (p : PE) (late : Bool := false) : Option (List String) := do
       "ord u_i), so the residue B(tau) beta^j/D1(tau) divided by g' tau - tau' is a " ++
       "constant, and it is not " ++
       "(coeff_liouville_pole, pole_criterion, krPole_correct; frontRootAutoSer_sound, " ++
-      "uDecideKumSX_spec)]"]
+      "uDecideKumSX_spec)" ++ rs ++ "]"]
 
 /-- (a213) **A deep tower**: one or two radicals over at least three exponentials and
 logarithms, an input that `PE.a190Kum?` reads. There the routes `PE.a182Kum?` and
@@ -11395,11 +11423,11 @@ def PE.a220Kum? (p : PE) (cl : ℕ := 2) : Option (List String) := do
   -- without the root does not end in a reasonable time): then that component by the Hermite
   -- shift only (the bound 0)
   let N0 : ℕ := if a196KumOK ue then 3 else 0
-  let r : Option (Bool × String) :=
+  let r : Option (Bool × String × String) :=
     let g := Uni.xlRefuse ue || Uni.kumGate ue
     if g || Uni.kumGateK ue || Uni.kumGateH ue then
       match Uni.uDecideKumH cl N0 ue with
-      | some b => some (b, "uDecideKumH on the parsed expression")
+      | some b => some (b, "uDecideKumH on the parsed expression", "")
       | none => do
         let es ← p.expArgs.mapM PE.polyArg?
         if es.dedup.length < 2 then none
@@ -11408,13 +11436,14 @@ def PE.a220Kum? (p : PE) (cl : ℕ := 2) : Option (List String) := do
         let bU ← (PE.ofPoly bE).toUE
         let up ← p.toUP kE
         let b ← Uni.uDecideKumH cl N0 (up.read bU)
-        pure (b, "uDecideKumH on the expression with exp(k*b) the k-th power of exp(b)")
+        pure (b, "uDecideKumH on the expression with exp(k*b) the k-th power of exp(b)",
+          a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_KumH")
     else if Uni.kumGateR ue then
       (Uni.uDecideKumHR cl N0 ue).map fun (b : Bool) ↦
         (b, "uDecideKumHR on the parsed expression (w = x^(1/k) the variable, the derivation " ++
-          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumHR_spec)")
+          "k w^(k-1) d/dx: uDecideRtG_spec, uDecideKumHR_spec)", "")
     else none
-  let (b, rd) ← r
+  let (b, rd, rs) ← r
   pure [s!"integrand = {p.str}", if b then "elementary" else "not elementary",
     "[certified decision: the value of " ++ rd ++ ": one root " ++
       "theta^n = A over a tower of exponentials and logarithms of any height (in the parsed " ++
@@ -11432,7 +11461,7 @@ def PE.a220Kum? (p : PE) (cl : ℕ := 2) : Option (List String) := do
       "deg A prime to n, and a187's checker on the proposal (krCert_correct); e_0, when its " ++
       "shift gives no answer, over the tower (elM_sound, frontRoot0K_sound): the answer is " ++
       (if b then "\"elementary\" for every component" else "\"not elementary\" for one component") ++
-      " (krHAuto_correct, frontRootAutoH_sound, uDecideKumH_spec)]"]
+      " (krHAuto_correct, frontRootAutoH_sound, uDecideKumH_spec)" ++ rs ++ "]"]
 
 /-- (a220) `PE.a220Kum?` on a string, for `rtb`. -/
 def a220KumText (s : String) (cl : ℕ := 2) : Option (List String) :=
@@ -11458,8 +11487,8 @@ def PE.xlDeg? (p : PE) : Option (List String) := do
   let ue ← p.toUE
   -- the parsed expression, else (several multiples of one argument) with `exp(k b)` the `k`-th
   -- power of `exp(b)`
-  let r : Option (Bool × String) := match Uni.uDecideXLD ue with
-    | some b => some (b, "the parsed expression")
+  let r : Option (Bool × String × String) := match Uni.uDecideXLD ue with
+    | some b => some (b, "the parsed expression", "")
     | none => do
       let es ← p.expArgs.mapM PE.polyArg?
       if es.dedup.length < 2 then none
@@ -11468,8 +11497,9 @@ def PE.xlDeg? (p : PE) : Option (List String) := do
       let bU ← (PE.ofPoly bE).toUE
       let up ← p.toUP kE
       let b ← Uni.uDecideXLD (up.read bU)
-      pure (b, "the expression with exp(k*b) the k-th power of exp(b)")
-  let (b, rd) ← r
+      pure (b, "the expression with exp(k*b) the k-th power of exp(b)",
+        a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_XLD")
+  let (b, rd, rs) ← r
   pure [s!"integrand = {p.str}", if b then "elementary" else "not elementary",
     "[certified decision: the value of uDecideXLD on " ++ rd ++ ": one square root " ++
       "B sqrt(A)/A with A of odd degree in the exponential on top of the tower (in the parsed " ++
@@ -11477,7 +11507,7 @@ def PE.xlDeg? (p : PE) : Option (List String) := do
       "times a square (the kernel of keDecide empty) and deg B < deg A, or deg B = deg A and " ++
       "B(0) = 0: the Risch equation 2A y' + A' y = 2B has no solution by the top and bottom " ++
       "coefficients (the degree lemma halfRde_no_sol, keNeg_correct, frontSqrtAutoNeg_sound, " ++
-      "uDecideXLD_spec)]"]
+      "uDecideXLD_spec)" ++ rs ++ "]"]
 
 /-- `PE.xlDeg?` on a string (for `rtb`'s default and strict modes). -/
 def xlDegText (s : String) : Option (List String) := (parse s).toOption.bind PE.xlDeg?
@@ -12133,7 +12163,8 @@ def pseudoRef (p : PE) : Option (List String) := do
         "power of exp(x): g(exp x) read as g(v)/v (uDecideE0G_spec), one radical of a " ++
         "polynomial in v on its curve (Prep.rad), an antiderivative candidate proposed by the " ++
         "library (PS.pseudoCand: y - p a unit supported on the poles and v = 0) and checked as " ++
-        "the certificate antiR (antiCheckR, rawSoundN_antiCN; pRun_spec, uDecidePCE_spec)]"])
+        "the certificate antiR (antiCheckR, rawSoundN_antiCN; pRun_spec, uDecidePCE_spec)" ++
+          a290ReadS p.toUET (up.read bU) "RTB.CLI.a294_PCE" ++ "]"])
 
 /-- (a97) The reading of an expression whose exponentials are `exp(k x)`, `k` an integer, in the
 powers of `exp(x)` (`pRun_spec`: the reading has the value of the expression). -/
@@ -12170,7 +12201,8 @@ def constRootRef (p : PE) (search : Bool)
         "unit supported on the poles, checked as the certificate antiR on that part: " ++
         "rawSoundN_splitRN); the rest (or the whole) decided by the certificates of the " ++
         "library's search on the curve, run by certRN (kumSearchAns, rawSoundN_searchRN) " ++
-        "(pRun_spec, uDecideKF_spec, uDecideKFM_spec, uDecideKFME_spec)]"]
+        "(pRun_spec, uDecideKF_spec, uDecideKFM_spec, uDecideKFME_spec)" ++
+          a290ReadS p.toUET ue "RTB.CLI.a294_KFME" ++ "]"]
   | _ => none
 
 /-- (a97) **`exp(x)` as the variable when `x` occurs outside it**: one radical whose radicand has
@@ -12190,7 +12222,8 @@ def expVarRef (p : PE) (search : Bool) : Option (List String) := do
       "[certified decision: the value of uDecideXES on the expression with exp(k*x) the k-th " ++
         "power of exp(x): the expression in v = exp(x), x = log(v) a node of the reading, " ++
         "the derivation (1/v) d/dx (hasElementaryIntegral_rescale_iff), then uDecideS " ++
-        "(pRun_spec, uDecideXE_spec, uDecideXES_spec)]"]
+        "(pRun_spec, uDecideXE_spec, uDecideXES_spec)" ++
+          a290ReadS p.toUET ue "RTB.CLI.a294_XES" ++ "]"]
   | _ => none
 
 /-- (a97) The antiderivative of `paramAnti` (checked by `antiCheckR`), printed beside a decision. -/
@@ -12358,7 +12391,8 @@ def a126Text (p : PE) (search : Bool)
         "k-th power of exp(b) (twpRun_spec): axDecide (axDecide_ok), or the same field in the " ++
         "variable v = exp(x) (uDecideE0G_spec, uDecideXE_spec), in u = log(x) (uDecideLGw_ok), " ++
         "possibly after x = s w + r (twShiftG_ok), the derivation rescaled " ++
-        "(hasElementaryIntegral_rescale_iff); then chainC (chainC_ok) (twrRead_ok, twrReadP_spec)]"]
+        "(hasElementaryIntegral_rescale_iff); then chainC (chainC_ok) (twrRead_ok, twrReadP_spec)" ++
+          a290ReadS p.toUET (twp.read bU) "RTB.CLI.a294_twrChainC (twrReadP is that function on the read expression: RTB.CLI.a294_twrReadP_eq)" ++ "]"]
   viaPow.orElse fun _ ↦ do
     let ue ← p.toUE
     if !Uni.twrGate ue then none
@@ -14063,7 +14097,7 @@ def a135Text (p : PE) : Option (List String) := do
   if !p.trigArgs.isEmpty then none
   -- (a290) `obj`: the expression `npChain` is applied to (`PE.toUE` of the parse, or
   -- `Uni.TWP.read` of `PE.toTWP`: `exp(k b)` the `k`-th power of the node `exp b`)
-  let msg : Bool → String → String → List String := fun b how obj ↦
+  let msg : Bool → String → String → String → List String := fun b how obj rs ↦
     ["integrand = " ++ p.str ++ how, if b then "elementary" else "not elementary",
       "[certified decision: the value of npChain on " ++ obj ++ ": as it is, or the same " ++
         "field in v = exp(x) (uDecideXE_spec), in u = log(x) (uDecideLGw_ok), after x = s w + r " ++
@@ -14073,7 +14107,7 @@ def a135Text (p : PE) : Option (List String) := do
         "no t' a derivative in the level below (nestCert), elemN (nestN_decides: Risch's " ++
         "primitive case over a tower of primitives, the codes reduced at every operation) " ++
         "(npDecideN_spec, npChain_ok: correct in every differential field generated by x " ++
-        "and values realizing the nodes)]"]
+        "and values realizing the nodes)" ++ rs ++ "]"]
   let viaPow : Option (List String) := do
     let es := p.expArgs.filterMap PE.polyArgC?
     if es.dedup.length < 2 then none
@@ -14087,12 +14121,13 @@ def a135Text (p : PE) : Option (List String) := do
     let b ← Uni.npChain e
     pure (msg b (", with exp(k*b) the k-th power of exp(b), b = " ++ polyStr bE ++
       " (twpRun_spec), a tower of logarithms and arctangents")
-      "the expression with exp(k*b) the k-th power of exp(b)")
+      "the expression with exp(k*b) the k-th power of exp(b)"
+      (a290ReadS p.toUET e "RTB.CLI.a294_npChain"))
   viaPow.orElse fun _ ↦ do
     let ue ← p.toUE
     if !Uni.npGate ue then none
     let b ← Uni.npChain ue
-    pure (msg b ", a tower of logarithms and arctangents" "the parsed expression")
+    pure (msg b ", a tower of logarithms and arctangents" "the parsed expression" "")
 
 /-- (a151) **Arctangents over radicals of linear polynomials** (`Mixed/NestPrimShift.lean`):
 `atan(exp(√(x + 1)))`, `log x · atan(∛(3x − 2))`: the affine change `x = (w − β)/α` making a
@@ -14234,7 +14269,8 @@ def a173ExpLinRadEarly (p : PE) (search : Bool)
       "[certified decision: the value of twrPrimTopAlgP on the expression with exp(k*b) the " ++
         "k-th power of exp(b) (twpRun_spec): twrReadP followed by primTopAlgN uDecideORX " ++
         "(poly_of_lift_prim with d = 1 over F1 = C(v, radicals), uDecideORX_ok) " ++
-        "(primTopAlgN_ok, twrPrimTopAlgP_spec)]"]
+        "(primTopAlgN_ok, twrPrimTopAlgP_spec)" ++
+          a290ReadS p.toUET (twp.read bU) "RTB.CLI.a294_twrPrimTopAlgN (twrPrimTopAlgP is that function on the read expression: RTB.CLI.a294_twrPrimTopAlgP_eq)" ++ "]"]
   (viaMob.orElse fun _ ↦ viaPT1).orElse fun _ ↦ viaPTP
 
 /-- (a173) **`r₁ θ + r₀` (`θ = log u₀` or `atan u₀`) over pure radicals of polynomials**
@@ -14903,7 +14939,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "the Manin certificates at 0 for a and its reversed polynomial, then the Risch " ++
           "equation, keDecideEv0_correct), both on the reduced e1 and then on e1 as it is; " ++
           "no torsion oracle (pRun_spec, runSqrtG_spec, uSPPFq_spec, uKq_spec, " ++
-          "uDecideSQ_spec)]"]
+          "uDecideSQ_spec)" ++
+            a290ReadS p.toUET u.1 "RTB.CLI.a294_SQ" ++ "]"]
     match powQ with
     | some ls => ls
     | none =>
@@ -14949,7 +14986,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "and W^2 = P(X), v and y as functions of X and W checked by zero tests: " ++
           "biratRun_spec), then the front end with poles over the field of the poles and the " ++
           "torsion oracle by proposal (uDecideSHF_spec, uDecideCQ4_spec; the principality " ++
-          "tests modulo the primes on a proposed relation, checked: uDecideCQ4Fast_spec)]"]
+          "tests modulo the primes on a proposed relation, checked: uDecideCQ4Fast_spec)" ++
+            a290ReadS p.toUET ue "RTB.CLI.a294_CQ4Fast" ++ "]"]
     match q4 with
     | some ls => ls
     | none =>
@@ -15952,7 +15990,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "the Manin certificate kxPellLOK for a combination of the poles, a linear " ++
             "relation on the multiplicities of every principal divisor supported at the " ++
             "poles and above exp(b) = 0, the orders at infinity free, which the residue " ++
-            "divisor violates (pRun_spec, uSPPLq_spec)]"]
+            "divisor violates (pRun_spec, uSPPLq_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_SPPLq" ++ "]"]
       | none =>
       match (if ran then Uni.uSPPPq cq ue else Uni.uSPPDq cq ue) with
       | some b =>
@@ -15963,7 +16002,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "the Manin certificate with diff steps kxPellDOK for any number of poles, then by " ++
             "frontSqrtPPell, the cubic solver kxDecideNC below an exponential and the algebraic " ++
             "Manin certificate kxPellOK for a radicand of odd degree with one pole (pRun_spec, " ++
-            "uSPPDq_spec, uSPPPq_spec)]"]
+            "uSPPDq_spec, uSPPPq_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_SPPPq or RTB.CLI.a294_SPPDq (the theorem of the function that gave the value)" ++ "]"]
       | none =>
       -- a radicand of even degree in the exponential (two places at infinity, or one that is
       -- not rational): a non-constant residue, or the same certificate with the orders at
@@ -15977,7 +16017,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "frontSqrtPellE: a pole whose squared residue is not constant, or the Manin " ++
             "certificate with diff steps kxPellEOK, which excludes every relation between " ++
             "the class of the poles, P+ - P- above exp(b) = 0 and the difference of the " ++
-            "places at infinity (pRun_spec, uSPPEq_spec)]"]
+            "places at infinity (pRun_spec, uSPPEq_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_SPPEq" ++ "]"]
       | none =>
       -- no pole at a finite `exp(b) ≠ 0`, a radicand of odd degree: the class of the points
       -- above `exp(b) = 0` of infinite order by the Manin certificate at that one point, then
@@ -15995,7 +16036,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "of the two points above t = 0 is of infinite order by the Manin certificate " ++
             "with diff steps at that point (kePellChk, nontors_of_certD), so the integral is " ++
             "elementary iff y' + (a'/(2a)) y = e1 has a solution in the tower, decided by " ++
-            "rdeOKFr (pRun_spec, keDecidePell_correct, uDecideKP_spec)]"]
+            "rdeOKFr (pRun_spec, keDecidePell_correct, uDecideKP_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_KPq or RTB.CLI.a294_KP (the theorem of the function that gave the value)" ++ "]"]
       | none =>
       -- no pole at a finite `exp(b) ≠ 0`, a radicand of even degree: the logarithms of a
       -- Liouville form are supported above `exp(b) = 0` and at the two places at infinity;
@@ -16053,7 +16095,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "by the Manin certificate of the reversed polynomial (nounit_of_certR), and the " ++
             "integral is elementary iff y' + (a'/(2a)) y = e1 has a solution in the tower " ++
             "(logsIn_none_core) (pRun_spec, keDecideEvG_correct, keDecideEvenG_correct, " ++
-            "uDecideKEK_spec)]"]
+            "uDecideKEK_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_KEq or RTB.CLI.a294_KEK (the theorem of the function that gave the value)" ++ "]"]
       | none =>
       -- even degree at least 4, `a(0)` a square of the tower and no certificate at `0`: a
       -- function `W0 = p1 + q1 sqrt(a)` with `p1^2 - a q1^2 = kappa t^j`, `j > 0`, `q1(0)`
@@ -16094,7 +16137,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "of W0 enters with the constant 0 (keDecideEvWK_correct, uDecideKEWK_spec). " ++
             "uDecideKapKE: the same on e[sqrt(a) -> sqrt(a/kappa)], kappa the non-square part " ++
             "of the leading coefficient of a (kapRun_ok: a realization extended by a root of " ++
-            "X^2 - kappa, e = sqrt(kappa) e-hat checked in normal forms; uDecideKapKE_spec)]"]
+            "X^2 - kappa, e = sqrt(kappa) e-hat checked in normal forms; uDecideKapKE_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_KEW or RTB.CLI.a294_KEWK or RTB.CLI.a294_KapKE (the theorem of the function that gave the value)" ++ "]"]
       | none =>
       -- a pole of order at least 2 of the coefficient at a constant `exp(b) = c` (`uDecideH`):
       -- Hermite steps `e' = e - F'`, `F = beta sqrt(a)/(exp(b) - c)^k` (proposed by `hermProp`,
@@ -16126,7 +16170,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "step_val, chainP_spec, hermP_ok, uDecideHP_spec; uDecideHP2: e read exactly as " ++
             "N/(A^j prod D_i) sqrt(a)^b (rdE_val) and the link N D0 = N0 A^j prod D_i checked " ++
             "as polynomials, the factor A = sqrt(a)^2 nonzero unless sqrt(a) = 0 (chainP3_spec, " ++
-            "hermP3_ok, uDecideHP2_spec)]"]
+            "hermP3_ok, uDecideHP2_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_HP2 or RTB.CLI.a294_HS (the theorem of the function that gave the value)" ++ "]"]
       | none =>
       let b ← Uni.uDecideRPF ue
       pure [s!"integrand = {p.str}" ++ rd, ans b,
@@ -16135,7 +16180,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "lowest terms and their poles computed by the library (reduceT, polesOf) and checked " ++
           "(compsAgree), decided by frontRootSumXF, for the components with poles kyDecideR3F: " ++
           "the independence certificates kyIndep3, kyDecideC and the relation branch " ++
-          "(pRun_spec, uDecideRPF_spec, kyDecideRC3F_correct)]"]
+          "(pRun_spec, uDecideRPF_spec, kyDecideRC3F_correct)" ++
+            a290ReadS p.toUET ue "RTB.CLI.a294_RPF" ++ "]"]
     -- (a242) the input of `powP` with a part `e0` beside `e1 sqrt(a)`: `e = e0 + e1 sqrt(a)`,
     -- `e0` any element of the tower of `x` and `exp(b)`, not the expression `0` (the gate
     -- `Uni.ksGate`: with `e0 = 0` the routes of `powP` have run the same solvers), `e1` without
@@ -16166,7 +16212,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "(keDecidePell_correct); even degree (keDecideEvenG_correct, keDecideEvW_correct, " ++
           "keDecideEvWK_correct); a branch point above t = 0 (keDecideBr_correct); when it is " ++
           "elementary, e0 is decided by elM in the tower (elM_sound) (pRun_spec, " ++
-          "keAllSolve_sound, runSqrtSumG_spec, uDecideKSW_spec, uDecideKSg_spec)]"]
+          "keAllSolve_sound, runSqrtSumG_spec, uDecideKSW_spec, uDecideKSg_spec)" ++
+            a290ReadS p.toUET ue "RTB.CLI.a294_KSg" ++ "]"]
     -- the input of `powP` with negative multiples of the argument: the radicand a Laurent
     -- polynomial in `T = exp(b)`, or a polynomial in `exp(-b)`. With the base `-b` the
     -- route of `powP` as one function (`uDecideSPAK`); with either base, after the normalization
@@ -16201,7 +16248,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "uDecideSPPD, uDecideSPPE with the poles of e1, uDecideKP, uDecideKEK, " ++
               "uDecideKEW, uDecideKEWK without pole; pRun_spec, uDecideSPAQ_spec, " ++
               "uDecideSPAW_spec, uDecideKEWK_spec; uDecideKapKE: the same on " ++
-              "e[sqrt(a) -> sqrt(a/kappa)], kapRun_ok, uDecideKapKE_spec)]"]
+              "e[sqrt(a) -> sqrt(a/kappa)], kapRun_ok, uDecideKapKE_spec)" ++
+                a290ReadS p.toUET ue "RTB.CLI.a294_SPAQ or RTB.CLI.a294_SPAW or RTB.CLI.a294_KEWK or RTB.CLI.a294_KapKE (the theorem of the function that gave the value)" ++ "]"]
         | none =>
           if hv then none
           let b ← (((Uni.uDecideLauFQ bU ue).orElse fun _ ↦ Uni.uDecideLauFW bU ue).orElse
@@ -16218,7 +16266,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "same field (lau_core); then uDecideSPAW (uDecideSPPL, uDecideSPPD, " ++
               "uDecideSPPE, uDecideKP, uDecideKEK, uDecideKEW, uDecideKEWK; pRun_spec, " ++
               "uDecideLauFQ_spec, uDecideLauFW_spec, uDecideLauFWK_spec; uDecideLauFKap: " ++
-              "uDecideKapKE on the normalized form, kapRun_ok, uDecideLauFKap_spec)]"]
+              "uDecideKapKE on the normalized form, kapRun_ok, uDecideLauFKap_spec)" ++
+                a290ReadS p.toUET ue "RTB.CLI.a294_LauFQ or RTB.CLI.a294_LauFW or RTB.CLI.a294_LauFWK or RTB.CLI.a294_LauFKap (the theorem of the function that gave the value)" ++ "]"]
     -- the input of `powP` whose radicand `T^m N(T)` in `T = exp(b)` has `m` and `m + deg N`
     -- both odd (`Uni.brGate`): the place above `T = 0` and the place at infinity are branch
     -- points, and neither `T` nor `1/T` gives a model with a non-zero constant term. Without
@@ -16259,7 +16308,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "it is p + q sqrt(a') with p^2 - a' q^2 constant, and q = 0 since the degree is " ++
             "odd (logsIn_branch). So no logarithm occurs and the integral is elementary iff " ++
             "y' + (a''/(2a')) y = e1 has a solution in the tower, decided by rdeOKFr " ++
-            "(pRun_spec, keDecideBr_correct, uDecideKB_spec, uDecideBr_spec)]"]
+            "(pRun_spec, keDecideBr_correct, uDecideKB_spec, uDecideBr_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_Br" ++ "]"]
       | none =>
       match Uni.uDecideBrPAL bU ue with
       | some b =>
@@ -16281,7 +16331,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "(kxPellBLOK: pellLFind, checked by pellLChk) whose weighted sum " ++
             "sum_q nu_q m_q beta_q prod_(i != q) (c_q - c_i) on the residue divisor is not zero " ++
             "(hnorel_br_lin, no_div_multi_lin) (pRun_spec, kxDecideBrD_correct, " ++
-            "kxDecideBrDL_correct, uDecideBrPL_spec, uDecideBrPAL_spec)]"]
+            "kxDecideBrDL_correct, uDecideBrPL_spec, uDecideBrPAL_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_BrPAL" ++ "]"]
       | none =>
         let bH := CPoly.smul ((1 : ℚ) / 2) bE
         let kH : PE → Option ℚ := fun (e : PE) ↦ do polyRatio bH (← e.polyArg?)
@@ -16298,7 +16349,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             "sqrt(N(S^2)) S^m (lau_core), of even degree in S with a non-zero constant term, " ++
             "and the route for the positive multiples decides (uDecideSPPL, uDecideSPPD, " ++
             "uDecideSPPE with the poles of e1 in S; pRun_spec, uDecideSPAK_spec, " ++
-            "uDecideLauFK_spec)]"]
+            "uDecideLauFK_spec)" ++
+              a290ReadS p.toUET ueH "RTB.CLI.a294_SPAK or RTB.CLI.a294_LauFK (the theorem of the function that gave the value)" ++ "]"]
     -- the input of `powP` with other exponentials or logarithms below `T = exp(b)` (the
     -- coefficients of the radicand in `T` or of the root contain `log x`): the front ends with
     -- poles take the nodes in the order of their first occurrence and solve at the last one,
@@ -16340,7 +16392,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
               "last node of the tower (lau_core: the same field and value); the constant " ++
               "poles of e1 in T proposed by sqrtPMCands and checked; decided by runSqrtPM: " ++
               "the Manin certificates frontSqrtPellL, frontSqrtPellD, frontSqrtPellE, then " ++
-              "frontSqrtPPell, or by uDecideKP without pole (pRun_spec, uDecideLauM_spec)]"]
+              "frontSqrtPPell, or by uDecideKP without pole (pRun_spec, uDecideLauM_spec)" ++
+                a290ReadS p.toUET ue "RTB.CLI.a294_LauM" ++ "]"]
     -- dependent exponentials (polynomial arguments proportional) and roots of one radicand,
     -- rewritten as powers of one node by library code, checked (`depDecide_spec`: every answer
     -- is the decision in the function semantics `RealizesF`, exp(m f) = exp(f)^m and the roots
@@ -16377,7 +16430,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
           "and the orders of " ++
           "the reduced class proposed by Cantor's algorithm and checked by the tests of " ++
           "principality modulo the primes, on a proposed relation, checked (torsOracleH_spec, " ++
-          "torsOracleF_eq; pRun_spec, uDecideCH_spec, uDecideCHFast_spec)]"]
+          "torsOracleF_eq; pRun_spec, uDecideCH_spec, uDecideCHFast_spec)" ++
+            a290ReadS p.toUET u.1 "RTB.CLI.a294_CHFast" ++ "]"]
     -- (a99) a square root of a polynomial of degree at least 4 with constant coefficients in
     -- `exp(b)` that the routes before do not answer, before `dep`, `pow`, which do not end on it
     -- (`√(e⁵ˣ + eˣ + 1)/(e³ˣ − 1)`: the poles at the roots of `v² + v + 1` are branch points, so
@@ -16400,7 +16454,8 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
       pure [s!"integrand = {p.str}" ++ u.2, ans b,
         "[certified decision: the value of uDecideE0 on the expression with exp(k*b) the " ++
           "k-th power of exp(b): g(exp x) decided as g(v)/v in the field of g (pRun_spec, " ++
-          "uDecideE0_spec)]"]
+          "uDecideE0_spec)" ++
+            a290ReadS p.toUET u.1 "RTB.CLI.a294_E0" ++ "]"]
     -- (one square root over the powers of one exponential whose radicand is too heavy for the
     -- squarefree test of the front ends, `Uni.sqrtHeavy`: `powP` gives no answer, and the
     -- certificates of `dep` and `pow` run the same front ends: no answer here either)
@@ -16452,13 +16507,15 @@ def refTextE (pp : Except String PE) (search : Bool := true) (cert : Bool := tru
             polyStr bE, ans b,
           "[certified decision: the value of uDecideE0 on the expression with exp(k*b) the " ++
             "k-th power of exp(b): g(exp x) decided as g(v)/v in the field of g (pRun_spec, " ++
-            "uDecideE0_spec)]"]
+            "uDecideE0_spec)" ++
+              a290ReadS p.toUET ue "RTB.CLI.a294_E0" ++ "]"]
       | none =>
       let b ← (if p.radicands.isEmpty then Uni.uDecide ue else viaRoot ())
       pure [s!"integrand = {p.str}, an expression in the exponentials of the multiples of " ++
           polyStr bE, ans b,
         "[certified decision: the value of uRun on the expression with exp(k*b) the k-th " ++
-          "power of exp(b) (pRun_spec, uRun_spec)]"]
+          "power of exp(b) (pRun_spec, uRun_spec)" ++
+            a290ReadS p.toUET ue "RTB.CLI.a294_uDecide or RTB.CLI.a294_Tw or RTB.CLI.a294_uRun (the theorem of the function that gave the value)" ++ "]"]
     -- sines and cosines through `exp(i a)`, with or without exponentials
     let trig : Unit → Option (List String) := fun _ ↦ do
       let polyArgC : PE → Option (CPoly ℚ) := fun (e : PE) ↦

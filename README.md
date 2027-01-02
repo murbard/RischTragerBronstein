@@ -7170,6 +7170,37 @@ command-line layer does not offer.
    prime (`x^(1/4)`: 11); for those the tags remain `Lev.spec`
    with `hmin` undischarged, grade D.
 
+**Merged in round 18 (a294; 2027-01-02).** The delivery below is in the tree. Checks on the merged tree,
+Mac mini, 6531 vectors: four modes ok 6531, wrong 0, timeout 0, no answer 0, no verdict change against the
+previous baselines; default 2557 s, `--total` 2699 s, `--ref` 1606 s, `--nocert` 1564 s, slowest answer
+6.9 s (so the 14.2 s of the previous merge run was load). Grades under the audited grader (unchanged by this
+merge), default mode: E: A 2006, B 288, C 119, D 738; N: A 2292, C 134, D 954 (grade A 4298 of 6531, 66 %;
+D 1692, 26 %). `--total` E: A 1967, B 294, C 120, D 770; N: A 2217, C 139, D 1024. `--ref` E: A 538, B 1101,
+C 189, D 1323; N: A 2231, C 155, D 994. `--nocert` E: A 541, B 1070, C 189, D 1351; N: A 2211, C 155, D 1014.
+Soundness file 586 inputs, wrong 0, crashes 0 in the four modes; proposal-only 18 of 18; formal-domain file
+98 ok, 37 refused, wrong 0 in the four modes. `#print axioms` of `Uni.R294.anti_real`, `a294_fst`,
+`a294_RelMX`, `a294_RelTX`: the standard three. Grades lower than the baseline in this run: 6 in default
+mode, 11 in `--total`, 1 in `--ref`, 0 in `--nocert` (not re-run here; the agent's five re-runs per binary
+showed the same spread before and after). The root file was not built.
+
+**Readings of exponentials of multiples, proved for the unified-tower routes (a294).** The routes
+that decide an expression in which `exp(k*b)` is the `k`-th power of `exp(b)` (`uDecideCMu6`,
+`uDecideSQ`, `uDecideCT`, `uDecideRelTX`, `uDecideCK4`, `uDecideRelXEWK`, `uDecideCMob` and about
+sixty others, each with a theorem `RTB.CLI.a294_…` in `CLI/Read294.lean`) used to apply their
+theorem to an expression computed by the tool, and a291's grader lowered their answers to D
+(`gap:base-multiples`). They now check, with a290's `a290Point`, that the decided expression and
+the tree as typed have the same complex function near a rational point `z0`, and the answer line
+then states the decision for the germ at `z0` of the function typed (`Uni.R290.read_real`). For the
+relation routes the printed antiderivative is stated the same way (`Uni.R294.anti_real`,
+`Mixed/ReadAnti294.lean`): the germ of the integrand is `g′ + ∑ c d′/d`, an instance of the route's
+own theorem, with nothing differentiated and compared. The grader is unchanged. On
+`tests/integrals.txt` grade A goes from 3264 to 4291 of 6519 inputs in default mode (3164 → 4181
+total, 1729 → 2766 ref, 1712 → 2749 nocert), with no verdict changed. What stays at D among these
+routes: 23 inputs with a square root of a radicand that is negative on the real line (no real point
+is off the cut; a non-real point is needed), inputs with a logarithm of a constant, and the four
+answers of `uDecideE0Eig`. The routes over sines and cosines of multiples (`tDecide…`,
+`tDecideMulti`, `subTXG`, …) are not covered here.
+
 **Merged in round 17, second merge (a291, a293; 2027-01-01): grade A audited and corrected downwards.**
 The grade A counts of every earlier paragraph of this file are overstated: an audit of the grader (a291)
 found that about a third of the answers graded A rest on a proved decider applied to an expression the tool

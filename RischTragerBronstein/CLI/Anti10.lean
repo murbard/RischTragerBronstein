@@ -48,9 +48,10 @@ def antiStr (sh : Uni.UE → String) (A : Uni.RA232.Anti) : String :=
   if s.isEmpty then "0" else s
 
 /-- The answer lines after the line of the integrand: the decision, and the antiderivative
-with its theorem `thm` when there is one. -/
-def relAns (sh : Uni.UE → String) (b : Bool) (A : Option Uni.RA232.Anti) (thm : String) :
-    List String :=
+with its theorem `thm` when there is one. (a294) `rs`: the end of the tag of the antiderivative
+when it is also proved for the function typed (`RTB.CLI.a294AntiS`, `CLI/Read294.lean`). -/
+def relAns (sh : Uni.UE → String) (b : Bool) (A : Option Uni.RA232.Anti) (thm : String)
+    (rs : String := "") : List String :=
   match b, A with
   | true, some A =>
     ["elementary; antiderivative:", "  " ++ antiStr sh A,
@@ -64,7 +65,7 @@ def relAns (sh : Uni.UE → String) (b : Bool) (A : Option Uni.RA232.Anti) (thm 
         "with x' = 1 realizing its nodes, any choice of the roots; these are the identities " ++
         "of the checks the decision makes (relCheck_eq / relCheckT_eq: e = sum c D'/D + e'; " ++
         "exactKQ_eq: e' = (q F)' with q the ratio of the cross multiplication), nothing is " ++
-        "differentiated or compared again]"]
+        "differentiated or compared again" ++ rs ++ "]"]
   | b, _ => [if b then "elementary" else "not elementary"]
 
 end Anti10
